@@ -1,0 +1,9 @@
+{
+  "name": "S M Hasib Hasnain",
+  "role": "Backend developer",
+  "stack": ["C#", "ASP.NET Core", "EF Core", "PostgreSQL"],
+  "city": "Dhaka",
+  "available": "now",
+  "email": "hello@hasibhasnain.com",
+  "github": "github.com/SMHasibHasnain"
+}
