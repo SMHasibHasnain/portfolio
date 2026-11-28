@@ -1,0 +1,44 @@
+---
+Title: Series
+Layout: /_layout.cshtml
+Kind: page
+ArchiveSources: ["tech/*", "life/*", "bn/tech/*", "bn/life/*"]
+ArchiveFilter: => GetString("Series") != null && (Context.Settings.GetBool("ShowDrafts") || !GetBool("Draft"))
+ArchiveKey: Series
+ArchiveDestination: >
+  => GetString("GroupKey") is string key ? $"series/{Site.Writing.Slug(key)}/index.html" : "series/all/index.html"
+ArchiveTitle: => GetString("GroupKey") ?? "Series"
+ArchiveOrderKey: SeriesPart
+NoIndex: => GetString("GroupKey") == null
+IncludeInSitemap: => GetString("GroupKey") != null
+---
+@{
+    string key = Document.GetString(Keys.GroupKey);
+}
+<div class="wrap">
+  <header class="page-head">
+    <span class="hand">one thing, in parts</span>
+    <h1>@(key ?? "Series")</h1>
+    <p>@(key is null ? "Longer stories told over several posts." : "Read it in order, from part one.")</p>
+  </header>
+  <div class="filters"><a href="/writing/">All writing</a><a href="/series/">All series</a></div>
+  @if (key is null)
+  {
+    if (!Document.GetChildren().Any())
+    {
+      <p class="empty">No series yet.</p>
+    }
+    <ul class="series-cards">
+    @foreach (var group in Document.GetChildren())
+    {
+      var parts = group.GetChildren().Select(Post.From).OrderBy(p => p.SeriesPart).ToList();
+      <li lang="@parts[0].Lang"><a class="series-card" href="@Seo.Link(group)"><span class="series-parts">@parts.Count parts</span><strong>@group.GetString(Keys.GroupKey)</strong><span class="series-latest">starts with: @parts[0].Title</span></a></li>
+    }
+    </ul>
+  }
+  else
+  {
+    var parts = Document.GetChildren().Select(Post.From).OrderBy(p => p.SeriesPart).ToList();
+    @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(parts, Lang: parts.FirstOrDefault()?.Lang ?? "en", ByYear: false))
+  }
+</div>

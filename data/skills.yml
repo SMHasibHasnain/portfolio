@@ -1,0 +1,57 @@
+# Skill groups on /work. icon: a file in input/assets/icons, or "#id" from the sprite in _partials/_Icons.cshtml.
+# mono: true for one-colour logos that should follow the text colour in dark mode.
+- name: Backend
+  nameBn: ব্যাকএন্ড
+  items:
+    - { name: "C#", icon: csharp.svg }
+    - { name: ASP.NET Core Web API, icon: dotnetcore.svg }
+    - { name: ASP.NET Core MVC, icon: dot-net.svg }
+    - { name: Entity Framework Core, icon: entityframeworkcore.svg }
+    - { name: LINQ, icon: "#i-linq" }
+    - { name: REST APIs, nameBn: REST API, icon: "#i-rest" }
+    - { name: JWT auth, nameBn: JWT অথ, icon: "#b-jwt", mono: true }
+
+- name: Databases
+  nameBn: ডেটাবেস
+  items:
+    - { name: PostgreSQL, icon: postgresql.svg }
+    - { name: MySQL, icon: mysql.svg, mono: true }
+    - { name: SQLite, icon: sqlite.svg }
+
+- name: Testing
+  nameBn: টেস্টিং
+  items:
+    - { name: xUnit, icon: "#i-flask" }
+    - { name: Postman, icon: postman.svg }
+    - { name: JMeter, icon: jmeter.svg }
+
+- name: Tools
+  nameBn: টুলস
+  items:
+    - { name: Git, icon: git.svg }
+    - { name: GitHub, icon: "#b-github", mono: true }
+    - { name: Visual Studio, icon: visualstudio.svg }
+    - { name: VS Code, icon: vscode.svg }
+    - { name: Linux (Fedora), icon: fedora.svg }
+    - { name: Claude Code, icon: claude.svg }
+
+- name: Other languages and web
+  nameBn: অন্যান্য ভাষা ও ওয়েব
+  items:
+    - { name: Java, icon: java.svg }
+    - { name: C, icon: c.svg }
+    - { name: JavaScript, icon: javascript.svg }
+    - { name: HTML, icon: html5.svg }
+    - { name: CSS, icon: css3.svg }
+    - { name: Bootstrap, icon: bootstrap.svg }
+    - { name: Tailwind CSS, icon: tailwindcss.svg }
+    - { name: WordPress, icon: wordpress.svg, mono: true }
+
+- name: Concepts
+  nameBn: কনসেপ্ট
+  items:
+    - { name: OOP, icon: "#i-box" }
+    - { name: SOLID, icon: "#i-layers" }
+    - { name: Dependency injection, nameBn: ডিপেন্ডেন্সি ইনজেকশন, icon: "#i-plug" }
+    - { name: Data structures and algorithms, nameBn: ডেটা স্ট্রাকচার ও অ্যালগরিদম, icon: "#i-tree" }
+    - { name: Agile and Scrum, nameBn: Agile আর Scrum, icon: "#i-cycle" }

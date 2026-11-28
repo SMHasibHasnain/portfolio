@@ -1,0 +1,6 @@
+@* A post's icon as a small sticker. Model: Site.PostIcon. *@
+@model Site.PostIcon
+<span class="sticker" aria-hidden="true">@if (Model.IsSprite)
+{<svg class="@(Model.IsBrandMark ? "m" : "i")"><use href="@Model.Value"/></svg>}
+else
+{<img class="@(Model.Mono ? "mono" : "")" src="@Model.Src" alt="" width="24" height="24">}</span>

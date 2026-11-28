@@ -1,0 +1,217 @@
+using System.Text.RegularExpressions;
+using Statiq.Common;
+
+namespace Site;
+
+/// <summary>
+/// Everything a layout needs to know about a piece of writing, read once from a Statiq
+/// document. The folder decides the section (tech, life, notes) and, under /bn, the language.
+/// Front matter keys are documented in input/tech/_directory.yml.
+/// </summary>
+public sealed record Post(
+    IDocument Document,
+    string Title,
+    string Link,
+    DateTime Published,
+    DateTime? Updated,
+    string Lang,
+    string Kind,
+    string Section,
+    string? TopicKey,
+    string Description,
+    IReadOnlyList<string> Tags,
+    string? Series,
+    int SeriesPart,
+    string? Translation,
+    bool IsTranslated,
+    bool Draft,
+    bool IsSample,
+    string? Project,
+    PostIcon Icon)
+{
+    public bool IsBangla => Lang == "bn";
+    public bool IsNote => Section == "notes";
+    public int Year => Published.Year;
+    public Topic? Topic => SiteData.FindTopic(Section, TopicKey);
+
+    /// <summary>Kept for templates written before sections existed: tech | life | notes.</summary>
+    public string Category => Section;
+
+    public static Post From(IDocument doc)
+    {
+        string section = doc.GetString(SiteKeys.Category, "tech");
+        string? topic = doc.GetString(SiteKeys.Topic);
+        var tags = doc.GetList<string>(SiteKeys.Tags) ?? (IReadOnlyList<string>)Array.Empty<string>();
+
+        return new Post(
+            doc,
+            doc.GetString(Keys.Title) ?? doc.Source.FileNameWithoutExtension.ToString(),
+            Seo.Link(doc),
+            doc.GetDateTime(WebKeys.Published, doc.Source.IsNull ? DateTime.Today : File.GetCreationTime(doc.Source.FullPath)),
+            doc.ContainsKey("Updated") ? doc.GetDateTime("Updated") : null,
+            doc.GetString(SiteKeys.InLanguage, "en"),
+            doc.GetString(SiteKeys.Kind, "article"),
+            section,
+            topic,
+            doc.GetString(WebKeys.Description, ""),
+            tags,
+            doc.GetString(SiteKeys.Series),
+            doc.GetInt(SiteKeys.SeriesPart),
+            doc.GetString(SiteKeys.Translation),
+            doc.ContainsKey(SiteKeys.TranslatedFrom),
+            doc.GetBool(SiteKeys.Draft),
+            doc.GetBool(SiteKeys.Sample),
+            doc.GetString(SiteKeys.Project),
+            PostIcon.Resolve(doc.GetString(SiteKeys.Icon), section, topic, tags));
+    }
+}
+
+/// <summary>
+/// The small sticker beside a post in every list. Either a logo file from /assets/icons
+/// or an id in the SVG sprite (#d-... doodles, #i-... line icons, #b-... brand marks).
+/// </summary>
+public sealed record PostIcon(string Value)
+{
+    private static readonly HashSet<string> MonoLogos = new() { "mysql.svg", "wordpress.svg" };
+
+    public bool IsSprite => Value.StartsWith('#');
+    public bool IsBrandMark => Value.StartsWith("#b-");
+    public string Src => "/assets/icons/" + Value;
+    public bool Mono => MonoLogos.Contains(Value);
+
+    /// <summary>Explicit Icon, then the first tag with a known logo, then the topic, then the section.</summary>
+    public static PostIcon Resolve(string? explicitIcon, string section, string? topic, IReadOnlyList<string> tags)
+    {
+        if (!string.IsNullOrWhiteSpace(explicitIcon))
+        {
+            return new PostIcon(explicitIcon);
+        }
+
+        if (section != "life")
+        {
+            var map = SiteData.TagIcons;
+            foreach (string tag in tags)
+            {
+                if (map.TryGetValue(tag.ToLowerInvariant(), out string? icon))
+                {
+                    return new PostIcon(icon);
+                }
+            }
+        }
+
+        if (SiteData.FindTopic(section, topic) is { Icon.Length: > 0 } t)
+        {
+            return new PostIcon(t.Icon);
+        }
+
+        return new PostIcon(section switch
+        {
+            "life" => "#d-coffee",
+            "notes" => "#d-sticky",
+            _ => "#d-terminal",
+        });
+    }
+}
+
+public static class SiteKeys
+{
+    // Not "Lang": Statiq falls back to environment variables, and $LANG would leak in.
+    public const string InLanguage = nameof(InLanguage);
+    public const string Kind = nameof(Kind);
+    public const string Category = nameof(Category);
+    public const string Topic = nameof(Topic);
+    public const string Tags = nameof(Tags);
+    public const string Icon = nameof(Icon);
+    public const string Series = nameof(Series);
+    public const string SeriesPart = nameof(SeriesPart);
+    public const string Translation = nameof(Translation);
+    public const string TranslatedFrom = nameof(TranslatedFrom);
+    public const string Draft = nameof(Draft);
+    public const string Sample = nameof(Sample);
+    public const string Image = nameof(Image);
+    public const string Project = nameof(Project);
+}
+
+/// <summary>
+/// Queries over the content pipeline's output. Every list is in one language:
+/// English pages never show Bangla posts and the other way round.
+/// </summary>
+public static class Writing
+{
+    public static readonly string[] Kinds = { "article", "essay", "note" };
+    public static readonly string[] Sections = { "tech", "life", "notes" };
+
+    public static IReadOnlyList<Post> All(IEnumerable<IDocument> content) => content
+        .Where(d => d.ContainsKey(SiteKeys.Kind) && Kinds.Contains(d.GetString(SiteKeys.Kind)))
+        .Where(d => d.Source.Extension == ".md")
+        .Select(Post.From)
+        .OrderByDescending(p => p.Published)
+        .ThenBy(p => p.Title)
+        .ToList();
+
+    /// <summary>Posts in one language, optionally narrowed to a section and a topic.</summary>
+    public static IReadOnlyList<Post> In(IEnumerable<IDocument> content, string lang, string? section = null, string? topic = null) =>
+        All(content)
+            .Where(p => p.Lang == lang
+                && (section is null || p.Section == section)
+                && (topic is null || p.TopicKey == topic))
+            .ToList();
+
+    /// <summary>Every other-language version of a post, matched on the shared <c>Translation</c> key.</summary>
+    public static IReadOnlyList<Post> TranslationsOf(Post post, IEnumerable<IDocument> content) =>
+        post.Translation is null
+            ? Array.Empty<Post>()
+            : All(content).Where(p => p.Translation == post.Translation && p.Link != post.Link).ToList();
+
+    public static bool HasTranslation(Post post, IEnumerable<IDocument> content) => TranslationsOf(post, content).Count > 0;
+
+    public static IReadOnlyList<Post> SeriesOf(Post post, IEnumerable<IDocument> content) =>
+        post.Series is null
+            ? Array.Empty<Post>()
+            : All(content).Where(p => p.Series == post.Series && p.Lang == post.Lang).OrderBy(p => p.SeriesPart).ToList();
+
+    /// <summary>Same-language posts that share tags or a topic with this one.</summary>
+    public static IEnumerable<Post> Related(Post post, IEnumerable<IDocument> content, int take = 3) =>
+        All(content)
+            .Where(p => p.Link != post.Link && p.Lang == post.Lang && !p.IsNote)
+            .Select(p => (Post: p,
+                Score: p.Tags.Intersect(post.Tags, StringComparer.OrdinalIgnoreCase).Count() * 2
+                    + (p.TopicKey != null && p.TopicKey == post.TopicKey ? 2 : 0)
+                    + (p.Section == post.Section ? 1 : 0)))
+            .Where(x => x.Score > 1)
+            .OrderByDescending(x => x.Score)
+            .ThenByDescending(x => x.Post.Published)
+            .Take(take)
+            .Select(x => x.Post);
+
+    // ---------- URLs ----------
+
+    public static string Prefix(string lang) => lang == "bn" ? "/bn" : "";
+
+    public static string SectionLink(string section, string lang = "en") => $"{Prefix(lang)}/{section}/";
+
+    public static string TopicLink(string section, string topic, string lang = "en") => $"{Prefix(lang)}/{section}/{topic}/";
+
+    public static string TagLink(string tag, string lang = "en") => $"{Prefix(lang)}/tags/{Slug(tag)}/";
+
+    public static string SeriesLink(string series) => "/series/" + Slug(series) + "/";
+
+    public static string Slug(string value) =>
+        Regex.Replace(value.Trim().ToLowerInvariant(), @"[^\p{L}\p{M}\p{Nd}]+", "-").Trim('-');
+
+    /// <summary>Minutes to read, from rendered HTML. Bangla is read a little slower than English.</summary>
+    public static int ReadingMinutes(string html, string lang)
+    {
+        string text = Regex.Replace(html, "<pre.*?</pre>", " ", RegexOptions.Singleline);
+        text = Regex.Replace(text, "<[^>]+>", " ");
+        int words = Regex.Matches(text, @"\S+").Count;
+        int wpm = lang == "bn" ? 160 : 230;
+        return Math.Max(1, (int)Math.Round(words / (double)wpm));
+    }
+}
+
+/// <summary>Model for the _PostList partial.</summary>
+public sealed record PostList(IEnumerable<Post> Posts, string Lang = "en", bool ByYear = true, string Empty = "", bool ShowSection = false, bool Compact = false);
+
+/// <summary>Model for the _SectionPage partial: a section (tech or life), in one language, maybe one topic.</summary>
+public sealed record SectionPage(string Section, string Lang, string? TopicKey);

@@ -1,0 +1,5 @@
+FeedSources: ["notes/*"]
+FeedRss: notes/feed.xml
+FeedTitle: S M Hasib Hasnain, notes
+FeedDescription: Short notes to self.
+FeedSize: 30

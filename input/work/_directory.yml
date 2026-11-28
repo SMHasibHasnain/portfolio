@@ -1,0 +1,23 @@
+# Every work/<slug>.md is a project and its case study page.
+#
+#   Title:      the project name
+#   Type:       backend | webapp | client | tool | creative | lab   (each has its own look)
+#   Context:    "Solo, in progress", "Client project", "University capstone, team of three"
+#   Year:       2026
+#   Summary:    two or three sentences for cards and the page header
+#   Description: one line for search engines (defaults to Summary when left out)
+#   Highlights: [what you did, as short claims]
+#   Stack:      [ASP.NET Core, PostgreSQL]
+#   Facts:      ["Role: Backend", "Team: 3 people"], shown as the type's fact sheet
+#   Github / Live / Proof / ProofLink: links; Proof gets the green check
+#   Cover:      /assets/work/<slug>.png   (shown in the browser frame of a webapp, the poster of a creative)
+#   Command:    "dotnet tool install -g foo"   (shown in the terminal of a tool)
+#   Quote / QuoteBy: a client's words (client work) or an award citation (creative)
+#   Featured:   true to show it on the home page
+#   Order:      lower comes first
+#   Draft:      true to hide it unless built with --setting ShowDrafts=true
+#
+# A post joins a project's build log with "Project: <slug>" in its own front matter.
+Layout: /_project.cshtml
+Kind: project
+Section: work

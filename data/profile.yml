@@ -1,0 +1,78 @@
+# Who I am. Used by the home page, /work, /about, the JSON-LD and /api/me.json.
+name: S M Hasib Hasnain
+shortName: Hasib
+nameBn: এস এম হাসিব হাসনাইন
+role: Backend developer
+city: Dhaka
+country: BD
+available: true
+email: hello@hasibhasnain.com
+phone: "+880 1640-660622"
+github: https://github.com/SMHasibHasnain
+linkedin: https://www.linkedin.com/in/hasibhasnain
+cv: /assets/S_M_Hasib_Hasnain_CV.pdf
+photo: /assets/hasib-cutout.webp
+photoJpg: /assets/hasib.jpg
+university: Daffodil International University
+languages: [Bangla, English]
+
+headline: I build backends in C# and .NET, and I test them against a real database
+
+intro: >-
+  I'm in my last semester of Software Engineering at Daffodil International University.
+  Before I wrote code, I wrote about it: more than 200 tech articles in Bangla.
+  Now most of my days are ASP.NET Core, EF Core and PostgreSQL, with Claude Code
+  beside me and xUnit keeping us both honest.
+
+workSummary: >-
+  Backend developer in Dhaka, finishing a Software Engineering degree at DIU.
+  I build REST APIs with ASP.NET Core, EF Core and PostgreSQL, and I prove they
+  work with integration tests that run against a real database.
+
+stack: [C#, ASP.NET Core, EF Core, PostgreSQL]
+
+# The "Hasib.cs" card on /work.
+stats:
+  - { key: Tests, value: "\"56/56 passing\"" }
+  - { key: Cgpa, value: "3.85" }
+  - { key: Hackathon, value: "\"4th of 120 teams\"" }
+  - { key: Clients, value: "\"50+ WordPress sites\"" }
+  - { key: Articles, value: "\"200+ in Bangla\"" }
+
+beyond:
+  - 200+ tech articles in Bangla from 2019 to 2023, and a blog of my own that I grew and later sold
+  - 50+ WordPress sites for local clients, from the first call to the handover
+  - A short film about our community that I directed and edited, which won a storytelling award at DIU
+  - Helped start DIU's Software Quality Assurance and Testing Club and organized its testing workshops
+
+howIWork:
+  - { job: design, text: I design the product and its screens myself }
+  - { job: build, text: "Claude Code writes much of the code; I decide what it should do" }
+  - { job: test, text: xUnit runs the whole API against a throwaway PostgreSQL }
+  - { job: ship, text: "Every change goes through Git and GitHub; Chatrabash is live" }
+
+# Bangla versions of the text above, for the /bn pages. Leave a field out to fall back to English.
+bn:
+  shortName: হাসিব
+  role: ব্যাকএন্ড ডেভেলপার
+  city: ঢাকা
+  headline: আমি C# আর .NET দিয়ে ব্যাকএন্ড বানাই, আর সেগুলো আসল ডেটাবেসের সাথে টেস্ট করি
+  intro: >-
+    ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটিতে সফটওয়্যার ইঞ্জিনিয়ারিংয়ের শেষ সেমিস্টারে আছি।
+    কোড লেখার আগে কোড নিয়ে লিখতাম: বাংলায় দুইশোর বেশি টেক আর্টিকেল। এখন আমার বেশিরভাগ দিন
+    কাটে ASP.NET Core, EF Core আর PostgreSQL নিয়ে; পাশে থাকে Claude Code, আর আমাদের দুজনকেই
+    সৎ রাখে xUnit।
+  workSummary: >-
+    ঢাকার ব্যাকএন্ড ডেভেলপার, DIU-তে সফটওয়্যার ইঞ্জিনিয়ারিং শেষ করছি। ASP.NET Core, EF Core আর
+    PostgreSQL দিয়ে REST API বানাই, আর আসল ডেটাবেসের সাথে চলা ইন্টিগ্রেশন টেস্ট দিয়ে প্রমাণ করি
+    যে সেগুলো ঠিকঠাক কাজ করে।
+  beyond:
+    - ২০১৯ থেকে ২০২৩ সালে বাংলায় ২০০+ টেক আর্টিকেল, আর নিজের একটা ব্লগ, যেটা দাঁড় করিয়ে পরে বিক্রি করেছি
+    - লোকাল ক্লায়েন্টদের জন্য ৫০+ ওয়ার্ডপ্রেস সাইট, প্রথম কথা থেকে হ্যান্ডওভার পর্যন্ত
+    - আমাদের কমিউনিটি নিয়ে একটা শর্ট ফিল্ম, যেটা আমি পরিচালনা আর এডিট করেছি; DIU-তে স্টোরিটেলিং পুরস্কার পেয়েছে
+    - DIU-র সফটওয়্যার কোয়ালিটি অ্যাসিউরেন্স অ্যান্ড টেস্টিং ক্লাব শুরু করতে সাহায্য করেছি, টেস্টিং ওয়ার্কশপ আয়োজন করেছি
+  howIWork:
+    - { job: design, text: প্রোডাক্ট আর প্রতিটা স্ক্রিন আমি নিজে ডিজাইন করি }
+    - { job: build, text: "কোডের অনেকটা Claude Code লেখে; কী করবে সেটা আমি ঠিক করি" }
+    - { job: test, text: xUnit পুরো API-কে একটা অস্থায়ী PostgreSQL-এর সাথে চালায় }
+    - { job: ship, text: "প্রতিটা পরিবর্তন Git আর GitHub দিয়ে যায়; Chatrabash লাইভ" }

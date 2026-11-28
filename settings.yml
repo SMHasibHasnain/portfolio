@@ -1,0 +1,26 @@
+# Statiq settings. Every key here is also the fallback value for every document.
+
+Host: hasibhasnain.com
+LinksUseHttps: true
+LinkHideExtensions: true
+
+SiteTitle: S M Hasib Hasnain
+SiteDescription: Backend developer in Dhaka. I build backends in C# and .NET, and write about code and the life around it.
+Author: S M Hasib Hasnain
+
+# Pages are English unless their front matter (or a folder's _directory.yml) says otherwise.
+InLanguage: en
+
+# Code is coloured at build time, so no highlighting script ships to readers.
+HighlightCode: true
+GatherHeadingsLevel: 3
+
+# A post is hidden when it is a draft (unless you build with --setting ShowDrafts=true)
+# or when its Published date is still in the future.
+Excluded: => (GetBool("Draft") && !Context.Settings.GetBool("ShowDrafts")) || (ContainsKey("Published") && GetDateTime("Published") > DateTime.Now)
+
+# data/*.yml lives outside input/, so watch it explicitly in preview mode.
+WatchPaths: [ data ]
+
+# sitemap.xml comes from src/Pipelines/SitemapPipeline.cs instead (trailing slashes and hreflang).
+GenerateSitemap: false

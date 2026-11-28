@@ -1,0 +1,111 @@
+@* /work/ and /bn/work/: everything a recruiter needs. Model: the language. *@
+@model string
+@{
+    string lang = Model;
+    bool bn = lang == "bn";
+    Profile me = SiteData.Profile;
+    var my = me.In(lang);
+}
+<div class="wrap work-top">
+  <div class="work-intro">
+    <header class="page-head">
+      <span class="hand">@Lang.T("w.hand", lang)</span>
+      <h1>@my.Headline</h1>
+      <p>@my.WorkSummary</p>
+      <div class="actions">
+        @if (me.Available)
+        {
+          <span class="avail">@Lang.T("w.avail", lang) @my.City</span>
+        }
+      </div>
+      <div class="actions">
+        <a class="btn btn--ink" href="@me.Cv" download><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>@Lang.T("w.cv", lang)</a>
+        <a class="btn btn--ghost" href="mailto:@me.Email"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>@me.Email</a>
+      </div>
+    </header>
+    <figure class="file" aria-label="A summary of me, written as C#">
+      <div class="file-head"><b>Hasib.cs</b><span>C#</span></div>
+      <div class="src"><span class="l"><span class="k">var</span> <span class="p">hasib</span> = <span class="k">new</span> <span class="t">Developer</span></span><span class="l">{</span><span class="l">    Stack = [@Html.Raw(string.Join(", ", me.Stack.Take(3).Select(s => $"<span class=\"s\">\"{s}\"</span>")))],</span>@foreach (var stat in me.Stats)
+{<span class="l">    @stat.Key = @if (stat.Value.StartsWith('"')) {<span class="s">@stat.Value</span>} else {<span class="t">@stat.Value</span>},</span>}<span class="l">};</span><span class="l"><span class="c">// it compiles, and the tests pass</span></span></div>
+    </figure>
+  </div>
+
+  <section class="sec" id="projects">
+    <div class="sec-head"><div><span class="hand">@Lang.T("w.proof", lang)</span><h2>@Lang.T("w.projects", lang)</h2></div></div>
+    @await Html.PartialAsync("/_partials/_Projects.cshtml", new ProjectList(false, lang))
+    <h3 class="sub practice-title">@Lang.T("w.practice", lang)</h3>
+    <ul class="practice">
+    @foreach (var r in SiteData.Practice)
+    {
+      <li><a href="@r.Url"><strong>@r.NameIn(lang)</strong><span>@r.DescriptionIn(lang)</span><span class="chip">@r.Tag</span></a></li>
+    }
+    </ul>
+    <p class="practice-more"><a class="more" href="@me.Github">@Lang.T("w.github", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
+  </section>
+
+  <section class="sec" id="skills">
+    <div class="sec-head"><div><span class="hand">@Lang.T("w.toolbox", lang)</span><h2>@Lang.T("w.skills", lang)</h2></div></div>
+    <div class="skills">
+    @foreach (var g in SiteData.Skills)
+    {
+      <div class="sgroup">
+        <h3>@g.NameIn(lang)</h3>
+        <ul class="tiles">
+        @foreach (var s in g.Items)
+        {
+          <li>
+            @if (s.Icon.StartsWith('#'))
+            {
+              <svg class="@(s.Icon.StartsWith("#b-") ? "m" : "i")" aria-hidden="true"><use href="@s.Icon"/></svg>
+            }
+            else if (!string.IsNullOrEmpty(s.Icon))
+            {
+              <img class="@(s.Mono ? "mono" : "")" src="/assets/icons/@s.Icon" alt="" width="22" height="22" loading="lazy">
+            }
+            @s.NameIn(lang)
+          </li>
+        }
+        </ul>
+      </div>
+    }
+    </div>
+  </section>
+
+  <div class="sec duo">
+    <section>
+      <div class="sec-head"><div><span class="hand">@Lang.T("w.also", lang)</span><h2>@Lang.T("w.beyond", lang)</h2></div></div>
+      <ul class="checks">
+      @foreach (var b in my.Beyond)
+      {
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>@b</span></li>
+      }
+      </ul>
+    </section>
+    <section>
+      <div class="sec-head"><div><span class="hand">how-i-work.yml</span><h2>@Lang.T("w.how", lang)</h2></div></div>
+      <ol class="flow">
+      @foreach (var step in my.HowIWork)
+      {
+        <li><b>@step.Job</b><p>@step.Text</p></li>
+      }
+      </ol>
+    </section>
+  </div>
+
+  <div class="sec duo" id="contact">
+    <section>
+      <div class="sec-head"><div><span class="hand">@Lang.T("w.hello", lang)</span><h2>@Lang.T("w.contact", lang)</h2></div></div>
+      <ul class="contact-list">
+        <li><a href="mailto:@me.Email"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>@me.Email</a></li>
+        <li><a href="tel:@me.Phone.Replace(" ", "").Replace("-", "")"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>@me.Phone</a></li>
+        <li><a href="@me.Linkedin"><svg class="m" aria-hidden="true"><use href="#b-linkedin"/></svg>LinkedIn</a></li>
+        <li><a href="@me.Github"><svg class="m" aria-hidden="true"><use href="#b-github"/></svg>github.com/@me.GithubHandle</a></li>
+      </ul>
+    </section>
+    <section>
+      <div class="sec-head"><div><span class="hand">@Lang.T("w.machines", lang)</span><h2>@Lang.T("w.api", lang)</h2></div></div>
+      <a class="curl" href="/api/me.json">$ curl hasibhasnain.com/api/me.json</a>
+      <p class="api-note">@Lang.T("w.api.text", lang) <a class="link" href="/api/posts.json">/api/posts.json</a></p>
+    </section>
+  </div>
+</div>

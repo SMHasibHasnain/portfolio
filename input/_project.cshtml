@@ -1,0 +1,87 @@
+@{
+    Layout = "/_layout.cshtml";
+    var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
+    ProjectDoc p = Projects.From(Document);
+    var log = Projects.LogOf(p, content);
+    string type = p.Type.Key;
+}
+<article class="sheet post case case--@type">
+  <aside class="sheet-margin">
+    <a class="back" href="/work/#projects"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Work</a>
+  </aside>
+  <div class="sheet-main">
+    <header class="post-head">
+      <p class="kicker">
+        <span class="hand">@p.Type.Hand</span>
+        <span class="cat case-type"><svg class="i" aria-hidden="true"><use href="@p.Type.Icon"/></svg>@p.Type.Label</span>
+        @if (p.Draft)
+        {
+          <span class="pill pill--draft">draft, not published</span>
+        }
+      </p>
+      <h1>@p.Name</h1>
+      <p class="post-desc">@p.Summary</p>
+      <p class="post-meta">
+        <span>@p.Context</span>
+        @if (!string.IsNullOrEmpty(p.Year)) { <span>@p.Year</span> }
+        @if (log.Count > 0) { <a class="link" href="#build-log">@log.Count build log @(log.Count == 1 ? "entry" : "entries")</a> }
+      </p>
+      <div class="case-links">
+        @if (!string.IsNullOrEmpty(p.Live))
+        {
+          <a class="btn btn--ink" href="@p.Live"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>Live site</a>
+        }
+        @if (!string.IsNullOrEmpty(p.Github))
+        {
+          <a class="btn btn--ghost" href="@p.Github"><svg class="m" aria-hidden="true"><use href="#b-github"/></svg>Source</a>
+        }
+        @if (!string.IsNullOrEmpty(p.ProofLink))
+        {
+          <a class="btn btn--ghost btn--proof" href="@p.ProofLink"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>@p.Proof</a>
+        }
+      </div>
+    </header>
+
+    @await Html.PartialAsync("/_partials/_CaseSheet.cshtml", p)
+
+    @if (p.Highlights.Count > 0)
+    {
+      <section class="case-block">
+        <h2 class="case-h">What I did</h2>
+        <ul class="case-high">
+        @foreach (var h in p.Highlights)
+        {
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>@h</span></li>
+        }
+        </ul>
+        <div class="case-facts">
+          @foreach (var s in p.Stack)
+          {
+            <span class="chip">@s</span>
+          }
+        </div>
+      </section>
+    }
+
+    <div class="prose">
+      @RenderBody()
+    </div>
+
+    @if (log.Count > 0)
+    {
+      <section class="buildlog" id="build-log">
+        <h2 class="case-h"><span class="hand">from the notebook</span>Build log</h2>
+        <ol>
+        @foreach (var entry in log.AsEnumerable().Reverse())
+        {
+          <li lang="@entry.Lang">
+            <time datetime="@Lang.Iso(entry.Published)">@Lang.Date(entry.Published, entry.Lang)</time>
+            <a href="@entry.Link">@entry.Title</a>
+            @if (!string.IsNullOrEmpty(entry.Description)) { <p>@entry.Description</p> }
+          </li>
+        }
+        </ol>
+      </section>
+    }
+  </div>
+</article>

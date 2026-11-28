@@ -1,0 +1,5 @@
+# Life essays. Same keys as tech/_directory.yml; Topic comes from the life topics in data/topics.yml.
+Layout: /_post.cshtml
+Kind: essay
+Category: life
+Section: life

@@ -1,0 +1,45 @@
+@{
+    string lang = (string)ViewData["lang"]!;
+    var alternates = (List<(string Lang, string Link, bool IsTranslated)>)ViewData["alternates"]!;
+    string here = Seo.Link(Document);
+    string pre = Writing.Prefix(lang);
+    string Current(params string[] prefixes) => prefixes.Any(p => here.StartsWith(p)) ? "page" : "false";
+
+    // The language switch goes to this post's other version when there is one,
+    // otherwise to the other language's home.
+    var other = alternates.FirstOrDefault();
+    string switchLang = other.Link != null ? other.Lang : (lang == "bn" ? "en" : "bn");
+    string switchHref = other.Link ?? (lang == "bn" ? "/" : "/bn/");
+    string switchText = switchLang == "bn" ? "বাংলা" : "English";
+
+    // Notebook divider tabs: one colour per part of the site.
+    var tabs = new[]
+    {
+        (Key: "tech", Href: pre + "/tech/", Icon: "#d-terminal", Label: Lang.T("sec.tech", lang)),
+        (Key: "life", Href: pre + "/life/", Icon: "#d-coffee", Label: Lang.T("sec.life", lang)),
+        (Key: "notes", Href: pre + "/notes/", Icon: "#d-sticky", Label: Lang.T("sec.notes", lang)),
+        (Key: "work", Href: pre + "/work/", Icon: "#d-briefcase", Label: Lang.T("work", lang)),
+        (Key: "about", Href: pre + "/about", Icon: "#d-pencil", Label: Lang.T("about", lang)),
+    };
+}
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="@(lang == "bn" ? "/bn/" : "/")" aria-label="@SiteData.Profile.Name, @Lang.T("home", lang)">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7"/><path class="m-line" d="M9 4v24"/><path class="m-check" d="m13 16.5 4 4 8-9"/></svg>
+      <span class="brand-name">hasib</span>
+    </a>
+    <nav class="tabs" aria-label="Main">
+      @foreach (var t in tabs)
+      {
+        <a class="tab tab--@t.Key" href="@t.Href" aria-current="@Current("/" + t.Key, "/bn/" + t.Key)"><svg class="i" aria-hidden="true"><use href="@t.Icon"/></svg>@t.Label</a>
+      }
+    </nav>
+    <div class="toggles">
+      <a class="ctl lang-switch" href="@switchHref" lang="@switchLang" hreflang="@switchLang">@switchText</a>
+      <button class="ctl" id="themeBtn" type="button" aria-label="@Lang.T("theme", lang)">
+        <svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        <svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+      </button>
+    </div>
+  </div>
+</header>

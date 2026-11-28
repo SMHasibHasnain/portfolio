@@ -1,0 +1,153 @@
+@{
+    Layout = "/_layout.cshtml";
+    var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
+    Post post = Post.From(Document);
+    string lang = post.Lang;
+    var translations = Writing.TranslationsOf(post, content);
+    var series = Writing.SeriesOf(post, content);
+    var related = post.IsNote ? Enumerable.Empty<Post>() : Writing.Related(post, content);
+    var headings = Document.GetDocumentList(Keys.Headings);
+    string body = await Document.GetContentStringAsync();
+    int minutes = Writing.ReadingMinutes(body, lang);
+    Post original = post.IsTranslated ? translations.FirstOrDefault(t => !t.IsTranslated) : null;
+    string backHref = Writing.SectionLink(post.Section, lang);
+    var topic = post.Topic;
+    int index = series.ToList().FindIndex(s => s.Link == post.Link);
+    ProjectDoc project = Projects.Find(post.Project, content);
+    var log = project == null ? (IReadOnlyList<Post>)Array.Empty<Post>() : Projects.LogOf(project, content);
+    int logIndex = log.ToList().FindIndex(e => e.Link == post.Link);
+}
+<article class="sheet post post--@post.Kind post--@post.Category" lang="@lang">
+  <aside class="sheet-margin">
+    <a class="back" href="@backHref"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("sec." + post.Section, lang)</a>
+    @if (headings != null && headings.Count > 1 && !post.IsNote)
+    {
+      <nav class="toc" aria-label="@Lang.T("contents", lang)">
+        <p class="toc-title">@Lang.T("contents", lang)</p>
+        <ol>
+        @foreach (var h in headings)
+        {
+          <li class="toc-l@(h.GetInt(Keys.Level))"><a href="#@h.GetString(Keys.HeadingId)">@Html.Raw(await h.GetContentStringAsync())</a></li>
+        }
+        </ol>
+      </nav>
+    }
+  </aside>
+
+  <div class="sheet-main">
+    <header class="post-head">
+      <p class="kicker">
+        @await Html.PartialAsync("/_partials/_Sticker.cshtml", post.Icon)
+        <a class="cat cat--@post.Section" href="@Writing.SectionLink(post.Section, lang)">@Lang.T("sec." + post.Section, lang)</a>
+        @if (topic != null)
+        {
+          <a class="kicker-topic" href="@Writing.TopicLink(post.Section, topic.Key, lang)">@topic.NameIn(lang)</a>
+        }
+        @if (post.Draft)
+        {
+          <span class="pill pill--draft">draft, not published</span>
+        }
+      </p>
+      <h1>@post.Title</h1>
+      @if (!string.IsNullOrWhiteSpace(post.Description) && !post.IsNote)
+      {
+        <p class="post-desc">@post.Description</p>
+      }
+      <p class="post-meta">
+        <time datetime="@Lang.Iso(post.Published)">@Lang.Date(post.Published, lang)</time>
+        @if (!post.IsNote)
+        {
+          <span>@Lang.Digits(minutes, lang) @Lang.T("min", lang)</span>
+        }
+        @if (post.Updated is { } updated && updated.Date > post.Published.Date)
+        {
+          <span>@Lang.T("updated", lang) <time datetime="@Lang.Iso(updated)">@Lang.Date(updated, lang)</time></span>
+        }
+      </p>
+
+      @if (original != null)
+      {
+        <p class="translated" lang="@lang">
+          <span class="hand">@(lang == "bn" ? "অনুবাদ" : "translated")</span>
+          @Lang.T("translatedFrom", lang).
+          <a href="@original.Link" hreflang="@original.Lang" lang="@original.Lang">@Lang.T("readOriginal", lang)</a>
+        </p>
+      }
+      else if (translations.Count > 0)
+      {
+        <p class="translated">
+          @foreach (var t in translations)
+          {
+            <a class="lang-pill" href="@t.Link" hreflang="@t.Lang" lang="@t.Lang">@Lang.T("readIn." + t.Lang, t.Lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          }
+        </p>
+      }
+
+      @if (series.Count > 1)
+      {
+        <details class="series" open>
+          <summary><span class="hand">@Lang.T("series", lang)</span> <a href="@Writing.SeriesLink(post.Series!)">@post.Series</a> · @Lang.T("part", lang) @Lang.Digits(index + 1, lang)/@Lang.Digits(series.Count, lang)</summary>
+          <ol>
+          @foreach (var s in series)
+          {
+            <li>@if (s.Link == post.Link) { <strong aria-current="page">@s.Title</strong> } else { <a href="@s.Link">@s.Title</a> }</li>
+          }
+          </ol>
+        </details>
+      }
+      @if (project != null)
+      {
+        <a class="logcard pcard--@project.Type.Key" href="@project.Link#build-log">
+          <span class="hand">@(lang == "bn" ? "প্রজেক্টের খাতা থেকে" : "from the build log of")</span>
+          <strong>@project.Name</strong>
+          <span class="logcard-meta">@project.Type.Label · @(lang == "bn" ? "এন্ট্রি" : "entry") @Lang.Digits(logIndex + 1, lang)/@Lang.Digits(log.Count, lang)</span>
+        </a>
+      }
+    </header>
+
+    <div class="prose">
+      @RenderBody()
+    </div>
+
+    <footer class="post-foot">
+      <p class="endmark"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> <span class="hand">@Lang.T("endmark", lang)</span></p>
+
+      @if (post.Tags.Count > 0)
+      {
+        <ul class="tags" aria-label="Tags">
+        @foreach (var tag in post.Tags)
+        {
+          <li><a href="@Writing.TagLink(tag, lang)">#@tag</a></li>
+        }
+        </ul>
+      }
+
+      @if (series.Count > 1)
+      {
+        <nav class="pager" aria-label="Series">
+          @if (index > 0)
+          {
+            <a class="pager-prev" href="@series[index - 1].Link"><span>← @Lang.T("part", lang) @Lang.Digits(index, lang)</span>@series[index - 1].Title</a>
+          }
+          @if (index < series.Count - 1)
+          {
+            <a class="pager-next" href="@series[index + 1].Link"><span>@Lang.T("part", lang) @Lang.Digits(index + 2, lang) →</span>@series[index + 1].Title</a>
+          }
+        </nav>
+      }
+
+      @if (related.Any())
+      {
+        <section class="related">
+          <h2 class="hand">@Lang.T("related", lang)</h2>
+          <ul>
+          @foreach (var r in related)
+          {
+            <li lang="@r.Lang"><a href="@r.Link">@r.Title</a> <span class="cat cat--@r.Section">@Lang.T("sec." + r.Section, r.Lang)</span></li>
+          }
+          </ul>
+        </section>
+      }
+    </footer>
+  </div>
+</article>

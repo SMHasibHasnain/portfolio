@@ -1,0 +1,72 @@
+@* A list of posts, one language only, grouped by year (Tania-style) or flat.
+   Each row: a sticker icon, title, date and topic underneath, tags on the right. *@
+@model Site.PostList
+@{
+    var posts = Model.Posts.ToList();
+    string lang = Model.Lang;
+    var groups = Model.ByYear
+        ? posts.GroupBy(p => p.Year).Select(g => (Label: Lang.Digits(g.Key, lang), Items: g.ToList())).ToList()
+        : new List<(string Label, List<Post> Items)> { ("", posts) };
+}
+@if (posts.Count == 0)
+{
+  <p class="empty">@(string.IsNullOrEmpty(Model.Empty) ? (lang == "bn" ? "এখানে এখনো কিছু লেখা হয়নি।" : "Nothing here yet. The first pages of this notebook are still being written.") : Model.Empty)</p>
+}
+else
+{
+  <div class="years@(Model.ByYear ? "" : " years--flat")@(Model.Compact ? " years--compact" : "")">
+  @foreach (var group in groups)
+  {
+    <section class="year">
+      @if (Model.ByYear)
+      {
+        <h2 class="year-label">@group.Label</h2>
+      }
+      <ol class="entries">
+      @foreach (var p in group.Items)
+      {
+        var topic = p.Topic;
+        <li class="entry entry--@p.Section" lang="@p.Lang">
+          @await Html.PartialAsync("/_partials/_Sticker.cshtml", p.Icon)
+          <div class="entry-main">
+            <a class="entry-title" href="@p.Link">@p.Title</a>
+            <p class="entry-meta">
+              <time datetime="@Lang.Iso(p.Published)">@(Model.ByYear ? Lang.ShortDate(p.Published, lang) : Lang.Date(p.Published, lang))</time>
+              @if (Model.ShowSection)
+              {
+                <a class="cat cat--@p.Section" href="@Writing.SectionLink(p.Section, lang)">@Lang.T("sec." + p.Section, lang)</a>
+              }
+              @if (topic != null)
+              {
+                <a class="entry-topic" href="@Writing.TopicLink(p.Section, topic.Key, lang)">@topic.NameIn(lang)</a>
+              }
+              @if (p.Series != null)
+              {
+                <span class="entry-series">@Lang.T("part", lang) @Lang.Digits(p.SeriesPart, lang)</span>
+              }
+              @if (Writing.HasTranslation(p, Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content))))
+              {
+                <span class="pill" title="@(p.IsBangla ? "Also in English" : "Also in Bangla")">@(p.IsBangla ? "EN" : "বাং")</span>
+              }
+              @if (p.Draft)
+              {
+                <span class="pill pill--draft">draft</span>
+              }
+            </p>
+          </div>
+          @if (!Model.Compact && p.Tags.Count > 0)
+          {
+            <ul class="entry-tags">
+            @foreach (var tag in p.Tags.Take(3))
+            {
+              <li><a href="@Writing.TagLink(tag, lang)">#@tag</a></li>
+            }
+            </ul>
+          }
+        </li>
+      }
+      </ol>
+    </section>
+  }
+  </div>
+}

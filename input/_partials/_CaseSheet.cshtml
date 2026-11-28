@@ -1,0 +1,97 @@
+@* The fact sheet at the top of a case study. Same data, a different object per project type:
+   a blueprint spec sheet, a browser window, a manila client file, a terminal, a film poster, lab notes. *@
+@model Site.ProjectDoc
+@{
+    var p = Model;
+}
+@switch (p.Type.Key)
+{
+  case "webapp":
+    <figure class="sheet-browser">
+      <div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">@(p.Live?.Replace("https://", "") ?? p.Slug)</span></div>
+      <div class="browser-view">
+        @if (!string.IsNullOrEmpty(p.Cover))
+        {
+          <img src="@p.Cover" alt="@p.Name, screenshot" loading="lazy">
+        }
+        else
+        {
+          <dl class="facts facts--plain">
+          @foreach (var f in p.Facts)
+          {
+            <div><dt>@f.Key</dt><dd>@f.Value</dd></div>
+          }
+          </dl>
+        }
+      </div>
+    </figure>
+    break;
+
+  case "client":
+    <div class="sheet-folder">
+      <span class="folder-tab">client file</span>
+      <dl class="facts facts--form">
+      @foreach (var f in p.Facts)
+      {
+        <div><dt>@f.Key</dt><dd>@f.Value</dd></div>
+      }
+      </dl>
+      @if (!string.IsNullOrEmpty(p.Quote))
+      {
+        <blockquote class="testimonial taped"><p>“@p.Quote”</p><footer>@p.QuoteBy</footer></blockquote>
+      }
+    </div>
+    break;
+
+  case "tool":
+    <div class="sheet-term">
+      <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span>@p.Slug</span></div>
+      <pre class="term-out"><span class="pr">$</span> @(p.Command ?? p.Slug)
+@foreach (var f in p.Facts)
+{<span class="dim"># @f.Key.ToLowerInvariant():</span> @f.Value
+}<span class="pr">$</span> <span class="cursor"></span></pre>
+    </div>
+    break;
+
+  case "creative":
+    <div class="sheet-poster">
+      <p class="poster-kicker">@p.Context@(string.IsNullOrEmpty(p.Year) ? "" : " · " + p.Year)</p>
+      <p class="poster-title">@p.Name</p>
+      <dl class="credits">
+      @foreach (var f in p.Facts)
+      {
+        <div><dt>@f.Key</dt><dd>@f.Value</dd></div>
+      }
+      </dl>
+      @if (!string.IsNullOrEmpty(p.Quote))
+      {
+        <blockquote class="laurel"><p>“@p.Quote”</p><footer>@p.QuoteBy</footer></blockquote>
+      }
+    </div>
+    break;
+
+  case "lab":
+    <div class="sheet-lab">
+      @foreach (var f in p.Facts)
+      {
+        <div class="lab-row"><span class="hand">@f.Key.ToLowerInvariant()</span><p>@f.Value</p></div>
+      }
+    </div>
+    break;
+
+  default:
+    <div class="sheet-spec">
+      <div class="spec-head"><span>SPEC</span><span>@p.Slug</span></div>
+      <dl class="facts facts--spec">
+      @foreach (var f in p.Facts)
+      {
+        <div><dt>@f.Key</dt><dd>@f.Value</dd></div>
+      }
+      </dl>
+      @if (!string.IsNullOrEmpty(p.Proof))
+      {
+        <span class="stamp stamp--pass">✓ @p.Proof</span>
+      }
+    </div>
+    break;
+}

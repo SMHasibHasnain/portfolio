@@ -1,0 +1,14 @@
+# Topics: the categories inside a section. A post picks one with "Topic: <key>".
+# icon: a file in input/assets/icons or a sprite id (#d-... are the hand-drawn doodles).
+tech:
+  - { key: dotnet, name: ".NET and C#", nameBn: ".NET আর C#", icon: csharp.svg, about: "The language and the runtime I work in every day." }
+  - { key: databases, name: Databases, nameBn: ডেটাবেস, icon: "#d-database", about: "PostgreSQL, EF Core, migrations, and queries that stay fast." }
+  - { key: testing, name: Testing, nameBn: টেস্টিং, icon: "#i-flask", about: "Integration tests against real databases, and proving code works." }
+  - { key: apis, name: APIs and auth, nameBn: API আর অথেনটিকেশন, icon: "#i-rest", about: "REST design, JWT, permissions, and the details that bite." }
+  - { key: tools, name: Tools and AI, nameBn: টুলস আর AI, icon: "#d-sparkles", about: "Linux, Git, editors, and working alongside AI." }
+  - { key: career, name: Career, nameBn: ক্যারিয়ার, icon: "#d-briefcase", about: "Learning, interviews, freelancing, and the first job." }
+life:
+  - { key: dhaka, name: Dhaka, nameBn: ঢাকা, icon: "#i-pin", about: "The city I live and work in." }
+  - { key: study, name: Study, nameBn: পড়াশোনা, icon: "#d-cap", about: "University, exams, and learning how to learn." }
+  - { key: reflections, name: Reflections, nameBn: ভাবনা, icon: "#d-coffee", about: "Thinking out loud, usually over tea." }
+  - { key: books, name: Books, nameBn: বই, icon: "#d-book", about: "What I'm reading and what stuck." }

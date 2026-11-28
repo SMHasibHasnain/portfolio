@@ -1,0 +1,116 @@
+using Statiq.Common;
+
+namespace Site;
+
+/// <summary>
+/// A kind of project. Each one has its own look on cards and on its case study page
+/// (see "Project types" in site.css), so a film doesn't wear an API's clothes.
+/// </summary>
+public sealed record ProjectType(string Key, string Label, string Hand, string Icon, string LabelBn = "", string HandBn = "")
+{
+    public string LabelIn(string lang) => lang == "bn" && LabelBn.Length > 0 ? LabelBn : Label;
+    public string HandIn(string lang) => lang == "bn" && HandBn.Length > 0 ? HandBn : Hand;
+}
+
+/// <summary>A project, read from the front matter of input/work/&lt;slug&gt;.md.</summary>
+public sealed record ProjectDoc(
+    IDocument Document,
+    string Slug,
+    string Name,
+    ProjectType Type,
+    string Context,
+    string Year,
+    string Status,
+    string Summary,
+    IReadOnlyList<string> Highlights,
+    IReadOnlyList<string> Stack,
+    IReadOnlyList<KeyValuePair<string, string>> Facts,
+    string? Github,
+    string? Live,
+    string? Proof,
+    string? ProofLink,
+    string? Cover,
+    string? Command,
+    string? Quote,
+    string? QuoteBy,
+    bool Featured,
+    int Order,
+    bool Draft)
+{
+    public string Link => Seo.Link(Document);
+
+    // Bangla versions from front matter (ContextBn, SummaryBn, HighlightsBn, ProofBn), else English.
+    public string ContextIn(string lang) => Pick(lang, "ContextBn", Context);
+    public string SummaryIn(string lang) => Pick(lang, "SummaryBn", Summary);
+    public string? ProofIn(string lang) => Proof is null ? null : Pick(lang, "ProofBn", Proof);
+    public IReadOnlyList<string> HighlightsIn(string lang) =>
+        lang == "bn" && Document.GetList<string>("HighlightsBn") is { Count: > 0 } bn ? bn : Highlights;
+
+    private string Pick(string lang, string key, string fallback) =>
+        lang == "bn" && Document.GetString(key) is { Length: > 0 } value ? value : fallback;
+}
+
+public static class Projects
+{
+    public static readonly IReadOnlyList<ProjectType> Types =
+    [
+        new("backend", "Backend and APIs", "spec sheet", "#i-rest", "ব্যাকএন্ড ও API", "স্পেক শিট"),
+        new("webapp", "Web apps", "shipped", "#i-out", "ওয়েব অ্যাপ", "লাইভ"),
+        new("client", "Client work", "client file", "#i-box", "ক্লায়েন্টের কাজ", "ক্লায়েন্ট ফাইল"),
+        new("tool", "Tools and libraries", "a tool", "#i-plug", "টুলস ও লাইব্রেরি", "একটা টুল"),
+        new("creative", "Creative", "off screen", "#i-film", "সৃজনশীল কাজ", "পর্দার বাইরে"),
+        new("lab", "Experiments", "lab notes", "#i-flask", "এক্সপেরিমেন্ট", "ল্যাব নোট"),
+    ];
+
+    public static ProjectType TypeOf(string? key) =>
+        Types.FirstOrDefault(t => t.Key == key) ?? Types[0];
+
+    public static IReadOnlyList<ProjectDoc> All(IEnumerable<IDocument> content) => content
+        .Where(d => d.GetString(SiteKeys.Kind) == "project" && d.Source.Extension == ".md")
+        .Select(From)
+        .OrderBy(p => p.Order)
+        .ThenByDescending(p => p.Year)
+        .ToList();
+
+    public static ProjectDoc? Find(string? slug, IEnumerable<IDocument> content) =>
+        slug is null ? null : All(content).FirstOrDefault(p => p.Slug == slug);
+
+    /// <summary>Posts that belong to a project's build log (front matter: <c>Project: slug</c>).</summary>
+    public static IReadOnlyList<Post> LogOf(ProjectDoc project, IEnumerable<IDocument> content) =>
+        Writing.All(content).Where(p => p.Project == project.Slug).OrderBy(p => p.Published).ToList();
+
+    public static ProjectDoc From(IDocument doc) => new(
+        doc,
+        doc.Source.FileNameWithoutExtension.ToString(),
+        doc.GetString(Keys.Title, ""),
+        TypeOf(doc.GetString("Type")),
+        doc.GetString("Context", ""),
+        doc.GetString("Year", ""),
+        doc.GetString("Status", ""),
+        doc.GetString("Summary") ?? doc.GetString(WebKeys.Description, ""),
+        doc.GetList<string>("Highlights") ?? (IReadOnlyList<string>)Array.Empty<string>(),
+        doc.GetList<string>("Stack") ?? (IReadOnlyList<string>)Array.Empty<string>(),
+        ReadFacts(doc),
+        doc.GetString("Github"),
+        doc.GetString("Live"),
+        doc.GetString("Proof"),
+        doc.GetString("ProofLink"),
+        doc.GetString("Cover"),
+        doc.GetString("Command"),
+        doc.GetString("Quote"),
+        doc.GetString("QuoteBy"),
+        doc.GetBool("Featured"),
+        doc.GetInt("Order", 100),
+        doc.GetBool(SiteKeys.Draft));
+
+    // Facts is a list of "Key: Value" strings. (Statiq drops nested YAML maps from front
+    // matter, so a list of strings is the dependable shape.) Split at the first colon.
+    private static IReadOnlyList<KeyValuePair<string, string>> ReadFacts(IDocument doc) =>
+        (doc.GetList<string>("Facts") ?? (IReadOnlyList<string>)Array.Empty<string>())
+            .Select(f => f.Split(':', 2))
+            .Select(parts => new KeyValuePair<string, string>(parts[0].Trim(), parts.Length > 1 ? parts[1].Trim() : ""))
+            .ToList();
+}
+
+/// <summary>Model for the _Projects partial.</summary>
+public sealed record ProjectList(bool FeaturedOnly, string Lang = "en");

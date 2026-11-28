@@ -1,0 +1,14 @@
+---
+Title: >
+  => GetString("GroupKey") is string key ? $"#{key}" : "সব ট্যাগ"
+Layout: /_layout.cshtml
+Kind: page
+ArchiveSources: ["bn/tech/*", "bn/life/*", "bn/notes/*"]
+ArchiveKey: Tags
+ArchiveKeyComparer: => StringComparer.OrdinalIgnoreCase.ToConvertingEqualityComparer()
+ArchiveDestination: >
+  => GetString("GroupKey") is string key ? $"bn/tags/{Site.Writing.Slug(key)}/index.html" : "bn/tags/all/index.html"
+NoIndex: => GetString("GroupKey") == null
+IncludeInSitemap: => GetString("GroupKey") != null
+---
+@await Html.PartialAsync("/_partials/_TagPage.cshtml", "bn")

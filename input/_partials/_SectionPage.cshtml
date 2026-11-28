@@ -1,0 +1,46 @@
+@* /tech/, /life/ and their topic pages, in English or Bangla. *@
+@model Site.SectionPage
+@{
+    var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
+    string lang = Model.Lang;
+    string sec = Model.Section;
+    var all = Writing.In(content, lang, sec);
+    var posts = Model.TopicKey == null ? all : all.Where(p => p.TopicKey == Model.TopicKey).ToList();
+    var topic = SiteData.FindTopic(sec, Model.TopicKey);
+    var topics = SiteData.TopicsOf(sec).Select(t => (Topic: t, Count: all.Count(p => p.TopicKey == t.Key))).Where(x => x.Count > 0).ToList();
+    var tags = posts.SelectMany(p => p.Tags).GroupBy(t => t, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Take(24).ToList();
+
+    var intro = new Dictionary<string, (string Hand, string En, string HandBn, string Bn)>
+    {
+        ["tech"] = ("code, mostly", "Building backends with C# and .NET, testing them against real databases, and the tools around that.", "কোড, বেশিরভাগ সময়", "C# আর .NET দিয়ে ব্যাকএন্ড বানানো, আসল ডেটাবেসের সাথে টেস্ট করা, আর তার আশেপাশের টুলস।"),
+        ["life"] = ("off the clock", "Essays from outside the editor: studying, Dhaka, work, and the things I'm figuring out.", "কোডের বাইরে", "এডিটরের বাইরের লেখা: পড়াশোনা, ঢাকা, কাজ, আর যা কিছু বোঝার চেষ্টা করছি।"),
+    }[sec];
+    string hand = lang == "bn" ? intro.HandBn : intro.Hand;
+    string lede = topic != null ? topic.About : (lang == "bn" ? intro.Bn : intro.En);
+    string feed = Writing.Prefix(lang) + (lang == "bn" ? "/feed.xml" : $"/{sec}/feed.xml");
+}
+<div class="wrap section-page section-page--@sec">
+  <header class="page-head">
+    <span class="hand">@(topic != null ? Lang.T("sec." + sec, lang).ToLowerInvariant() + " · " + (lang == "bn" ? "বিষয়" : "topic") : hand)</span>
+    <h1>@if (topic != null) {<svg class="i topic-icon" aria-hidden="true"><use href="@(topic.Icon.StartsWith("#") ? topic.Icon : "#d-terminal")"/></svg>}@(topic?.NameIn(lang) ?? Lang.T("sec." + sec, lang))</h1>
+    <p>@lede</p>
+  </header>
+  <nav class="filters topics" aria-label="@Lang.T("topics", lang)">
+    <a href="@Writing.SectionLink(sec, lang)" aria-current="@(topic == null ? "page" : "false")">@Lang.T("everything", lang) <sup>@Lang.Digits(all.Count, lang)</sup></a>
+    @foreach (var t in topics)
+    {
+      <a href="@Writing.TopicLink(sec, t.Topic.Key, lang)" aria-current="@(topic?.Key == t.Topic.Key ? "page" : "false")">@t.Topic.NameIn(lang) <sup>@Lang.Digits(t.Count, lang)</sup></a>
+    }
+    <a class="rss" href="@feed"><svg class="i" aria-hidden="true"><use href="#i-rss"/></svg>RSS</a>
+  </nav>
+  @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(posts, Lang: lang))
+  @if (tags.Count > 0)
+  {
+    <ul class="tag-cloud" aria-label="Tags">
+    @foreach (var t in tags)
+    {
+      <li><a href="@Writing.TagLink(t.Key, lang)">#@t.Key</a><sup>@Lang.Digits(t.Count(), lang)</sup></li>
+    }
+    </ul>
+  }
+</div>

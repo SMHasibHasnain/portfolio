@@ -1,0 +1,61 @@
+@* Project cards, shared by the home page (featured only) and /work (everything, with type filters).
+   Model: true = featured only. Each type draws its own strip on top of the card (see site.css). *@
+@model Site.ProjectList
+@{
+    var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
+    string lang = Model.Lang;
+    var projects = Projects.All(content).Where(p => !Model.FeaturedOnly || p.Featured).ToList();
+    var types = projects.Select(p => p.Type).Distinct().ToList();
+}
+@if (!Model.FeaturedOnly && types.Count > 1)
+{
+  <div class="filters pfilters" role="group" aria-label="Filter projects by type" data-pfilter>
+    <button type="button" aria-pressed="true" data-type="">@Lang.T("all", lang) <sup>@Lang.Digits(projects.Count, lang)</sup></button>
+    @foreach (var t in types)
+    {
+      <button type="button" aria-pressed="false" data-type="@t.Key"><svg class="i" aria-hidden="true"><use href="@t.Icon"/></svg>@t.LabelIn(lang) <sup>@Lang.Digits(projects.Count(p => p.Type == t), lang)</sup></button>
+    }
+  </div>
+}
+<div class="projects">
+@foreach (var p in projects)
+{
+  <article class="pcard pcard--@p.Type.Key" data-type="@p.Type.Key">
+    <div class="pcard-strip" aria-hidden="true">
+      @switch (p.Type.Key)
+      {
+        case "webapp":
+          <span class="dots"><i></i><i></i><i></i></span><span class="url">@(p.Live?.Replace("https://", "").TrimEnd('/') ?? p.Slug)</span>
+          break;
+        case "tool":
+          <span class="prompt">$ @(p.Command ?? p.Slug)</span>
+          break;
+        case "client":
+          <span class="tab">@(p.Facts.FirstOrDefault(f => f.Key == "Client").Value ?? "client file")</span>
+          break;
+        case "backend":
+          <span class="spec">@(p.Proof ?? "spec")</span>
+          break;
+      }
+    </div>
+    <div class="pcard-body">
+      <p class="pcard-type"><svg class="i" aria-hidden="true"><use href="@p.Type.Icon"/></svg>@p.Type.LabelIn(lang)<span>·</span>@p.ContextIn(lang)</p>
+      <h3><a href="@p.Link">@p.Name</a>@if (p.Draft) {<span class="pill pill--draft">draft</span>}</h3>
+      <p class="pcard-sum">@p.SummaryIn(lang)</p>
+      <div class="stack">
+        @foreach (var s in p.Stack)
+        {
+          <span class="chip">@s</span>
+        }
+      </div>
+      <p class="proof">
+        @if (!string.IsNullOrEmpty(p.Proof))
+        {
+          <span class="ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>@p.ProofIn(lang)</span>
+        }
+        <span class="more">@Lang.T("case.en", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+      </p>
+    </div>
+  </article>
+}
+</div>

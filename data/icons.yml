@@ -1,0 +1,31 @@
+# Tag -> icon. A tech post with no Icon of its own takes the icon of its first tag found here,
+# then its topic's icon. Files live in input/assets/icons; "#..." ids are in _partials/_Icons.cshtml.
+csharp: csharp.svg
+dotnet: dotnetcore.svg
+aspnetcore: dotnetcore.svg
+efcore: entityframeworkcore.svg
+postgres: postgresql.svg
+postgresql: postgresql.svg
+sqlite: sqlite.svg
+mysql: mysql.svg
+xunit: "#i-flask"
+testing: "#i-flask"
+postman: postman.svg
+jmeter: jmeter.svg
+git: git.svg
+github: "#b-github"
+linux: fedora.svg
+fedora: fedora.svg
+vscode: vscode.svg
+visualstudio: visualstudio.svg
+claude: claude.svg
+ai: claude.svg
+jwt: "#b-jwt"
+auth: "#b-jwt"
+javascript: javascript.svg
+html: html5.svg
+css: css3.svg
+tailwind: tailwindcss.svg
+bootstrap: bootstrap.svg
+wordpress: wordpress.svg
+java: java.svg

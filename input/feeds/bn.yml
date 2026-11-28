@@ -1,0 +1,5 @@
+FeedSources: ["bn/tech/*", "bn/life/*", "bn/notes/*"]
+FeedRss: bn/feed.xml
+FeedTitle: এস এম হাসিব হাসনাইন, বাংলা লেখা
+FeedDescription: কোড, টেস্টিং আর জীবন নিয়ে বাংলা লেখা।
+FeedSize: 30

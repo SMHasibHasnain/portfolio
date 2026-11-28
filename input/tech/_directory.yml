@@ -1,0 +1,21 @@
+# Tech articles. The folder decides the section; the same keys work in life/, notes/ and bn/*.
+#
+#   Title:        required
+#   Description:  one or two sentences; used for lists, SEO, social cards and RSS
+#   Published:    2026-11-29  (a future date keeps the post hidden until then)
+#   Updated:      2026-12-05  (optional)
+#   Topic:        a key from data/topics.yml for this section, e.g. databases
+#   Tags:         [efcore, testing]   (the first tag with a logo in data/icons.yml becomes the post's icon)
+#   Icon:         optional override: a file in /assets/icons (postgresql.svg) or a sprite id (#d-coffee)
+#   Series:       Building ServiceHub BD   (posts with the same name are linked, in SeriesPart order)
+#   SeriesPart:   1
+#   Project:      servicehub-bd   (adds the post to that project's build log)
+#   Translation:  a shared key, the same on the English and Bangla versions
+#   TranslatedFrom: en   (only on the translated version)
+#   Image:        /assets/posts/cover.png   (optional; otherwise a social card is generated)
+#   Draft:        true   (hidden unless built with --setting ShowDrafts=true)
+#   Sample:       true   (dummy content; delete all of it with: grep -rl "^Sample: true" input | xargs rm)
+Layout: /_post.cshtml
+Kind: article
+Category: tech
+Section: tech

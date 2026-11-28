@@ -1,0 +1,26 @@
+@* Simple pages (about, now, uses, colophon): the notebook sheet without post metadata. *@
+@{
+    Layout = "/_layout.cshtml";
+    string lang = Document.GetString(SiteKeys.InLanguage, "en");
+}
+<article class="sheet post page post--@Document.GetString("Style", "page")">
+  <aside class="sheet-margin">
+    <a class="back" href="@(lang == "bn" ? "/bn/" : "/")"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("home", lang)</a>
+  </aside>
+  <div class="sheet-main">
+    <header class="post-head">
+      @if (Document.GetString("Kicker") is string kicker)
+      {
+        <p class="kicker"><span class="hand">@kicker</span></p>
+      }
+      <h1>@Document.GetString(Keys.Title)</h1>
+      @if (Document.GetString("Lede") is string lede)
+      {
+        <p class="post-desc">@lede</p>
+      }
+    </header>
+    <div class="prose">
+      @RenderBody()
+    </div>
+  </div>
+</article>

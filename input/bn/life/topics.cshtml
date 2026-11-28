@@ -1,0 +1,15 @@
+---
+Title: >
+  => GetString("GroupKey") is string key ? (Site.SiteData.FindTopic("life", key)?.NameBn ?? key) : "জীবন"
+Description: >
+  => GetString("GroupKey") is string key ? Site.SiteData.FindTopic("life", key)?.About : null
+Layout: /_layout.cshtml
+Kind: page
+ArchiveSources: bn/life/*
+ArchiveKey: Topic
+ArchiveDestination: >
+  => GetString("GroupKey") is string key ? $"bn/life/{key}/index.html" : "bn/life/topics/index.html"
+NoIndex: => GetString("GroupKey") == null
+IncludeInSitemap: => GetString("GroupKey") != null
+---
+@await Html.PartialAsync("/_partials/_SectionPage.cshtml", new SectionPage("life", "bn", Document.GetString(Keys.GroupKey)))

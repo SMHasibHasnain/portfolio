@@ -1,0 +1,28 @@
+@* /now and /bn/now. Model: the language. *@
+@model string
+@{
+    string lang = Model;
+    bool bn = lang == "bn";
+    NowPage now = SiteData.Now;
+}
+<article class="sheet post page post--essay">
+  <aside class="sheet-margin">
+    <a class="back" href="@(bn ? "/bn/" : "/")"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("home", lang)</a>
+  </aside>
+  <div class="sheet-main">
+    <header class="post-head">
+      <p class="kicker"><span class="hand">@(bn ? "একটা /now পাতা" : "a /now page")</span></p>
+      <h1>@(bn ? "এখন কী করছি" : "What I'm doing now")</h1>
+      <p class="post-meta"><span><svg class="i" aria-hidden="true" style="display:inline;vertical-align:-3px"><use href="#i-pin"/></svg> @now.PlaceIn(lang)</span><span>@Lang.T("updated", lang) <time datetime="@Lang.Iso(now.Updated)">@Lang.Date(now.Updated, lang)</time></span></p>
+    </header>
+    <div class="prose">
+      <ul>
+      @foreach (var item in now.ItemsIn(lang))
+      {
+        <li>@item</li>
+      }
+      </ul>
+      <p class="api-note">@if (bn) {<text>এটা একটা <a href="https://nownownow.com/about">now পাতা</a>: এই মুহূর্তে জীবনে কী চলছে, তার ছোট হিসাব।</text>} else {<text>This is a <a href="https://nownownow.com/about">now page</a>. It lives in <code>data/now.yml</code>, and the sticky note on the home page reads the same file.</text>}</p>
+    </div>
+  </div>
+</article>

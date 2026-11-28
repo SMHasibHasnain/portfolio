@@ -1,0 +1,34 @@
+@* /notes/ and /bn/notes/: every note in full, newest first. Model: the language. *@
+@model string
+@{
+    string lang = Model;
+    var notes = Writing.In(Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content)), lang, "notes");
+}
+<div class="wrap section-page section-page--notes">
+  <header class="page-head">
+    <span class="hand">@(lang == "bn" ? "আজ যা শিখলাম" : "today I learned")</span>
+    <h1>@Lang.T("sec.notes", lang)</h1>
+    <p>@(lang == "bn" ? "নিজের জন্য ছোট নোট। যা শিখেছি, ঠিক করেছি বা মনে রাখতে চাই, কয়েক লাইনে।" : "Short notes to self. Things I learned, fixed or want to remember, a few lines each.")</p>
+  </header>
+  <nav class="filters" aria-label="Notes">
+    <a href="@Writing.SectionLink("notes", lang)" aria-current="page">@Lang.T("everything", lang) <sup>@Lang.Digits(notes.Count, lang)</sup></a>
+    <a class="rss" href="@(Writing.Prefix(lang))@(lang == "bn" ? "/feed.xml" : "/notes/feed.xml")"><svg class="i" aria-hidden="true"><use href="#i-rss"/></svg>RSS</a>
+  </nav>
+  @if (notes.Count == 0)
+  {
+    <p class="empty">@(lang == "bn" ? "এখনো কোনো নোট নেই।" : "No notes yet. They will collect here, a few lines at a time.")</p>
+  }
+  else
+  {
+    <div class="note-stream">
+    @foreach (var n in notes)
+    {
+      <article class="note-full" lang="@n.Lang">
+        <p class="note-meta">@await Html.PartialAsync("/_partials/_Sticker.cshtml", n.Icon)<time datetime="@Lang.Iso(n.Published)">@Lang.Date(n.Published, lang)</time>@foreach (var t in n.Tags) {<a href="@Writing.TagLink(t, lang)">#@t</a>}</p>
+        <h2><a href="@n.Link">@n.Title</a></h2>
+        <div class="prose">@Html.Raw(await n.Document.GetContentStringAsync())</div>
+      </article>
+    }
+    </div>
+  }
+</div>

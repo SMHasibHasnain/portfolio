@@ -1,0 +1,195 @@
+using YamlDotNet.Serialization;
+using YamlDotNet.Serialization.NamingConventions;
+
+namespace Site;
+
+/// <summary>
+/// Typed access to the YAML files in <c>data/</c>. Razor pages, the JSON API
+/// pipeline and the layouts all read from here, so each fact lives in one place.
+/// Files are re-read whenever they change, which keeps <c>preview</c> mode live.
+/// </summary>
+public static class SiteData
+{
+    private static readonly IDeserializer Yaml = new DeserializerBuilder()
+        .WithNamingConvention(CamelCaseNamingConvention.Instance)
+        .IgnoreUnmatchedProperties()
+        .Build();
+
+    private static readonly Dictionary<string, (DateTime Stamp, object Value)> Cache = new();
+    private static readonly object Gate = new();
+
+    public static string DataDirectory { get; set; } = Path.Combine(Directory.GetCurrentDirectory(), "data");
+
+    public static Profile Profile => Load<Profile>("profile.yml");
+    public static List<SkillGroup> Skills => Load<List<SkillGroup>>("skills.yml");
+    public static List<PracticeRepo> Practice => Load<List<PracticeRepo>>("practice.yml");
+    public static NowPage Now => Load<NowPage>("now.yml");
+    public static Dictionary<string, List<Topic>> Topics => Load<Dictionary<string, List<Topic>>>("topics.yml");
+    public static Dictionary<string, string> TagIcons => Load<Dictionary<string, string>>("icons.yml");
+
+    public static IReadOnlyList<Topic> TopicsOf(string section) =>
+        Topics.TryGetValue(section, out var list) ? list : new List<Topic>();
+
+    public static Topic? FindTopic(string section, string? key) =>
+        key is null ? null : TopicsOf(section).FirstOrDefault(t => t.Key == key);
+
+    private static T Load<T>(string file) where T : new()
+    {
+        string path = Path.Combine(DataDirectory, file);
+        if (!File.Exists(path))
+        {
+            return new T();
+        }
+
+        DateTime stamp = File.GetLastWriteTimeUtc(path);
+        lock (Gate)
+        {
+            if (Cache.TryGetValue(path, out var hit) && hit.Stamp == stamp)
+            {
+                return (T)hit.Value;
+            }
+
+            T value = Yaml.Deserialize<T>(File.ReadAllText(path)) ?? new T();
+            Cache[path] = (stamp, value);
+            return value;
+        }
+    }
+}
+
+public sealed class Profile
+{
+    public string Name { get; set; } = "";
+    public string ShortName { get; set; } = "";
+    public string NameBn { get; set; } = "";
+    public string Role { get; set; } = "";
+    public string City { get; set; } = "";
+    public string Country { get; set; } = "";
+    public bool Available { get; set; }
+    public string Email { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Github { get; set; } = "";
+    public string Linkedin { get; set; } = "";
+    public string Cv { get; set; } = "";
+    public string Photo { get; set; } = "";
+    public string PhotoJpg { get; set; } = "";
+    public string University { get; set; } = "";
+    public string Headline { get; set; } = "";
+    public string Intro { get; set; } = "";
+    public string WorkSummary { get; set; } = "";
+    public List<string> Stack { get; set; } = new();
+    public List<string> Languages { get; set; } = new();
+    public List<Stat> Stats { get; set; } = new();
+    public List<string> Beyond { get; set; } = new();
+    public List<Step> HowIWork { get; set; } = new();
+
+    public string GithubHandle => Github.TrimEnd('/').Split('/').LastOrDefault() ?? "";
+
+    /// <summary>Bangla text for the /bn pages (data/profile.yml, under "bn").</summary>
+    public ProfileText Bn { get; set; } = new();
+
+    /// <summary>The profile's words in one language; Bangla falls back to English field by field.</summary>
+    public ProfileText In(string lang)
+    {
+        var en = new ProfileText
+        {
+            ShortName = ShortName, Role = Role, City = City, Headline = Headline, Intro = Intro,
+            WorkSummary = WorkSummary, Beyond = Beyond, HowIWork = HowIWork,
+        };
+        if (lang != "bn")
+        {
+            return en;
+        }
+
+        static string Or(string a, string b) => string.IsNullOrWhiteSpace(a) ? b : a;
+        return new ProfileText
+        {
+            ShortName = Or(Bn.ShortName, en.ShortName),
+            Role = Or(Bn.Role, en.Role),
+            City = Or(Bn.City, en.City),
+            Headline = Or(Bn.Headline, en.Headline),
+            Intro = Or(Bn.Intro, en.Intro),
+            WorkSummary = Or(Bn.WorkSummary, en.WorkSummary),
+            Beyond = Bn.Beyond.Count > 0 ? Bn.Beyond : en.Beyond,
+            HowIWork = Bn.HowIWork.Count > 0 ? Bn.HowIWork : en.HowIWork,
+        };
+    }
+}
+
+public sealed class ProfileText
+{
+    public string ShortName { get; set; } = "";
+    public string Role { get; set; } = "";
+    public string City { get; set; } = "";
+    public string Headline { get; set; } = "";
+    public string Intro { get; set; } = "";
+    public string WorkSummary { get; set; } = "";
+    public List<string> Beyond { get; set; } = new();
+    public List<Step> HowIWork { get; set; } = new();
+}
+
+public sealed class Stat
+{
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "";
+}
+
+public sealed class Step
+{
+    public string Job { get; set; } = "";
+    public string Text { get; set; } = "";
+}
+
+public sealed class SkillGroup
+{
+    public string Name { get; set; } = "";
+    public string NameBn { get; set; } = "";
+    public string NameIn(string lang) => lang == "bn" && NameBn.Length > 0 ? NameBn : Name;
+    public List<Skill> Items { get; set; } = new();
+}
+
+public sealed class Skill
+{
+    public string Name { get; set; } = "";
+    public string NameBn { get; set; } = "";
+    public string NameIn(string lang) => lang == "bn" && NameBn.Length > 0 ? NameBn : Name;
+
+    /// <summary>A file in /assets/icons (e.g. "csharp.svg") or a sprite id (e.g. "#i-flask").</summary>
+    public string Icon { get; set; } = "";
+
+    /// <summary>Set for single-colour logos that should follow the text colour in dark mode.</summary>
+    public bool Mono { get; set; }
+}
+
+public sealed class PracticeRepo
+{
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string NameBn { get; set; } = "";
+    public string DescriptionBn { get; set; } = "";
+    public string NameIn(string lang) => lang == "bn" && NameBn.Length > 0 ? NameBn : Name;
+    public string DescriptionIn(string lang) => lang == "bn" && DescriptionBn.Length > 0 ? DescriptionBn : Description;
+    public string Tag { get; set; } = "";
+    public string Url { get; set; } = "";
+}
+
+public sealed class NowPage
+{
+    public DateTime Updated { get; set; }
+    public string Place { get; set; } = "";
+    public List<string> Items { get; set; } = new();
+    public string PlaceBn { get; set; } = "";
+    public List<string> ItemsBn { get; set; } = new();
+    public string PlaceIn(string lang) => lang == "bn" && PlaceBn.Length > 0 ? PlaceBn : Place;
+    public List<string> ItemsIn(string lang) => lang == "bn" && ItemsBn.Count > 0 ? ItemsBn : Items;
+}
+
+public sealed class Topic
+{
+    public string Key { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string NameBn { get; set; } = "";
+    public string Icon { get; set; } = "";
+    public string About { get; set; } = "";
+
+    public string NameIn(string lang) => lang == "bn" && NameBn.Length > 0 ? NameBn : Name;
+}

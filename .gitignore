@@ -1,0 +1,8 @@
+bin/
+obj/
+output/
+temp/
+cache/
+.vs/
+*.user
+.og-cache/

@@ -1,0 +1,33 @@
+@* Tag archive body (English or Bangla). Model: the language. *@
+@model string
+@{
+    string lang = Model;
+    string key = Document.GetString(Keys.GroupKey);
+    bool bn = lang == "bn";
+    var tags = Writing.In(Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content)), lang).SelectMany(p => p.Tags)
+        .GroupBy(t => t, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).ToList();
+}
+<div class="wrap section-page">
+  <header class="page-head">
+    <span class="hand">@(bn ? "ট্যাগ" : "filed under")</span>
+    <h1>@(key == null ? (bn ? "সব ট্যাগ" : "Tags") : "#" + key)</h1>
+  </header>
+  <nav class="filters"><a href="@(Writing.Prefix(lang))/tags/">@(bn ? "সব ট্যাগ" : "All tags")</a><a href="@(bn ? "/bn/" : "/writing/")">@(bn ? "সব বাংলা লেখা" : "All writing")</a></nav>
+  @if (key == null && tags.Count == 0)
+  {
+    <p class="empty">@(bn ? "এখনো কোনো ট্যাগ নেই।" : "No tags yet.")</p>
+  }
+  else if (key == null)
+  {
+    <ul class="tag-cloud tag-cloud--big">
+    @foreach (var t in tags)
+    {
+      <li><a href="@Writing.TagLink(t.Key, lang)">#@t.Key</a><sup>@Lang.Digits(t.Count(), lang)</sup></li>
+    }
+    </ul>
+  }
+  else
+  {
+    @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(Document.GetChildren().Select(Post.From).OrderByDescending(p => p.Published), Lang: lang, ShowSection: true))
+  }
+</div>

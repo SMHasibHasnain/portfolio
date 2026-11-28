@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Site</RootNamespace>
+    <!-- Statiq ships as beta packages built for older TFMs; they run fine on .NET 10. -->
+    <NoWarn>$(NoWarn);NU1603;NU1701</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="4.158.0" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" Version="4.158.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.158.0" />
+    <PackageReference Include="Statiq.Web" Version="1.0.0-beta.60" />
+    <PackageReference Include="Svg.Skia" Version="5.2.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Site content is read by Statiq at run time, not compiled. -->
+    <Compile Remove="input/**;output/**;temp/**;cache/**" />
+    <None Remove="input/**;output/**;temp/**;cache/**" />
+    <Content Remove="input/**;output/**;temp/**;cache/**" />
+  </ItemGroup>
+
+</Project>

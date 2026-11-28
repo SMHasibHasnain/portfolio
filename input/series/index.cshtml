@@ -1,0 +1,31 @@
+---
+Title: Series
+Description: Longer stories told over several posts.
+Layout: /_layout.cshtml
+Kind: page
+---
+@{
+    var series = Writing.All(Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content))).Where(p => p.Series != null)
+        .GroupBy(p => (p.Series, p.Lang)).Select(g => g.OrderBy(p => p.SeriesPart).ToList()).ToList();
+}
+<div class="wrap section-page">
+  <header class="page-head">
+    <span class="hand">one thing, in parts</span>
+    <h1>Series</h1>
+    <p>Longer stories told over several posts. Read them in order, from part one.</p>
+  </header>
+  <div class="filters"><a href="/writing/">All writing</a><a href="/series/" aria-current="page">All series</a></div>
+  @if (series.Count == 0)
+  {
+    <p class="empty">No series yet.</p>
+  }
+  else
+  {
+    <ul class="series-cards">
+    @foreach (var parts in series)
+    {
+      <li lang="@parts[0].Lang"><a class="series-card" href="@Writing.SeriesLink(parts[0].Series)"><span class="series-parts">@parts.Count parts</span><strong>@parts[0].Series</strong><span class="series-latest">starts with: @parts[0].Title</span></a></li>
+    }
+    </ul>
+  }
+</div>

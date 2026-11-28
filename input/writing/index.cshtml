@@ -1,0 +1,21 @@
+---
+Title: All writing
+Description: Every English post in one place, by year. Tech articles, life essays and notes.
+Layout: /_layout.cshtml
+Kind: page
+---
+@{
+    var posts = Writing.In(Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content)), "en");
+}
+<div class="wrap section-page">
+  <header class="page-head">
+    <span class="hand">the whole notebook</span>
+    <h1>All writing</h1>
+    <p>@Document.GetString(WebKeys.Description) For Bangla, see <a class="link" href="/bn/" lang="bn">বাংলা লেখা</a>.</p>
+  </header>
+  <nav class="filters" aria-label="Sections">
+    <a href="/writing/" aria-current="page">Everything <sup>@posts.Count</sup></a>
+    <a href="/tech/">Tech</a><a href="/life/">Life</a><a href="/notes/">Notes</a><a href="/series/">Series</a><a href="/tags/">Tags</a>
+  </nav>
+  @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(posts, ShowSection: true))
+</div>

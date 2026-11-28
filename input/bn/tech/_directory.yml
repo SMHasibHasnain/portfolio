@@ -1,0 +1,6 @@
+# Bangla version of ../../tech/_directory.yml.
+InLanguage: bn
+Layout: /_post.cshtml
+Kind: article
+Category: tech
+Section: tech
