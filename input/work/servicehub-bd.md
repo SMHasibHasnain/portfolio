@@ -1,7 +1,7 @@
 ---
 Title: ServiceHub BD
 Type: backend
-Context: Solo, in progress
+Context: Solo project, live, in progress
 Year: 2026
 Order: 1
 Featured: true
@@ -11,10 +11,9 @@ Summary: >-
   reviews and billing from one workspace.
 Description: A booking marketplace for verified local businesses in Bangladesh. ASP.NET Core, EF Core 10 and PostgreSQL, with 56 integration tests against a real database.
 Highlights:
-  - JWT sign-in with rotating refresh tokens and OTP phone verification
-  - One account can be a customer, an owner or staff, with permissions per workspace
-  - Seven feature modules, from bookings and slots to billing and analytics
-  - I designed the product and every screen; the Bangla React front end is AI-assisted
+  - A REST API with ASP.NET Core and EF Core 10 on PostgreSQL, split into feature modules - auth, bookings and slot availability, reviews, team, moderation, billing and analytics
+  - JWT authentication with refresh tokens and OTP phone verification; role-based permissions so one account can act as customer, business owner or staff
+  - Designed the product and the full UI/UX myself; built with AI-assisted development (Claude Code), including a Bangla React front end generated under my direction
 Stack: [.NET 10, ASP.NET Core, EF Core 10, PostgreSQL, xUnit]
 Facts:
   - "Role: Solo, product to tests"
@@ -22,16 +21,16 @@ Facts:
   - "Tests: 56 of 56 passing"
   - "Database: PostgreSQL"
 Github: https://github.com/SMHasibHasnain/ServiceHubBD
+Live: https://servicehub.hasibhasnain.com
 Proof: 56 of 56 tests pass
 ProofLink: https://github.com/SMHasibHasnain/ServiceHubBD/tree/feature/api-and-frontend/server/tests/ServiceHub.Api.Tests
-ContextBn: একা বানানো, এখনো চলছে
+ContextBn: একা বানানো, লাইভ, এখনো চলছে
 SummaryBn: বাংলাদেশে ভেরিফাইড লোকাল ব্যবসা খুঁজে বুক করার মার্কেটপ্লেস। কাস্টমার এলাকা ধরে খোঁজে, ফাঁকা স্লট দেখে বুক করে; মালিক এক জায়গা থেকে বুকিং, স্টাফ, রিভিউ আর বিলিং সামলান।
 ProofBn: ৫৬টার ৫৬টাই টেস্ট পাস
 HighlightsBn:
-  - রিফ্রেশ টোকেন বদলানো JWT সাইন-ইন আর OTP দিয়ে ফোন ভেরিফিকেশন
-  - একই অ্যাকাউন্ট কাস্টমার, মালিক বা স্টাফ হতে পারে, প্রতিটা ওয়ার্কস্পেসে আলাদা পারমিশন
-  - বুকিং আর স্লট থেকে বিলিং আর অ্যানালিটিক্স পর্যন্ত সাতটা ফিচার মডিউল
-  - প্রোডাক্ট আর প্রতিটা স্ক্রিন আমার ডিজাইন; বাংলা React ফ্রন্টএন্ড AI-এর সাহায্যে বানানো
+  - PostgreSQL-এর ওপর ASP.NET Core আর EF Core 10 দিয়ে REST API, ফিচার মডিউলে ভাগ করা - অথ, বুকিং ও স্লট, রিভিউ, টিম, মডারেশন, বিলিং আর অ্যানালিটিক্স
+  - রিফ্রেশ টোকেনসহ JWT অথেনটিকেশন আর OTP দিয়ে ফোন ভেরিফিকেশন; রোলভিত্তিক পারমিশন, যাতে একই অ্যাকাউন্ট কাস্টমার, ব্যবসার মালিক বা স্টাফ হতে পারে
+  - প্রোডাক্ট আর পুরো UI/UX আমার ডিজাইন; AI-এর সাহায্যে (Claude Code) বানানো, আমার নির্দেশনায় তৈরি বাংলা React ফ্রন্টএন্ডসহ
 ---
 ## The tests are the proof
 

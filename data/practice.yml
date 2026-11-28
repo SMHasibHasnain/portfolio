@@ -1,4 +1,10 @@
 # "Practice and learning" repos on /work.
+- name: Bus Ticket Reservation System in C
+  nameBn: "C-তে বাস টিকেট রিজার্ভেশন সিস্টেম"
+  description: A console app with customer, executive and admin roles, seat booking, invoices and file-based storage
+  descriptionBn: "কাস্টমার, এক্সিকিউটিভ আর অ্যাডমিন রোল, সিট বুকিং, ইনভয়েস আর ফাইলে ডেটা রাখার কনসোল অ্যাপ"
+  tag: C
+  url: https://github.com/SMHasibHasnain
 - name: Console projects in C#
   nameBn: "C#-এ কনসোল প্রজেক্ট"
   descriptionBn: "এক্সপেন্স ট্র্যাকার, API লগ অ্যানালাইজার আর GitHub প্রোফাইল অ্যানালাইজার"

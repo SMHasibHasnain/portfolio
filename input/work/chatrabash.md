@@ -2,6 +2,7 @@
 Title: Chatrabash
 Type: webapp
 Context: University capstone, team of three
+Year: 2026
 Order: 2
 Featured: true
 Summary: >-
@@ -10,9 +11,9 @@ Summary: >-
   and Usama Akif Hossain Ador built the front end and tested it.
 Description: A hostel management platform for student hostels. ASP.NET Core Identity with JWT, three roles, 63 endpoints in 11 controllers. Live.
 Highlights:
-  - Boarder approval with seat allocation, and monthly bills with partial payments
-  - ASP.NET Core Identity with JWT and three roles; each manager sees only their own hostel
-  - A complaint desk and a student marketplace that managers moderate
+  - A multi-hostel platform replacing manual management - boarder approval with seat allocation, monthly billing and payments, a complaint desk and a moderated student marketplace
+  - Owned the backend, UI/UX design and deployment; teammates handled the front end and testing
+  - ASP.NET Core Identity with JWT and three roles (super admin, manager, boarder); every manager query is scoped to their own hostel
 Stack: [ASP.NET Core (.NET 10), EF Core, SQLite, React]
 Facts:
   - "Role: Backend, UI/UX, deployment"
@@ -26,9 +27,9 @@ ContextBn: ভার্সিটির ক্যাপস্টোন, তিন
 SummaryBn: যেসব ছাত্রাবাসে এখনো সিট আর ভাড়ার হিসাব খাতায় চলে, তাদের জন্য হোস্টেল ম্যানেজমেন্ট প্ল্যাটফর্ম। ব্যাকএন্ড, UI/UX আর ডিপ্লয়মেন্ট আমার দায়িত্বে ছিল; ফ্রন্টএন্ড আর টেস্টিং করেছেন Nusrat Jahan Raisa ও Usama Akif Hossain Ador।
 ProofBn: লাইভ, ৬৩টা এন্ডপয়েন্ট
 HighlightsBn:
-  - বোর্ডার অনুমোদন আর সিট বরাদ্দ, আংশিক পেমেন্টসহ মাসিক বিল
-  - ASP.NET Core Identity আর JWT, তিনটা রোল; প্রত্যেক ম্যানেজার শুধু নিজের হোস্টেল দেখেন
-  - অভিযোগ ডেস্ক, আর ম্যানেজারদের মডারেট করা ছাত্র-মার্কেটপ্লেস
+  - হাতে-কলমে হিসাবের বদলে একাধিক হোস্টেলের প্ল্যাটফর্ম - সিট বরাদ্দসহ বোর্ডার অনুমোদন, মাসিক বিল ও পেমেন্ট, অভিযোগ ডেস্ক আর মডারেট করা ছাত্র-মার্কেটপ্লেস
+  - ব্যাকএন্ড, UI/UX ডিজাইন আর ডিপ্লয়মেন্ট আমার দায়িত্বে; ফ্রন্টএন্ড আর টেস্টিং করেছে টিমমেটরা
+  - ASP.NET Core Identity আর JWT, তিনটা রোল (সুপার অ্যাডমিন, ম্যানেজার, বোর্ডার); প্রত্যেক ম্যানেজারের কোয়েরি শুধু নিজের হোস্টেলে সীমিত
 ---
 ## Who can call what
 

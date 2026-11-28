@@ -2,11 +2,11 @@
 name: S M Hasib Hasnain
 shortName: Hasib
 nameBn: এস এম হাসিব হাসনাইন
-role: Backend developer
+role: Junior backend developer
 city: Dhaka
 country: BD
 available: true
-email: hello@hasibhasnain.com
+email: hasibhasnain01@gmail.com
 phone: "+880 1640-660622"
 github: https://github.com/SMHasibHasnain
 linkedin: https://www.linkedin.com/in/hasibhasnain
@@ -25,9 +25,10 @@ intro: >-
   beside me and xUnit keeping us both honest.
 
 workSummary: >-
-  Backend developer in Dhaka, finishing a Software Engineering degree at DIU.
-  I build REST APIs with ASP.NET Core, EF Core and PostgreSQL, and I prove they
-  work with integration tests that run against a real database.
+  Final-year Software Engineering student at Daffodil International University
+  (CGPA 3.85), looking for an entry-level backend role in .NET and ASP.NET Core.
+  I build ASP.NET Core Web APIs with EF Core and PostgreSQL, back them with xUnit
+  integration tests, and use AI coding tools to ship complete products fast.
 
 stack: [C#, ASP.NET Core, EF Core, PostgreSQL]
 
@@ -40,10 +41,11 @@ stats:
   - { key: Articles, value: "\"200+ in Bangla\"" }
 
 beyond:
-  - 200+ tech articles in Bangla from 2019 to 2023, and a blog of my own that I grew and later sold
-  - 50+ WordPress sites for local clients, from the first call to the handover
-  - A short film about our community that I directed and edited, which won a storytelling award at DIU
-  - Helped start DIU's Software Quality Assurance and Testing Club and organized its testing workshops
+  - 200+ Bangla tech articles for bloggers and clients from 2019 to 2023, and a tech blog of my own that I grew and later sold
+  - 50+ WordPress sites (blogs, forums and WooCommerce stores) for local clients from 2021 to 2023, from requirements to setup and handover
+  - Founding Vice President of DIU's Software Quality Assurance and Testing Club (2026); set up its first committee, ran testing workshops and mentored junior members
+  - 4th place out of 120 teams at the Standup Hackathon, Software Engineering Club, DIU (2024)
+  - Directed and edited a community short film that won the Community Based Best Story Telling Award, CDSTF, Journalism Dept., DIU (2025)
 
 howIWork:
   - { job: design, text: I design the product and its screens myself }
@@ -54,7 +56,7 @@ howIWork:
 # Bangla versions of the text above, for the /bn pages. Leave a field out to fall back to English.
 bn:
   shortName: হাসিব
-  role: ব্যাকএন্ড ডেভেলপার
+  role: জুনিয়র ব্যাকএন্ড ডেভেলপার
   city: ঢাকা
   headline: আমি C# আর .NET দিয়ে ব্যাকএন্ড বানাই, আর সেগুলো আসল ডেটাবেসের সাথে টেস্ট করি
   intro: >-
@@ -63,14 +65,16 @@ bn:
     কাটে ASP.NET Core, EF Core আর PostgreSQL নিয়ে; পাশে থাকে Claude Code, আর আমাদের দুজনকেই
     সৎ রাখে xUnit।
   workSummary: >-
-    ঢাকার ব্যাকএন্ড ডেভেলপার, DIU-তে সফটওয়্যার ইঞ্জিনিয়ারিং শেষ করছি। ASP.NET Core, EF Core আর
-    PostgreSQL দিয়ে REST API বানাই, আর আসল ডেটাবেসের সাথে চলা ইন্টিগ্রেশন টেস্ট দিয়ে প্রমাণ করি
-    যে সেগুলো ঠিকঠাক কাজ করে।
+    ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটিতে সফটওয়্যার ইঞ্জিনিয়ারিংয়ের শেষ বর্ষের ছাত্র (CGPA ৩.৮৫),
+    .NET আর ASP.NET Core-এ এন্ট্রি-লেভেল ব্যাকএন্ড কাজ খুঁজছি। EF Core আর PostgreSQL দিয়ে ASP.NET Core
+    Web API বানাই, xUnit ইন্টিগ্রেশন টেস্ট দিয়ে সেগুলো যাচাই করি, আর AI কোডিং টুল দিয়ে দ্রুত পুরো
+    প্রোডাক্ট দাঁড় করাই।
   beyond:
-    - ২০১৯ থেকে ২০২৩ সালে বাংলায় ২০০+ টেক আর্টিকেল, আর নিজের একটা ব্লগ, যেটা দাঁড় করিয়ে পরে বিক্রি করেছি
-    - লোকাল ক্লায়েন্টদের জন্য ৫০+ ওয়ার্ডপ্রেস সাইট, প্রথম কথা থেকে হ্যান্ডওভার পর্যন্ত
-    - আমাদের কমিউনিটি নিয়ে একটা শর্ট ফিল্ম, যেটা আমি পরিচালনা আর এডিট করেছি; DIU-তে স্টোরিটেলিং পুরস্কার পেয়েছে
-    - DIU-র সফটওয়্যার কোয়ালিটি অ্যাসিউরেন্স অ্যান্ড টেস্টিং ক্লাব শুরু করতে সাহায্য করেছি, টেস্টিং ওয়ার্কশপ আয়োজন করেছি
+    - ২০১৯ থেকে ২০২৩ সালে ব্লগার আর ক্লায়েন্টদের জন্য ২০০+ বাংলা টেক আর্টিকেল, আর নিজের একটা টেক ব্লগ, যেটা দাঁড় করিয়ে পরে বিক্রি করেছি
+    - ২০২১ থেকে ২০২৩ সালে লোকাল ক্লায়েন্টদের জন্য ৫০+ ওয়ার্ডপ্রেস সাইট (ব্লগ, ফোরাম আর WooCommerce স্টোর), চাহিদা বোঝা থেকে হ্যান্ডওভার পর্যন্ত
+    - DIU-র সফটওয়্যার কোয়ালিটি অ্যাসিউরেন্স অ্যান্ড টেস্টিং ক্লাবের প্রতিষ্ঠাতা ভাইস প্রেসিডেন্ট (২০২৬); প্রথম কমিটি গঠন, টেস্টিং ওয়ার্কশপ আয়োজন আর জুনিয়রদের মেন্টরিং
+    - DIU সফটওয়্যার ইঞ্জিনিয়ারিং ক্লাবের Standup Hackathon-এ ১২০টা টিমের মধ্যে চতুর্থ (২০২৪)
+    - কমিউনিটি নিয়ে একটা শর্ট ফিল্ম পরিচালনা আর এডিট করেছি, যেটা DIU সাংবাদিকতা বিভাগের CDSTF-এর Community Based Best Story Telling Award পেয়েছে (২০২৫)
   howIWork:
     - { job: design, text: প্রোডাক্ট আর প্রতিটা স্ক্রিন আমি নিজে ডিজাইন করি }
     - { job: build, text: "কোডের অনেকটা Claude Code লেখে; কী করবে সেটা আমি ঠিক করি" }
