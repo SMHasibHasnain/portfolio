@@ -29,7 +29,7 @@
     }
     <span class="series-foot">
       <span class="series-track" aria-hidden="true">@for (int i = 1; i <= Math.Min(count, 8); i++) { <i class="@(i == latestPart ? "is-latest" : "")"></i> }</span>
-      <span class="series-count">@Lang.Digits(count, lang) @Lang.T("series.parts", lang)</span>
+      <span class="series-count">@Lang.Digits(count, lang) @Lang.T(count == 1 ? "series.part" : "series.parts", lang)</span>
       <span class="series-latest"><span class="series-n">@Lang.T("series.part", lang) @Lang.Digits(latestPart, lang)</span><span class="series-latest-title" lang="@latest.Lang">@latest.Title</span></span>
     </span>
   </span>
