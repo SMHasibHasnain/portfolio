@@ -1,5 +1,5 @@
 @* The fact sheet at the top of a case study. Same data, a different object per project type:
-   a blueprint spec sheet, a browser window, a manila client file, a terminal, a film poster, lab notes. *@
+   a blueprint spec sheet, a browser window, a manila client file, a terminal, a film poster, lab notes, the first page of a paper. *@
 @model Site.ProjectDoc
 @{
     var p = Model;
@@ -75,6 +75,42 @@
       @foreach (var f in p.Facts)
       {
         <div class="lab-row"><span class="hand">@f.Key.ToLowerInvariant()</span><p>@f.Value</p></div>
+      }
+    </div>
+    break;
+
+  case "research":
+    var paper = p.Paper!;
+    string me = Document.GetString("Author", "");
+    <div class="sheet-paper">
+      <p class="paper-masthead">
+        <span>@(paper.Venue ?? "Working paper")@(string.IsNullOrEmpty(p.Year) ? "" : " · " + p.Year)</span>
+        <span class="paper-status paper-status--@paper.Status">@paper.StatusLabel</span>
+      </p>
+      @if (paper.Authors.Count > 0)
+      {
+        <ul class="paper-authors" aria-label="Authors">
+        @foreach (var a in paper.Authors)
+        {
+          if (Paper.IsMe(a, me)) { <li><strong>@a</strong></li> } else { <li>@a</li> }
+        }
+        </ul>
+      }
+      @if (!string.IsNullOrEmpty(paper.Abstract))
+      {
+        <div class="paper-abstract">
+          <h2>Abstract</h2>
+          <p>@paper.Abstract</p>
+        </div>
+      }
+      @if (p.Facts.Count > 0)
+      {
+        <dl class="facts facts--paper">
+        @foreach (var f in p.Facts)
+        {
+          <div><dt>@f.Key</dt><dd>@f.Value</dd></div>
+        }
+        </dl>
       }
     </div>
     break;

@@ -33,6 +33,9 @@
         case "client":
           <span class="tab">@(p.Facts.FirstOrDefault(f => f.Key == "Client").Value ?? "client file")</span>
           break;
+        case "research":
+          <span class="venue">@(p.Paper!.Venue ?? "working paper")</span><span class="status">@p.Paper.StatusLabel</span>
+          break;
         case "backend":
           <span class="spec">@(p.Proof ?? "spec")</span>
           break;

@@ -35,7 +35,8 @@ public sealed record ProjectDoc(
     string? QuoteBy,
     bool Featured,
     int Order,
-    bool Draft)
+    bool Draft,
+    Paper? Paper = null)
 {
     public string Link => Seo.Link(Document);
 
@@ -60,6 +61,7 @@ public static class Projects
         new("tool", "Tools and libraries", "a tool", "#i-plug", "টুলস ও লাইব্রেরি", "একটা টুল"),
         new("creative", "Creative", "off screen", "#i-film", "সৃজনশীল কাজ", "পর্দার বাইরে"),
         new("lab", "Experiments", "lab notes", "#i-flask", "এক্সপেরিমেন্ট", "ল্যাব নোট"),
+        new("research", "Research", "paper", "#i-paper", "গবেষণা", "পেপার"),
     ];
 
     public static ProjectType TypeOf(string? key) =>
@@ -101,7 +103,8 @@ public static class Projects
         doc.GetString("QuoteBy"),
         doc.GetBool("Featured"),
         doc.GetInt("Order", 100),
-        doc.GetBool(SiteKeys.Draft));
+        doc.GetBool(SiteKeys.Draft),
+        Paper.From(doc));
 
     // Facts is a list of "Key: Value" strings. (Statiq drops nested YAML maps from front
     // matter, so a list of strings is the dependable shape.) Split at the first colon.
@@ -110,6 +113,61 @@ public static class Projects
             .Select(f => f.Split(':', 2))
             .Select(parts => new KeyValuePair<string, string>(parts[0].Trim(), parts.Length > 1 ? parts[1].Trim() : ""))
             .ToList();
+}
+
+/// <summary>
+/// The paper behind a research project (Type: research). Every field is optional, so a
+/// paper can go up while it is still being written and fill in as it moves along.
+/// </summary>
+public sealed record Paper(
+    IReadOnlyList<string> Authors,
+    string? Venue,
+    string Status,
+    string? Abstract,
+    string? Pdf,
+    string? Arxiv,
+    string? Doi,
+    string? Code,
+    string? Dataset,
+    string? Bibtex)
+{
+    /// <summary>The front matter values Status accepts, with how each one reads on the page.</summary>
+    public static readonly IReadOnlyDictionary<string, string> Statuses = new Dictionary<string, string>
+    {
+        ["in-progress"] = "In progress",
+        ["under-review"] = "Under review",
+        ["accepted"] = "Accepted",
+        ["published"] = "Published",
+        ["preprint"] = "Preprint",
+    };
+
+    public string StatusLabel => Statuses.TryGetValue(Status, out var label) ? label : Status;
+
+    // An arXiv id (2501.01234) or a full link both work; so does a bare DOI or a doi.org link.
+    public string? ArxivLink => Arxiv is null ? null : Arxiv.StartsWith("http") ? Arxiv : $"https://arxiv.org/abs/{Arxiv}";
+    public string? DoiLink => Doi is null ? null : Doi.StartsWith("http") ? Doi : $"https://doi.org/{Doi}";
+
+    /// <summary>True when an author line names the site's author, so the page can set it in bold.</summary>
+    public static bool IsMe(string author, string me) =>
+        author.Replace(".", "").Replace(" ", "").Equals(me.Replace(".", "").Replace(" ", ""), StringComparison.OrdinalIgnoreCase);
+
+    public static Paper? From(IDocument doc)
+    {
+        if (doc.GetString("Type") != "research") return null;
+        // An empty "Pdf:" line in front matter means "not yet", not a link to nowhere.
+        string? Get(string key) => doc.GetString(key) is { } v && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
+        return new(
+            doc.GetList<string>("Authors") ?? (IReadOnlyList<string>)Array.Empty<string>(),
+            Get("Venue"),
+            Get("Status") ?? "in-progress",
+            Get("Abstract"),
+            Get("Pdf"),
+            Get("Arxiv"),
+            Get("Doi"),
+            Get("Code"),
+            Get("Dataset"),
+            Get("Bibtex"));
+    }
 }
 
 /// <summary>Model for the _Projects partial.</summary>

@@ -24,9 +24,33 @@
       <p class="post-meta">
         <span>@p.Context</span>
         @if (!string.IsNullOrEmpty(p.Year)) { <span>@p.Year</span> }
+        @if (!string.IsNullOrEmpty(p.Paper?.Bibtex)) { <a class="link" href="#cite">Cite</a> }
         @if (log.Count > 0) { <a class="link" href="#build-log">@log.Count build log @(log.Count == 1 ? "entry" : "entries")</a> }
       </p>
       <div class="case-links">
+        @if (p.Paper is { } paper)
+        {
+          if (!string.IsNullOrEmpty(paper.Pdf))
+          {
+            <a class="btn btn--ink" href="@paper.Pdf"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>PDF</a>
+          }
+          if (paper.ArxivLink is { } arxiv)
+          {
+            <a class="btn btn--ghost" href="@arxiv"><svg class="i" aria-hidden="true"><use href="#i-paper"/></svg>arXiv</a>
+          }
+          if (paper.DoiLink is { } doi)
+          {
+            <a class="btn btn--ghost" href="@doi"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>DOI</a>
+          }
+          if (!string.IsNullOrEmpty(paper.Code) && paper.Code != p.Github)
+          {
+            <a class="btn btn--ghost" href="@paper.Code"><svg class="i" aria-hidden="true"><use href="#i-rest"/></svg>Code</a>
+          }
+          if (!string.IsNullOrEmpty(paper.Dataset))
+          {
+            <a class="btn btn--ghost" href="@paper.Dataset"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Dataset</a>
+          }
+        }
         @if (!string.IsNullOrEmpty(p.Live))
         {
           <a class="btn btn--ink" href="@p.Live"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>Live site</a>
@@ -65,6 +89,16 @@
 
     <div class="prose">
       @RenderBody()
+
+      @if (!string.IsNullOrEmpty(p.Paper?.Bibtex))
+      {
+        string bibtex = p.Paper!.Bibtex!;
+        @* Inside .prose so site.js gives it the same tab and copy button as any code block. *@
+        <section class="case-cite" id="cite">
+          <h2 class="case-h"><span class="hand">if it helped you</span>Cite this</h2>
+          <pre title="BibTeX"><code class="language-plaintext">@bibtex</code></pre>
+        </section>
+      }
     </div>
 
     @if (log.Count > 0)
