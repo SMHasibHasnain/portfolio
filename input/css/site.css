@@ -1442,16 +1442,27 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* home: life + notes side by side, the Bangla strip, series and now */
 .home-sec .sec-head { margin-bottom: 18px; }
-.bn-strip {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 20px;
-  margin-top: 72px; padding: 18px 24px; border: 1.5px dashed var(--rule-2); border-radius: 12px;
-  font-family: "Hind Siliguri", var(--sans); transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+/* the other language: one small pill between two dashed rules */
+.other-lang { display: flex; align-items: center; gap: 18px; margin-top: 72px; }
+.other-lang::before, .other-lang::after { content: ""; flex: 1; border-top: 1.5px dashed var(--rule-2); }
+.other-lang a {
+  display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px;
+  border: 1.5px solid var(--rule-2); border-radius: 999px; background: var(--card); box-shadow: var(--shadow);
+  font-family: "Hind Siliguri", var(--sans); transition: border-color 0.2s var(--ease), transform 0.25s var(--ease);
 }
-.bn-strip:hover { border-style: solid; border-color: var(--ink); background: var(--card); }
-.bn-strip .hand { font-size: 22px; font-weight: 600; }
-.bn-strip-latest { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bn-strip-latest strong { color: var(--ink); font-weight: 600; }
-.bn-strip-count { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--ink-3); }
+.other-lang a:lang(en) { font-family: var(--sans); }
+.other-lang-glyph {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--margin); color: var(--paper); font: 600 18px/1 "Hind Siliguri", var(--display);
+  rotate: -8deg; transition: rotate 0.35s var(--ease);
+}
+.other-lang-label { font-size: 16px; font-weight: 600; color: var(--ink); background: linear-gradient(transparent 62%, var(--marker) 62%, var(--marker) 92%, transparent 92%); }
+.other-lang-n { font: 500 12px/1 var(--mono); color: var(--ink-3); }
+.other-lang .i { width: 15px; height: 15px; color: var(--ink-3); transition: transform 0.25s var(--ease), color 0.2s var(--ease); }
+.other-lang a:hover { border-color: var(--margin); transform: translateY(-1px); }
+.other-lang a:hover .other-lang-glyph { rotate: 6deg; }
+.other-lang a:hover .i { color: var(--ink); transform: translateX(3px); }
+
 .now-row { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 56px; align-items: start; }
 .series-cards { list-style: none; display: grid; gap: 14px; }
 .series-card { position: relative; display: grid; gap: 2px; padding: 18px 22px 18px 26px; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 4px 4px 0 -1px var(--card), 4px 4px 0 0 var(--rule-2), var(--shadow); transition: transform 0.25s var(--ease); }
@@ -1471,7 +1482,6 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
   .entry-tags { grid-column: 2; justify-content: flex-start; max-width: none; }
   .sticker { width: 40px; height: 40px; }
   .years .year { grid-template-columns: 1fr; }
-  .bn-strip { grid-template-columns: 1fr; gap: 6px; }
   .filters .rss { margin-left: 0; }
 }
 .practice-title { margin-top: 56px; font-size: 21px; }
@@ -1560,8 +1570,7 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
   .year-label { font-size: 24px; }
   .years { gap: 28px; }
   .note-full { padding: 20px 18px; }
-  .bn-strip { margin-top: 56px; padding: 16px 18px; }
-  .bn-strip-latest { white-space: normal; }
+  .other-lang { margin-top: 56px; gap: 12px; }
   .series-card { padding: 16px 18px 16px 22px; }
   .sticky { transform: rotate(0.8deg); }
 

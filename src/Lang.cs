@@ -66,7 +66,6 @@ public static class Lang
         ["count.tech"] = ("tech articles", "টা টেক লেখা"),
         ["count.life"] = ("essays", "টা প্রবন্ধ"),
         ["other.strip"] = ("বাংলায় পড়ুন", "Read in English"),
-        ["other.latest"] = ("সর্বশেষ:", "Latest:"),
         ["other.count"] = ("টি বাংলা লেখা", " posts in English"),
         ["series.hand"] = ("one thing, in parts", "এক গল্প, কয়েক পর্বে"),
         ["series.title"] = ("Series", "সিরিজ"),

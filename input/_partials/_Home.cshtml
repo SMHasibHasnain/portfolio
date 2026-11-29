@@ -92,11 +92,14 @@
 
   @if (otherNewest != null)
   {
-    <a class="bn-strip" href="@(bn ? "/" : "/bn/")" lang="@other" hreflang="@other">
-      <span class="hand">@Lang.T("other.strip", lang)</span>
-      <span class="bn-strip-latest">@Lang.T("other.latest", lang) <strong>@otherNewest.Title</strong></span>
-      <span class="bn-strip-count">@(bn ? others.Count + Lang.T("other.count", lang) : Lang.Digits(others.Count, "bn") + Lang.T("other.count", lang)) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></span>
-    </a>
+    <div class="other-lang">
+      <a href="@(bn ? "/" : "/bn/")" lang="@other" hreflang="@other" aria-label="@Lang.T("other.strip", lang) (@Lang.Digits(others.Count, other)@Lang.T("other.count", lang))">
+        <span class="other-lang-glyph" aria-hidden="true">@(bn ? "A" : "অ")</span>
+        <span class="other-lang-label">@Lang.T("other.strip", lang)</span>
+        <span class="other-lang-n" aria-hidden="true">@Lang.Digits(others.Count, other)</span>
+        <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>
+    </div>
   }
 
   <div class="sec now-row">
