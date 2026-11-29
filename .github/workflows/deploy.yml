@@ -1,0 +1,49 @@
+# Builds the site with .NET and puts it on Vercel, on every push to master.
+#
+# Needs three repository secrets (Settings -> Secrets and variables -> Actions):
+#   VERCEL_TOKEN       a token from vercel.com/account/tokens
+#   VERCEL_ORG_ID      your Vercel ID (Account Settings -> General)
+#   VERCEL_PROJECT_ID  the project's ID (Project -> Settings -> General)
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:      # also lets you run it by hand from the Actions tab
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Reuse social cards from the last build
+        uses: actions/cache@v4
+        with:
+          path: .og-cache
+          key: og-${{ github.sha }}
+          restore-keys: og-
+
+      - name: Build the site into output/
+        run: dotnet run -c Release
+
+      - name: Upload to Vercel
+        run: |
+          cp vercel.json output/
+          npx --yes vercel@latest deploy output --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
