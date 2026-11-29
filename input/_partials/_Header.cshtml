@@ -33,6 +33,10 @@
     <nav class="tabs" aria-label="Main">
       @foreach (var t in tabs)
       {
+        if (t.Key == "work")
+        {
+          <span class="tab-sep" aria-hidden="true"></span>
+        }
         <a class="tab tab--@t.Key@(t.Key == navSection ? " on" : "")" href="@t.Href" aria-current="@Current(t.Key, t.Href)"><svg class="i" aria-hidden="true"><use href="@t.Icon"/></svg>@t.Label</a>
       }
     </nav>
