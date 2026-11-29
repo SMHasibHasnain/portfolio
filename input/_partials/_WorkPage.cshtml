@@ -100,6 +100,10 @@
         <li><a href="tel:@me.Phone.Replace(" ", "").Replace("-", "")"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>@me.Phone</a></li>
         <li><a href="@me.Linkedin"><svg class="m" aria-hidden="true"><use href="#b-linkedin"/></svg>LinkedIn</a></li>
         <li><a href="@me.Github"><svg class="m" aria-hidden="true"><use href="#b-github"/></svg>github.com/@me.GithubHandle</a></li>
+        @foreach (var r in me.ResearchLinks)
+        {
+          <li><a href="@r.Url"><svg class="m" aria-hidden="true"><use href="@r.Icon"/></svg>@r.Label</a></li>
+        }
       </ul>
     </section>
     <section>

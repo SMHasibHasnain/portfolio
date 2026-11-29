@@ -60,6 +60,8 @@ public static class SiteData
     }
 }
 
+public sealed record ProfileLink(string Label, string Url, string Icon);
+
 public sealed class Profile
 {
     public string Name { get; set; } = "";
@@ -73,6 +75,9 @@ public sealed class Profile
     public string Phone { get; set; } = "";
     public string Github { get; set; } = "";
     public string Linkedin { get; set; } = "";
+    public string Scholar { get; set; } = "";
+    public string Orcid { get; set; } = "";
+    public string Huggingface { get; set; } = "";
     public string Cv { get; set; } = "";
     public string Photo { get; set; } = "";
     public string PhotoJpg { get; set; } = "";
@@ -85,6 +90,21 @@ public sealed class Profile
     public List<Stat> Stats { get; set; } = new();
     public List<string> Beyond { get; set; } = new();
     public List<Step> HowIWork { get; set; } = new();
+
+    /// <summary>
+    /// The research profiles that are filled in (Google Scholar, ORCID, Hugging Face), in that
+    /// order. Empty ones are left out, so the footer and /work only grow as the profiles exist.
+    /// ORCID takes a bare iD (0000-0002-1825-0097) or the full link.
+    /// </summary>
+    public IReadOnlyList<ProfileLink> ResearchLinks =>
+        new[]
+        {
+            new ProfileLink("Google Scholar", Scholar, "#b-scholar"),
+            new ProfileLink("ORCID", Orcid.Length > 0 && !Orcid.StartsWith("http") ? $"https://orcid.org/{Orcid}" : Orcid, "#b-orcid"),
+            new ProfileLink("Hugging Face", Huggingface, "#b-huggingface"),
+        }
+        .Where(l => !string.IsNullOrWhiteSpace(l.Url))
+        .ToList();
 
     public string GithubHandle => Github.TrimEnd('/').Split('/').LastOrDefault() ?? "";
 

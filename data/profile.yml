@@ -10,6 +10,11 @@ email: hasibhasnain01@gmail.com
 phone: "+880 1640-660622"
 github: https://github.com/SMHasibHasnain
 linkedin: https://www.linkedin.com/in/hasibhasnain
+# Research profiles. Leave one empty and it stays off the site (footer, /work, JSON-LD, /api/me.json).
+# orcid takes the bare iD (0000-0002-1825-0097) or the full link.
+scholar: ""
+orcid: ""
+huggingface: ""
 cv: /assets/S_M_Hasib_Hasnain_CV.pdf
 photo: /assets/hasib-cutout.webp
 photoJpg: /assets/hasib.jpg

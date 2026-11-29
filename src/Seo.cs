@@ -89,7 +89,7 @@ public static class Seo
             },
             ["alumniOf"] = new JsonObject { ["@type"] = "CollegeOrUniversity", ["name"] = p.University },
             ["knowsLanguage"] = new JsonArray(p.Languages.Select(l => (JsonNode)l).ToArray()),
-            ["sameAs"] = new JsonArray(p.Linkedin, p.Github),
+            ["sameAs"] = new JsonArray(new[] { p.Linkedin, p.Github }.Concat(p.ResearchLinks.Select(l => l.Url)).Select(u => (JsonNode)u).ToArray()),
         };
     }
 

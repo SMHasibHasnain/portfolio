@@ -53,6 +53,10 @@
         <ul class="foot-links">
           <li><a href="@me.Github" rel="me"><svg class="i" aria-hidden="true"><use href="#b-github"/></svg>GitHub</a></li>
           <li><a href="@me.Linkedin" rel="me"><svg class="i" aria-hidden="true"><use href="#b-linkedin"/></svg>LinkedIn</a></li>
+          @foreach (var r in me.ResearchLinks)
+          {
+            <li><a href="@r.Url" rel="me"><svg class="i" aria-hidden="true"><use href="@r.Icon"/></svg>@r.Label</a></li>
+          }
           <li><a href="mailto:@me.Email"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>@Lang.T("email", lang)</a></li>
           <li><a href="/api/me.json"><svg class="i" aria-hidden="true"><use href="#i-rest"/></svg>/api/me.json</a></li>
         </ul>

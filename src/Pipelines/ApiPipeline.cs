@@ -54,6 +54,7 @@ public sealed class ApiPipeline : Pipeline
             email = p.Email,
             github = p.Github.Replace("https://", ""),
             linkedin = p.Linkedin.Replace("https://", "").Replace("www.", ""),
+            research = p.ResearchLinks.ToDictionary(l => l.Label.Replace(" ", "").ToLowerInvariant(), l => l.Url.Replace("https://", "").Replace("www.", "")),
             cv = Seo.Absolute(p.Cv),
             writing = Seo.Absolute("/api/posts.json"),
         }, Json) + "\n";
