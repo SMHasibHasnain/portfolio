@@ -12,3 +12,4 @@ life:
   - { key: study, name: Study, nameBn: পড়াশোনা, icon: "#d-cap", about: "University, exams, and learning how to learn." }
   - { key: reflections, name: Reflections, nameBn: ভাবনা, icon: "#d-coffee", about: "Thinking out loud, usually over tea." }
   - { key: books, name: Books, nameBn: বই, icon: "#d-book", about: "What I'm reading and what stuck." }
+  - { key: travel, name: Travel, nameBn: ভ্রমণ, icon: "#d-sprout", about: "Trips, roads and the places in between, mostly in photos." }

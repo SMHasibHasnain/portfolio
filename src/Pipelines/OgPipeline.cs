@@ -8,7 +8,8 @@ namespace Site.Pipelines;
 /// A social card (og:image) for every post and project, plus one for the site itself,
 /// written to /og/&lt;page path&gt;.png. Cards are cached in .og-cache/ by a hash of
 /// everything drawn on them, so an unchanged post is never re-drawn.
-/// A post with its own "Image:" in front matter gets no generated card.
+/// A post with its own "Image:" in front matter gets no generated card, and neither does
+/// a photo story with a CoverPhoto: its card is a crop of that photo (src/Photos).
 /// </summary>
 public sealed class OgPipeline : Pipeline
 {
@@ -58,7 +59,7 @@ public sealed class OgPipeline : Pipeline
         Profile me = SiteData.Profile;
         yield return ("/", new OgCard(me.Headline, "Backend developer in Dhaka. Portfolio and notebook: tech, life and notes.", "en", "page", "hey, I'm Hasib", "#2652b8", "#d-terminal", me.Name));
 
-        foreach (Post post in Writing.All(content).Where(p => !p.Document.ContainsKey(SiteKeys.Image)))
+        foreach (Post post in Writing.All(content).Where(p => !p.Document.ContainsKey(SiteKeys.Image) && p.CoverPhoto is null))
         {
             string section = Lang.T("sec." + post.Section, post.Lang);
             string label = post.Topic is { } t ? $"{section.ToLowerInvariant()} · {t.NameIn(post.Lang)}" : section.ToLowerInvariant();

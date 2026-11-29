@@ -76,6 +76,88 @@
   });
   if (refs.length) prose.classList.add('has-sidenotes');
 
+  /* ---- Photos: tap one to see it large; arrows and swipes move through the post ----
+     Each picture is already a link to its largest size, so without this it still works. */
+  var zooms = Array.prototype.slice.call(document.querySelectorAll('.post-cover .ph-zoom, .prose .ph-zoom'));
+  if (zooms.length && window.HTMLDialogElement) {
+    var digits = function (n) { return bn ? n.toLocaleString('bn-BD') : String(n); };
+    var box = document.createElement('dialog');
+    box.className = 'lightbox' + (zooms.length === 1 ? ' single' : '');
+    box.setAttribute('aria-label', bn ? 'ছবি' : 'Photo viewer');
+    box.innerHTML =
+      '<figure><img alt=""><figcaption></figcaption></figure>' +
+      '<p class="lb-count" aria-live="polite"></p>' +
+      '<button type="button" class="lb-prev" aria-label="' + (bn ? 'আগের ছবি' : 'Previous photo') + '">‹</button>' +
+      '<button type="button" class="lb-next" aria-label="' + (bn ? 'পরের ছবি' : 'Next photo') + '">›</button>' +
+      '<button type="button" class="lb-close" aria-label="' + (bn ? 'বন্ধ করুন' : 'Close') + '">×</button>';
+    document.body.appendChild(box);
+    var big = box.querySelector('img');
+    var cap = box.querySelector('figcaption');
+    var count = box.querySelector('.lb-count');
+    var at = 0;
+
+    var show = function (i) {
+      at = (i + zooms.length) % zooms.length;
+      var a = zooms[at];
+      var thumb = a.querySelector('img');
+      var fig = a.closest('figure');
+      // a single photo shows its own caption; one in a pair or grid shows its alt text
+      var own = fig && fig.querySelectorAll('.ph-zoom').length === 1 && fig.querySelector('figcaption');
+      big.style.setProperty('--ph', a.style.getPropertyValue('--ph'));
+      big.style.aspectRatio = a.dataset.w + ' / ' + a.dataset.h;
+      big.src = thumb.currentSrc || thumb.src;   // what's already loaded, at once
+      big.alt = thumb.alt;
+      var full = new Image();
+      full.onload = function () { if (zooms[at] === a) big.src = a.href; };
+      full.src = a.href;
+      var ownCap = own && own.querySelector('.ph-cap');
+      cap.textContent = ownCap ? ownCap.textContent : thumb.alt;
+      count.textContent = digits(at + 1) + ' / ' + digits(zooms.length);
+    };
+
+    zooms.forEach(function (a, i) {
+      a.addEventListener('click', function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        show(i);
+        box.showModal();
+      });
+    });
+    var swiped = false;
+    box.addEventListener('click', function (e) {
+      if (swiped) { swiped = false; return; }   // the end of a swipe is not a tap to close
+      if (e.target.closest('.lb-prev')) show(at - 1);
+      else if (e.target.closest('.lb-next')) show(at + 1);
+      else if (!e.target.closest('img, .lb-count')) box.close();
+    });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') show(at - 1);
+      else if (e.key === 'ArrowRight') show(at + 1);
+    });
+    var startX = null;
+    box.addEventListener('pointerdown', function (e) { startX = e.clientX; });
+    box.addEventListener('pointerup', function (e) {
+      if (startX === null) return;
+      var dx = e.clientX - startX;
+      startX = null;
+      if (Math.abs(dx) > 50) { swiped = true; show(dx < 0 ? at + 1 : at - 1); }
+    });
+    box.addEventListener('close', function () { big.removeAttribute('src'); zooms[at].focus({ preventScroll: true }); });
+  }
+
+  /* ---- ambient and glitch frames draw with the photo itself, so they wait until the
+     (lazy) photo has loaded and reuse that same file: nothing extra is downloaded ---- */
+  prose.querySelectorAll('.f-ambient, .f-glitch').forEach(function (fig) {
+    var img = fig.querySelector('.ph-zoom img');
+    if (!img) return;
+    var use = function () {
+      if (!img.currentSrc) return;
+      fig.style.setProperty('--src', 'url("' + img.currentSrc + '")');
+      fig.classList.add('has-src');
+    };
+    if (img.complete && img.naturalWidth) use(); else img.addEventListener('load', use, { once: true });
+  });
+
   /* ---- Table of contents: mark the section being read ---- */
   var links = document.querySelectorAll('.toc a');
   if (links.length && 'IntersectionObserver' in window) {

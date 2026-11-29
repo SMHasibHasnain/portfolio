@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using Statiq.Common;
+using Site.Photos;
 using Statiq.Core;
 
 namespace Site.Pipelines;
@@ -13,6 +14,7 @@ public sealed class SitemapPipeline : Pipeline
 {
     private static readonly XNamespace Sm = "http://www.sitemaps.org/schemas/sitemap/0.9";
     private static readonly XNamespace Xhtml = "http://www.w3.org/1999/xhtml";
+    private static readonly XNamespace Img = "http://www.google.com/schemas/sitemap-image/1.1";
 
     public SitemapPipeline()
     {
@@ -20,7 +22,7 @@ public sealed class SitemapPipeline : Pipeline
 
         ProcessModules = new ModuleList
         {
-            new ExecuteConfig(Config.FromContext(context =>
+            new ExecuteConfig(Config.FromContext(async context =>
             {
                 var content = context.Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
                 var pages = content
@@ -29,11 +31,25 @@ public sealed class SitemapPipeline : Pipeline
                     .Where(d => d.GetBool("IncludeInSitemap", true) && !d.GetBool("NoIndex"))
                     .Select(d => (Doc: d, Url: Seo.Absolute(Seo.Link(d))))
                     .DistinctBy(p => p.Url)
-                    .OrderBy(p => p.Url, StringComparer.Ordinal);
+                    .OrderBy(p => p.Url, StringComparer.Ordinal)
+                    .ToList();
+
+                // Photos on each page, so Google Images finds them even before it renders the page.
+                var photos = new Dictionary<string, IReadOnlyList<string>>();
+                foreach (var (doc, url) in pages)
+                {
+                    var found = PagePhotos.In(await doc.GetContentStringAsync()).Select(p => p.Url).ToList();
+                    if (Post.From(doc) is { Cover: { } cover } && doc.Source.Extension == ".md")
+                    {
+                        found.Insert(0, cover.Url(cover.Largest));
+                    }
+                    photos[url] = found.Distinct().ToList();
+                }
 
                 var urlset = new XElement(Sm + "urlset",
                     new XAttribute(XNamespace.Xmlns + "xhtml", Xhtml),
-                    pages.Select(p => Entry(p.Doc, p.Url, content)));
+                    new XAttribute(XNamespace.Xmlns + "image", Img),
+                    pages.Select(p => Entry(p.Doc, p.Url, content, photos[p.Url])));
 
                 string xml = new XDocument(new XDeclaration("1.0", "utf-8", null), urlset).Declaration + "\n" + urlset;
                 return (object)context.CreateDocument(
@@ -45,7 +61,7 @@ public sealed class SitemapPipeline : Pipeline
         OutputModules = new ModuleList { new WriteFiles() };
     }
 
-    private static XElement Entry(IDocument doc, string url, IEnumerable<IDocument> content)
+    private static XElement Entry(IDocument doc, string url, IEnumerable<IDocument> content, IReadOnlyList<string> photos)
     {
         var entry = new XElement(Sm + "url", new XElement(Sm + "loc", url));
 
@@ -67,6 +83,12 @@ public sealed class SitemapPipeline : Pipeline
 
             var original = versions.FirstOrDefault(v => !v.IsTranslated);
             entry.Add(Alternate("x-default", Seo.Absolute((original.Link ?? versions[0].Link))));
+        }
+
+        // Google reads up to 1,000 images per page; only the location is still used.
+        foreach (string photo in photos.Take(1000))
+        {
+            entry.Add(new XElement(Img + "image", new XElement(Img + "loc", Seo.Absolute(photo))));
         }
 
         return entry;

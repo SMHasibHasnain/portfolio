@@ -59,6 +59,14 @@
         {
           <span>@Lang.Digits(minutes, lang) @Lang.T("min", lang)</span>
         }
+        @if (!string.IsNullOrWhiteSpace(post.Place))
+        {
+          <span class="post-place"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>@post.Place</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(post.When))
+        {
+          <span>@post.When</span>
+        }
         @if (post.Updated is { } updated && updated.Date > post.Published.Date)
         {
           <span>@Lang.T("updated", lang) <time datetime="@Lang.Iso(updated)">@Lang.Date(updated, lang)</time></span>
@@ -104,6 +112,14 @@
         </a>
       }
     </header>
+
+    @if (post.Cover is { } cover)
+    {
+      @* The cover is the page's largest picture, so it loads first and at once. *@
+      <figure class="post-cover" style="@Site.Photos.PhotoHtml.Style(cover)">
+        <a class="ph-zoom" href="@cover.Url(cover.Largest)" data-w="@cover.Width" data-h="@cover.Height">@Html.Raw(Site.Photos.PhotoHtml.Img(cover, post.CoverAlt, "(min-width: 1180px) 880px, 100vw", true, 1600))</a>
+      </figure>
+    }
 
     <div class="prose">
       @RenderBody()

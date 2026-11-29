@@ -94,7 +94,7 @@ public static class Seo
             }),
     });
 
-    public static string Article(Post post, IEnumerable<Post> translations, string? image)
+    public static string Article(Post post, IEnumerable<Post> translations, string? image, IReadOnlyList<Site.Photos.PagePhoto>? photos = null)
     {
         var node = new JsonObject
         {
@@ -111,6 +111,22 @@ public static class Seo
             ["author"] = Person(),
             ["image"] = Absolute(image ?? SiteData.Profile.PhotoJpg),
         };
+
+        // Photo stories: each picture as an ImageObject with its description, who took it and
+        // where, which Google Images can show. The social card stays first, as the lead image.
+        if (photos is { Count: > 0 })
+        {
+            var images = new JsonArray(Absolute(image ?? SiteData.Profile.PhotoJpg));
+            foreach (var p in photos.Take(50))
+            {
+                images.Add(Photo(p, post));
+            }
+            node["image"] = images;
+        }
+        if (post.Place is { Length: > 0 } place)
+        {
+            node["contentLocation"] = new JsonObject { ["@type"] = "Place", ["name"] = place };
+        }
 
         // A genuine post points at its translations; a translation points back at the original.
         var others = translations.ToList();
@@ -141,6 +157,24 @@ public static class Seo
         }
 
         return Serialize(node);
+    }
+
+    private static JsonObject Photo(Site.Photos.PagePhoto photo, Post post)
+    {
+        var node = new JsonObject
+        {
+            ["@type"] = "ImageObject",
+            ["contentUrl"] = Absolute(photo.Url),
+            ["description"] = photo.Alt,
+            ["creator"] = new JsonObject { ["@type"] = "Person", ["@id"] = Origin + "/#person", ["name"] = SiteData.Profile.Name },
+            ["creditText"] = SiteData.Profile.Name,
+            ["copyrightNotice"] = $"© {post.Published.Year} {SiteData.Profile.Name}",
+        };
+        if (post.Place is { Length: > 0 } place)
+        {
+            node["contentLocation"] = new JsonObject { ["@type"] = "Place", ["name"] = place };
+        }
+        return node;
     }
 
     private static JsonObject Ref(Post p) => new()

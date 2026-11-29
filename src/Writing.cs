@@ -34,6 +34,13 @@ public sealed record Post(
     public int Year => Published.Year;
     public Topic? Topic => SiteData.FindTopic(Section, TopicKey);
 
+    /// <summary>Photo stories: a cover photo (a file in the post's photos/ folder), where and when.</summary>
+    public string? CoverPhoto => Document.GetString(Site.Photos.PhotoHtml.CoverKey);
+    public string CoverAlt => Document.GetString(Site.Photos.PhotoHtml.CoverAltKey) ?? Title;
+    public string? Place => Document.GetString("Place");
+    public string? When => Document.GetString("When");
+    public Site.Photos.Photo? Cover => Site.Photos.PhotoHtml.Cover(Document);
+
     /// <summary>Kept for templates written before sections existed: tech | life | notes.</summary>
     public string Category => Section;
 

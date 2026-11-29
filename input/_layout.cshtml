@@ -16,7 +16,10 @@
     // Every post and project gets a generated social card (src/Pipelines/OgPipeline.cs)
     // unless it names its own Image; other pages share the site's card.
     bool hasCard = isWriting || (Document.GetString(SiteKeys.Kind) == "project" && Document.Source.Extension == ".md" && !Document.ContainsKey("Cover"));
-    string image = Document.GetString(SiteKeys.Image) ?? (hasCard ? Site.Pipelines.Og.PathFor(Seo.Link(Document)) : "/og/index.png");
+    var cover = post?.Cover;
+    string image = Document.GetString(SiteKeys.Image)
+        ?? (cover != null ? Site.Photos.PhotoLibrary.Card(cover) : null)
+        ?? (hasCard ? Site.Pipelines.Og.PathFor(Seo.Link(Document)) : "/og/index.png");
     string ogImage = Seo.Absolute(image);
     bool noIndex = Document.GetBool("NoIndex") || (post?.Draft ?? false);
 
@@ -75,7 +78,7 @@
 }
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="@title">
+<meta property="og:image:alt" content="@(cover != null ? post.CoverAlt : title)">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#faf6ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1a17" media="(prefers-color-scheme: dark)">
@@ -106,7 +109,9 @@
 }
 else if (post != null)
 {
-<script type="application/ld+json">@Html.Raw(Seo.Article(post, translations, image))</script>
+var photos = Site.Photos.PagePhotos.In(await Document.GetContentStringAsync());
+if (cover != null) { photos = photos.Prepend(new Site.Photos.PagePhoto(cover.Url(cover.Largest), post.CoverAlt)).ToList(); }
+<script type="application/ld+json">@Html.Raw(Seo.Article(post, translations, image, photos))</script>
 }
 </head>
 <body>

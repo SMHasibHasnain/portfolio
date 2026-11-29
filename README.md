@@ -21,6 +21,7 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 | Bangla posts | `input/bn/tech/`, `input/bn/life/`, `input/bn/notes/` |
 | Topics (categories) per section | `data/topics.yml` |
 | Tag to icon map (post stickers) | `data/icons.yml` |
+| Photos for picture stories (originals, never published as-is) | `photos/<post-file-name>/` |
 | Social card generator (og:image) | `src/Og/`, fonts in `og/fonts/` |
 | Projects (one file each: data, type and case study) | `input/work/<slug>.md` |
 | Layouts and partials | `input/_layout.cshtml`, `input/_post.cshtml`, `input/_partials/` |
@@ -40,7 +41,112 @@ Dummy content is marked `Sample: true` (and `Draft: true`, so it never ships). R
 
 ```bash
 grep -rl "^Sample: true" input | xargs rm
+rm -r photos/sample-photo-story
 ```
+
+## Photo stories
+
+Put a post's photos in `photos/<post-file-name>/` (a translation reuses them with
+`Photos: <folder>` in its front matter), then place them with shortcodes. Every photo
+needs alt text: one plain sentence about what is in it. The two drafts
+`input/life/sample-photo-story.md` and `sample-photo-frames.md` show everything below.
+
+```markdown
+<?! photo sajek-sunrise.jpg alt="Clouds filling the valley at sunrise" caption="5:40 am" /?>
+<?! photo boat.jpg frame="postcard" alt="..." caption="Made it." place="Remakri" date="14 Aug 2026" /?>
+<?! wide boat-to-remakri.jpg alt="A boat on the Sangu river" /?>
+
+<?! pair caption="Same road, two hours apart" ?>
+road-morning.jpg | The market road in the morning
+road-dusk.jpg | The same road at dusk
+<?!/ pair ?>
+
+<?! grid frame="nostalgia" caption="Roll 1" ?>  (one "file | alt" per line)
+<?!/ grid ?>
+
+<?! scatter ?>                                  ("file | alt | handwritten note")
+hills.jpg | Orange sky over blue hills | day one
+<?!/ scatter ?>
+
+<?! mosaic ?>   magazine grid, one or two large (2+ photos, cropped to fit)
+<?! stack ?>    a pile of prints in the room of one; fans out on hover (2+)
+<?! booth place="..." date="..." ?>   photo-booth strips, four to a strip (2+)
+<?! collage ?>  prints taped to a scrapbook page at angles (2–6, cropped to fit)
+                (all four: one "file | alt" per line, closed with <?!/ name ?>)
+
+<?! story ?>                                    (each photo stays pinned beside its text)
+@ night-bus.jpg | The night bus at the counter
+Markdown for this step...
+@ hills.jpg | Hills at sunrise
+Markdown for the next step...
+<?!/ story ?>
+```
+
+**Frames** (`frame="..."`, by name or by mood). Without one a photo stands on its own,
+softly rounded. `place`, `date` and `label` fill in what each frame prints.
+
+| Mood | Frame | Looks like | Uses |
+| --- | --- | --- | --- |
+| `travel` | `boarding-pass` | photo + stub with route, seat, barcode | `place="Dhaka → Bandarban"`, `date` |
+| `arrival` | `postcard` | photo + message, stamp, postmark | `place`, `date` |
+| `relax` | `window` | looking out of a plane window | |
+| `mission` | `dossier` | case file, paperclip, red stamp | `label` = stamp |
+| | `evidence` | pinned to a cork board, red string, index card | `label` = card title |
+| | `classified` | top-secret file, redaction bars, case number | `label` = header |
+| | `surveillance` | security-camera still: REC, CAM, timestamp | `date` = timestamp, `place` |
+| `trouble` | `caution` | hazard tape across the photo | `label` = tape word |
+| | `cracked` | broken glass over the photo | |
+| | `glitch` | broken signal, RGB split; jumps on hover | `label` = error |
+| `struggle` | `stained` | crumpled page, coffee ring | |
+| `success` | `gilded` | gold museum frame, brass plaque | caption = plaque |
+| `milestone` | `newspaper` | clipping, caption as headline, B&W photo | `label` = paper's name |
+| | `magazine` | magazine cover, caption as cover line | `label` = title, `place` = issue |
+| | `gazette` | old yellowed broadsheet, oval sepia photo | `label` = paper's name |
+| `everyday` | `receipt` | thermal till receipt | `place` = shop, `label` = total |
+| `peaceful` | `ambient` | the photo's own colours glow round it | |
+| `calm` | `matted` | wide gallery mat | |
+| `cozy` | `washi` | two strips of patterned washi tape | |
+| `nostalgia` | `deckle` | old print with a scalloped edge | |
+| `family` | `corners` | album photo corners | |
+| `rough` | `torn` | ragged kraft-paper scrap | |
+
+`photo` takes any of them. `wide` takes `ambient`, `gilded`, `caution`, `cracked`, `glitch`, `surveillance`, `corners`, `torn`; `pair` and
+`grid` take `deckle`, `corners`; `scatter` takes `deckle` (its default) or `corners`; `story`
+takes `deckle`, `corners`, `window`. `PhotoFrame: <frame or mood>` in front matter sets the
+default for every `photo` in that post. Frame labels switch to Bangla on Bangla pages.
+
+**Size** (`size="s|m|l"`): every photo gets a box of fixed height and its width follows its
+shape, so nothing is cropped. `m` (the default) is about 420px tall, half the screen on a
+phone; `s` is about 260px; `l` takes most of the screen. Frames shrink with their photo.
+`PhotoSize: s` in front matter changes the default for that post. `pair`, `grid` and
+`scatter` take `size` too (it sets their row height).
+
+**Beside the text** (`side="left|right"`, `photo` only): the photo floats beside the
+paragraphs and the text runs round it; it is `s` unless `size` says otherwise. Headings,
+rules and full photos start below it. Not for `boarding-pass` or `postcard`, which are
+too wide. On a phone it sits on its own line.
+
+**A post as a photo story**: front matter `CoverPhoto: <file>` and `CoverAlt: "..."` put a
+large cover under the title, use a 1200×630 crop of it as the share image (og:image), and
+show a small print of it in lists. `Place:` and `When:` show under the title; `Place` is
+also given to Google as each photo's location.
+
+- The build makes 480/960/1600/2400px WebP copies (long edge at most 2400px), turns
+  phone photos the right way up and drops all EXIF, including GPS. Results are cached
+  in `.img-cache/`, so only new photos cost build time.
+- Only photos used on a published page are copied to the site; a draft's stay private.
+- Frame text that is only decoration (stamps, mastheads, seat numbers, tape) is drawn by
+  CSS from a `data-t` attribute, so it isn't read as the post's text by search engines or
+  screen readers. Put real content (place, date, caption) in the shortcode's attributes.
+- `ambient` and `glitch` draw with the photo itself; site.js hands them the file the
+  browser already loaded, once it has, so they cost no extra download and stay lazy.
+- For search: every photo is listed in sitemap.xml (`image:image`) and in the post's
+  JSON-LD as an `ImageObject` with its description, creator, credit and copyright.
+- File names become URLs and search engines read them: name a photo for what is in it
+  (`nafakhum-waterfall-monsoon.jpg`), not `IMG_2034.jpg`. The build warns about camera names.
+- Shrink originals before committing (long edge about 2400px, JPEG quality 85) so the
+  repository stays small:
+  `magick mogrify -auto-orient -resize '2400x2400>' -quality 85 photos/<folder>/*.jpg`
 
 ## Writing in two languages
 

@@ -26,7 +26,8 @@ else
       @foreach (var p in group.Items)
       {
         var topic = p.Topic;
-        <li class="entry entry--@p.Section" lang="@p.Lang">
+        var cover = p.Cover;
+        <li class="entry entry--@p.Section@(cover != null ? " entry--photo" : "")" lang="@p.Lang">
           @await Html.PartialAsync("/_partials/_Sticker.cshtml", p.Icon)
           <div class="entry-main">
             <a class="entry-title" href="@p.Link">@p.Title</a>
@@ -54,6 +55,10 @@ else
               }
             </p>
           </div>
+          @if (cover != null)
+          {
+            <a class="entry-thumb" href="@p.Link" tabindex="-1" aria-hidden="true" style="--ph:@cover.Color"><img src="@cover.Url(cover.Widths[0])" width="@cover.Widths[0]" height="@cover.HeightAt(cover.Widths[0])" alt="" loading="lazy" decoding="async"></a>
+          }
           @if (!Model.Compact && p.Tags.Count > 0)
           {
             <ul class="entry-tags">

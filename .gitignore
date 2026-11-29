@@ -6,3 +6,4 @@ cache/
 .vs/
 *.user
 .og-cache/
+.img-cache/

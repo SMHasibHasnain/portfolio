@@ -387,6 +387,419 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 .prose img { height: auto; }
 .prose figcaption { padding-top: 10px; text-align: center; font: 600 19px/1.2 var(--hand); color: var(--ink-2); }
 
+/* ---------- Photo stories (src/Photos/PhotoShortcodes.cs) ----------
+   --ar is a photo's width/height and --ph its average colour, painted until it loads.
+   Every photo figure starts flat; its frame class (f-*) dresses it. */
+.ph, .post-cover { --card-paper: #fbf8f1; --card-ink: #3a352d; --hole: var(--paper); --kraft: #e7d8bd; --window-panel: #ece6da; --window-wall: #d8d0c0; --window-ink: #57514a; --folder: #e6cf98; --newsprint: #ede6d6; --receipt: #fffefa; --deckle: #fffdf8; --cork: #c09468; --secret: #f3efe4; --gazette: #e9dcb4; --mat: #fbfaf6; --mat-ink: #57514a; }
+[data-theme="dark"] :is(.ph, .post-cover) { --card-paper: #e6e0d3; --kraft: #3b3329; --window-panel: #3a362f; --window-wall: #2a2722; --window-ink: #cfc6b6; --folder: #c4a96d; --newsprint: #d9d1bf; --receipt: #e8e4da; --deckle: #e4dcc9; --cork: #8e6b47; --secret: #dcd6c8; --gazette: #d6c89f; --mat: #2a2723; --mat-ink: #cfc6b6; }
+.prose .ph { width: auto; max-width: none; margin: 2.4em 0; padding: 0; background: none; box-shadow: none; rotate: none; }
+.prose .ph::before { content: none; }
+.ph-zoom { position: relative; display: block; background: var(--ph, var(--paper-2)); cursor: zoom-in; }
+.ph-zoom img { width: 100%; height: auto; background: var(--ph); }
+.ph-zoom:focus-visible { outline: 2px solid var(--pen); outline-offset: 3px; }
+.prose .ph figcaption { display: grid; gap: 4px; justify-items: center; }
+.ph-where { font: 500 11.5px/1.35 var(--mono); letter-spacing: 0.04em; color: var(--ink-3); }
+/* frame decoration that reads as text (stamps, mastheads, seat numbers) comes from data-t,
+   so it isn't part of the page's text for search engines or screen readers */
+.ph [data-t]::after { content: attr(data-t); }
+.ph-note { display: block; padding: 6px 4px 2px; text-align: center; font: 600 17px/1.2 var(--hand); color: var(--ink-2); }
+
+/* size: every photo gets a box of fixed height (--h), and its width follows its shape, so
+   nothing is cropped and photos keep an even rhythm down the page. --fx is what a frame adds
+   round the photo, --w the frame's natural width, and --k scales the frame's own padding
+   and borders with the size, so a small photo doesn't get a thick frame. */
+.ph { --k: 1; --h: 78svh; --row: 170px; --sh: 190px; --mrow: 120px; --bw: 180px; }
+.ph.ph-s { --h: 260px; --k: 0.62; --row: 120px; --sh: 140px; --mrow: 80px; --bw: 130px; }
+.ph.ph-m { --h: 420px; --k: 0.82; --row: 170px; --sh: 190px; --mrow: 120px; --bw: 180px; }
+.ph.ph-l { --h: min(78svh, 820px); --k: 1; --row: 200px; --sh: 240px; --mrow: 170px; --bw: 230px; }
+@media (max-width: 640px) {
+  .ph.ph-s { --h: min(34svh, 280px); --k: 0.55; --row: 90px; --sh: 100px; --mrow: 56px; --bw: 110px; }
+  .ph.ph-m { --h: min(50svh, 420px); --k: 0.66; --row: 110px; --sh: 120px; --mrow: 80px; --bw: 140px; }
+  .ph.ph-l { --h: min(70svh, 620px); --k: 0.8; --row: 150px; --sh: 150px; --mrow: 110px; --bw: 170px; }
+}
+.prose .ph--photo { --fx: 0px; --w: calc(var(--h) * var(--ar) + var(--fx)); width: min(100%, var(--w)); margin-inline: auto; }
+@media (min-width: 1180px) { .prose :is(.ph--wide, .ph--story) { margin-right: -200px; } }
+@media (max-width: 640px) { .prose .ph--wide { margin-inline: -16px; } }
+
+/* rows: grow and basis both follow the shape, so every photo in a row ends up the same height */
+.ph-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ph-row > .ph-item { flex: var(--ar) 1 calc(var(--ar) * var(--row)); min-width: 0; }
+.ph-row .ph-zoom img { aspect-ratio: var(--ar); object-fit: cover; }
+.ph--grid .ph-row::after { content: ""; flex: 999 1 0; }
+.ph--pair .ph-row { flex-wrap: nowrap; width: min(100%, calc(var(--h) * var(--sum) + 8px)); margin-inline: auto; }
+.ph--pair .ph-row > .ph-item { flex-basis: 0; }
+
+/* scatter: prints dropped on the table */
+.ph--scatter .ph-row { justify-content: center; align-items: flex-start; gap: 0; padding: 14px 0 22px; }
+.ph--scatter .ph-row > .ph-item { position: relative; flex: 0 0 auto; margin: -4px -9px; rotate: -3deg; transition: rotate 0.3s var(--ease), scale 0.3s var(--ease); }
+.ph--scatter .ph-item:nth-child(2n) { rotate: 2.5deg; translate: 0 14px; }
+.ph--scatter .ph-item:nth-child(3n) { rotate: -1deg; translate: 0 -6px; }
+.ph--scatter .ph-item:nth-child(5n) { rotate: 4deg; translate: 0 8px; }
+.ph--scatter .ph-item:is(:hover, :focus-within) { z-index: 2; rotate: 0deg; scale: 1.05; }
+.ph--scatter .ph-zoom { width: calc(var(--sh) * var(--ar)); height: var(--sh); }
+.ph--scatter .ph-zoom img { height: 100%; }
+.ph--scatter .ph-note { width: 0; min-width: 100%; }
+
+/* mosaic: a tight magazine grid, one or two photos large (--c, --r: the cells it spans) */
+.ph--mosaic .ph-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: var(--mrow); grid-auto-flow: dense; gap: 6px; }
+.ph--mosaic .ph-row > .ph-item { grid-column: span var(--c); grid-row: span var(--r); }
+.ph--mosaic .ph-zoom { height: 100%; border-radius: 4px; overflow: hidden; }
+.ph--mosaic .ph-zoom img { height: 100%; aspect-ratio: auto; object-fit: cover; transition: scale 0.5s var(--ease); }
+.ph--mosaic .ph-zoom:hover img { scale: 1.04; }
+
+/* stack: a pile of prints in the room of one; it fans out when you point at it */
+.ph--stack .ph-row { display: grid; place-items: center; padding: calc(26px * var(--k)) 0 calc(14px * var(--k)); }
+.ph--stack .ph-row > .ph-item { grid-area: 1 / 1; z-index: var(--z); padding: calc(9px * var(--k)); background: #fffdf8; rotate: var(--rot); translate: var(--tx) var(--ty); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14), 0 12px 26px -12px rgb(0 0 0 / 0.4); transition: translate 0.5s var(--ease), rotate 0.5s var(--ease); }
+.ph--stack .ph-zoom { width: min(calc(var(--h) * 0.78 * var(--ar)), 540px, 76vw); }
+.ph--stack .ph-zoom img { aspect-ratio: var(--ar); object-fit: cover; }
+.ph--stack .ph-count { grid-area: 2 / 1; margin-top: calc(30px * var(--k) + 22px); font: 600 18px/1 var(--hand); color: var(--ink-3); }
+@media (hover: hover) {
+  .ph--stack .ph-row:hover > .ph-item { translate: var(--spread) 0; rotate: calc(var(--rot) * 0.4); }
+}
+
+/* booth: photo-booth strips, four to a strip */
+.ph--booth .ph-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: calc(30px * var(--k)); padding: 6px 0 24px; }
+.bt-strip { display: grid; gap: calc(8px * var(--k)); width: var(--bw); padding: calc(10px * var(--k)) calc(10px * var(--k)) 0; background: #fdfcf8; box-shadow: var(--shadow-lift); rotate: -2deg; }
+.bt-strip:nth-child(even) { rotate: 2.5deg; translate: 0 18px; }
+.bt-strip .ph-zoom img { aspect-ratio: 4 / 3; object-fit: cover; filter: contrast(1.05) saturate(0.9); }
+.bt-foot { min-height: calc(30px * var(--k)); padding: 6px 0 8px; text-align: center; font: 600 10px/1.25 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: #6b645a; }
+
+/* collage: prints taped to a scrapbook page (--x, --y, --cw, --ch: the spot on the page) */
+.ph--collage .ph-row { position: relative; display: block; width: min(100%, calc(var(--h) * 1.9)); aspect-ratio: 16 / 10; margin: calc(14px * var(--k)) auto; }
+.ph--collage .ph-row > .ph-item { position: absolute; z-index: var(--z); left: var(--x); top: var(--y); width: var(--cw); height: var(--ch); padding: calc(7px * var(--k)); background: #fffdf8; rotate: var(--rot); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14), 0 10px 22px -10px rgb(0 0 0 / 0.38); transition: rotate 0.35s var(--ease), scale 0.35s var(--ease); }
+.ph--collage .ph-item:is(:hover, :focus-within) { z-index: 9; rotate: 0deg; scale: 1.03; }
+.ph--collage .ph-zoom { height: 100%; }
+.ph--collage .ph-zoom img { height: 100%; aspect-ratio: auto; object-fit: cover; }
+.ph--collage .ph-item::before { content: ""; position: absolute; z-index: 2; top: -9px; left: 50%; width: 36%; height: 18px; translate: -50% 0; rotate: -4deg; background: var(--tape-c, rgb(238 180 164 / 0.85)); }
+.ph--collage .ph-item:nth-child(3n+2)::before { --tape-c: rgb(169 201 230 / 0.85); rotate: 3deg; }
+.ph--collage .ph-item:nth-child(3n)::before { --tape-c: rgb(226 210 160 / 0.9); rotate: -1deg; }
+@media (max-width: 640px) { .ph--collage .ph-row { aspect-ratio: 4 / 3.4; } }
+
+/* story: each photo stays pinned while its text goes by */
+.st-step + .st-step { margin-top: 2.4em; }
+.st-text { margin-top: 18px; }
+.st-text > * + * { margin-top: 1em; }
+@media (min-width: 900px) {
+  .st-step { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px; align-items: start; min-height: 92svh; }
+  .st-step + .st-step { margin-top: 0; }
+  .st-media { position: sticky; top: 12svh; }
+  .st-media .ph-zoom { width: fit-content; margin-inline: auto; }
+  .st-media .ph-zoom img { width: auto; max-height: 76svh; }
+  .st-text { align-self: center; margin: 0; padding-block: 28svh; }
+}
+
+/* ---- frames (src/Photos/Frames.cs) ----
+   Each frame is a real thing from a trip or a day, so the frame tells part of the story.
+   Most can be named by mood too: frame="travel" is a boarding pass. */
+
+/* none: the photo on its own, softly rounded */
+.f-none .ph-zoom { border-radius: 6px; overflow: hidden; }
+.f-none .ph-row .ph-zoom { border-radius: 4px; }
+:is(.ph--photo, .ph--wide, .ph--story).f-none .ph-zoom { box-shadow: var(--shadow); }
+@media (max-width: 640px) { .ph--wide.f-none .ph-zoom { border-radius: 0; } }
+
+/* boarding-pass (travel): the photo, then the stub with the route, seat and a barcode */
+.prose .ph--photo.f-boarding-pass { --bp: #2f6f73; --w: calc(var(--h) * var(--ar) / 0.565); position: relative; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); padding: 0; background: var(--card-paper); border-radius: 14px; box-shadow: var(--shadow-lift); }
+.f-boarding-pass .ph-zoom { border-radius: 14px 0 0 14px; overflow: hidden; }
+.prose .f-boarding-pass figcaption { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 0 18px 16px 20px; border-left: 2px dashed rgb(35 32 27 / 0.22); text-align: left; color: var(--card-ink); }
+.f-boarding-pass figcaption::before, .f-boarding-pass figcaption::after { content: ""; position: absolute; left: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); }
+.f-boarding-pass figcaption::before { top: -11px; }
+.f-boarding-pass figcaption::after { bottom: -11px; }
+.bp-head { margin: 0 -18px 0 -20px; padding: 13px 18px 11px 24px; border-radius: 0 14px 0 0; background: var(--bp); color: #fff; font: 600 10.5px/1 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; }
+.bp-route { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.bp-route > span, .bp-row > span { display: grid; gap: 3px; min-width: 0; overflow-wrap: break-word; }
+.bp-route > span { font: 700 16px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
+.bp-route > span:last-child { text-align: right; }
+.bp-route i { font-style: normal; font-size: 17px; color: var(--bp); padding-bottom: 1px; }
+.f-boarding-pass small { font: 500 9px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: #8a8274; }
+.bp-row { display: flex; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid rgb(35 32 27 / 0.12); }
+.bp-row > span { font: 600 13px/1.1 var(--mono); }
+.prose .f-boarding-pass .ph-cap { font: 600 19px/1.25 var(--hand); color: var(--card-ink); }
+.bp-code { display: block; height: 34px; margin-top: auto; opacity: 0.85; background: repeating-linear-gradient(90deg, var(--card-ink, #2b2823) 0 2px, transparent 2px 4px, var(--card-ink, #2b2823) 4px 5px, transparent 5px 8px, var(--card-ink, #2b2823) 8px 11px, transparent 11px 12px, var(--card-ink, #2b2823) 12px 13px, transparent 13px 17px); }
+@media (max-width: 640px) {
+  .prose .ph--photo.f-boarding-pass { grid-template-columns: 1fr; }
+  .f-boarding-pass .ph-zoom { border-radius: 14px 14px 0 0; }
+  .prose .f-boarding-pass figcaption { margin-top: 0; padding: 0 16px 16px; border-left: 0; border-top: 2px dashed rgb(35 32 27 / 0.22); }
+  .f-boarding-pass figcaption::before { top: -12px; left: -11px; }
+  .f-boarding-pass figcaption::after { top: -12px; bottom: auto; left: auto; right: -11px; }
+  .bp-head { margin: 0 -16px; padding-left: 16px; border-radius: 0; }
+}
+
+/* window (relax): looking out of a plane window, the shade pulled up */
+.prose .ph--photo.f-window { --w: calc(var(--h) * 0.8 + 64px * var(--k)); padding: calc(30px * var(--k)) calc(32px * var(--k)) calc(22px * var(--k)); background: var(--window-panel); border-radius: 48px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.45), inset 0 -4px 10px rgb(0 0 0 / 0.08), var(--shadow-lift); }
+.f-window .ph-zoom { border-radius: 42% / 30%; overflow: hidden; box-shadow: 0 0 0 10px var(--window-wall), 0 0 0 11px rgb(0 0 0 / 0.12); }
+.f-window .ph-zoom img { aspect-ratio: 4 / 5; object-fit: cover; }
+.f-window .ph-zoom::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 14%; background: linear-gradient(var(--window-panel), color-mix(in srgb, var(--window-panel) 85%, #000)); box-shadow: 0 3px 4px rgb(0 0 0 / 0.15); }
+.f-window .ph-zoom::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 24px 4px rgb(0 0 0 / 0.32), inset 0 0 0 3px rgb(255 255 255 / 0.22); pointer-events: none; }
+.prose .ph--photo.f-window figcaption { padding-top: 22px; }
+.prose .f-window .ph-cap { color: var(--window-ink); }
+.f-window .st-media .ph-zoom { margin-block: 12px; }
+
+/* dossier (mission): a case file, the photo clipped in and stamped */
+.prose .ph--photo.f-dossier { --fx: calc(48px * var(--k)); position: relative; margin-top: 3.6em; padding: calc(30px * var(--k)) calc(24px * var(--k)) calc(20px * var(--k)); background: var(--folder); border-radius: 3px 10px 6px 6px; box-shadow: var(--shadow-lift); }
+.ds-tab { position: absolute; top: -24px; left: 0; height: 26px; padding: 7px 16px 0; background: var(--folder); border-radius: 8px 10px 0 0; font: 600 10.5px/1 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: #6b5527; }
+.f-dossier .ph-zoom { border: calc(7px * var(--k)) solid #fbf8f0; box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); rotate: -1.2deg; }
+.ds-clip { position: absolute; z-index: 2; top: 10px; left: 46px; width: 16px; height: 54px; border: 2.5px solid #9c9a95; border-radius: 8px; rotate: 8deg; }
+.ds-clip::after { content: ""; position: absolute; top: 9px; left: 2px; width: 7px; height: 36px; border: 2.5px solid #9c9a95; border-bottom: 0; border-radius: 6px 6px 0 0; }
+.ds-stamp { position: absolute; z-index: 2; top: 46px; right: 26px; padding: 6px 14px 5px; border: 3px double #b3261e; border-radius: 3px; color: #b3261e; font: 800 18px/1 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.85; rotate: 9deg; mix-blend-mode: multiply; }
+.prose .f-dossier figcaption { justify-items: start; gap: 6px; padding-top: 14px; text-align: left; }
+.prose .f-dossier .ph-cap { font: 500 15px/1.55 var(--mono); color: #3a2f18; }
+.prose .f-dossier .ph-where { color: #6b5527; text-transform: uppercase; }
+
+/* caution (trouble): hazard tape across the picture */
+.prose .ph--photo.f-caution, .prose .ph--wide.f-caution { position: relative; overflow: clip; }
+.f-caution .ph-zoom { border-radius: 4px; overflow: hidden; }
+.f-caution .ph-zoom img { filter: saturate(0.8) contrast(1.06); }
+.ct-tape { position: absolute; z-index: 2; display: block; width: 78%; padding: 6px 0 5px; overflow: hidden; white-space: nowrap; background: #f2c230; color: #1d1b18; border-block: 3px solid #1d1b18; box-shadow: 0 4px 8px rgb(0 0 0 / 0.3); font: 800 13px/1 var(--sans); letter-spacing: 0.16em; pointer-events: none; }
+.ct-tape--a { top: 9%; left: -12%; rotate: -20deg; }
+.ct-tape--b { bottom: 26%; right: -14%; rotate: -11deg; }
+.prose .f-caution figcaption { padding-top: 12px; }
+.prose .f-caution .ph-cap { font: 600 15px/1.45 var(--sans); }
+
+/* stained (struggle): a crumpled page with a coffee ring on it */
+.prose .ph--photo.f-stained { --fx: calc(36px * var(--k)); position: relative; padding: calc(18px * var(--k)) calc(18px * var(--k)) calc(14px * var(--k)); rotate: 0.8deg; box-shadow: var(--shadow-lift);
+  background:
+    linear-gradient(112deg, transparent 46%, rgb(35 32 27 / 0.05) 48%, transparent 51%),
+    linear-gradient(28deg, transparent 62%, rgb(255 255 255 / 0.5) 63.5%, transparent 65%),
+    linear-gradient(160deg, transparent 30%, rgb(35 32 27 / 0.045) 31%, transparent 34%),
+    linear-gradient(70deg, transparent 78%, rgb(35 32 27 / 0.04) 79%, transparent 81%),
+    radial-gradient(130% 90% at 15% 0%, transparent 55%, rgb(140 100 50 / 0.12)),
+    var(--card); }
+.prose .ph--photo.f-stained::before { content: ""; left: 24%; width: 92px; height: 24px; rotate: -6deg; background: rgb(222 205 160 / 0.85); }
+.sn-ring { position: absolute; z-index: 2; top: -28px; right: -12px; width: 128px; height: 128px; border-radius: 50%; pointer-events: none; mix-blend-mode: multiply;
+  background: radial-gradient(circle, transparent 56%, rgb(130 80 35 / 0.38) 58.5%, rgb(130 80 35 / 0.15) 62%, transparent 66%), radial-gradient(circle at 44% 56%, transparent 54%, rgb(130 80 35 / 0.15) 57%, transparent 62%); }
+[data-theme="dark"] .sn-ring { mix-blend-mode: screen; filter: brightness(1.6); }
+.f-stained .ph-zoom img { filter: saturate(0.82) sepia(0.08); }
+.prose .f-stained figcaption { padding-top: 12px; }
+.prose .f-stained .ph-cap { font: 600 20px/1.3 var(--hand); }
+
+/* gilded (success): a museum frame with a brass plaque */
+.prose .ph--photo.f-gilded { --fx: calc(76px * var(--k)); }
+.f-gilded .ph-zoom { padding: calc(18px * var(--k)); background: #f4efe2; border: calc(20px * var(--k)) solid; border-image: linear-gradient(135deg, #7a5a17, #e9cf7a 22%, #a67c2a 45%, #f6e29a 62%, #8a6a1f 82%, #d9b85c) 1; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2), inset 0 3px 8px rgb(0 0 0 / 0.18), 0 0 0 1px #5e4410, var(--shadow-lift); }
+.f-gilded .ph-zoom img { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.14); }
+.prose .f-gilded figcaption { width: fit-content; max-width: 90%; margin: 18px auto 0; padding: 7px 20px 6px; gap: 1px; background: linear-gradient(180deg, #efdc98, #c9a54c 55%, #b08d38); border-radius: 2px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 2px 5px rgb(0 0 0 / 0.3); }
+.prose .f-gilded .ph-cap { font: 600 14px/1.3 var(--serif); font-variant: small-caps; letter-spacing: 0.06em; color: #3d2e0b; }
+.prose .f-gilded .ph-where { font-size: 10px; color: #5a4512; }
+
+/* newspaper (milestone): a clipping, the caption as its headline */
+.prose .ph--photo.f-newspaper { --fx: calc(40px * var(--k)); padding: calc(22px * var(--k)) calc(20px * var(--k)) calc(26px * var(--k)); background: var(--newsprint); rotate: -0.6deg; }
+.prose .f-newspaper figcaption { gap: 8px; padding: 0 0 14px; }
+.np-mast { width: 100%; padding: 5px 0 6px; border-top: 1px solid #1d1a15; border-bottom: 3px double #1d1a15; font: italic 700 20px/1 var(--display); letter-spacing: 0.02em; color: #1d1a15; }
+.prose .f-newspaper .ph-cap { font: 800 clamp(22px, 4vw, 30px)/1.08 var(--display); letter-spacing: -0.015em; color: #1d1a15; text-wrap: balance; }
+.prose .f-newspaper .ph-where { font: 600 10.5px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: #4a443a; }
+.f-newspaper .ph-zoom img { filter: grayscale(1) contrast(1.12) sepia(0.12); transition: filter 0.4s var(--ease); }
+.f-newspaper .ph-zoom:hover img { filter: none; }
+.np-lines { display: block; height: 56px; margin-top: 12px; background: linear-gradient(90deg, transparent calc(50% - 7px), var(--newsprint) calc(50% - 7px) calc(50% + 7px), transparent calc(50% + 7px)), repeating-linear-gradient(to bottom, rgb(29 26 21 / 0.26) 0 3px, transparent 3px 9px); }
+
+/* receipt (everyday): a thermal till receipt, the photo printed on it */
+.prose .ph--photo.f-receipt { --zz: 9px; --w: max(220px, calc(var(--h) * 0.62 + 44px)); padding: calc(28px * var(--k)) calc(22px * var(--k)) calc(32px * var(--k)); background: var(--receipt); color: #2b2823; font: 500 12.5px/1.5 var(--mono); rotate: 1.2deg;
+  -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--zz) * 2) 51% repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--zz) * 2) 51% repeat-x;
+          mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--zz) * 2) 51% repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--zz) * 2) 51% repeat-x; }
+.rc-head { display: grid; justify-items: center; gap: 2px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1.5px dashed rgb(43 40 35 / 0.5); text-transform: uppercase; letter-spacing: 0.08em; }
+.rc-head b { font-size: 15px; letter-spacing: 0.14em; }
+.f-receipt .ph-zoom { background: transparent; }
+.f-receipt .ph-zoom img { filter: grayscale(1) contrast(1.25) brightness(1.04); mix-blend-mode: multiply; background: transparent; }
+.prose .f-receipt figcaption { font: 500 12.5px/1.5 var(--mono); color: #2b2823; justify-items: stretch; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1.5px dashed rgb(43 40 35 / 0.5); text-align: left; }
+.prose .f-receipt .ph-cap { font: inherit; color: inherit; }
+.rc-total { display: flex; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid rgb(43 40 35 / 0.5); font-weight: 700; text-transform: uppercase; }
+.rc-foot { text-align: center; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
+.f-receipt .bp-code { height: 30px; --card-ink: #2b2823; }
+
+/* deckle (nostalgia): an old print with a scalloped edge (the default for scatter) */
+.f-deckle .ph-zoom { --d: 6px; padding: calc(14px * var(--k)); background: var(--deckle);
+  -webkit-mask: radial-gradient(circle var(--d), #000 96%, #0000) 0 0 / calc(var(--d) * 2) calc(var(--d) * 2) round, linear-gradient(#000 0 0) var(--d) var(--d) / calc(100% - var(--d) * 2) calc(100% - var(--d) * 2) no-repeat;
+          mask: radial-gradient(circle var(--d), #000 96%, #0000) 0 0 / calc(var(--d) * 2) calc(var(--d) * 2) round, linear-gradient(#000 0 0) var(--d) var(--d) / calc(100% - var(--d) * 2) calc(100% - var(--d) * 2) no-repeat; }
+.f-deckle .ph-zoom img { filter: sepia(0.22) saturate(0.88) contrast(0.96); }
+.f-deckle .ph-item, .prose .ph--photo.f-deckle, .ph--story.f-deckle .st-media { filter: drop-shadow(0 3px 6px rgb(35 32 27 / 0.28)); }
+.prose .ph--photo.f-deckle { --fx: calc(24px * var(--k)); rotate: -1deg; }
+.f-deckle .ph-row { gap: 12px; }
+
+/* evidence (mission): pinned to a cork board, a red string running off to the next clue */
+.prose .ph--photo.f-evidence { --fx: calc(60px * var(--k)); position: relative; overflow: clip; padding: calc(34px * var(--k)) calc(30px * var(--k)) calc(22px * var(--k)); border-radius: 4px; box-shadow: inset 0 0 0 6px #7a5532, inset 0 0 18px rgb(0 0 0 / 0.35), var(--shadow-lift);
+  background: radial-gradient(circle at 20% 30%, rgb(0 0 0 / 0.08) 0 1px, transparent 1.5px) 0 0 / 7px 7px, radial-gradient(circle at 70% 60%, rgb(255 255 255 / 0.12) 0 1px, transparent 1.5px) 0 0 / 9px 9px, var(--cork); }
+.f-evidence .ph-zoom { border: calc(7px * var(--k)) solid #fbf8f0; box-shadow: 0 4px 10px rgb(0 0 0 / 0.35); rotate: -2deg; }
+.ev-pin { position: absolute; z-index: 3; top: 22px; left: 50%; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a7a, #c62f22 55%, #7d1810); box-shadow: 2px 4px 5px rgb(0 0 0 / 0.4); }
+.ev-string { position: absolute; z-index: 2; top: 31px; left: 50%; width: 58%; height: 2px; background: #c62f22; box-shadow: 0 1px 1px rgb(0 0 0 / 0.3); transform-origin: 0 50%; rotate: -14deg; }
+.prose .f-evidence figcaption { width: fit-content; max-width: 85%; margin: 18px auto 0; padding: 8px 16px 10px; gap: 2px; background: repeating-linear-gradient(to bottom, transparent 0 21px, rgb(70 110 190 / 0.25) 21px 22px) 0 28px / 100% calc(100% - 28px) no-repeat, #fdfbf5; box-shadow: 0 2px 5px rgb(0 0 0 / 0.3); rotate: 1.5deg; }
+.ev-tag { width: 100%; padding-bottom: 4px; border-bottom: 1.5px solid #d4574a; font: 700 11px/1 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: #b3261e; }
+.prose .f-evidence .ph-cap { font: 600 19px/22px var(--hand); color: #2b2823; }
+.prose .f-evidence .ph-where { color: #6b645a; }
+
+/* classified (mission): a secret file, half of it blacked out */
+.prose .ph--photo.f-classified { --fx: calc(44px * var(--k)); padding: calc(18px * var(--k)) calc(22px * var(--k)) calc(20px * var(--k)); background: var(--secret); box-shadow: var(--shadow-lift); }
+.cl-head { display: block; margin-bottom: 14px; padding: 5px 0; border-block: 2px solid #b3261e; text-align: center; font: 800 12px/1 var(--mono); letter-spacing: 0.3em; text-transform: uppercase; color: #b3261e; }
+.f-classified .ph-zoom img { filter: grayscale(0.6) contrast(1.08); }
+.prose .f-classified figcaption { justify-items: start; gap: 8px; padding-top: 14px; text-align: left; }
+.prose .f-classified .ph-cap { font: 500 14.5px/1.55 var(--mono); color: #23201b; }
+.cl-bars { display: flex; flex-wrap: wrap; gap: 6px 8px; width: 100%; }
+.cl-bars i { height: 12px; background: #1d1b18; }
+.prose .f-classified .ph-where { color: #6b645a; text-transform: uppercase; }
+
+/* surveillance (mission): a security-camera still */
+.f-surveillance .ph-zoom { overflow: hidden; border-radius: 4px; background: #0d120d; }
+.f-surveillance .ph-zoom img { filter: saturate(0.45) sepia(0.2) hue-rotate(45deg) contrast(1.15) brightness(0.92); }
+.f-surveillance .ph-zoom::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 3px), radial-gradient(120% 90% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.55)); }
+.sv-hud { position: absolute; z-index: 1; inset: 14px; display: grid; grid-template: auto 1fr auto / 1fr 1fr; padding: 10px 12px; font: 600 11.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: #e6ffe6; text-shadow: 0 0 4px rgb(0 0 0 / 0.8); pointer-events: none;
+  --b: 2px; --l: 22px; --c: rgb(230 255 230 / 0.85);
+  background: linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--b), linear-gradient(var(--c) 0 0) 0 0 / var(--b) var(--l), linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--b), linear-gradient(var(--c) 0 0) 100% 0 / var(--b) var(--l), linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--b), linear-gradient(var(--c) 0 0) 0 100% / var(--b) var(--l), linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--b), linear-gradient(var(--c) 0 0) 100% 100% / var(--b) var(--l);
+  background-repeat: no-repeat; }
+.sv-hud > :nth-child(2), .sv-hud > :nth-child(4) { justify-self: end; }
+.sv-hud > :nth-child(3), .sv-hud > :nth-child(4) { grid-row: 3; align-self: end; }
+.sv-hud b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 6px #ff3b30; }
+@media (prefers-reduced-motion: no-preference) { .sv-hud b::before { animation: blink 1.2s steps(1) infinite; } }
+.prose .f-surveillance figcaption { padding-top: 10px; }
+.prose .f-surveillance .ph-cap { font: 500 13.5px/1.5 var(--mono); }
+
+/* cracked (trouble): the glass broke */
+.f-cracked .ph-zoom { overflow: hidden; border-radius: 6px; }
+.f-cracked .ph-zoom img { filter: brightness(0.9) contrast(1.05); }
+.ck { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ck path { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ck-s { stroke: rgb(0 0 0 / 0.45); stroke-width: 2.6px; }
+.ck-l { stroke: rgb(255 255 255 / 0.88); stroke-width: 1.1px; }
+.ck-hit { position: absolute; width: 46px; height: 46px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.15) 45%, transparent 70%); pointer-events: none; }
+.prose .f-cracked figcaption { padding-top: 10px; }
+
+/* glitch (trouble): the signal broke */
+.f-glitch .ph-zoom { overflow: hidden; border-radius: 4px; }
+.gl { position: absolute; inset: 0; background: var(--src) center / cover; pointer-events: none; }
+.gl-c { background-color: #00e5ff; background-blend-mode: multiply; mix-blend-mode: screen; translate: 5px 0; opacity: 0.55; }
+.gl-r { background-color: #ff1f5a; background-blend-mode: multiply; mix-blend-mode: screen; translate: -5px 0; opacity: 0.55; }
+.gl-s { clip-path: polygon(0 34%, 100% 34%, 100% 41%, 0 41%, 0 68%, 100% 68%, 100% 72%, 0 72%); translate: 18px 0; filter: hue-rotate(80deg) saturate(1.6); }
+.gl-tag { position: absolute; left: 12px; bottom: 12px; padding: 4px 8px; background: #000; color: #00ff9c; font: 600 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+@media (prefers-reduced-motion: no-preference) {
+  .f-glitch .ph-zoom:hover .gl-s { animation: glitch-jump 0.6s steps(2) infinite; }
+  @keyframes glitch-jump { 50% { translate: -14px 0; clip-path: polygon(0 12%, 100% 12%, 100% 18%, 0 18%, 0 52%, 100% 52%, 100% 60%, 0 60%); } }
+}
+.prose .f-glitch figcaption { padding-top: 10px; }
+
+/* magazine (milestone): you made the cover */
+.prose .ph--photo.f-magazine { position: relative; --w: calc(var(--h) * 0.8); container-type: inline-size; box-shadow: var(--shadow-lift); }
+.f-magazine .ph-zoom img { aspect-ratio: 4 / 5; object-fit: cover; }
+.f-magazine .ph-zoom::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgb(0 0 0 / 0.45), transparent 26%, transparent 55%, rgb(0 0 0 / 0.7)); }
+.mg-mast { position: absolute; z-index: 1; top: 3%; left: 5%; right: 5%; font: 900 17cqw/0.9 var(--display); letter-spacing: -0.045em; text-transform: uppercase; color: #fff; text-align: center; text-shadow: 0 2px 10px rgb(0 0 0 / 0.25); font-variation-settings: "SOFT" 0, "opsz" 144; }
+.mg-issue { position: absolute; z-index: 1; top: 22cqw; right: 6%; font: 600 10.5px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
+.mg-code { position: absolute; z-index: 1; right: 5%; bottom: 4%; width: 54px; padding: 4px 4px 3px; background: #fff; }
+.mg-code .bp-code { height: 26px; --card-ink: #111; }
+.prose .f-magazine figcaption { position: absolute; z-index: 1; left: 6%; right: calc(5% + 64px); bottom: 5%; justify-items: start; gap: 6px; padding: 0; text-align: left; pointer-events: none; }
+.prose .f-magazine .ph-cap { font: 800 clamp(20px, 7.5cqw, 34px)/1.02 var(--display); letter-spacing: -0.02em; color: #fff; text-shadow: 0 2px 8px rgb(0 0 0 / 0.4); text-wrap: balance; }
+.prose .f-magazine .ph-where { color: #f2c230; text-transform: uppercase; letter-spacing: 0.14em; }
+
+/* gazette (milestone): an old broadsheet, gone yellow */
+.prose .ph--photo.f-gazette { --fx: calc(48px * var(--k)); padding: calc(20px * var(--k)) calc(24px * var(--k)) calc(24px * var(--k)); color: #2a2015; box-shadow: var(--shadow-lift); rotate: 0.5deg;
+  background: radial-gradient(130% 100% at 50% 50%, transparent 60%, rgb(120 80 30 / 0.22)), var(--gazette); }
+.prose .f-gazette figcaption { gap: 6px; padding: 0 0 14px; }
+.gz-mast { width: 100%; padding-bottom: 6px; border-bottom: 1px solid #2a2015; font: italic 900 clamp(22px, 5vw, 34px)/1 var(--display); letter-spacing: 0.01em; color: #2a2015; font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; }
+.gz-line { width: 100%; padding: 4px 0 5px; border-bottom: 3px double #2a2015; font: 600 10px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; }
+.prose .f-gazette .ph-cap { margin-top: 4px; font: 800 clamp(20px, 3.6vw, 27px)/1.1 var(--serif); letter-spacing: 0.04em; text-transform: uppercase; color: #2a2015; text-wrap: balance; }
+.prose .f-gazette .ph-where { color: #5a4a35; text-transform: uppercase; }
+.f-gazette .ph-zoom { background: transparent; }
+.f-gazette .ph-zoom img { background: transparent; filter: sepia(0.75) contrast(1.1) brightness(0.98);
+  -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
+.gz-lines { background: linear-gradient(90deg, transparent calc(33.3% - 7px), var(--gazette) calc(33.3% - 7px) calc(33.3% + 7px), transparent calc(33.3% + 7px) calc(66.6% - 7px), var(--gazette) calc(66.6% - 7px) calc(66.6% + 7px), transparent calc(66.6% + 7px)), repeating-linear-gradient(to bottom, rgb(42 32 21 / 0.3) 0 3px, transparent 3px 9px); }
+
+/* matted (calm): a wide gallery mat, nothing else */
+.prose .ph--photo.f-matted { --fx: calc(96px * var(--k)); padding: calc(48px * var(--k)) calc(48px * var(--k)) calc(30px * var(--k)); background: var(--mat); border: 1px solid rgb(35 32 27 / 0.1); box-shadow: 0 1px 2px rgb(35 32 27 / 0.06), 0 18px 40px -18px rgb(35 32 27 / 0.25); }
+.f-matted .ph-zoom { box-shadow: -1px -1px 0 rgb(255 255 255 / 0.9), 1px 1px 0 rgb(35 32 27 / 0.14), 0 0 0 9px var(--mat), 0 0 0 10px rgb(35 32 27 / 0.06); }
+.prose .f-matted figcaption { gap: 6px; padding-top: 24px; }
+.prose .f-matted .ph-cap { font: italic 400 16px/1.4 var(--serif); color: var(--mat-ink); }
+.prose .f-matted .ph-where { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; }
+@media (max-width: 640px) { .prose .ph--photo.f-matted { padding: 24px 24px 18px; } }
+
+/* ambient (peaceful): the photo's own colours glow softly round it */
+.prose :is(.ph--photo, .ph--wide).f-ambient { position: relative; isolation: isolate; }
+.prose :is(.ph--photo, .ph--wide).f-ambient::before { content: ""; position: absolute; z-index: -1; inset: 4% 2% 10%; translate: none; rotate: none; width: auto; height: auto; top: 4%; left: 2%; background: var(--src) center / cover; filter: blur(42px) saturate(1.6); opacity: 0.85; border-radius: 40px; }
+.prose .ph.f-ambient:not(.has-src)::before, .f-glitch:not(.has-src) .gl { content: none; display: none; }
+.f-ambient .ph-zoom { border-radius: 16px; overflow: hidden; box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.35); }
+.prose .f-ambient figcaption { padding-top: 16px; }
+.prose .f-ambient .ph-cap { font: italic 400 17px/1.4 var(--serif); color: var(--ink-2); }
+
+/* washi (cozy): stuck in a journal with two strips of patterned tape */
+.prose .ph--photo.f-washi { --fx: calc(16px * var(--k)); position: relative; padding: calc(8px * var(--k)); background: #fffdf8; box-shadow: var(--shadow); rotate: -0.8deg; }
+.wa { position: absolute; z-index: 2; width: 120px; height: 30px; opacity: 0.92;
+  -webkit-mask: conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) left / 51% 8px repeat-y, conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) right / 51% 8px repeat-y;
+          mask: conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) left / 51% 8px repeat-y, conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) right / 51% 8px repeat-y; }
+.wa-a { top: -6px; left: -34px; rotate: -38deg; background: radial-gradient(rgb(255 255 255 / 0.7) 2px, transparent 2.5px) 0 0 / 10px 10px, #eeb4a4; }
+.wa-b { bottom: 18px; right: -34px; rotate: -38deg; background: repeating-linear-gradient(90deg, #a9c9e6 0 7px, #d3e4f3 7px 14px); }
+.prose .f-washi figcaption { padding: 12px 6px 6px; }
+@media (max-width: 640px) { .wa { width: 84px; height: 24px; } .wa-a { left: -18px; } .wa-b { right: -18px; } }
+
+/* postcard: the photo on one side, the message, stamp and postmark on the other */
+.prose .ph--photo.f-postcard { --w: calc(var(--h) * var(--ar) / 0.59 + 28px * var(--k)); display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); padding: calc(14px * var(--k)); background: var(--card-paper); box-shadow: var(--shadow-lift); rotate: -0.8deg; }
+.prose .ph--photo.f-postcard:not(:has(figcaption)) { grid-template-columns: 1fr; }
+.prose .f-postcard figcaption { position: relative; align-content: start; justify-items: start; margin-left: 18px; padding: 78px 4px 8px 18px; border-left: 1.5px solid rgb(35 32 27 / 0.18); text-align: left; background: repeating-linear-gradient(to bottom, transparent 0 31px, rgb(35 32 27 / 0.16) 31px 32px) 18px 78px / calc(100% - 18px) calc(100% - 86px) no-repeat; }
+.prose .f-postcard figcaption::before { content: ""; position: absolute; top: 0; right: 0; width: 46px; height: 56px; border: 3px dotted var(--card-paper); outline: 1px solid rgb(35 32 27 / 0.15); background: radial-gradient(circle at 50% 58%, #f6d77a 0 9px, transparent 10px), linear-gradient(#cf6f5e, #b5533c); }
+.prose .f-postcard .ph-cap { font: 600 21px/32px var(--hand); color: var(--card-ink); }
+.prose .f-postcard .ph-where { position: absolute; top: 8px; right: 28px; display: grid; place-content: center; width: 88px; height: 88px; padding: 8px; border: 1.5px solid rgb(35 32 27 / 0.42); border-radius: 50%; rotate: -14deg; text-align: center; text-transform: uppercase; font: 600 9.5px/1.3 var(--mono); color: rgb(35 32 27 / 0.6); }
+@media (max-width: 640px) {
+  .prose .ph--photo.f-postcard { grid-template-columns: 1fr; }
+  .prose .f-postcard figcaption { margin: 12px 0 0; padding: 74px 2px 4px; border-left: 0; border-top: 1.5px dashed rgb(35 32 27 / 0.2); background-position: 0 74px; background-size: 100% calc(100% - 78px); }
+  .prose .f-postcard figcaption::before { top: 10px; }
+  .prose .f-postcard .ph-where { top: 4px; right: 34px; }
+}
+
+/* torn: a scrap of kraft paper, its ragged edge drawn per photo (clip-path, inline) */
+.prose :is(.ph--photo, .ph--wide).f-torn { --fx: calc(28px * var(--k)); padding: calc(22px * var(--k)) calc(14px * var(--k)) calc(24px * var(--k)); background: var(--kraft); }
+.prose .f-torn .ph-cap { color: var(--ink-2); }
+
+/* corners: photo corners from an old album */
+.f-corners .ph-zoom { overflow: visible; box-shadow: var(--shadow); }
+.f-corners .ph-zoom::after {
+  content: ""; position: absolute; inset: -4px; pointer-events: none;
+  --c: color-mix(in srgb, var(--ink) 85%, transparent); --s: 24px;
+  background:
+    linear-gradient(135deg, var(--c) 0 50%, transparent 50.5%) 0 0 / var(--s) var(--s),
+    linear-gradient(225deg, var(--c) 0 50%, transparent 50.5%) 100% 0 / var(--s) var(--s),
+    linear-gradient(45deg, var(--c) 0 50%, transparent 50.5%) 0 100% / var(--s) var(--s),
+    linear-gradient(315deg, var(--c) 0 50%, transparent 50.5%) 100% 100% / var(--s) var(--s);
+  background-repeat: no-repeat;
+}
+.ph-row .f-corners .ph-zoom::after, .f-corners .ph-row .ph-zoom::after { --s: 16px; inset: -3px; }
+.f-corners .ph-row { gap: 14px; }
+
+/* side="left|right": a (small) photo beside the text, the text running round it.
+   Headings, rules and other photos start below it. On a phone it takes the full width. */
+@media (min-width: 760px) {
+  .prose .ph.ph--photo.ph-side { float: left; width: min(46%, var(--w)); margin: 0.35em 1.8em 1em 0; }
+  .prose .ph.ph--photo.ph-side.ph-right { float: right; margin: 0.35em 0 1em 1.8em; }
+  .prose :is(h2, h3, h4, hr, pre, blockquote, .code, .ph:not(.ph-side)) { clear: both; }
+}
+
+/* the cover of a photo story, under its title */
+.post-cover { margin: -8px 0 40px; }
+.post-cover .ph-zoom { border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-lift); }
+.post-cover img { width: 100%; height: auto; max-height: 78svh; object-fit: cover; }
+@media (min-width: 1180px) { .post-cover { margin-right: -200px; } }
+@media (max-width: 640px) {
+  .post-cover { margin-inline: -16px; }
+  .post-cover .ph-zoom { border-radius: 0; }
+  .ph-row { gap: 5px; }
+  .ph--scatter .ph-row > .ph-item { margin: -3px -6px; }
+}
+.post-place { display: inline-flex; align-items: center; gap: 4px; }
+.post-place .i { width: 14px; height: 14px; }
+
+/* the photo viewer (site.js) */
+.lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(20 18 15 / 0.96); color: #ede6d9; overscroll-behavior: contain; }
+.lightbox[open] { display: grid; place-items: center; }
+.lightbox::backdrop { background: transparent; }
+.lightbox figure { display: grid; justify-items: center; gap: 12px; padding: 56px 16px 20px; }
+.lightbox img { width: auto; height: auto; max-width: calc(100vw - 32px); max-height: calc(100dvh - 130px); object-fit: contain; background: var(--ph, transparent); }
+.lightbox figcaption { max-width: 640px; text-align: center; font: 600 21px/1.25 var(--hand); }
+.lightbox figcaption:empty { display: none; }
+.lightbox button { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.08); color: inherit; font: 400 28px/1 var(--sans); cursor: pointer; }
+.lightbox button:hover { background: rgb(255 255 255 / 0.18); }
+.lightbox button:focus-visible { outline: 2px solid #8fb0ff; outline-offset: 2px; }
+.lb-close { top: 12px; right: 12px; }
+.lb-prev, .lb-next { top: 50%; translate: 0 -50%; }
+.lb-prev { left: 12px; }
+.lb-next { right: 12px; }
+.lb-count { position: absolute; top: 24px; left: 20px; font: 13px var(--mono); color: #b9b0a1; }
+.lightbox.single :is(.lb-prev, .lb-next, .lb-count) { display: none; }
+@media (max-width: 640px) {
+  .lb-prev, .lb-next { top: auto; bottom: 12px; translate: none; }
+}
+
 /* callouts, from Markdown containers:  ::: note  ...  ::: */
 .prose :is(.note, .tip, .warning, .aside) { position: relative; padding: 18px 22px 18px 22px; border-radius: 6px; background: var(--card); border: 1px solid var(--rule); font-size: 0.94em; }
 .prose :is(.note, .tip, .warning, .aside) > * + * { margin-top: 0.7em; }
@@ -1133,4 +1546,19 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
   .tab .i { display: none; }
   .tab { font-size: 13px; }
   .toggles .lang-switch { padding: 0 6px; }
+}
+
+/* ---------- Photo stories in lists: a small print of the cover ---------- */
+.entry.entry--photo { grid-template-columns: 44px minmax(0, 1fr) auto auto; }
+.years--compact .entry.entry--photo { grid-template-columns: 40px minmax(0, 1fr) 72px; }
+.entry-thumb { display: block; width: 84px; aspect-ratio: 4 / 3; overflow: hidden; border: 3px solid var(--card); border-radius: 4px; background: var(--ph); box-shadow: var(--shadow); rotate: 1.5deg; transition: rotate 0.2s var(--ease); }
+.entry:hover .entry-thumb { rotate: 0deg; }
+.entry-thumb img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 720px) {
+  .entry.entry--photo { grid-template-columns: 40px minmax(0, 1fr) 72px; }
+  .entry--photo .entry-thumb { grid-column: 3; grid-row: 1 / span 2; width: 72px; }
+}
+@media (max-width: 640px) {
+  .entry.entry--photo { grid-template-columns: 38px minmax(0, 1fr) 64px; }
+  .entry--photo .entry-thumb { width: 64px; }
 }

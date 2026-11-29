@@ -40,6 +40,13 @@ jobs:
           key: og-${{ github.sha }}
           restore-keys: og-
 
+      - name: Reuse resized photos from the last build
+        uses: actions/cache@v4
+        with:
+          path: .img-cache
+          key: img-${{ github.sha }}
+          restore-keys: img-
+
       - name: Build the site into output/
         run: dotnet run -c Release
 
