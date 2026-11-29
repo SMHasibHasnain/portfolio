@@ -61,7 +61,7 @@
   --pen: #93b2ff;
   --marker: rgb(214 170 30 / 0.35);
   --marker-strong: rgb(214 170 30 / 0.5);
-  --sticky: #3b3520;
+  --sticky: #423a22;
   --sticky-ink: #f2e7b8;
   --tape: rgb(224 121 107 / 0.25);
   --tape-2: rgb(147 178 255 / 0.18);
@@ -244,18 +244,21 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* ---------- Home: work, now ---------- */
 
 .sticky {
-  position: relative; padding: 30px 26px 24px; background: var(--sticky); color: var(--sticky-ink);
+  position: relative; padding: 30px 26px 22px; color: var(--sticky-ink);
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.06), transparent 40%), var(--sticky);
   box-shadow: 0 1px 1px rgb(0 0 0 / 0.06), 0 18px 24px -18px rgb(0 0 0 / 0.35);
-  transform: rotate(1.6deg);
+  transform: rotate(1.2deg);
   border-bottom-right-radius: 28px 6px;
 }
 .sticky::before { content: ""; position: absolute; top: -12px; left: 50%; width: 96px; height: 26px; translate: -50% 0; rotate: -3deg; background: var(--tape-2); }
 .sticky h2 { font: 700 34px/1 var(--hand); color: var(--sticky-ink); letter-spacing: 0; }
-.sticky ul { margin-top: 14px; padding-left: 18px; font-size: 15px; line-height: 1.55; }
-.sticky li + li { margin-top: 8px; }
-.sticky li::marker { content: "– "; }
-.sticky .now-stamp { margin-top: 16px; font: 400 12px/1 var(--mono); opacity: 0.7; }
+.sticky ul { list-style: none; margin-top: 16px; font-size: 15px; line-height: 1.5; }
+.sticky li { position: relative; padding-left: 20px; }
+.sticky li + li { margin-top: 10px; }
+.sticky li::before { content: ""; position: absolute; left: 2px; top: 0.72em; width: 9px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0.55; rotate: -8deg; }
+.sticky .now-stamp { margin-top: 18px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--sticky-ink) 28%, transparent); font: 400 12px/1.4 var(--mono); opacity: 0.75; }
 .sticky a { text-decoration: underline; text-underline-offset: 3px; }
+.sticky a:hover { opacity: 1; text-decoration-thickness: 2px; }
 
 .projects { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 .chip { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; background: var(--paper-2); border-radius: 6px; font: 400 12.5px/1 var(--mono); color: var(--ink-2); }
