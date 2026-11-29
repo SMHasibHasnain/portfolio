@@ -11,6 +11,44 @@
     });
   }
 
+  /* ---- Header: hidden while you scroll down to read, back as soon as you scroll up ---- */
+  var top = document.querySelector('.top');
+  if (top) {
+    var lastY = window.scrollY, ticking = false;
+    // Three states: "full" near the top of the page, "hidden" while scrolling down, and
+    // "peek" when scrolling back up mid-page. On phones the peek header is one slim line
+    // instead of two; a bottom margin makes up the difference so the page never jumps.
+    var state = 'full', fullH = top.offsetHeight;
+    var setState = function (next) {
+      if (next === state) return;
+      if (state === 'full') fullH = top.offsetHeight;
+      var peek = next === 'peek' || (next === 'hidden' && top.classList.contains('is-peek'));
+      top.classList.toggle('is-peek', peek);
+      top.style.marginBottom = peek ? (fullH - top.offsetHeight) + 'px' : '';
+      top.classList.toggle('is-hidden', next === 'hidden');
+      state = next;
+      // sticky things below the header (the table of contents) move with it
+      root.style.setProperty('--top-h', next === 'hidden' ? '0px' : top.offsetHeight + 'px');
+    };
+    root.style.setProperty('--top-h', fullH + 'px');
+    window.addEventListener('resize', function () { if (state === 'full') fullH = top.offsetHeight; });
+    var update = function () {
+      ticking = false;
+      var y = window.scrollY, dy = y - lastY;
+      if (y <= 4) setState('full');
+      else if (dy > 6 && y > fullH) setState('hidden');
+      else if (dy < -6) setState(y < fullH ? 'full' : 'peek');
+      else return; // small moves: wait until the direction is clear
+      lastY = y;
+    };
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    // a keyboard user tabbing into the header always gets it back
+    top.addEventListener('focusin', function () { if (state === 'hidden') setState(window.scrollY < fullH ? 'full' : 'peek'); });
+    update();
+  }
+
   var prose = document.querySelector('.prose');
   if (!prose) return;
   var bn = (prose.closest('[lang]') || root).lang === 'bn';

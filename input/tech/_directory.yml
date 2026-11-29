@@ -13,6 +13,8 @@
 #   Translation:  a shared key, the same on the English and Bangla versions
 #   TranslatedFrom: en   (only on the translated version)
 #   Image:        /assets/posts/cover.png   (optional; otherwise a social card is generated)
+#   Numbered:     false  (tech posts number their h2/h3 headings, 1, 1.1, 2 ..., unless this
+#                         says false; notes don't, unless it says true; life posts never do)
 #   Draft:        true   (hidden unless built with --setting ShowDrafts=true)
 #   Sample:       true   (dummy content; delete all of it with: grep -rl "^Sample: true" input | xargs rm)
 Layout: /_post.cshtml

@@ -16,8 +16,16 @@
     ProjectDoc project = Projects.Find(post.Project, content);
     var log = project == null ? (IReadOnlyList<Post>)Array.Empty<Post>() : Projects.LogOf(project, content);
     int logIndex = log.ToList().FindIndex(e => e.Link == post.Link);
+    // h2 and h3 get numbers (1, 1.1, 2 ...) in the text and the table of contents:
+    // on in tech posts unless "Numbered: false", off in notes unless "Numbered: true".
+    bool numbered = post.Section switch
+    {
+        "tech" => Document.GetBool("Numbered", true),
+        "notes" => Document.GetBool("Numbered", false),
+        _ => false,
+    };
 }
-<article class="sheet post post--@post.Kind post--@post.Category" lang="@lang">
+<article class="sheet post post--@post.Kind post--@post.Category@(numbered ? " numbered" : "")" lang="@lang">
   <aside class="sheet-margin">
     <a class="back" href="@backHref"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("sec." + post.Section, lang)</a>
     @if (headings != null && headings.Count > 1 && !post.IsNote)
@@ -159,7 +167,19 @@
           <ul>
           @foreach (var r in related)
           {
-            <li lang="@r.Lang"><a href="@r.Link">@r.Title</a> <span class="cat cat--@r.Section">@Lang.T("sec." + r.Section, r.Lang)</span></li>
+            var rTopic = r.Topic;
+            <li lang="@r.Lang">
+              <a class="rel rel--@r.Section" href="@r.Link">
+                @await Html.PartialAsync("/_partials/_Sticker.cshtml", r.Icon)
+                <span class="rel-main">
+                  <span class="rel-title">@r.Title</span>
+                  <span class="rel-meta">@if (r.Section != post.Section)
+                    {<span class="cat cat--@r.Section">@Lang.T("sec." + r.Section, r.Lang)</span>}@if (rTopic != null)
+                    {<span>@rTopic.NameIn(r.Lang)</span>}<span>@Lang.Date(r.Published, r.Lang)</span></span>
+                </span>
+                <svg class="i rel-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+              </a>
+            </li>
           }
           </ul>
         </section>

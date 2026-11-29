@@ -41,7 +41,7 @@
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --wrap: 1120px;
-  --text: 680px;
+  --text: 620px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
@@ -76,7 +76,7 @@
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; padding: 0; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 body {
@@ -295,14 +295,10 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (min-width: 1180px) {
   .sheet { grid-template-columns: 200px minmax(0, var(--text)) 1fr; column-gap: 0; }
-  .sheet-margin { position: sticky; top: 32px; align-self: start; max-height: calc(100vh - 64px); overflow: auto; padding-right: 36px; margin: 0; }
+  .sheet-margin { position: sticky; top: calc(var(--top-h, 0px) + 32px); transition: top 0.3s var(--ease); align-self: start; max-height: calc(100vh - 64px); overflow: auto; padding-right: 36px; margin: 0; }
   .sheet-main {
     padding-left: 44px;
-    /* the double red margin line of a notebook page */
-    background: linear-gradient(to right, transparent 0 0, var(--margin) 0 1.25px, transparent 1.25px 4.5px, var(--margin) 4.5px 5.75px, transparent 5.75px) no-repeat 0 0 / 6px 100%;
-    background-clip: padding-box;
   }
-  .sheet-main { --mline-opacity: 0.55; }
   .toc { display: block; margin-top: 36px; font-size: 13.5px; line-height: 1.45; }
   .toc-title { font: 600 18px/1 var(--hand); color: var(--margin); margin-bottom: 12px; }
   .toc ol { list-style: none; display: grid; gap: 8px; border-left: 1px solid var(--rule); }
@@ -311,12 +307,11 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
   .toc a:hover { color: var(--ink); }
   .toc a.active { color: var(--ink); border-left-color: var(--margin); }
 }
-[data-theme="dark"] .sheet-main { background-blend-mode: normal; }
 
 /* ---------- Post header ---------- */
 .post-head { padding-bottom: 32px; margin-bottom: 36px; border-bottom: 1px solid var(--rule); }
 .kicker { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.post-head h1 { font-size: clamp(34px, 5vw, 50px); letter-spacing: -0.028em; line-height: 1.1; font-variation-settings: "SOFT" 60, "opsz" 120; }
+.post-head h1 { font-size: clamp(32px, 4.4vw, 46px); letter-spacing: -0.028em; line-height: 1.1; font-variation-settings: "SOFT" 60, "opsz" 120; }
 .post--essay .post-head h1 { font-style: italic; font-weight: 480; font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; }
 .post--note .post-head h1 { font-size: clamp(28px, 4vw, 36px); }
 .post-desc { margin-top: 16px; font-size: 20px; line-height: 1.55; color: var(--ink-2); }
@@ -335,7 +330,7 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 .series a:hover { color: var(--pen); }
 
 /* ---------- Prose ---------- */
-.prose { font-size: 18px; line-height: 1.75; overflow-wrap: break-word; }
+.prose { font-size: 18px; line-height: 1.7; overflow-wrap: break-word; }
 .prose:lang(bn) { font-size: 18.5px; line-height: 1.95; }
 .post--essay .prose { font-family: var(--serif); font-size: 21px; line-height: 1.7; }
 .post--essay .prose:lang(bn) { font-size: 20px; line-height: 1.95; }
@@ -354,6 +349,38 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 1180px) {
   .prose h2::before { content: "§"; position: absolute; left: -40px; top: 0.08em; font-weight: 400; font-size: 0.8em; color: var(--margin); opacity: 0.85; }
 }
+/* Numbered headings (article.numbered, see _post.cshtml): 1, 1.1, 2 ... on h2 and h3,
+   the same numbers in the table of contents. A small chip in the section's colour;
+   in the margin on wide screens, at the start of the heading otherwise. */
+.numbered .prose { counter-reset: h2 h3; }
+.numbered .prose h2 { counter-increment: h2; counter-reset: h3; }
+.numbered .prose h3 { counter-increment: h3; }
+.numbered .prose :is(h2, h3)::before {
+  position: static; display: inline-block; vertical-align: 0.22em; margin-right: 12px;
+  padding: 3px 7px 2px; border-radius: 3px 6px 4px 6px / 5px 3px 6px 4px;
+  font: 600 13px/1.2 var(--mono); letter-spacing: 0; opacity: 1;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.numbered .prose h2::before { content: counter(h2); color: var(--sc); background: color-mix(in srgb, var(--sc) 15%, transparent); }
+.numbered .prose h3::before { content: counter(h2) "." counter(h3); color: var(--ink-3); background: color-mix(in srgb, var(--ink-3) 12%, transparent); font-size: 12px; vertical-align: 0.15em; }
+.numbered[lang="bn"] .prose h2::before { content: counter(h2, bengali); }
+.numbered[lang="bn"] .prose h3::before { content: counter(h2, bengali) "." counter(h3, bengali); }
+@media (min-width: 1180px) {
+  .numbered .prose :is(h2, h3)::before { position: absolute; right: calc(100% + 14px); left: auto; top: 0.5em; margin: 0; }
+  .numbered .prose h3::before { top: 0.4em; }
+}
+.numbered .toc ol { counter-reset: t2 t3; }
+.numbered .toc .toc-l2 { counter-increment: t2; counter-reset: t3; }
+.numbered .toc .toc-l3 { counter-increment: t3; }
+/* number in its own column, so a long heading wraps under its text, not under the number */
+.numbered .toc :is(.toc-l2, .toc-l3) a { display: grid; grid-template-columns: 2.1em minmax(0, 1fr); }
+.numbered .toc :is(.toc-l2, .toc-l3) a::before { font: 500 11.5px/1.75 var(--mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.numbered .toc .toc-l2 a::before { content: counter(t2); }
+.numbered .toc .toc-l3 a::before { content: counter(t2) "." counter(t3); }
+.numbered[lang="bn"] .toc .toc-l2 a::before { content: counter(t2, bengali); }
+.numbered[lang="bn"] .toc .toc-l3 a::before { content: counter(t2, bengali) "." counter(t3, bengali); }
+.numbered .toc a.active::before { color: var(--sc); }
+
 .prose h2 a.anchor, .prose h3 a.anchor { opacity: 0; margin-left: 8px; color: var(--ink-3); font-weight: 400; }
 .prose :is(h2, h3):hover a.anchor { opacity: 1; }
 
@@ -887,10 +914,26 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 .pager-next { grid-column: 2; text-align: right; }
 .related { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--rule); }
 .related h2 { font-size: 26px; margin-bottom: 12px; }
-.related ul { list-style: none; display: grid; gap: 10px; }
-.related li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.related a { font: 500 18px/1.4 var(--display); }
-.related a:hover { color: var(--pen); }
+.related ul { list-style: none; display: grid; }
+.related li + li { border-top: 1px solid var(--rule); }
+/* each one is a row you can tap anywhere: its sticker, the title, where and when, an arrow */
+.rel { display: grid; grid-template-columns: 38px minmax(0, 1fr) 18px; align-items: center; gap: 14px; padding: 14px 10px; margin: 0 -10px; border-radius: 10px; transition: background-color 0.2s var(--ease); }
+.rel .sticker { width: 38px; height: 38px; border-radius: 10px; }
+.rel .sticker img { width: 22px; height: 22px; }
+.rel .sticker .i { width: 20px; height: 20px; }
+.rel--tech .sticker .i { color: var(--tech); }
+.rel--life .sticker { background: color-mix(in srgb, var(--life) 8%, var(--card)); }
+.rel--life .sticker .i { color: var(--life); }
+.rel-main { display: grid; gap: 3px; }
+.rel-title { font: 500 18px/1.35 var(--display); letter-spacing: -0.01em; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; transition: color 0.15s var(--ease); }
+.rel-title:lang(bn) { letter-spacing: 0; }
+.rel-meta { display: flex; flex-wrap: wrap; gap: 2px 0; font: 400 13px/1.45 var(--sans); color: var(--ink-3); }
+.rel-meta > span + span::before { content: "·"; margin: 0 7px; color: var(--ink-3); }
+.rel-go { width: 18px; height: 18px; color: var(--ink-3); transition: transform 0.2s var(--ease), color 0.2s var(--ease); }
+.rel:hover { background: color-mix(in srgb, var(--card) 70%, transparent); }
+.rel:hover .rel-title { color: var(--pen); }
+.rel:hover .rel-go { color: var(--pen); transform: translateX(3px); }
+.rel:hover .sticker { rotate: 0deg; }
 
 /* ---------- Work ---------- */
 .work-intro { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 56px; align-items: start; }
@@ -998,8 +1041,6 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 @media (max-width: 720px) {
   body { font-size: 16px; }
-  .top-in { flex-wrap: wrap; height: auto; padding: 14px 0; gap: 10px 16px; }
-  .nav { order: 3; width: 100%; gap: 20px; overflow-x: auto; }
   .doors, .projects, .practice { grid-template-columns: 1fr; }
   .year { grid-template-columns: 1fr; gap: 8px; }
   .year-label { padding-top: 0; font-size: 24px; }
@@ -1268,44 +1309,74 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 .door--hire::before { left: auto; right: 64px; width: 58%; height: 34px; top: -12px; rotate: 2deg; }
 
 /* ======================================================================
-   Header: notebook divider tabs. One colour per part of the site; the
-   current tab is joined to the page like a real divider.
+   Header: section links marked with a highlighter. One colour per part of
+   the site; the current one gets a highlighter stroke in its colour. While
+   you read, the header gets out of the way (site.js).
    ====================================================================== */
-.top { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1.5px solid var(--rule-2); }
-.top-in { display: flex; align-items: flex-end; gap: 28px; height: 72px; }
-.brand { align-self: center; }
-.tabs { display: flex; align-items: flex-end; gap: 6px; margin-right: auto; margin-bottom: -1.5px; }
+:root { --notes: #c99a12; --notes-ink: #8a6608; --sc: var(--rule-2); --mark-a: 28%; }
+[data-theme="dark"] { --notes: #e8c25a; --notes-ink: #e8c25a; --mark-a: 30%; }
+[data-section="tech"]  { --sc: var(--tech); }
+[data-section="life"]  { --sc: var(--life); --pen: var(--life); }
+[data-section="notes"] { --sc: var(--notes); --pen: var(--notes-ink); }
+[data-section="work"]  { --sc: var(--pass); }
+[data-section="about"] { --sc: var(--ink-2); }
+
+.top {
+  position: sticky; top: 0; z-index: 30;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--rule-2);
+  transition: transform 0.3s var(--ease);
+}
+.top-in { display: flex; align-items: center; gap: 28px; height: 56px; }
+.tabs { display: flex; align-items: center; gap: 2px; margin-right: auto; }
 .tab {
   --tc: var(--ink-2);
-  position: relative; display: inline-flex; align-items: center; gap: 8px;
-  height: 44px; padding: 0 18px; border: 1.5px solid var(--rule-2); border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  background: color-mix(in srgb, var(--tc) 9%, var(--paper));
-  font-size: 15.5px; font-weight: 600; color: var(--ink);
-  transition: height 0.2s var(--ease), background-color 0.2s var(--ease);
+  position: relative; z-index: 0; display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 12px; border-radius: 8px;
+  font-size: 15.5px; font-weight: 500; color: var(--ink-2); white-space: nowrap;
+  transition: color 0.2s var(--ease);
 }
-.tab .i { width: 18px; height: 18px; color: var(--tc); stroke-width: 2; }
-.tab::before { content: ""; position: absolute; left: -1.5px; right: -1.5px; top: -1.5px; height: 4px; border-radius: 12px 12px 0 0; background: var(--tc); }
-.tab:hover { height: 50px; background: color-mix(in srgb, var(--tc) 16%, var(--paper)); }
-.tab[aria-current="page"] { height: 52px; background: var(--paper); border-color: var(--tc); border-bottom: 1.5px solid var(--paper); }
-.tab[aria-current="page"]::before { height: 5px; }
+.tab .i { width: 17px; height: 17px; color: var(--tc); stroke-width: 1.9; }
+/* the highlighter stroke: drawn in on hover, always there on the current section */
+.tab::after {
+  content: ""; position: absolute; z-index: -1; left: 6px; right: 6px; bottom: 13px; height: 11px;
+  background: color-mix(in srgb, var(--tc) var(--mark-a), transparent);
+  border-radius: 3px 6px 4px 7px / 6px 3px 7px 4px;
+  transform: skewX(-8deg) scaleX(0); transform-origin: left;
+  transition: transform 0.35s var(--ease);
+}
+.tab.on { color: var(--ink); font-weight: 600; }
+.tab.on::after { transform: skewX(-8deg) scaleX(1); height: 12px; bottom: 12px; }
+@media (hover: hover) {
+  .tab:hover { color: var(--ink); }
+  .tab:hover::after { transform: skewX(-8deg) scaleX(1); }
+}
+.tab:focus-visible { outline: 2px solid var(--tc); outline-offset: 0; }
+/* the writing first, then the pages about me */
+.tab--work { margin-left: 17px; }
+.tab--work::before { content: ""; position: absolute; left: -10px; top: 50%; width: 1px; height: 18px; translate: 0 -50%; background: var(--rule-2); }
 .tab--tech { --tc: var(--tech); }
 .tab--life { --tc: var(--life); }
-.tab--notes { --tc: #c99a12; }
+.tab--notes { --tc: var(--notes); }
 .tab--work { --tc: var(--pass); }
 .tab--about { --tc: var(--ink-2); }
-[data-theme="dark"] .tab--notes { --tc: #e8c25a; }
-.toggles { align-self: center; }
-.tab:lang(bn), :lang(bn) .tab { font-weight: 500; font-size: 16px; }
+.tab:lang(bn), :lang(bn) .tab { font-size: 16px; }
+.ls-short { display: none; }
+
+/* Reading: scrolling down hides the header, scrolling up brings it back. */
+.top.is-hidden { transform: translateY(-100%); }
+@media (prefers-reduced-motion: reduce) {
+  .top, .tab, .tab::after { transition: none; }
+}
 
 @media (max-width: 860px) {
-  .top-in { flex-wrap: wrap; height: auto; padding-top: 12px; gap: 10px 16px; }
-  .brand { order: 1; }
-  .toggles { order: 2; margin-left: auto; }
-  .tabs { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; margin-right: 0; }
-  .tab { height: 40px; padding: 0 14px; font-size: 14.5px; flex: none; }
-  .tab:hover { height: 42px; }
-  .tab[aria-current="page"] { height: 44px; }
+  .top-in { gap: 16px; }
+  .tab { padding: 8px 9px; font-size: 15px; }
+  .tab::after { left: 4px; right: 4px; }
+}
+@media (max-width: 760px) {
+  .tab .i { display: none; }
 }
 
 /* ======================================================================
@@ -1434,18 +1505,31 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
   .wrap, .sheet { width: calc(100% - 32px); }
   body { font-size: 16px; }
 
-  /* header: the tabs fill one row, like real dividers; no sideways scrolling */
-  .top-in { padding-top: 10px; gap: 8px 12px; }
+  /* header, at the top of a page: the logo and the two switches, then the section
+     links with their icons on a line of their own. Scrolling up mid-page brings back
+     one slim line instead (.is-peek, set by site.js): the logo mark and the links. */
+  .top-in { flex-wrap: wrap; height: auto; gap: 0 8px; }
+  .brand { order: 1; height: 48px; }
   .brand-name { font-size: 21px; }
-  .brand-mark { width: 28px; height: 28px; }
-  .ctl { height: 32px; min-width: 32px; padding: 0 8px; }
-  .tabs { gap: 3px; overflow: visible; }
-  .tab { flex: 1 1 0; min-width: 0; justify-content: center; gap: 5px; height: 38px; padding: 0 4px; font-size: 13.5px; border-radius: 10px 10px 0 0; }
-  .tab:hover { height: 38px; }
-  .tab[aria-current="page"] { height: 42px; }
-  .tab::before { border-radius: 10px 10px 0 0; }
-  .tab .i { width: 15px; height: 15px; flex: none; }
+  .brand-mark { width: 26px; height: 26px; }
+  .toggles { order: 2; gap: 0; }
+  .ctl { height: 32px; min-width: 32px; padding: 0 7px; }
+  .tabs { order: 3; width: 100%; height: 42px; margin-right: 0; justify-content: space-between; gap: 0; }
+  .tab { gap: 5px; padding: 6px 4px; font-size: 13.5px; }
+  .tab .i { display: block; width: 15px; height: 15px; }
+  .tab::after { left: 2px; right: 2px; bottom: 10px; height: 8px; }
+  .tab.on::after { height: 9px; bottom: 9px; }
+  .tab--work { margin-left: 9px; }
+  .tab--work::before { left: -7px; height: 16px; }
   :lang(bn) .tab { font-size: 14px; }
+
+  .top.is-peek .top-in { flex-wrap: nowrap; height: 48px; }
+  .top.is-peek .brand { margin-right: 4px; }
+  .top.is-peek .brand-name, .top.is-peek .toggles { display: none; }
+  .top.is-peek .tabs { flex: 1; width: auto; height: auto; }
+  .top.is-peek .tab { gap: 4px; padding: 6px 3px; font-size: 13px; }
+  .top.is-peek .tab--work { margin-left: 7px; }
+  .top.is-peek .tab--work::before { left: -5px; }
 
   /* home hero */
   .hello { padding-top: 28px; gap: 36px; }
@@ -1510,7 +1594,8 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
   .prose p:has(> img:only-child), .prose figure { padding: 6px; }
   .pager { grid-template-columns: 1fr; }
   .pager-next { grid-column: 1; }
-  .related li { flex-direction: column; gap: 2px; }
+  .rel { gap: 12px; padding: 13px 8px; margin: 0 -8px; }
+  .rel-title { font-size: 17px; }
   .portrait { float: none; width: 160px; margin: 0 auto 24px; }
 
   /* work and projects */
@@ -1543,9 +1628,9 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 
 @media (max-width: 380px) {
-  .tab .i { display: none; }
-  .tab { font-size: 13px; }
-  .toggles .lang-switch { padding: 0 6px; }
+  .tab { padding: 6px 2px; font-size: 13px; }
+  .top.is-peek .tab { gap: 3px; padding: 6px 1px; font-size: 12px; }
+  .top.is-peek .tab .i { width: 14px; height: 14px; }
 }
 
 /* ---------- Photo stories in lists: a small print of the cover ---------- */

@@ -12,7 +12,7 @@ This is a **draft**. It only shows up when you run `dotnet run -- preview --sett
 
 ## Headings and the table of contents
 
-Every `##` and `###` heading lands in the table of contents in the left margin, and the one you are reading gets marked as you scroll. On wide screens each `##` also gets a red section mark (§) in the margin.
+Every `##` and `###` heading lands in the table of contents in the left margin, and the one you are reading gets marked as you scroll. In tech posts they are numbered too (1, 1.1, 2 ...), here and in the table of contents; add `Numbered: false` to turn that off. Life posts get a red section mark (§) in the margin instead.
 
 ### A smaller heading
 

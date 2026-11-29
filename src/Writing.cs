@@ -191,6 +191,40 @@ public static class Writing
             .Take(take)
             .Select(x => x.Post);
 
+    // ---------- Navigation ----------
+
+    /// <summary>Header tabs, in order. Their keys are what <see cref="NavSection"/> returns.</summary>
+    public static readonly string[] NavTabs = { "tech", "life", "notes", "work", "about" };
+
+    static readonly string[] AboutPages = { "about", "now", "uses", "colophon" };
+
+    /// <summary>
+    /// Which header tab a page belongs to, or null (home, all-writing lists).
+    /// A page's own Section wins; a tag or series page goes with the section most of its
+    /// posts are in; otherwise the first part of the URL decides.
+    /// </summary>
+    public static string? NavSection(IDocument doc)
+    {
+        string? own = doc.GetString("Section");
+        if (!string.IsNullOrEmpty(own)) return own;
+
+        string? fromPosts = doc.GetChildren()
+            .Select(c => c.GetString("Section"))
+            .Where(s => !string.IsNullOrEmpty(s))
+            .GroupBy(s => s)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key)
+            .FirstOrDefault();
+        if (fromPosts != null) return fromPosts;
+
+        var parts = Seo.Link(doc).Split('/', StringSplitOptions.RemoveEmptyEntries).ToList();
+        if (parts.Count > 0 && parts[0] == "bn") parts.RemoveAt(0);
+        if (parts.Count == 0) return null;
+        string first = Path.GetFileNameWithoutExtension(parts[0]);
+        if (AboutPages.Contains(first)) return "about";
+        return NavTabs.Contains(first) ? first : null;
+    }
+
     // ---------- URLs ----------
 
     public static string Prefix(string lang) => lang == "bn" ? "/bn" : "";
