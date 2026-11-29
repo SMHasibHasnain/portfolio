@@ -102,7 +102,10 @@ public static class Lang
         // footer
         ["f.thanks"] = ("thanks for stopping by.", "আসার জন্য ধন্যবাদ।"),
         ["f.about"] = ("Backend developer in Dhaka. I write here about building backends, testing them properly, and the life around the code.", "ঢাকার ব্যাকএন্ড ডেভেলপার। এখানে লিখি ব্যাকএন্ড বানানো, ঠিকভাবে টেস্ট করা, আর কোডের বাইরের জীবন নিয়ে।"),
-        ["f.site"] = ("Site", "সাইট"),
+        ["f.writing"] = ("Writing", "লেখা"),
+        ["f.me"] = ("About me", "আমার কথা"),
+        ["f.hire"] = ("Open to backend roles. Say hello:", "ব্যাকএন্ড কাজের জন্য প্রস্তুত। লিখুন:"),
+        ["f.top"] = ("Back to top", "উপরে ফিরুন"),
         ["f.elsewhere"] = ("Elsewhere", "অন্য কোথাও"),
         ["f.all"] = ("All writing", "সব লেখা"),
         ["f.feeds"] = ("RSS feeds", "RSS ফিড"),

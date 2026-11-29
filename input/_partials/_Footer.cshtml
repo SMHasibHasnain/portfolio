@@ -1,7 +1,11 @@
 @{
     Profile me = SiteData.Profile;
     string lang = (string)ViewData["lang"]!;
+    bool bn = lang == "bn";
     string pre = Writing.Prefix(lang);
+    // settings.yml decides whether these two show on phones.
+    bool langOnMobile = Context.Settings.GetBool("FooterLanguageLinkOnMobile", true);
+    bool topOnMobile = Context.Settings.GetBool("FooterBackToTopOnMobile", true);
 }
 <footer class="foot">
   <div class="wrap">
@@ -10,38 +14,63 @@
       <div class="foot-about">
         <p class="hand">@Lang.T("f.thanks", lang)</p>
         <p>@Lang.T("f.about", lang)</p>
+        @if (me.Available)
+        {
+          <p class="foot-hire">
+            <span><span class="foot-dot" aria-hidden="true"></span>@Lang.T("f.hire", lang)</span>
+            <a href="mailto:@me.Email"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>@me.Email</a>
+          </p>
+        }
       </div>
-      <nav aria-label="@Lang.T("f.site", lang)">
-        <h2>@Lang.T("f.site", lang)</h2>
+      <nav aria-label="@Lang.T("f.writing", lang)">
+        <h2>@Lang.T("f.writing", lang)</h2>
         <ul>
           <li><a href="@pre/tech/">@Lang.T("sec.tech", lang)</a></li>
           <li><a href="@pre/life/">@Lang.T("sec.life", lang)</a></li>
-          <li><a href="@pre/work/">@Lang.T("work", lang)</a></li>
-          <li><a href="@pre/now">@(lang == "bn" ? "এখন" : "Now")</a></li>
-          @if (lang == "bn")
-          {
-            <li><a href="/" lang="en">English</a></li>
-          }
-          else
+          <li><a href="/series/">@Lang.T("series.title", lang)</a></li>
+          @if (!bn)
           {
             <li><a href="/writing/">@Lang.T("f.all", lang)</a></li>
+          }
+          <li><a href="@(bn ? "/bn/feed.xml" : "/feeds")">@Lang.T("f.feeds", lang)</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="@Lang.T("f.me", lang)">
+        <h2>@Lang.T("f.me", lang)</h2>
+        <ul>
+          <li><a href="@pre/about">@Lang.T("about", lang)</a></li>
+          <li><a href="@pre/work/">@Lang.T("work", lang)</a></li>
+          <li><a href="@pre/now">@(bn ? "এখন" : "Now")</a></li>
+          @if (!bn)
+          {
             <li><a href="/uses">Uses</a></li>
             <li><a href="/colophon">Colophon</a></li>
-            <li><a href="/bn/" lang="bn">বাংলা</a></li>
           }
         </ul>
       </nav>
       <nav aria-label="@Lang.T("f.elsewhere", lang)">
         <h2>@Lang.T("f.elsewhere", lang)</h2>
-        <ul>
-          <li><a href="mailto:@me.Email">@Lang.T("email", lang)</a></li>
-          <li><a href="@me.Github" rel="me">GitHub</a></li>
-          <li><a href="@me.Linkedin" rel="me">LinkedIn</a></li>
-          <li><a href="@(lang == "bn" ? "/bn/feed.xml" : "/feeds")">@Lang.T("f.feeds", lang)</a></li>
-          <li><a href="/api/me.json">/api/me.json</a></li>
+        <ul class="foot-links">
+          <li><a href="@me.Github" rel="me"><svg class="i" aria-hidden="true"><use href="#b-github"/></svg>GitHub</a></li>
+          <li><a href="@me.Linkedin" rel="me"><svg class="i" aria-hidden="true"><use href="#b-linkedin"/></svg>LinkedIn</a></li>
+          <li><a href="mailto:@me.Email"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>@Lang.T("email", lang)</a></li>
+          <li><a href="/api/me.json"><svg class="i" aria-hidden="true"><use href="#i-rest"/></svg>/api/me.json</a></li>
         </ul>
       </nav>
     </div>
-    <p class="foot-base">© @Lang.Digits(DateTime.Now.Year, lang) @(lang == "bn" ? me.NameBn : me.Name) · @Lang.T("f.built", lang) <a href="/colophon">Statiq + C#</a></p>
+    <div class="foot-base">
+      <p>© @Lang.Digits(DateTime.Now.Year, lang) @(bn ? me.NameBn : me.Name) · @Lang.T("f.built", lang) <a href="/colophon">Statiq + C#</a></p>
+      <p class="foot-base-links@(langOnMobile || topOnMobile ? "" : " no-mobile")">
+        @if (bn)
+        {
+          <a href="/" lang="en" hreflang="en" class="@(langOnMobile ? null : "no-mobile")">English</a>
+        }
+        else
+        {
+          <a href="/bn/" lang="bn" hreflang="bn" class="@(langOnMobile ? null : "no-mobile")">বাংলা</a>
+        }
+        <a href="#" class="@(topOnMobile ? null : "no-mobile")">@Lang.T("f.top", lang) <span aria-hidden="true">↑</span></a>
+      </p>
+    </div>
   </div>
 </footer>

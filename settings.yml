@@ -25,3 +25,8 @@ WatchPaths: [ data ]
 
 # sitemap.xml comes from src/Pipelines/SitemapPipeline.cs instead (trailing slashes and hreflang).
 GenerateSitemap: false
+
+# The last line of the footer, on phones only: show the language link and "Back to top"?
+# true shows them, false hides them. Wider screens always show both.
+FooterLanguageLinkOnMobile: false
+FooterBackToTopOnMobile: false

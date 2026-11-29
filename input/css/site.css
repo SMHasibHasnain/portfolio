@@ -1011,13 +1011,23 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 .foot { margin-top: 140px; padding-bottom: 40px; color: var(--ink-2); font-size: 15px; }
 .squiggle { width: 100%; height: 12px; margin-bottom: 40px; }
 .squiggle path { fill: none; stroke: var(--rule-2); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.foot-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) 1fr 1fr; gap: 40px; }
+.foot-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); gap: 40px; }
 .foot-about p + p { margin-top: 10px; max-width: 420px; }
+.foot-about .foot-hire { display: grid; gap: 8px; margin-top: 22px; font-size: 14.5px; }
+.foot-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--pass); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pass) 22%, transparent); vertical-align: 1px; }
+.foot-hire a { display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 7px 14px; border: 1.5px solid var(--rule-2); border-radius: 999px; color: var(--ink); font-family: var(--mono); font-size: 13px; transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease); }
+.foot-hire a:hover { border-color: var(--ink); text-decoration: none; }
+.foot-links li { display: flex; }
+.foot-links a { display: inline-flex; align-items: center; gap: 9px; }
+.foot-links .i { width: 16px; height: 16px; color: var(--ink-3); }
+.foot-links a:hover .i { color: var(--ink); }
 .foot-about .hand { font-size: 26px; }
 .foot h2 { font: 500 13px/1 var(--sans); letter-spacing: 0; color: var(--ink-3); margin-bottom: 14px; }
 .foot ul { list-style: none; display: grid; gap: 8px; }
 .foot a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.foot-base { margin-top: 48px; font-size: 13.5px; color: var(--ink-3); }
+.foot-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 13.5px; color: var(--ink-3); }
+.foot-base-links { display: flex; gap: 20px; }
+.foot-base-links a:hover { color: var(--ink); }
 
 /* ---------- Not found ---------- */
 .lost { padding: 96px 0 40px; text-align: center; }
@@ -1042,7 +1052,7 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
   .row, .years--flat .row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .row-date { grid-column: 1 / -1; }
   .sgroup { grid-template-columns: 1fr; }
-  .foot-grid { grid-template-columns: 1fr 1fr; }
+  .foot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .foot-about { grid-column: 1 / -1; }
   .lede { font-size: 19px; }
   .prose { font-size: 17px; }
@@ -1602,6 +1612,13 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
   /* footer */
   .foot { margin-top: 96px; }
   .foot-grid { grid-template-columns: 1fr 1fr; gap: 28px 20px; }
+  .foot-grid > nav:last-child { grid-column: 1 / -1; }
+  .foot .foot-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .foot-links a { padding: 7px 12px; border: 1px solid var(--rule-2); border-radius: 999px; font-size: 14px; }
+  .foot-links a:hover { text-decoration: none; border-color: var(--ink); }
+  .foot-base { flex-direction: column; align-items: center; text-align: center; }
+  .foot-base-links { justify-content: center; }
+  .foot-base .no-mobile { display: none; }
 }
 
 @media (max-width: 380px) {
