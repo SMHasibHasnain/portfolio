@@ -24,7 +24,7 @@ Kind: page
     <ul class="series-cards">
     @foreach (var parts in series)
     {
-      <li lang="@parts[0].Lang"><a class="series-card" href="@Writing.SeriesLink(parts[0].Series)"><span class="series-parts">@parts.Count parts</span><strong>@parts[0].Series</strong><span class="series-latest">starts with: @parts[0].Title</span></a></li>
+      <li lang="@parts[0].Lang">@await Html.PartialAsync("/_partials/_SeriesCard.cshtml", new SeriesCard(parts[0].Series!, parts, parts[0].Lang))</li>
     }
     </ul>
   }

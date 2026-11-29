@@ -26,6 +26,10 @@ public static class SiteData
     public static NowPage Now => Load<NowPage>("now.yml");
     public static Dictionary<string, List<Topic>> Topics => Load<Dictionary<string, List<Topic>>>("topics.yml");
     public static Dictionary<string, string> TagIcons => Load<Dictionary<string, string>>("icons.yml");
+    public static List<SeriesInfo> Series => Load<List<SeriesInfo>>("series.yml");
+
+    public static SeriesInfo? FindSeries(string? name) =>
+        name is null ? null : Series.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
 
     public static IReadOnlyList<Topic> TopicsOf(string section) =>
         Topics.TryGetValue(section, out var list) ? list : new List<Topic>();
@@ -181,6 +185,21 @@ public sealed class NowPage
     public List<string> ItemsBn { get; set; } = new();
     public string PlaceIn(string lang) => lang == "bn" && PlaceBn.Length > 0 ? PlaceBn : Place;
     public List<string> ItemsIn(string lang) => lang == "bn" && ItemsBn.Count > 0 ? ItemsBn : Items;
+}
+
+/// <summary>A series' description, from data/series.yml.</summary>
+public sealed class SeriesInfo
+{
+    public string Name { get; set; } = "";
+    public string About { get; set; } = "";
+    public string AboutBn { get; set; } = "";
+    /// <summary>A file in input/assets/icons (postgresql.svg) or a sprite id (#d-database).</summary>
+    public string Icon { get; set; } = "";
+    /// <summary>An image path under input/ (/assets/series/dhaka.jpg); fills the card's spine instead of the icon.</summary>
+    public string Cover { get; set; } = "";
+
+    public string? AboutIn(string lang) =>
+        (lang == "bn" && AboutBn.Length > 0 ? AboutBn : About) is { Length: > 0 } text ? text : null;
 }
 
 public sealed class Topic

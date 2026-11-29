@@ -14,8 +14,9 @@
     var newest = mine.FirstOrDefault();
     var others = Writing.In(content, other);
     var otherNewest = others.FirstOrDefault();
-    var series = mine.Where(p => p.Series != null).GroupBy(p => p.Series)
-        .Select(g => (Name: g.Key, Parts: g.Count(), Latest: g.OrderByDescending(p => p.SeriesPart).First().Title))
+    var series = mine.Where(p => p.Series != null).GroupBy(p => p.Series!)
+        .Select(g => new SeriesCard(g.Key, g.OrderBy(p => p.SeriesPart).ToList(), lang))
+        .OrderByDescending(c => c.Latest.Published)
         .Take(3).ToList();
     var projects = Projects.All(content);
     var lead = projects.FirstOrDefault(p => p.Featured);
@@ -114,7 +115,7 @@
         <ul class="series-cards">
         @foreach (var sr in series)
         {
-          <li><a class="series-card" href="@Writing.SeriesLink(sr.Name)"><span class="series-parts">@Lang.Digits(sr.Parts, lang) @Lang.T("series.parts", lang)</span><strong>@sr.Name</strong><span class="series-latest">@Lang.T("door.latest", lang): @sr.Latest</span></a></li>
+          <li>@await Html.PartialAsync("/_partials/_SeriesCard.cshtml", sr)</li>
         }
         </ul>
       }

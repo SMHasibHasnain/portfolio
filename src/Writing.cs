@@ -254,3 +254,28 @@ public sealed record PostList(IEnumerable<Post> Posts, string Lang = "en", bool 
 
 /// <summary>Model for the _SectionPage partial: a section (tech or life), in one language, maybe one topic.</summary>
 public sealed record SectionPage(string Section, string Lang, string? TopicKey);
+
+/// <summary>One series card: its name, every part in order, and the language to label it in.</summary>
+public sealed record SeriesCard(string Name, IReadOnlyList<Post> Parts, string Lang = "en")
+{
+    public Post Latest => Parts.OrderByDescending(p => p.SeriesPart).ThenByDescending(p => p.Published).First();
+    public SeriesInfo? Info => SiteData.FindSeries(Name);
+    public string? About => Info?.AboutIn(Lang);
+
+    /// <summary>The section of its first part: tech or life. Decides the card's colour.</summary>
+    public string Section => Parts.OrderBy(p => p.SeriesPart).First().Section;
+
+    /// <summary>A cover image from data/series.yml, if it names one.</summary>
+    public string? Cover => Info?.Cover is { Length: > 0 } c ? c : null;
+
+    /// <summary>The icon from data/series.yml, else the first part's topic icon, else the section's.</summary>
+    public PostIcon Icon
+    {
+        get
+        {
+            if (Info?.Icon is { Length: > 0 } icon) return new PostIcon(icon);
+            Post first = Parts.OrderBy(p => p.SeriesPart).First();
+            return PostIcon.Resolve(null, first.Section, first.TopicKey, Array.Empty<string>());
+        }
+    }
+}

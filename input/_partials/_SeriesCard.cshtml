@@ -1,0 +1,37 @@
+@* One series as a card: a spine with its icon (or cover image), the name and description from
+   data/series.yml, then a track with one step per part, ending at the latest. Coloured by the
+   section of its first part. Used on the home page and /series/. *@
+@model Site.SeriesCard
+@{
+    string lang = Model.Lang;
+    var latest = Model.Latest;
+    int count = Model.Parts.Count;
+    int latestPart = latest.SeriesPart > 0 ? latest.SeriesPart : count;
+    var icon = Model.Icon;
+}
+<a class="series-card series-card--@Model.Section" href="@Writing.SeriesLink(Model.Name)">
+  @if (Model.Cover is string cover)
+  {
+    <span class="series-spine series-spine--cover" aria-hidden="true"><img src="@cover" alt="" loading="lazy"></span>
+  }
+  else
+  {
+    <span class="series-spine" aria-hidden="true">@if (icon.IsSprite)
+      {<svg class="@(icon.IsBrandMark ? "m" : "i")"><use href="@icon.Value"/></svg>}
+      else
+      {<img class="@(icon.Mono ? "mono" : "")" src="@icon.Src" alt="" width="34" height="34">}</span>
+  }
+  <span class="series-body">
+    <strong>@Model.Name</strong>
+    @if (Model.About is string about)
+    {
+      <span class="series-about">@about</span>
+    }
+    <span class="series-foot">
+      <span class="series-track" aria-hidden="true">@for (int i = 1; i <= Math.Min(count, 8); i++) { <i class="@(i == latestPart ? "is-latest" : "")"></i> }</span>
+      <span class="series-count">@Lang.Digits(count, lang) @Lang.T("series.parts", lang)</span>
+      <span class="series-latest"><span class="series-n">@Lang.T("series.part", lang) @Lang.Digits(latestPart, lang)</span><span class="series-latest-title" lang="@latest.Lang">@latest.Title</span></span>
+    </span>
+  </span>
+  <span class="go" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+</a>

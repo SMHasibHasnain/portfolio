@@ -1,0 +1,18 @@
+# Series: a short description for each one, shown on its card (home page and /series/)
+# and at the top of its own page. "name" must match the posts' "Series:" exactly.
+# A series that is not listed here still works; its card just has no description.
+#
+#   about / aboutBn  the description, in English and Bangla
+#   icon             optional: a file in input/assets/icons (postgresql.svg) or a sprite id
+#                    (#d-database, #d-coffee, #i-rest ...). Default: the first part's topic icon.
+#   cover            optional: an image under input/, e.g. /assets/series/bandarban.jpg.
+#                    Fills the card's left strip instead of the icon; good for photo series.
+#
+# The card's colour comes from the section of the first part: blue for tech, terracotta for life.
+- name: Auth from scratch
+  about: "Login, tokens and permissions for a real app, built by hand in ASP.NET Core instead of bolted on."
+  aboutBn: "একটা আসল অ্যাপের লগইন, টোকেন আর পারমিশন, ASP.NET Core-এ হাতে বানানো।"
+- name: Building ServiceHub BD
+  icon: postgresql.svg
+  about: "A weekly build log of a booking marketplace: the model, the slots, and the tests that kept it honest."
+  aboutBn: "একটা বুকিং মার্কেটপ্লেস বানানোর সাপ্তাহিক খাতা: মডেল, স্লট, আর যে টেস্টগুলো সব ঠিক রেখেছে।"

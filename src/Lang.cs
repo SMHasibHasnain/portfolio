@@ -71,6 +71,7 @@ public static class Lang
         ["series.title"] = ("Series", "সিরিজ"),
         ["series.all"] = ("All series", "সব সিরিজ"),
         ["series.parts"] = ("parts", "পর্ব"),
+        ["series.part"] = ("part", "পর্ব"),
         ["series.empty"] = ("Longer stories told in parts will show up here.", "কয়েক পর্বের লম্বা লেখা এখানে আসবে।"),
         ["now"] = ("now", "এখন"),
         ["now.updated"] = ("updated", "হালনাগাদ"),

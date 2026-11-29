@@ -9,7 +9,7 @@ ArchiveDestination: >
   => GetString("GroupKey") is string key ? $"series/{Site.Writing.Slug(key)}/index.html" : "series/all/index.html"
 ArchiveTitle: => GetString("GroupKey") ?? "Series"
 Description: >
-  => GetString("GroupKey") is string key ? $"{key}: a story told over several posts. Read it in order, from part one." : null
+  => GetString("GroupKey") is string key ? (Site.SiteData.FindSeries(key)?.About is { Length: > 0 } about ? about : $"{key}: a story told over several posts. Read it in order, from part one.") : null
 ArchiveOrderKey: SeriesPart
 NoIndex: => GetString("GroupKey") == null
 IncludeInSitemap: => GetString("GroupKey") != null
@@ -21,7 +21,7 @@ IncludeInSitemap: => GetString("GroupKey") != null
   <header class="page-head">
     <span class="hand">one thing, in parts</span>
     <h1>@(key ?? "Series")</h1>
-    <p>@(key is null ? "Longer stories told over several posts." : "Read it in order, from part one.")</p>
+    <p>@(key is null ? "Longer stories told over several posts." : Site.SiteData.FindSeries(key)?.AboutIn("en") ?? "Read it in order, from part one.")</p>
   </header>
   <div class="filters"><a href="/writing/">All writing</a><a href="/series/">All series</a></div>
   @if (key is null)
@@ -34,7 +34,7 @@ IncludeInSitemap: => GetString("GroupKey") != null
     @foreach (var group in Document.GetChildren())
     {
       var parts = group.GetChildren().Select(Post.From).OrderBy(p => p.SeriesPart).ToList();
-      <li lang="@parts[0].Lang"><a class="series-card" href="@Seo.Link(group)"><span class="series-parts">@parts.Count parts</span><strong>@group.GetString(Keys.GroupKey)</strong><span class="series-latest">starts with: @parts[0].Title</span></a></li>
+      <li>@await Html.PartialAsync("/_partials/_SeriesCard.cshtml", new SeriesCard(group.GetString(Keys.GroupKey), parts, "en"))</li>
     }
     </ul>
   }
