@@ -135,7 +135,7 @@ public static class Og
         string description = Seo.Description(doc);
         string? section = Writing.NavSection(doc);
         string accent = Accent(section ?? "tech");
-        string variant = section is "life" or "notes" ? section : "page";
+        string variant = section is "life" ? section : "page";
         string name = bn ? me.NameBn : me.Name;
         string? group = doc.GetString(Keys.GroupKey);
         int children = doc.GetChildren().Count;
@@ -162,7 +162,7 @@ public static class Og
             label = doc.GetString("Kicker") ?? (first == "work" ? Lang.T("work.hand", lang) : (bn ? "পরিচয়" : "about me"));
             (photo, caption) = (mePhoto, thatsMe);
         }
-        else if (first is "tech" or "life" or "notes")
+        else if (first is "tech" or "life")
         {
             string sec = Lang.T("sec." + first, lang).ToLowerInvariant();
             Topic? topic = group is null ? null : SiteData.FindTopic(first, group);
@@ -201,7 +201,6 @@ public static class Og
     public static string Accent(string kind) => kind switch
     {
         "life" => "#b5533c",
-        "notes" => "#8a6a12",
         "project-webapp" => "#3b7d6e",
         "project-client" => "#a8742a",
         "project-tool" => "#23201b",

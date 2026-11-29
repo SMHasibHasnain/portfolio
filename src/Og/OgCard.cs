@@ -14,7 +14,7 @@ public sealed record OgCard(
     string Title,
     string Description,
     string Lang,
-    string Variant,      // tech | life | notes | project | page
+    string Variant,      // tech | life | project | page
     string Label,        // "tech · Databases", "টেক · ডেটাবেস", "case study · Backend and APIs"
     string Accent,       // hex colour for the label and the sticker icon
     string Icon,         // a PostIcon value: "postgresql.svg" or "#d-coffee"
@@ -165,24 +165,15 @@ public sealed class OgRenderer : IDisposable
         SKColor paper = variant switch
         {
             "life" => SKColor.Parse("#f7ede0"),
-            "notes" => SKColor.Parse("#fdf0a6"),
             _ => SKColor.Parse("#faf6ee"),
         };
         c.Clear(paper);
 
-        // dot grid, or ruled lines on a sticky note
-        if (variant == "notes")
-        {
-            using var rule = Stroke(new SKColor(70, 110, 190, 40), 1.5f);
-            for (float ry = 96; ry < H; ry += 48) c.DrawLine(0, ry, W, ry, rule);
-        }
-        else
-        {
-            using var dot = Fill(new SKColor(35, 32, 27, 26));
-            for (float dx = 12; dx < W; dx += 24)
-                for (float dy = 12; dy < H; dy += 24)
-                    c.DrawCircle(dx, dy, 1.4f, dot);
-        }
+        // dot grid
+        using var dot = Fill(new SKColor(35, 32, 27, 26));
+        for (float dx = 12; dx < W; dx += 24)
+            for (float dy = 12; dy < H; dy += 24)
+                c.DrawCircle(dx, dy, 1.4f, dot);
 
         // the double red margin line
         using var line = Stroke(Margin.WithAlpha(170), 2f);

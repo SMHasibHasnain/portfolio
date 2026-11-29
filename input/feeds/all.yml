@@ -1,5 +1,5 @@
-FeedSources: ["tech/*", "life/*", "notes/*"]
+FeedSources: ["tech/*", "life/*"]
 FeedRss: feed.xml
 FeedTitle: S M Hasib Hasnain, all writing
-FeedDescription: Tech articles, life essays and notes from a backend developer in Dhaka.
+FeedDescription: Tech articles and life essays from a backend developer in Dhaka.
 FeedSize: 30

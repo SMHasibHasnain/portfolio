@@ -1,4 +1,4 @@
-@* The writing half of a home page: latest tech, then life and notes side by side.
+@* The writing half of a home page: latest tech, then life.
    Model: the language. English and Bangla homes never mix. *@
 @model string
 @{
@@ -6,7 +6,6 @@
     var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
     var tech = Writing.In(content, lang, "tech").Take(5).ToList();
     var life = Writing.In(content, lang, "life").Take(4).ToList();
-    var notes = Writing.In(content, lang, "notes").Take(5).ToList();
     bool bn = lang == "bn";
 }
 <section class="sec home-sec home-sec--tech">
@@ -16,31 +15,10 @@
   </div>
   @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(tech, Lang: lang, ByYear: false, Empty: bn ? "এখনো কোনো বাংলা টেক লেখা নেই।" : "The first tech articles are still being written."))
 </section>
-<div class="sec home-split">
-  <section class="home-sec home-sec--life">
-    <div class="sec-head">
-      <div><span class="hand">@(bn ? "কোডের বাইরে" : "off the clock")</span><h2>@Lang.T("latest.life", lang)</h2></div>
-      <a class="more" href="@Writing.SectionLink("life", lang)">@Lang.T("all.life", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-    </div>
-    @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(life, Lang: lang, ByYear: false, Compact: true, Empty: bn ? "এখনো কোনো লেখা নেই।" : "Essays about life will show up here."))
-  </section>
-  <section class="home-sec home-sec--notes">
-    <div class="sec-head">
-      <div><span class="hand">@(bn ? "যা মনে রাখি" : "things I keep")</span><h2>@Lang.T("latest.notes", lang)</h2></div>
-      <a class="more" href="@Writing.SectionLink("notes", lang)">@Lang.T("all.notes", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-    </div>
-    @if (notes.Count == 0)
-    {
-      <p class="empty">@(bn ? "এখনো কোনো নোট নেই।" : "Short notes will collect here.")</p>
-    }
-    else
-    {
-      <ul class="note-cards">
-      @foreach (var n in notes)
-      {
-        <li><a class="note-card" href="@n.Link" lang="@n.Lang">@await Html.PartialAsync("/_partials/_Sticker.cshtml", n.Icon)<span><time datetime="@Lang.Iso(n.Published)">@Lang.Date(n.Published, lang)</time><strong>@n.Title</strong></span></a></li>
-      }
-      </ul>
-    }
-  </section>
-</div>
+<section class="sec home-sec home-sec--life">
+  <div class="sec-head">
+    <div><span class="hand">@(bn ? "কোডের বাইরে" : "off the clock")</span><h2>@Lang.T("latest.life", lang)</h2></div>
+    <a class="more" href="@Writing.SectionLink("life", lang)">@Lang.T("all.life", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </div>
+  @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(life, Lang: lang, ByYear: false, Empty: bn ? "এখনো কোনো লেখা নেই।" : "Essays about life will show up here."))
+</section>

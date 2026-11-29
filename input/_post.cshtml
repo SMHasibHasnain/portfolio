@@ -5,7 +5,7 @@
     string lang = post.Lang;
     var translations = Writing.TranslationsOf(post, content);
     var series = Writing.SeriesOf(post, content);
-    var related = post.IsNote ? Enumerable.Empty<Post>() : Writing.Related(post, content);
+    var related = Writing.Related(post, content);
     var headings = Document.GetDocumentList(Keys.Headings);
     string body = await Document.GetContentStringAsync();
     int minutes = Writing.ReadingMinutes(body, lang);
@@ -17,18 +17,13 @@
     var log = project == null ? (IReadOnlyList<Post>)Array.Empty<Post>() : Projects.LogOf(project, content);
     int logIndex = log.ToList().FindIndex(e => e.Link == post.Link);
     // h2 and h3 get numbers (1, 1.1, 2 ...) in the text and the table of contents:
-    // on in tech posts unless "Numbered: false", off in notes unless "Numbered: true".
-    bool numbered = post.Section switch
-    {
-        "tech" => Document.GetBool("Numbered", true),
-        "notes" => Document.GetBool("Numbered", false),
-        _ => false,
-    };
+    // on in tech posts unless "Numbered: false".
+    bool numbered = post.Section == "tech" && Document.GetBool("Numbered", true);
 }
 <article class="sheet post post--@post.Kind post--@post.Category@(numbered ? " numbered" : "")" lang="@lang">
   <aside class="sheet-margin">
     <a class="back" href="@backHref"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("sec." + post.Section, lang)</a>
-    @if (headings != null && headings.Count > 1 && !post.IsNote)
+    @if (headings != null && headings.Count > 1)
     {
       <nav class="toc" aria-label="@Lang.T("contents", lang)">
         <p class="toc-title">@Lang.T("contents", lang)</p>
@@ -57,16 +52,13 @@
         }
       </p>
       <h1>@post.Title</h1>
-      @if (!string.IsNullOrWhiteSpace(post.Description) && !post.IsNote)
+      @if (!string.IsNullOrWhiteSpace(post.Description))
       {
         <p class="post-desc">@post.Description</p>
       }
       <p class="post-meta">
         <time datetime="@Lang.Iso(post.Published)">@Lang.Date(post.Published, lang)</time>
-        @if (!post.IsNote)
-        {
-          <span>@Lang.Digits(minutes, lang) @Lang.T("min", lang)</span>
-        }
+        <span>@Lang.Digits(minutes, lang) @Lang.T("min", lang)</span>
         @if (!string.IsNullOrWhiteSpace(post.Place))
         {
           <span class="post-place"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>@post.Place</span>

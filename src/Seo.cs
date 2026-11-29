@@ -114,7 +114,7 @@ public static class Seo
         var node = new JsonObject
         {
             ["@context"] = "https://schema.org",
-            ["@type"] = post.IsNote ? "SocialMediaPosting" : "BlogPosting",
+            ["@type"] = "BlogPosting",
             ["headline"] = post.Title,
             ["description"] = post.Description,
             ["url"] = Absolute(post.Link),

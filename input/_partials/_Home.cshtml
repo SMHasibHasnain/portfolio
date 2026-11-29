@@ -11,7 +11,7 @@
     var my = me.In(lang);
     NowPage now = SiteData.Now;
     var mine = Writing.In(content, lang);
-    var newest = mine.FirstOrDefault(p => !p.IsNote);
+    var newest = mine.FirstOrDefault();
     var others = Writing.In(content, other);
     var otherNewest = others.FirstOrDefault();
     var series = mine.Where(p => p.Series != null).GroupBy(p => p.Series)
@@ -23,7 +23,6 @@
     string counts = string.Join(" · ", new[] {
         Count(mine.Count(p => p.Section == "tech"), "count.tech"),
         Count(mine.Count(p => p.Section == "life"), "count.life"),
-        Count(mine.Count(p => p.IsNote), "count.notes"),
     }.Where(x => x != null));
     string projectsText = bn ? Lang.Digits(projects.Count, lang) + Lang.T("door.projects", lang) : $"{projects.Count} {Lang.T("door.projects", lang)}";
 }

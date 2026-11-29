@@ -1,6 +1,6 @@
 ---
 Title: All writing
-Description: Every English post in one place, by year. Tech articles, life essays and notes.
+Description: Every English post in one place, by year. Tech articles and life essays.
 Layout: /_layout.cshtml
 Kind: page
 ---
@@ -15,7 +15,7 @@ Kind: page
   </header>
   <nav class="filters" aria-label="Sections">
     <a href="/writing/" aria-current="page">Everything <sup>@posts.Count</sup></a>
-    <a href="/tech/">Tech</a><a href="/life/">Life</a><a href="/notes/">Notes</a><a href="/series/">Series</a><a href="/tags/">Tags</a>
+    <a href="/tech/">Tech</a><a href="/life/">Life</a><a href="/series/">Series</a><a href="/tags/">Tags</a>
   </nav>
   @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(posts, ShowSection: true))
 </div>

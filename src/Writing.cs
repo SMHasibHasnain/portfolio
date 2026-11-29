@@ -5,7 +5,7 @@ namespace Site;
 
 /// <summary>
 /// Everything a layout needs to know about a piece of writing, read once from a Statiq
-/// document. The folder decides the section (tech, life, notes) and, under /bn, the language.
+/// document. The folder decides the section (tech or life) and, under /bn, the language.
 /// Front matter keys are documented in input/tech/_directory.yml.
 /// </summary>
 public sealed record Post(
@@ -30,7 +30,6 @@ public sealed record Post(
     PostIcon Icon)
 {
     public bool IsBangla => Lang == "bn";
-    public bool IsNote => Section == "notes";
     public int Year => Published.Year;
     public Topic? Topic => SiteData.FindTopic(Section, TopicKey);
 
@@ -41,7 +40,7 @@ public sealed record Post(
     public string? When => Document.GetString("When");
     public Site.Photos.Photo? Cover => Site.Photos.PhotoHtml.Cover(Document);
 
-    /// <summary>Kept for templates written before sections existed: tech | life | notes.</summary>
+    /// <summary>Kept for templates written before sections existed: tech | life.</summary>
     public string Category => Section;
 
     public static Post From(IDocument doc)
@@ -114,7 +113,6 @@ public sealed record PostIcon(string Value)
         return new PostIcon(section switch
         {
             "life" => "#d-coffee",
-            "notes" => "#d-sticky",
             _ => "#d-terminal",
         });
     }
@@ -145,8 +143,8 @@ public static class SiteKeys
 /// </summary>
 public static class Writing
 {
-    public static readonly string[] Kinds = { "article", "essay", "note" };
-    public static readonly string[] Sections = { "tech", "life", "notes" };
+    public static readonly string[] Kinds = { "article", "essay" };
+    public static readonly string[] Sections = { "tech", "life" };
 
     public static IReadOnlyList<Post> All(IEnumerable<IDocument> content) => content
         .Where(d => d.ContainsKey(SiteKeys.Kind) && Kinds.Contains(d.GetString(SiteKeys.Kind)))
@@ -180,7 +178,7 @@ public static class Writing
     /// <summary>Same-language posts that share tags or a topic with this one.</summary>
     public static IEnumerable<Post> Related(Post post, IEnumerable<IDocument> content, int take = 3) =>
         All(content)
-            .Where(p => p.Link != post.Link && p.Lang == post.Lang && !p.IsNote)
+            .Where(p => p.Link != post.Link && p.Lang == post.Lang)
             .Select(p => (Post: p,
                 Score: p.Tags.Intersect(post.Tags, StringComparer.OrdinalIgnoreCase).Count() * 2
                     + (p.TopicKey != null && p.TopicKey == post.TopicKey ? 2 : 0)
@@ -194,7 +192,7 @@ public static class Writing
     // ---------- Navigation ----------
 
     /// <summary>Header tabs, in order. Their keys are what <see cref="NavSection"/> returns.</summary>
-    public static readonly string[] NavTabs = { "tech", "life", "notes", "work", "about" };
+    public static readonly string[] NavTabs = { "tech", "life", "work", "about" };
 
     static readonly string[] AboutPages = { "about", "now", "uses", "colophon" };
 

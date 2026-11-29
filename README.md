@@ -17,8 +17,7 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 | Profile, skills, practice repos, /now | `data/*.yml` |
 | Tech articles | `input/tech/*.md` |
 | Life essays | `input/life/*.md` |
-| Short notes (TIL) | `input/notes/*.md` |
-| Bangla posts | `input/bn/tech/`, `input/bn/life/`, `input/bn/notes/` |
+| Bangla posts | `input/bn/tech/`, `input/bn/life/` |
 | Topics (categories) per section | `data/topics.yml` |
 | Tag to icon map (post stickers) | `data/icons.yml` |
 | Photos for picture stories (originals, never published as-is) | `photos/<post-file-name>/` |
@@ -150,7 +149,7 @@ under the title; `Place` is also given to Google as each photo's location.
 
 ## Writing in two languages
 
-- An English-only post goes in `tech/`, `life/` or `notes/`; a Bangla-only post in the same folder under `bn/`.
+- An English-only post goes in `tech/` or `life/`; a Bangla-only post in the same folder under `bn/`.
 - For a post in both languages, give both files the same `Translation: <key>`, and add
   `TranslatedFrom: en` (or `bn`) to the one that is the translation. The pages then link to
   each other with `hreflang`, the sitemap lists both, and the translation says so.
