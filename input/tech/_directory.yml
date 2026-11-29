@@ -10,6 +10,11 @@
 #   Series:       Building ServiceHub BD   (posts with the same name are linked, in SeriesPart order)
 #   SeriesPart:   1
 #   Project:      servicehub-bd   (adds the post to that project's build log)
+#   PaperTitle:   the title of a paper this post is about; shows a paper card under the title
+#   PaperAuthors: [Vaswani, Shazeer, Parmar]   (more than three become "A, B and 6 others")
+#   PaperVenue:   NeurIPS          PaperYear: 2017
+#   PaperLink:    1706.03762       (an arXiv id, a DOI like 10.1145/..., or any link)
+#   PaperCode:    https://github.com/...   (optional)
 #   Translation:  a shared key, the same on the English and Bangla versions
 #   TranslatedFrom: en   (only on the translated version)
 #   Image:        /assets/posts/cover.png   (optional; otherwise a social card is generated)

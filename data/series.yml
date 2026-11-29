@@ -16,3 +16,7 @@
   icon: postgresql.svg
   about: "A weekly build log of a booking marketplace: the model, the slots, and the tests that kept it honest."
   aboutBn: "একটা বুকিং মার্কেটপ্লেস বানানোর সাপ্তাহিক খাতা: মডেল, স্লট, আর যে টেস্টগুলো সব ঠিক রেখেছে।"
+- name: Reading papers
+  icon: "#i-paper"
+  about: "One paper at a time: what it asks, what it does, what it finds, and what I make of it."
+  aboutBn: "একবারে একটা পেপার: কী প্রশ্ন করে, কী করে, কী পায়, আর আমার কী মনে হলো।"

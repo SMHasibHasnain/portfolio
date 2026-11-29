@@ -1304,6 +1304,16 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 .case-cite { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--rule); }
 @media (max-width: 640px) { .sheet-paper { padding: 20px 20px 24px; } .paper-abstract p { text-align: left; } }
 
+/* on a post: the paper it reads, as a small first page (same masthead as .sheet-paper) */
+.papercard { --pt: #7a2e2e; display: grid; gap: 6px; margin-top: 22px; padding: 4px 22px 16px; background: var(--card); border: 1px solid var(--rule); border-radius: 2px; box-shadow: var(--shadow); font-family: var(--serif); }
+[data-theme="dark"] .papercard { --pt: #e0a090; }
+.papercard-mast { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 14px; margin: 0 -22px 4px; padding: 8px 22px 6px; border-top: 3px double var(--pt); border-bottom: 1px solid var(--pt); font: italic 400 14px/1.3 var(--serif); color: var(--ink-3); }
+.papercard-mast .hand { font-style: normal; font-size: 21px; color: var(--pt); }
+.papercard-title { font: 560 20px/1.3 var(--display); color: var(--ink); text-wrap: balance; }
+.papercard-authors { font-size: 15.5px; color: var(--ink-2); }
+.papercard-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 4px; font-family: var(--sans); font-size: 14.5px; }
+.papercard-links a { display: inline-flex; align-items: center; gap: 6px; }
+
 /* ---------- Build log: a dated timeline down the margin ---------- */
 .buildlog { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--rule); }
 .buildlog ol { list-style: none; position: relative; display: grid; gap: 22px; padding-left: 26px; }

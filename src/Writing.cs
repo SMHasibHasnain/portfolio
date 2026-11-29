@@ -40,6 +40,9 @@ public sealed record Post(
     public string? When => Document.GetString("When");
     public Site.Photos.Photo? Cover => Site.Photos.PhotoHtml.Cover(Document);
 
+    /// <summary>The paper this post is about, when the front matter names one (PaperTitle).</summary>
+    public PaperRef? Paper => PaperRef.From(Document);
+
     /// <summary>Kept for templates written before sections existed: tech | life.</summary>
     public string Category => Section;
 

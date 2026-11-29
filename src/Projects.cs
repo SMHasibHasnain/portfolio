@@ -143,9 +143,20 @@ public sealed record Paper(
 
     public string StatusLabel => Statuses.TryGetValue(Status, out var label) ? label : Status;
 
-    // An arXiv id (2501.01234) or a full link both work; so does a bare DOI or a doi.org link.
-    public string? ArxivLink => Arxiv is null ? null : Arxiv.StartsWith("http") ? Arxiv : $"https://arxiv.org/abs/{Arxiv}";
-    public string? DoiLink => Doi is null ? null : Doi.StartsWith("http") ? Doi : $"https://doi.org/{Doi}";
+    public string? ArxivLink => LinkFor(Arxiv);
+    public string? DoiLink => LinkFor(Doi);
+
+    /// <summary>
+    /// A link from whatever front matter gives: a full URL as it is, an arXiv id
+    /// (2501.01234, hep-th/9901001) to arxiv.org, a DOI (10.1145/...) to doi.org.
+    /// </summary>
+    public static string? LinkFor(string? value) => value switch
+    {
+        null or "" => null,
+        _ when value.StartsWith("http") => value,
+        _ when value.StartsWith("10.") => $"https://doi.org/{value}",
+        _ => $"https://arxiv.org/abs/{value}",
+    };
 
     /// <summary>True when an author line names the site's author, so the page can set it in bold.</summary>
     public static bool IsMe(string author, string me) =>
@@ -167,6 +178,37 @@ public sealed record Paper(
             Get("Code"),
             Get("Dataset"),
             Get("Bibtex"));
+    }
+}
+
+/// <summary>
+/// Someone else's paper that a post is about (the "Reading papers" series, or any post).
+/// Flat front matter keys, because Statiq drops nested maps: PaperTitle, PaperAuthors,
+/// PaperVenue, PaperYear, PaperLink (URL, arXiv id or DOI) and PaperCode.
+/// </summary>
+public sealed record PaperRef(string Title, IReadOnlyList<string> Authors, string? Venue, string? Year, string? Link, string? Code)
+{
+    /// <summary>"Vaswani, Shazeer and 6 others" — long author lists stay one line.</summary>
+    public string AuthorLine(string lang) => Authors.Count switch
+    {
+        0 => "",
+        <= 3 => string.Join(", ", Authors),
+        _ => lang == "bn"
+            ? $"{Authors[0]}, {Authors[1]} ও আরও {Lang.Digits(Authors.Count - 2, lang)} জন"
+            : $"{Authors[0]}, {Authors[1]} and {Authors.Count - 2} others",
+    };
+
+    public static PaperRef? From(IDocument doc)
+    {
+        string? Get(string key) => doc.GetString(key) is { } v && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
+        if (Get("PaperTitle") is not { } title) return null;
+        return new(
+            title,
+            doc.GetList<string>("PaperAuthors") ?? (IReadOnlyList<string>)Array.Empty<string>(),
+            Get("PaperVenue"),
+            Get("PaperYear"),
+            Paper.LinkFor(Get("PaperLink")),
+            Get("PaperCode"));
     }
 }
 

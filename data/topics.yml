@@ -6,6 +6,7 @@ tech:
   - { key: testing, name: Testing, nameBn: টেস্টিং, icon: "#i-flask", about: "Integration tests against real databases, and proving code works." }
   - { key: apis, name: APIs and auth, nameBn: API আর অথেনটিকেশন, icon: "#i-rest", about: "REST design, JWT, permissions, and the details that bite." }
   - { key: tools, name: Tools and AI, nameBn: টুলস আর AI, icon: "#d-sparkles", about: "Linux, Git, editors, and working alongside AI." }
+  - { key: research, name: Research, nameBn: গবেষণা, icon: "#i-paper", about: "Papers I read, ideas I test, and the research I am doing." }
   - { key: career, name: Career, nameBn: ক্যারিয়ার, icon: "#d-briefcase", about: "Learning, interviews, freelancing, and the first job." }
 life:
   - { key: dhaka, name: Dhaka, nameBn: ঢাকা, icon: "#i-pin", about: "The city I live and work in." }
