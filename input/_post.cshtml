@@ -57,7 +57,7 @@
         <p class="post-desc">@post.Description</p>
       }
       <p class="post-meta">
-        <time datetime="@Lang.Iso(post.Published)">@Lang.Date(post.Published, lang)</time>
+        <time datetime="@Lang.Iso(post.Published)">@Lang.FullDate(post.Published, lang)</time>
         <span>@Lang.Digits(minutes, lang) @Lang.T("min", lang)</span>
         @if (!string.IsNullOrWhiteSpace(post.Place))
         {
@@ -69,7 +69,7 @@
         }
         @if (post.Updated is { } updated && updated.Date > post.Published.Date)
         {
-          <span>@Lang.T("updated", lang) <time datetime="@Lang.Iso(updated)">@Lang.Date(updated, lang)</time></span>
+          <span>@Lang.T("updated", lang) <time datetime="@Lang.Iso(updated)">@Lang.FullDate(updated, lang)</time></span>
         }
       </p>
 

@@ -133,15 +133,20 @@ public static class Lang
 
     public static string Digits(int value, string lang) => Digits(value.ToString(CultureInfo.InvariantCulture), lang);
 
-    /// <summary>"29 November 2026" or "২৯ নভেম্বর ২০২৬".</summary>
+    /// <summary>"November 2026" or "নভেম্বর ২০২৬". Most of the site needs no more than this.</summary>
     public static string Date(DateTime date, string lang) => lang == "bn"
+        ? $"{BnMonths[date.Month - 1]} {Digits(date.Year, lang)}"
+        : date.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>"29 November 2026" or "২৯ নভেম্বর ২০২৬", only on a post's own page.</summary>
+    public static string FullDate(DateTime date, string lang) => lang == "bn"
         ? $"{Digits(date.Day, lang)} {BnMonths[date.Month - 1]} {Digits(date.Year, lang)}"
         : date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 
-    /// <summary>"29 Nov" or "২৯ নভেম্বর", for compact lists grouped by year.</summary>
+    /// <summary>"Nov" or "নভেম্বর", for lists already grouped by year.</summary>
     public static string ShortDate(DateTime date, string lang) => lang == "bn"
-        ? $"{Digits(date.Day, lang)} {BnMonths[date.Month - 1]}"
-        : date.ToString("d MMM", CultureInfo.InvariantCulture);
+        ? BnMonths[date.Month - 1]
+        : date.ToString("MMM", CultureInfo.InvariantCulture);
 
     public static string Iso(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
