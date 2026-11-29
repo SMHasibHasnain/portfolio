@@ -1,3 +1,4 @@
+using Statiq.Web;
 using Statiq.Common;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -49,6 +50,20 @@ public static class Seo
             .DistinctBy(v => v.Link)
             .ToList();
     }
+
+    /// <summary>A page's description, or the site's, in the page's language.</summary>
+    public static string Description(IDocument doc) =>
+        doc.GetString(WebKeys.Description)
+        ?? doc.GetString(doc.GetString(SiteKeys.InLanguage) == "bn" ? "SiteDescriptionBn" : WebKeys.SiteDescription)
+        ?? "";
+
+    /// <summary>
+    /// Text for a double-quoted attribute in &lt;head&gt;. Razor writes ' as &amp;#x27;, which a
+    /// later HTML pass escapes again, so share previews showed "doesn&amp;#x27;t". Only the
+    /// characters that matter inside double quotes are escaped here.
+    /// </summary>
+    public static Microsoft.AspNetCore.Html.HtmlString Attr(string? text) => new(
+        (text ?? "").Replace("&", "&amp;").Replace("\"", "&quot;").Replace("<", "&lt;").Replace(">", "&gt;"));
 
     public static string Absolute(string link) =>
         link.StartsWith("http", StringComparison.Ordinal) ? link : Origin + (link.StartsWith('/') ? link : "/" + link);

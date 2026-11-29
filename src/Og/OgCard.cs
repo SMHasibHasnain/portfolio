@@ -18,12 +18,15 @@ public sealed record OgCard(
     string Label,        // "tech · Databases", "টেক · ডেটাবেস", "case study · Backend and APIs"
     string Accent,       // hex colour for the label and the sticker icon
     string Icon,         // a PostIcon value: "postgresql.svg" or "#d-coffee"
-    string Meta)         // "29 November 2026 · 8 min read"
+    string Meta,         // "29 November 2026 · 8 min read"
+    string? Photo = null,     // a picture file: drawn as a taped polaroid instead of the sticker
+    string? Caption = null)   // handwritten under the polaroid
 {
     /// <summary>Changes whenever anything drawn on the card changes; used as the cache key.</summary>
     public string Hash()
     {
-        string key = string.Join("\u001f", OgRenderer.Version, Title, Description, Lang, Variant, Label, Accent, Icon, Meta);
+        string photo = Photo is not null && File.Exists(Photo) ? $"{Photo}|{File.GetLastWriteTimeUtc(Photo).Ticks}" : "";
+        string key = string.Join("\u001f", OgRenderer.Version, Title, Description, Lang, Variant, Label, Accent, Icon, Meta, photo, Caption ?? "");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16].ToLowerInvariant();
     }
 }
@@ -35,7 +38,7 @@ public sealed record OgCard(
 /// </summary>
 public sealed class OgRenderer : IDisposable
 {
-    public const string Version = "2";
+    public const string Version = "4";
     private const int W = 1200, H = 630;
     private const float Left = 150, StickerSize = 170;
 
@@ -73,6 +76,12 @@ public sealed class OgRenderer : IDisposable
 
         DrawPaper(c, card.Variant);
 
+        // The right-hand side holds either a sticker with an icon or a polaroid of a photo;
+        // the text column stops short of whichever it is.
+        using SKBitmap? photo = card.Photo is not null && File.Exists(card.Photo) ? SKBitmap.Decode(card.Photo) : null;
+        Polaroid? polaroid = photo is null ? null : Polaroid.For(photo);
+        float textRight = polaroid?.X - 56 ?? W - StickerSize - 120;
+
         // Label, in handwriting (Caveat has no Bangla, so Bangla labels use Hind Siliguri).
         float y = 128;
         if (bn)
@@ -89,7 +98,7 @@ public sealed class OgRenderer : IDisposable
         }
 
         // Title: the biggest size at which it fits in three lines.
-        float maxWidth = W - Left - StickerSize - 120;
+        float maxWidth = textRight - Left;
         var (lines, size, lineHeight) = FitTitle(card.Title, bn, maxWidth);
         y += 34;
         using (var titlePaint = Fill(Ink))
@@ -115,10 +124,15 @@ public sealed class OgRenderer : IDisposable
         {
             using var f = new SKFont(_bn, 28);
             using var p = Fill(Ink2);
-            var desc = Wrap(card.Description, s => Measure(s, f, true), W - Left - 130).Take(2).ToList();
-            if (desc.Count == 2 && Measure(desc[1], f, true) > W - Left - 200)
+            float descWidth = polaroid is null ? W - Left - 130 : maxWidth;
+            var all = Wrap(card.Description, s => Measure(s, f, true), descWidth).ToList();
+            var desc = all.Take(2).ToList();
+            if (all.Count > 2)
             {
-                desc[1] = desc[1].TrimEnd('.', ',') + "…";
+                // cut mid-sentence: drop the last word if the ellipsis would not fit, then mark the cut
+                string last = desc[1];
+                if (Measure(last + "…", f, true) > descWidth && last.LastIndexOf(' ') is > 0 and var sp) last = last[..sp];
+                desc[1] = last.TrimEnd('.', ',', ':', ';', ' ') + "…";
             }
 
             y += 22;
@@ -129,7 +143,14 @@ public sealed class OgRenderer : IDisposable
             }
         }
 
-        DrawSticker(c, card.Icon, accent, card.Variant);
+        if (photo is not null && polaroid is not null)
+        {
+            DrawPolaroid(c, photo, polaroid, card.Caption, card.Variant);
+        }
+        else
+        {
+            DrawSticker(c, card.Icon, accent, card.Variant);
+        }
         DrawFooter(c, card.Meta, bn);
 
         using SKImage image = surface.Snapshot();
@@ -196,6 +217,78 @@ public sealed class OgRenderer : IDisposable
 
         float pad = 38;
         DrawIcon(c, icon, accent, new SKRect(x + pad, y + pad, x + StickerSize - pad, y + StickerSize - pad));
+        c.Restore();
+    }
+
+    /// <summary>Where the polaroid sits: a square print for a portrait, a wider one for a landscape.</summary>
+    private sealed record Polaroid(float X, float Y, float Width, float ImageW, float ImageH)
+    {
+        public const float Pad = 16, Bottom = 66;
+        public float Height => Pad + ImageH + Bottom;
+
+        public static Polaroid For(SKBitmap photo)
+        {
+            bool wide = photo.Width > photo.Height * 1.1;
+            float imageW = wide ? 380 : 272, imageH = wide ? 285 : 272;
+            float width = imageW + Pad * 2;
+            return new Polaroid(W - width - (wide ? 76 : 96), wide ? 76 : 66, width, imageW, imageH);
+        }
+    }
+
+    private void DrawPolaroid(SKCanvas c, SKBitmap photo, Polaroid p, string? caption, string variant)
+    {
+        c.Save();
+        c.RotateDegrees(3.5f, p.X + p.Width / 2, p.Y + p.Height / 2);
+
+        using (var shadow = Fill(new SKColor(0, 0, 0, 40)))
+        {
+            shadow.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 16);
+            c.DrawRect(p.X + 6, p.Y + 14, p.Width, p.Height, shadow);
+        }
+        using (var paper = Fill(SKColor.Parse("#fffdf8")))
+            c.DrawRect(p.X, p.Y, p.Width, p.Height, paper);
+        using (var edge = Stroke(new SKColor(35, 32, 27, 34), 1.2f))
+            c.DrawRect(p.X, p.Y, p.Width, p.Height, edge);
+
+        // The photo, cropped from its centre (a little above, where faces usually are).
+        var box = SKRect.Create(p.X + Polaroid.Pad, p.Y + Polaroid.Pad, p.ImageW, p.ImageH);
+        float scale = Math.Max(box.Width / photo.Width, box.Height / photo.Height);
+        float cw = box.Width / scale, ch = box.Height / scale;
+        var crop = SKRect.Create((photo.Width - cw) / 2, (photo.Height - ch) * 0.4f, cw, ch);
+        using (SKImage img = SKImage.FromBitmap(photo))
+            c.DrawImage(img, crop, box, new SKSamplingOptions(SKCubicResampler.Mitchell));
+        using (var inner = Stroke(new SKColor(35, 32, 27, 30), 1f))
+            c.DrawRect(box, inner);
+
+        if (!string.IsNullOrWhiteSpace(caption))
+        {
+            float cy = box.Bottom + 46;
+            using var ink = Fill(Ink2);
+            if (HasBengali(caption))
+            {
+                using var f = new SKFont(_bn, 28);
+                DrawBangla(c, _bnShaper, caption, box.MidX - Measure(caption, f, true) / 2, cy - 2, f, ink);
+            }
+            else
+            {
+                using var f = new SKFont(_hand, 36);
+                c.DrawText(caption, box.MidX, cy, SKTextAlign.Center, f, ink);
+            }
+        }
+
+        // two pieces of washi tape holding it to the page
+        using (var tape = Fill(variant == "life" ? Margin.WithAlpha(70) : new SKColor(38, 82, 184, 50)))
+        {
+            c.Save();
+            c.RotateDegrees(-32, p.X + 8, p.Y + 6);
+            c.DrawRect(p.X - 44, p.Y - 8, 108, 30, tape);
+            c.Restore();
+            c.Save();
+            c.RotateDegrees(30, p.X + p.Width - 8, p.Y + 6);
+            c.DrawRect(p.X + p.Width - 64, p.Y - 8, 108, 30, tape);
+            c.Restore();
+        }
+
         c.Restore();
     }
 

@@ -20,9 +20,6 @@ public sealed record Photo(string Folder, string Name, int Width, int Height, st
     /// <summary>The variant closest to (and at least) the wanted width.</summary>
     public string UrlAtLeast(int width) => Url(Widths.FirstOrDefault(w => w >= width, Largest));
 
-    /// <summary>A 1200×630 JPEG crop for og:image (social sites are unreliable with WebP).</summary>
-    public string CardUrl => $"/photos/{Folder}/{Name}-card.jpg";
-
     public string SrcSet => string.Join(", ", Widths.Select(w => $"{Url(w)} {w}w"));
 
     public int HeightAt(int width) => (int)Math.Round(width / Aspect);
@@ -99,36 +96,6 @@ public static class PhotoLibrary
     /// <summary>Camera-style names that tell a search engine nothing.</summary>
     public static bool HasCameraName(string fileName) =>
         Regex.IsMatch(Path.GetFileNameWithoutExtension(fileName), @"^(img|dsc|dscn|pxl|photo|image|whatsapp|screenshot|p)?[\s_-]*\d", RegexOptions.IgnoreCase);
-
-    /// <summary>Makes (once) the 1200×630 social card for a photo, cropped from its centre.</summary>
-    public static string Card(Photo photo)
-    {
-        string file = Path.Combine(CacheRoot, photo.Folder, $"{photo.Name}-card.jpg");
-        string source = CachedFile(photo, photo.Largest);
-        if (File.Exists(file) && File.GetLastWriteTimeUtc(file) >= File.GetLastWriteTimeUtc(source))
-        {
-            return photo.CardUrl;
-        }
-
-        const int W = 1200, H = 630;
-        using SKBitmap big = SKBitmap.Decode(source) ?? throw new InvalidDataException($"Can't read {source}");
-        double scale = Math.Max((double)W / big.Width, (double)H / big.Height);
-        float cw = (float)(W / scale), ch = (float)(H / scale);
-        var crop = SKRect.Create((big.Width - cw) / 2, (big.Height - ch) / 2, cw, ch);
-
-        using var surface = SKSurface.Create(new SKImageInfo(W, H, SKColorType.Rgba8888, SKAlphaType.Premul));
-        using (SKImage img = SKImage.FromBitmap(big))
-        {
-            surface.Canvas.DrawImage(img, crop, SKRect.Create(W, H), new SKSamplingOptions(SKCubicResampler.Mitchell));
-        }
-        using SKImage snap = surface.Snapshot();
-        using SKData data = snap.Encode(SKEncodedImageFormat.Jpeg, 82);
-        using (FileStream f = File.Create(file))
-        {
-            data.SaveTo(f);
-        }
-        return photo.CardUrl;
-    }
 
     private sealed record Meta(string Hash, int Width, int Height, string Color, int[] Widths);
 

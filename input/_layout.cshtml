@@ -11,16 +11,17 @@
     string title = Document.GetString(Keys.Title, me.Name);
     string siteName = lang == "bn" ? me.NameBn : me.Name;
     string pageTitle = Document.GetBool("IsHome") ? $"{siteName}, {me.In(lang).Role.ToLowerInvariant()}" : $"{title} · {siteName}";
-    string description = Document.GetString(WebKeys.Description, Context.Settings.GetString(WebKeys.SiteDescription));
+    string description = Seo.Description(Document);
     string canonical = Seo.Absolute(Seo.Link(Document));
-    // Every post and project gets a generated social card (src/Pipelines/OgPipeline.cs)
-    // unless it names its own Image; other pages share the site's card.
-    bool hasCard = isWriting || (Document.GetString(SiteKeys.Kind) == "project" && Document.Source.Extension == ".md" && !Document.ContainsKey("Cover"));
+    // Every post, project and page gets a generated 1200×630 social card
+    // (src/Pipelines/OgPipeline.cs) unless it names its own Image.
     var cover = post?.Cover;
-    string image = Document.GetString(SiteKeys.Image)
-        ?? (cover != null ? Site.Photos.PhotoLibrary.Card(cover) : null)
-        ?? (hasCard ? Site.Pipelines.Og.PathFor(Seo.Link(Document)) : "/og/index.png");
+    string image = Site.Pipelines.Og.ImageFor(Document);
+    bool generatedImage = !Document.ContainsKey(SiteKeys.Image);
     string ogImage = Seo.Absolute(image);
+    string ogTitle = Document.GetBool("IsHome") ? pageTitle : title;
+    string imageAlt = cover != null ? post.CoverAlt : $"{title}, {siteName}";
+    string imageType = Site.Pipelines.Og.MediaType(image);
     bool noIndex = Document.GetBool("NoIndex") || (post?.Draft ?? false);
 
     // Pages and posts that share a Translation key point at each other with hreflang;
@@ -43,8 +44,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>@pageTitle</title>
-<meta name="description" content="@description">
+<title>@Seo.Attr(pageTitle)</title>
+<meta name="description" content="@Seo.Attr(description)">
 <meta name="author" content="@me.Name">
 @if (noIndex)
 {
@@ -59,12 +60,19 @@
 {
 <link rel="alternate" hreflang="x-default" href="@Seo.Absolute(original.Link)">
 }
-<meta property="og:site_name" content="@me.Name">
+<meta property="og:site_name" content="@Seo.Attr(siteName)">
 <meta property="og:type" content="@(post is null ? "website" : "article")">
 <meta property="og:url" content="@canonical">
-<meta property="og:title" content="@title">
-<meta property="og:description" content="@description">
+<meta property="og:title" content="@Seo.Attr(ogTitle)">
+<meta property="og:description" content="@Seo.Attr(description)">
 <meta property="og:image" content="@ogImage">
+<meta property="og:image:type" content="@imageType">
+@if (generatedImage)
+{
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+}
+<meta property="og:image:alt" content="@Seo.Attr(imageAlt)">
 <meta property="og:locale" content="@Lang.OgLocale(lang)">
 @foreach (var t in alternates)
 {
@@ -76,13 +84,16 @@
 <meta property="article:modified_time" content="@Lang.Iso(post.Updated ?? post.Published)">
 @foreach (var tag in post.Tags)
 {
-<meta property="article:tag" content="@tag">
+<meta property="article:tag" content="@Seo.Attr(tag)">
 }
+<meta property="article:author" content="@Seo.Absolute("/about")">
+<meta property="article:section" content="@Lang.T("sec." + post.Section, "en")">
 }
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="@(cover != null ? post.CoverAlt : title)">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="@Seo.Attr(ogTitle)">
+<meta name="twitter:description" content="@Seo.Attr(description)">
+<meta name="twitter:image" content="@ogImage">
+<meta name="twitter:image:alt" content="@Seo.Attr(imageAlt)">
 <meta name="theme-color" content="#faf6ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1a17" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">

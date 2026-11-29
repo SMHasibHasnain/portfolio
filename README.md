@@ -22,7 +22,7 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 | Topics (categories) per section | `data/topics.yml` |
 | Tag to icon map (post stickers) | `data/icons.yml` |
 | Photos for picture stories (originals, never published as-is) | `photos/<post-file-name>/` |
-| Social card generator (og:image) | `src/Og/`, fonts in `og/fonts/` |
+| Social card generator (og:image) | `src/Og/`, `src/Pipelines/OgPipeline.cs`, fonts in `og/fonts/`. Every post, project and indexable page gets its own 1200×630 card; `Image: /path.png` in front matter overrides it |
 | Projects (one file each: data, type and case study) | `input/work/<slug>.md` |
 | Layouts and partials | `input/_layout.cshtml`, `input/_post.cshtml`, `input/_partials/` |
 | Styles and script | `input/css/site.css`, `input/js/site.js` |
@@ -127,9 +127,9 @@ rules and full photos start below it. Not for `boarding-pass` or `postcard`, whi
 too wide. On a phone it sits on its own line.
 
 **A post as a photo story**: front matter `CoverPhoto: <file>` and `CoverAlt: "..."` put a
-large cover under the title, use a 1200×630 crop of it as the share image (og:image), and
-show a small print of it in lists. `Place:` and `When:` show under the title; `Place` is
-also given to Google as each photo's location.
+large cover under the title, put it on the share card (og:image) as a taped polaroid
+captioned with `Place`, and show a small print of it in lists. `Place:` and `When:` show
+under the title; `Place` is also given to Google as each photo's location.
 
 - The build makes 480/960/1600/2400px WebP copies (long edge at most 2400px), turns
   phone photos the right way up and drops all EXIF, including GPS. Results are cached

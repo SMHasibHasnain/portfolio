@@ -14,7 +14,7 @@ namespace Site.Pipelines;
 /// </summary>
 public sealed partial class PhotoPipeline : Pipeline
 {
-    [GeneratedRegex(@"/photos/([a-z0-9][a-z0-9_.-]*)/([a-z0-9-]+)-(\d+\.webp|card\.jpg)")]
+    [GeneratedRegex(@"/photos/([a-z0-9][a-z0-9_.-]*)/([a-z0-9-]+)-(\d+\.webp)")]
     private static partial Regex PhotoUrl();
 
     public PhotoPipeline()
@@ -36,11 +36,10 @@ public sealed partial class PhotoPipeline : Pipeline
                     }
 
                     // The cover is drawn by the layout, which runs after this, so its files
-                    // (and its social card) are added here rather than found in the HTML.
+                    // are added here rather than found in the HTML.
                     if (doc.Source.Extension == ".md" && Post.From(doc).Cover is { } cover)
                     {
                         urls.UnionWith(cover.Widths.Select(cover.Url));
-                        urls.Add(PhotoLibrary.Card(cover));
                     }
                 }
 
@@ -56,7 +55,7 @@ public sealed partial class PhotoPipeline : Pipeline
 
                     documents.Add(context.CreateDocument(
                         new NormalizedPath(url.TrimStart('/')),
-                        context.GetContentProvider(File.OpenRead(cached), url.EndsWith(".jpg") ? "image/jpeg" : "image/webp")));
+                        context.GetContentProvider(File.OpenRead(cached), "image/webp")));
                 }
 
                 foreach (var (folder, file) in PhotoLibrary.Originals().Where(o => PhotoLibrary.HasCameraName(o.File)))

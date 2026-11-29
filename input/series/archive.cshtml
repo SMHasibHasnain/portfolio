@@ -8,6 +8,8 @@ ArchiveKey: Series
 ArchiveDestination: >
   => GetString("GroupKey") is string key ? $"series/{Site.Writing.Slug(key)}/index.html" : "series/all/index.html"
 ArchiveTitle: => GetString("GroupKey") ?? "Series"
+Description: >
+  => GetString("GroupKey") is string key ? $"{key}: a story told over several posts. Read it in order, from part one." : null
 ArchiveOrderKey: SeriesPart
 NoIndex: => GetString("GroupKey") == null
 IncludeInSitemap: => GetString("GroupKey") != null

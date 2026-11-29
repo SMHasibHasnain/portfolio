@@ -6,6 +6,7 @@ LinkHideExtensions: true
 
 SiteTitle: S M Hasib Hasnain
 SiteDescription: Backend developer in Dhaka. I build backends in C# and .NET, and write about code and the life around it.
+SiteDescriptionBn: "ঢাকার ব্যাকএন্ড ডেভেলপার। C# আর .NET দিয়ে ব্যাকএন্ড বানাই, আর কোড ও তার চারপাশের জীবন নিয়ে লিখি।"
 Author: S M Hasib Hasnain
 
 # Pages are English unless their front matter (or a folder's _directory.yml) says otherwise.

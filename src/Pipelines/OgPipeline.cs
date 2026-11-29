@@ -5,23 +5,24 @@ using Statiq.Core;
 namespace Site.Pipelines;
 
 /// <summary>
-/// A social card (og:image) for every post and project, plus one for the site itself,
-/// written to /og/&lt;page path&gt;.png. Cards are cached in .og-cache/ by a hash of
-/// everything drawn on them, so an unchanged post is never re-drawn.
-/// A post with its own "Image:" in front matter gets no generated card, and neither does
-/// a photo story with a CoverPhoto: its card is a crop of that photo (src/Photos).
+/// A social card (og:image) for every post, project and indexable page, written to
+/// /og/&lt;page path&gt;.png (the home page's is /og/index.png). Cards are cached in .og-cache/
+/// by a hash of everything drawn on them, so an unchanged page is never re-drawn.
+/// A page with its own "Image:" in front matter gets no generated card. Photo stories,
+/// the home, about and work pages show a photo as a polaroid instead of an icon sticker.
 /// </summary>
 public sealed class OgPipeline : Pipeline
 {
     public OgPipeline()
     {
-        Dependencies.Add(nameof(Statiq.Web.Pipelines.Content));
+        Dependencies.AddRange(nameof(Statiq.Web.Pipelines.Content), nameof(Statiq.Web.Pipelines.Archives));
 
         ProcessModules = new ModuleList
         {
             new ExecuteConfig(Config.FromContext(context =>
             {
                 var content = context.Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
+                var archives = context.Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Archives));
                 string root = Directory.GetCurrentDirectory();
                 string cacheDir = Path.Combine(root, ".og-cache");
                 Directory.CreateDirectory(cacheDir);
@@ -31,7 +32,7 @@ public sealed class OgPipeline : Pipeline
                     Path.Combine(root, "input", "assets", "icons"),
                     Path.Combine(root, "input", "_partials", "_Icons.cshtml"));
 
-                var cards = Cards(content).ToList();
+                var cards = Cards(content, archives).DistinctBy(c => c.Link).ToList();
                 var documents = new List<IDocument>();
                 foreach (var (link, card) in cards)
                 {
@@ -54,22 +55,31 @@ public sealed class OgPipeline : Pipeline
         OutputModules = new ModuleList { new WriteFiles() };
     }
 
-    private static IEnumerable<(string Link, OgCard Card)> Cards(IEnumerable<IDocument> content)
+    private static IEnumerable<(string Link, OgCard Card)> Cards(IEnumerable<IDocument> content, IEnumerable<IDocument> archives)
     {
-        Profile me = SiteData.Profile;
-        yield return ("/", new OgCard(me.Headline, "Backend developer in Dhaka. Portfolio and notebook: tech, life and notes.", "en", "page", "hey, I'm Hasib", "#2652b8", "#d-terminal", me.Name));
+        string root = Directory.GetCurrentDirectory();
 
-        foreach (Post post in Writing.All(content).Where(p => !p.Document.ContainsKey(SiteKeys.Image) && p.CoverPhoto is null))
+        foreach (Post post in Writing.All(content).Where(p => !p.Document.ContainsKey(SiteKeys.Image)))
         {
             string section = Lang.T("sec." + post.Section, post.Lang);
             string label = post.Topic is { } t ? $"{section.ToLowerInvariant()} · {t.NameIn(post.Lang)}" : section.ToLowerInvariant();
             string meta = Lang.Date(post.Published, post.Lang);
-            yield return (post.Link, new OgCard(post.Title, post.Description, post.Lang, post.Section, label, Og.Accent(post.Section), post.Icon.Value, meta));
+
+            // A photo story shows its cover photo as a polaroid, captioned with the place.
+            string? photo = post.Cover is { } cover ? Site.Photos.PhotoLibrary.CachedFile(cover, cover.Largest) : null;
+            yield return (post.Link, new OgCard(post.Title, post.Description, post.Lang, post.Section, label, Og.Accent(post.Section), post.Icon.Value, meta, photo, post.Place));
         }
 
-        foreach (ProjectDoc p in Projects.All(content).Where(p => p.Cover is null))
+        foreach (ProjectDoc p in Projects.All(content))
         {
-            yield return (p.Link, new OgCard(p.Name, p.Summary, "en", "project", $"case study · {p.Type.Label.ToLowerInvariant()}", Og.Accent("project-" + p.Type.Key), p.Type.Icon, p.Context));
+            string? photo = p.Cover is { } c && !c.StartsWith("http") ? Path.Combine(root, "input", c.TrimStart('/')) : null;
+            yield return (p.Link, new OgCard(p.Name, p.Summary, "en", "project", $"case study · {p.Type.Label.ToLowerInvariant()}", Og.Accent("project-" + p.Type.Key), p.Type.Icon, p.Context, photo));
+        }
+
+        // Topic, tag and series pages come from the Archives pipeline.
+        foreach (IDocument page in content.Concat(archives).Where(Og.IsPage))
+        {
+            yield return (Seo.Link(page), Og.PageCard(page, content, root));
         }
     }
 }
@@ -77,10 +87,115 @@ public sealed class OgPipeline : Pipeline
 /// <summary>Where a page's card lives, and the accent colour per section.</summary>
 public static class Og
 {
+    /// <summary>The card shared by any page that has none of its own.</summary>
+    public const string Fallback = "/og/index.png";
+
     public static string PathFor(string link)
     {
         string path = link.Trim('/');
         return "/og/" + (path.Length == 0 ? "index" : path) + ".png";
+    }
+
+    /// <summary>
+    /// The og:image of any page: its own "Image:" if it names one, else its generated card.
+    /// Every post, project and indexable page gets a card; the rest share the home page's.
+    /// </summary>
+    public static string ImageFor(IDocument doc) =>
+        doc.GetString(SiteKeys.Image)
+        ?? (IsWriting(doc) || IsProject(doc) || IsPage(doc) ? PathFor(Seo.Link(doc)) : Fallback);
+
+    public static string MediaType(string image) => System.IO.Path.GetExtension(image).ToLowerInvariant() switch
+    {
+        ".jpg" or ".jpeg" => "image/jpeg",
+        ".webp" => "image/webp",
+        _ => "image/png",
+    };
+
+    private static bool IsWriting(IDocument doc) =>
+        doc.Source.Extension == ".md" && Writing.Kinds.Contains(doc.GetString(SiteKeys.Kind));
+
+    private static bool IsProject(IDocument doc) =>
+        doc.Source.Extension == ".md" && doc.GetString(SiteKeys.Kind) == "project";
+
+    /// <summary>Every other HTML page that search engines may list: home, sections, topics, tags, about…</summary>
+    public static bool IsPage(IDocument doc) =>
+        doc.Destination.Extension == ".html"
+        && doc.Source.Extension is ".md" or ".cshtml"
+        && !IsWriting(doc) && !IsProject(doc)
+        && !doc.ContainsKey(SiteKeys.Image)
+        && !doc.GetBool("NoIndex")
+        && doc.Destination.FileNameWithoutExtension.ToString() != "404";
+
+    public static OgCard PageCard(IDocument doc, IEnumerable<IDocument> content, string root)
+    {
+        Profile me = SiteData.Profile;
+        string lang = doc.GetString(SiteKeys.InLanguage, "en");
+        bool bn = lang == "bn";
+        string title = doc.GetString(Keys.Title, me.Name);
+        string description = Seo.Description(doc);
+        string? section = Writing.NavSection(doc);
+        string accent = Accent(section ?? "tech");
+        string variant = section is "life" or "notes" ? section : "page";
+        string name = bn ? me.NameBn : me.Name;
+        string? group = doc.GetString(Keys.GroupKey);
+        int children = doc.GetChildren().Count;
+
+        var parts = Seo.Link(doc).Split('/', StringSplitOptions.RemoveEmptyEntries).ToList();
+        if (parts.Count > 0 && parts[0] == "bn") parts.RemoveAt(0);
+        string first = parts.Count == 0 ? "" : Path.GetFileNameWithoutExtension(parts[0]);
+
+        string Posts(int n) => bn ? $"{Lang.Digits(n, "bn")}টি লেখা" : n == 1 ? "1 post" : $"{n} posts";
+        string mePhoto = Path.Combine(root, "input", me.PhotoJpg.TrimStart('/'));
+        string thatsMe = bn ? "এই আমি" : "that's me";
+
+        string label, icon = "#d-pencil", meta = name;
+        string? photo = null, caption = null;
+
+        if (doc.GetBool("IsHome"))
+        {
+            title = me.In(lang).Headline;
+            label = bn ? "হ্যালো, আমি হাসিব" : "hey, I'm Hasib";
+            (photo, caption) = (mePhoto, thatsMe);
+        }
+        else if (first is "about" or "work")
+        {
+            label = doc.GetString("Kicker") ?? (first == "work" ? Lang.T("work.hand", lang) : (bn ? "পরিচয়" : "about me"));
+            (photo, caption) = (mePhoto, thatsMe);
+        }
+        else if (first is "tech" or "life" or "notes")
+        {
+            string sec = Lang.T("sec." + first, lang).ToLowerInvariant();
+            Topic? topic = group is null ? null : SiteData.FindTopic(first, group);
+            label = topic is null ? (bn ? $"লেখা · {sec}" : $"writing · {sec}") : $"{sec} · {(bn ? "বিষয়" : "topic")}";
+            icon = PostIcon.Resolve(null, first, topic?.Key, Array.Empty<string>()).Value;
+            meta = Posts(topic is null ? Writing.In(content, lang, first).Count : children);
+        }
+        else if (first == "tags")
+        {
+            label = group is null ? (bn ? "সব ট্যাগ" : "every tag") : (bn ? "ট্যাগ" : "filed under");
+            icon = group is not null && SiteData.TagIcons.TryGetValue(group.ToLowerInvariant(), out string? logo) ? logo : "#d-pencil";
+            if (group is not null) meta = Posts(children);
+        }
+        else if (first == "series")
+        {
+            label = Lang.T("series.hand", lang);
+            icon = "#i-layers";
+            if (group is not null) meta = bn ? $"{Lang.Digits(children, "bn")} পর্ব" : $"{children} parts";
+        }
+        else
+        {
+            (label, icon) = first switch
+            {
+                "now" => (bn ? "ইদানীং" : "what I'm up to", "#d-sprout"),
+                "uses" => ("my desk", "#i-box"),
+                "feeds" => ("subscribe", "#i-rss"),
+                "writing" => ("the whole notebook", "#d-book"),
+                _ => ("", "#d-pencil"),
+            };
+            label = doc.GetString("Kicker") ?? label;
+        }
+
+        return new OgCard(title, description, lang, variant, label, accent, icon, meta, photo, caption);
     }
 
     public static string Accent(string kind) => kind switch
