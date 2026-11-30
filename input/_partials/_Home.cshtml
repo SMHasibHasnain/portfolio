@@ -29,7 +29,7 @@
     string projectsText = Lang.N("door.projects", projects.Count, lang);
 }
 <div class="wrap">
-@* The parts and their order come from data/home.yml. *@
+@* The parts and their order come from data/home.yml; HomeData.Parts lists the same names. *@
 @foreach (string part in home.Checked())
 {
   switch (part)
@@ -152,6 +152,8 @@
         @await Html.PartialAsync("/_partials/_Projects.cshtml", new ProjectList(true, lang))
       </section>
       break;
+    default:
+      throw new InvalidOperationException($"The home page has no \"{part}\" part; add it here and to HomeData.Parts.");
   }
 }
 </div>

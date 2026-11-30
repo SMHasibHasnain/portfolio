@@ -25,6 +25,7 @@ public sealed class ThemeData
     public void Check()
     {
         var problems = new List<string>();
+        foreach (var mode in Colors.Keys.Where(m => m is not ("light" or "dark"))) problems.Add($"colors.{mode} is not a theme (use light and dark)");
         if (Light.Count == 0) problems.Add("colors.light is empty");
         foreach (var (role, value) in Fonts.Roles.Where(r => string.IsNullOrWhiteSpace(r.Value))) problems.Add($"fonts has no {role}");
         foreach (var k in Light.Keys.Except(Dark.Keys)) problems.Add($"colors.dark has no \"{k}\"");

@@ -3,7 +3,7 @@
 Downloads the site's fonts from Google Fonts once, so pages load them from this site:
 no request to another domain, and the main faces can be preloaded.
 
-    python3 tools/fetch-fonts.py
+    python3 tools/fetch-fonts.py          (needs PyYAML and fontTools: pip install pyyaml fonttools brotli)
 
 Writes input/fonts/<version>/*.woff2 and input/css/fonts.css. Only the latin, latin-ext and
 bengali subsets are kept; each @font-face keeps its unicode-range, so a browser still fetches

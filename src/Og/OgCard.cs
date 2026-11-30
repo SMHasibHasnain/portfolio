@@ -44,7 +44,7 @@ public sealed class OgRenderer : IDisposable
     private const float BrandGap = 14; // space between the wordmark and the domain
 
     // Colours from data/theme.yml (light theme); the cards can't read CSS.
-    private readonly SKColor Ink, Ink2, Ink3, Margin, Pass, Pen, Paper, PaperLife, Card;
+    private readonly SKColor _ink, _ink2, _ink3, _margin, _pass, _pen, _paper, _paperLife, _card;
 
     private readonly SKTypeface _title, _hand, _mono, _bn, _bnBold;
     private readonly SKShaper _bnShaper, _bnBoldShaper;
@@ -53,10 +53,10 @@ public sealed class OgRenderer : IDisposable
 
     public OgRenderer(string fontsDir, string iconsDir, string spriteFile, ThemeData theme)
     {
-        (Ink, Ink2, Ink3) = (theme.Color("ink"), theme.Color("ink-2"), theme.Color("ink-3"));
-        (Margin, Pass, Pen) = (theme.Color("margin"), theme.Color("pass"), theme.Color("pen"));
-        (Paper, Card) = (theme.Color("paper"), theme.Color("card"));
-        PaperLife = ThemeData.Hex(theme.Social.PaperLife, "social.paperLife");
+        (_ink, _ink2, _ink3) = (theme.Color("ink"), theme.Color("ink-2"), theme.Color("ink-3"));
+        (_margin, _pass, _pen) = (theme.Color("margin"), theme.Color("pass"), theme.Color("pen"));
+        (_paper, _card) = (theme.Color("paper"), theme.Color("card"));
+        _paperLife = ThemeData.Hex(theme.Social.PaperLife, "social.paperLife");
 
         SKTypeface Font(string role)
         {
@@ -109,7 +109,7 @@ public sealed class OgRenderer : IDisposable
         float maxWidth = textRight - Left;
         var (lines, size, lineHeight) = FitTitle(card.Title, bn, maxWidth);
         y += 34;
-        using (var titlePaint = Fill(Ink))
+        using (var titlePaint = Fill(_ink))
         {
             foreach (string line in lines)
             {
@@ -131,7 +131,7 @@ public sealed class OgRenderer : IDisposable
         if (lines.Count <= 2 && !string.IsNullOrWhiteSpace(card.Description))
         {
             using var f = new SKFont(_bn, 28);
-            using var p = Fill(Ink2);
+            using var p = Fill(_ink2);
             float descWidth = polaroid is null ? W - Left - 130 : maxWidth;
             var all = Wrap(card.Description, s => Measure(s, f, true), descWidth).ToList();
             var desc = all.Take(2).ToList();
@@ -170,17 +170,17 @@ public sealed class OgRenderer : IDisposable
 
     private void DrawPaper(SKCanvas c, string variant)
     {
-        SKColor paper = variant == "life" ? PaperLife : Paper;
+        SKColor paper = variant == "life" ? _paperLife : _paper;
         c.Clear(paper);
 
         // dot grid
-        using var dot = Fill(Ink.WithAlpha(26));
+        using var dot = Fill(_ink.WithAlpha(26));
         for (float dx = 12; dx < W; dx += 24)
             for (float dy = 12; dy < H; dy += 24)
                 c.DrawCircle(dx, dy, 1.4f, dot);
 
         // the double red margin line
-        using var line = Stroke(Margin.WithAlpha(170), 2f);
+        using var line = Stroke(_margin.WithAlpha(170), 2f);
         c.DrawLine(98, 0, 98, H, line);
         c.DrawLine(105, 0, 105, H, line);
     }
@@ -196,13 +196,13 @@ public sealed class OgRenderer : IDisposable
             shadow.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 14);
             c.DrawRoundRect(x + 4, y + 12, StickerSize, StickerSize, 22, 22, shadow);
         }
-        using (var card = Fill(Card))
+        using (var card = Fill(_card))
             c.DrawRoundRect(x, y, StickerSize, StickerSize, 22, 22, card);
-        using (var edge = Stroke(Ink.WithAlpha(40), 1.5f))
+        using (var edge = Stroke(_ink.WithAlpha(40), 1.5f))
             c.DrawRoundRect(x, y, StickerSize, StickerSize, 22, 22, edge);
 
         // washi tape across the top corner
-        using (var tape = Fill(variant == "life" ? Margin.WithAlpha(70) : Pen.WithAlpha(50)))
+        using (var tape = Fill(variant == "life" ? _margin.WithAlpha(70) : _pen.WithAlpha(50)))
         {
             c.Save();
             c.RotateDegrees(-28, x + 20, y + 4);
@@ -240,9 +240,9 @@ public sealed class OgRenderer : IDisposable
             shadow.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 16);
             c.DrawRect(p.X + 6, p.Y + 14, p.Width, p.Height, shadow);
         }
-        using (var paper = Fill(Card))
+        using (var paper = Fill(_card))
             c.DrawRect(p.X, p.Y, p.Width, p.Height, paper);
-        using (var edge = Stroke(Ink.WithAlpha(34), 1.2f))
+        using (var edge = Stroke(_ink.WithAlpha(34), 1.2f))
             c.DrawRect(p.X, p.Y, p.Width, p.Height, edge);
 
         // The photo, cropped from its centre (a little above, where faces usually are).
@@ -252,13 +252,13 @@ public sealed class OgRenderer : IDisposable
         var crop = SKRect.Create((photo.Width - cw) / 2, (photo.Height - ch) * 0.4f, cw, ch);
         using (SKImage img = SKImage.FromBitmap(photo))
             c.DrawImage(img, crop, box, new SKSamplingOptions(SKCubicResampler.Mitchell));
-        using (var inner = Stroke(Ink.WithAlpha(30), 1f))
+        using (var inner = Stroke(_ink.WithAlpha(30), 1f))
             c.DrawRect(box, inner);
 
         if (!string.IsNullOrWhiteSpace(caption))
         {
             float cy = box.Bottom + 46;
-            using var ink = Fill(Ink2);
+            using var ink = Fill(_ink2);
             if (HasBengali(caption))
             {
                 using var f = new SKFont(_bn, 28);
@@ -272,7 +272,7 @@ public sealed class OgRenderer : IDisposable
         }
 
         // two pieces of washi tape holding it to the page
-        using (var tape = Fill(variant == "life" ? Margin.WithAlpha(70) : Pen.WithAlpha(50)))
+        using (var tape = Fill(variant == "life" ? _margin.WithAlpha(70) : _pen.WithAlpha(50)))
         {
             c.Save();
             c.RotateDegrees(-32, p.X + 8, p.Y + 6);
@@ -292,13 +292,13 @@ public sealed class OgRenderer : IDisposable
         float y = H - 62;
 
         // the site mark: a page with a margin line and a green check
-        using (var bg = Fill(Card))
+        using (var bg = Fill(_card))
             c.DrawRoundRect(Left, y - 30, 40, 40, 9, 9, bg);
-        using (var edge = Stroke(Ink, 2.2f))
+        using (var edge = Stroke(_ink, 2.2f))
             c.DrawRoundRect(Left, y - 30, 40, 40, 9, 9, edge);
-        using (var m = Stroke(Margin, 2.2f))
+        using (var m = Stroke(_margin, 2.2f))
             c.DrawLine(Left + 11, y - 26, Left + 11, y + 6, m);
-        using (var check = Stroke(Pass, 4f))
+        using (var check = Stroke(_pass, 4f))
         {
             check.StrokeCap = SKStrokeCap.Round;
             check.StrokeJoin = SKStrokeJoin.Round;
@@ -312,19 +312,19 @@ public sealed class OgRenderer : IDisposable
         // the wordmark, then the domain right after it
         float domainX;
         using (var f = new SKFont(_title, 30))
-        using (var p = Fill(Ink))
+        using (var p = Fill(_ink))
         {
             string brand = SiteData.Profile.Brand;
             c.DrawText(brand, Left + 56, y, f, p);
             domainX = Left + 56 + f.MeasureText(brand) + BrandGap;
         }
         using (var f = new SKFont(_mono, 21))
-        using (var p = Fill(Ink3))
+        using (var p = Fill(_ink3))
             c.DrawText(Seo.Host, domainX, y - 1, f, p);
 
         if (!string.IsNullOrEmpty(meta))
         {
-            using var p = Fill(Ink3);
+            using var p = Fill(_ink3);
             if (bn)
             {
                 using var f = new SKFont(_bn, 24);

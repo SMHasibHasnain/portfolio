@@ -38,11 +38,18 @@ public sealed class SiteLink
     /// <summary>The link for a page in this language; empty when a {placeholder} in it has no value.</summary>
     public string Href(string lang)
     {
-        string link = lang == "bn" && Bn.Length > 0 ? Bn : Link;
-        bool external = link.Contains(':') || link.StartsWith("{", StringComparison.Ordinal);
-        if (!(lang == "bn" && Bn.Length > 0) && !Shared && !external && link.StartsWith('/'))
+        string link;
+        if (lang == "bn" && Bn.Length > 0)
         {
-            link = Writing.Prefix(lang) + link;
+            link = Bn;                                  // its own Bangla link, as written
+        }
+        else if (Shared || !Link.StartsWith('/'))
+        {
+            link = Link;                                // the same everywhere, or external / {placeholder}
+        }
+        else
+        {
+            link = Writing.Prefix(lang) + Link;         // a page of this site, in the page's language
         }
 
         bool missing = false;
@@ -62,7 +69,9 @@ public sealed class SiteLink
     {
         var property = typeof(Profile).GetProperty(name, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase)
             ?? throw new InvalidOperationException($"A link uses {{{name}}}, but data/profile.yml has no field \"{name}\".");
-        return property.GetValue(SiteData.Profile) as string ?? "";
+        return property.PropertyType == typeof(string)
+            ? property.GetValue(SiteData.Profile) as string ?? ""
+            : throw new InvalidOperationException($"A link uses {{{name}}}, but that profile.yml field isn't text.");
     }
 
     /// <summary>The links of a list that show on a page in this language, with their research links filled in.</summary>
@@ -112,6 +121,7 @@ public sealed class FooterColumn
 /// <summary>data/home.yml: which parts the home page shows, in what order, and how much of each.</summary>
 public sealed class HomeData
 {
+    /// <summary>Every part the home page can show. Each one is a case in input/_partials/_Home.cshtml; keep the two in step.</summary>
     public static readonly IReadOnlyList<string> Parts = new[] { "hello", "doors", "writing", "otherLanguage", "seriesAndNow", "projects" };
 
     public List<string> Show { get; set; } = new();
