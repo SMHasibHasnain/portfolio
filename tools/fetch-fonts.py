@@ -82,26 +82,93 @@ for weight in ("400", "600"):
 
 # The name in the home page greeting ("Hey, I'm Hasib") is the only italic display text on the
 # first screen, yet it would pull in the whole italic display font (150 KB) for five letters.
-# So a cut of that font with just the letters of shortName in profile.yml, every axis kept, as
-# "Display Name". Any letter missing from it falls back to the full font. Run this script again
-# after changing shortName or the display font.
-display_family = re.match(r'\s*"([^"]+)"', theme_fonts["display"]).group(1)
-display_italic = os.path.join(out_dir, f"{display_family.lower().replace(' ', '-')}-italic-")
-name_src = next((os.path.join(out_dir, n) for n in sorted(os.listdir(out_dir))
-                 if os.path.join(out_dir, n).startswith(display_italic) and n.endswith("-latin.woff2")), None)
-short_name = value(read("data", "profile.yml"), "shortName").strip().strip('"')
-if name_src:
+# So "Display Name": cuts of the italic display fonts with just the letters of shortName in
+# profile.yml (and of bn.shortName, from the Bangla font in the display list), every axis kept.
+# Each cut's unicode-range is its own letters, so a page only fetches the one its name needs, and
+# any other letter falls back to the full font. Run this script again after changing either name
+# or the display fonts.
+def slug(family):
+    return family.lower().replace(" ", "-")
+
+def families(stack):
+    return re.findall(r'"([^"]+)"', stack)
+
+def ranges(text):
+    return ", ".join("U+%04X" % c for c in sorted({ord(ch) for ch in text if not ch.isspace()}))
+
+def cut(src, text, dest):
     opts = subset.Options()
     opts.flavor = "woff2"
     opts.layout_features = ["*"]
-    font = subset.load_font(name_src, opts)
+    font = subset.load_font(src, opts)
     sub = subset.Subsetter(opts)
-    sub.populate(text=short_name)
+    sub.populate(text=text)
     sub.subset(font)
-    subset.save_font(font, os.path.join(out_dir, "display-name-italic.woff2"), opts)
-    weight = re.search(r"-italic-([\d-]+)-latin", name_src).group(1).replace("-", " ")
+    subset.save_font(font, os.path.join(out_dir, dest), opts)
+
+profile = yaml.safe_load(read("data", "profile.yml"))
+names = {"latin": profile["shortName"], "bengali": (profile.get("bn") or {}).get("shortName", "")}
+files = sorted(os.listdir(out_dir))
+for subset_name, name in names.items():
+    if not name:
+        continue
+    for family in families(theme_fonts["display"]):
+        src = next((n for n in files if n.startswith(f"{slug(family)}-italic-") and n.endswith(f"-{subset_name}.woff2")), None)
+        if src:
+            break
+    if not src:
+        continue
+    dest = f"display-name-italic-{subset_name}.woff2"
+    cut(os.path.join(out_dir, src), name, dest)
+    weight = re.search(r"-italic-([\d-]+)-", src).group(1).replace("-", " ")
     faces.append("@font-face {\n  font-family: 'Display Name';\n  font-style: italic;\n  font-weight: %s;\n  font-display: swap;\n"
-                 "  src: url(/fonts/%s/display-name-italic.woff2) format(\"woff2\");\n}" % (weight, VERSION))
+                 "  src: url(/fonts/%s/%s) format(\"woff2\");\n  unicode-range: %s;\n}" % (weight, VERSION, dest, ranges(name)))
+
+# Bangla pages show the full English name under the photo, in the hand font: "Hand Name", a cut
+# of it with just the letters of name in profile.yml, so a Bangla page doesn't fetch the whole
+# hand font for one caption.
+hand_family = families(theme_fonts["hand"])[0]
+hand_src = next((n for n in files if n.startswith(f"{slug(hand_family)}-normal-") and n.endswith("-latin.woff2")), None)
+if hand_src:
+    cut(os.path.join(out_dir, hand_src), profile["name"], "hand-name-latin.woff2")
+    weight = re.search(r"-normal-([\d-]+)-", hand_src).group(1).replace("-", " ")
+    faces.append("@font-face {\n  font-family: 'Hand Name';\n  font-style: normal;\n  font-weight: %s;\n  font-display: swap;\n"
+                 "  src: url(/fonts/%s/hand-name-latin.woff2) format(\"woff2\");\n  unicode-range: %s;\n}" % (weight, VERSION, ranges(profile["name"])))
+
+# Bangla pages. Text there is Bangla, but its spaces are U+0020, which sits in the latin subset of
+# whichever font comes first in a role's list (Fraunces, IBM Plex Sans, Caveat). So a Bangla
+# heading would download a whole latin font for its spaces alone. Each font with a bengali subset
+# gets a twin, "<family> BN", whose range also takes the space; on Bangla pages each role puts the
+# twin first. Latin words on a Bangla page still use the latin fonts.
+bengali_faces = [f for f in faces if "-bengali.woff2" in f and not re.search(r"Hind Siliguri UI|Display Name", f)]
+twins = set()
+for face in bengali_faces:
+    family = re.search(r"font-family: '([^']+)'", face).group(1)
+    twins.add(family)
+    faces.append(face.replace(f"font-family: '{family}'", f"font-family: '{family} BN'")
+                     .replace("unicode-range: ", "unicode-range: U+0020, "))
+# Bangla text also uses ASCII punctuation (? , . : ! quotes), which isn't in the bengali subset
+# either; the twin takes those from the same font's latin file, so a "?" in a Bangla line doesn't
+# fetch the whole latin hand or display font. Letters and digits stay with the latin fonts.
+PUNCT = [c for c in range(0x21, 0x7F) if not chr(c).isalnum()] + [0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026]
+from fontTools.ttLib import TTFont
+for face in [f for f in faces if "-latin.woff2" in f and re.search(r"font-family: '([^']+)'", f).group(1) in twins]:
+    family = re.search(r"font-family: '([^']+)'", face).group(1)
+    path = os.path.join(out_dir, re.search(r"/fonts/[^/]+/([^)]+)\)", face).group(1))
+    cmap = TTFont(path).getBestCmap()
+    have = ", ".join("U+%04X" % c for c in PUNCT if c in cmap)
+    if have:
+        faces.append(re.sub(r"unicode-range: [^;]+;", f"unicode-range: {have};",
+                            face.replace(f"font-family: '{family}'", f"font-family: '{family} BN'")))
+bn_roles = []
+for role, key in (("display", "display"), ("serif", "serif"), ("sans", "sans"), ("hand", "hand")):
+    stack = theme_fonts[key]
+    twin = next((f for f in families(stack) if f in twins), None)
+    if twin:
+        bn_roles.append(f'  --{role}: "{twin} BN", {stack};')
+if bn_roles:
+    faces.append('/* Bangla pages: each role starts with the Bangla twin (see tools/fetch-fonts.py). */\n'
+                 'html[lang="bn"] {\n' + "\n".join(bn_roles) + "\n}")
 
 header = ("/* Generated by tools/fetch-fonts.py from Google Fonts. Do not edit by hand.\n"
           "   Fonts are served from this site; see the script for which families and subsets. */\n")

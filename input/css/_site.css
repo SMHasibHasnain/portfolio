@@ -144,8 +144,10 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 .hello { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 72px; align-items: center; padding-top: 56px; }
 .hello h1 { font-size: clamp(44px, 7vw, 76px); line-height: 1.02; font-weight: 520; letter-spacing: -0.035em; font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; }
 /* The name is in "Display Name", a few-KB cut of the italic display font with just the letters of
-   shortName (tools/fetch-fonts.py), so the first screen doesn't download the whole italic face. */
-.hello h1 .name { position: relative; white-space: nowrap; font-family: "Display Name", var(--display); font-style: italic; }
+   shortName and bn.shortName (tools/fetch-fonts.py), so the first screen doesn't download the
+   whole italic face. No other font follows it: the browser would fetch that one too, as a
+   stand-in while the cut loads. The build stops if a name has a letter the cut lacks. */
+.hello h1 .name { position: relative; white-space: nowrap; font-family: "Display Name", serif; font-style: italic; }
 .hello h1 .name svg { position: absolute; left: -2%; right: -2%; bottom: -0.16em; width: 104%; height: 0.32em; overflow: visible; }
 .hello h1 .name path { fill: none; stroke: var(--margin); stroke-width: 4; stroke-linecap: round; }
 @media (prefers-reduced-motion: no-preference) {
@@ -171,6 +173,9 @@ html[lang="en"] { --bn-ui: "Hind Siliguri UI", "Hind Siliguri"; }
 html[lang="en"] body { font-family: "IBM Plex Sans", var(--bn-ui), system-ui, -apple-system, "Segoe UI", sans-serif; }
 html[lang="en"] .prose { font-family: var(--sans); }
 html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), cursive; }
+/* Bangla pages: the English name under the photo uses "Hand Name", a cut of the hand font with
+   just the letters of name (tools/fetch-fonts.py). Alone, like "Display Name" above. */
+html[lang="bn"] .polaroid figcaption { font-family: "Hand Name", cursive; }
 .annot { position: absolute; left: -96px; bottom: 64px; display: flex; flex-direction: column; align-items: flex-end; transform: rotate(-6deg); }
 .annot svg { width: 64px; height: 36px; fill: none; stroke: var(--margin); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 

@@ -104,8 +104,8 @@ fonts:
   bnUi: "\"Hind Siliguri\""
   # Font files the first screen needs, per page language, loaded before anything else.
   preload:
-    en: [ibm-plex-sans-normal-400-700-latin.woff2, fraunces-normal-300-900-latin.woff2, display-name-italic.woff2]
-    bn: [hind-siliguri-normal-400-bengali.woff2, fraunces-normal-300-900-latin.woff2]
+    en: [ibm-plex-sans-normal-400-700-latin.woff2, fraunces-normal-300-900-latin.woff2, display-name-italic-latin.woff2]
+    bn: [hind-siliguri-normal-400-bengali.woff2, tiro-bangla-normal-400-bengali.woff2, display-name-italic-bengali.woff2]
 
 layout:
   wrap: "1120px"
