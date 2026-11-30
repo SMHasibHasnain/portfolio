@@ -12,6 +12,9 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 
 ## Where things live
 
+To change how the site looks or reads without touching code, see [CUSTOMIZE.md](CUSTOMIZE.md).
+A step-by-step guide in Bangla is in [docs/guidebook/guidebook-bn.pdf](docs/guidebook/guidebook-bn.pdf).
+
 | What | Where |
 | --- | --- |
 | Profile, skills, practice repos, /now | `data/*.yml` |
@@ -27,6 +30,7 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 | Layouts and partials | `input/_layout.cshtml`, `input/_post.cshtml`, `input/_partials/` |
 | Colours (light and dark), fonts, page widths, social card colours and fonts, extra CSS | `data/theme.yml` |
 | Header tabs, footer columns and links, home page parts (order, on/off, how many posts) | `data/nav.yml`, `data/footer.yml`, `data/home.yml` |
+| Writing sections (tech, life) and project types, with their looks | `data/sections.yml`, `data/project-types.yml` |
 | Styles and script. `_site.css` becomes `/css/site.css` with the theme's tokens written in; `_favicon.svg` takes the theme's colours | `input/css/_site.css`, `input/css/blocks.css`, `input/js/site.js`, `input/_favicon.svg` |
 | C# helpers and pipelines (JSON API, sitemap) | `src/` |
 | Site settings, including the domain (`Host`, used by links, JSON-LD, sitemap, robots.txt and social cards) | `settings.yml` |
@@ -35,8 +39,8 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 Every front matter key a post can use is listed in `input/tech/_directory.yml`;
 for projects, in `input/work/_directory.yml`.
 
-**Project types** (`Type:`): `backend` (blueprint spec sheet), `webapp` (browser window),
-`client` (manila client file), `tool` (terminal), `creative` (film poster), `lab` (graph-paper lab notes).
+**Project types** (`Type:`, listed in `data/project-types.yml`): `backend` (blueprint spec sheet), `webapp` (browser window),
+`client` (manila client file), `tool` (terminal), `creative` (film poster), `lab` (graph-paper lab notes), `research` (a paper's first page).
 Add `Project: <slug>` to any post to put it in that project's build log.
 The folder decides the section and the language; English and Bangla never share a list.
 

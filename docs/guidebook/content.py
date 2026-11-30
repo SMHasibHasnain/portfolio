@@ -60,6 +60,7 @@ BODY += f"""
     [i("data/strings/en.yml") + ", " + i("bn.yml"), "সাইটের সব লেখা: বোতাম, শিরোনাম, লেবেল"],
     [i("data/theme.yml"), "রং, ফন্ট, পাতার মাপ"],
     [i("data/nav.yml") + ", " + i("footer.yml") + ", " + i("home.yml"), "উপরের ট্যাব, ফুটারের লিংক, হোম পেজের অংশ"],
+    [i("data/sections.yml") + ", " + i("project-types.yml"), "লেখার বিভাগ (tech, life) আর প্রজেক্টের ধরন"],
     [i("data/topics.yml") + ", " + i("series.yml") + ", " + i("icons.yml"), "বিষয়, সিরিজের বিবরণ, ট্যাগের আইকন"],
     [i("data/now.yml") + ", " + i("skills.yml") + ", " + i("practice.yml"), "/now পাতা, স্কিল, প্র্যাকটিস রিপো"],
     [i("settings.yml"), "ডোমেইন, সাইটের নাম, কিছু ছোট সুইচ"],
@@ -546,7 +547,7 @@ Marketplace API for local services in Bangladesh.
 # ---------------------------------------------------------------- 9
 BODY += f"""
 <h2 id="projects">৯. প্রজেক্ট আর কেস স্টাডি</h2>
-<p class="lede">প্রতিটা <code>input/work/&lt;নাম&gt;.md</code> ফাইল একটা প্রজেক্ট: /work পাতায় তার কার্ড, আর নিজের একটা কেস স্টাডি পাতা।</p>
+<p class="lede">প্রতিটা <code>input/work/&lt;নাম&gt;.md</code> ফাইল একটা প্রজেক্ট: /work পাতায় তার কার্ড, আর নিজের একটা কেস স্টাডি পাতা। ধরনগুলোর তালিকা <code>data/project-types.yml</code>-এ; নতুন ধরন যোগ করার নিয়ম অধ্যায় ১০.১০-এ।</p>
 
 {step(1, "<p><strong>ধরন বাছুন।</strong> প্রতিটা ধরনের চেহারা আলাদা:</p>" + table(["Type", "দেখতে", "কোন কাজের জন্য"], [
     [i("backend"), "ব্লুপ্রিন্ট স্পেক শিট", "API, সার্ভার"],
@@ -678,7 +679,35 @@ series: 3''')}
     [i("skills.yml"), "/work-এর স্কিলের দল", i("- { name: C#, icon: csharp.svg }")],
     [i("practice.yml"), "প্র্যাকটিস রিপোর তালিকা", i("- name: ...") + "<br>" + i("  url: ...")],
 ])}
-{box("note", "কোড লাগবে কোথায়", "<p>নতুন বিভাগ (tech আর life ছাড়া), নতুন প্রজেক্ট ধরন, বা কোনো অংশের HTML গঠন বদলাতে এখনো <code>input/_partials/</code>-এর টেমপ্লেট আর <code>src/</code>-এর কোড ছুঁতে হয়।</p>")}
+
+<h3>১০.৯ নতুন বিভাগ যোগ করা (যেমন “notes”)</h3>
+<p>tech আর life-এর পাশে তৃতীয় একটা বিভাগ চাইলে কোড লাগে না। এই পাঁচটা ধাপ মানলেই বিভাগের পাতা, বিষয়ের পাতা, ফিড, উপরের ট্যাব, হোমের অংশ, রং আর শেয়ার কার্ড সব তৈরি হয়।</p>
+{step(1, "<p><code>data/sections.yml</code>-এ একটা লাইন যোগ করুন, আর <code>data/theme.yml</code>-এ একই নামের একটা রং (light আর dark দুই জায়গায়):</p>" + c('''#! data/sections.yml
+  - { key: notes, kind: essay, numbered: false, icon: "#d-pencil", tint: true }
+
+#! data/theme.yml, colors.light এবং colors.dark দুটোতেই
+    notes: "#6b4fa0"'''))}
+{step(2, "<p><code>input/life/</code> ফোল্ডারটা <code>input/notes/</code> নামে কপি করুন (ভেতরের .md পোস্টগুলো বাদে), আর <code>input/bn/life/</code> কপি করুন <code>input/bn/notes/</code> নামে। দুই কপির <code>_directory.yml</code>-এ <code>Category</code> আর <code>Section</code> বদলে <code>notes</code> লিখুন। <code>index.cshtml</code> আর <code>topics.cshtml</code> যেমন আছে তেমন থাকবে।</p>")}
+{step(3, "<p><code>input/feeds/life.yml</code> কপি করে <code>input/feeds/notes.yml</code> বানান, ভেতরে life বদলে notes লিখুন।</p>")}
+{step(4, "<p><code>data/topics.yml</code>-এ <code>notes:</code>-এর বিষয়গুলো লিখুন, <code>data/nav.yml</code>-এ একটা ট্যাব (<code>color: notes</code>), দরকার হলে <code>data/footer.yml</code>-এ লিংক।</p>")}
+{step(5, "<p>বিল্ড চালান। বিল্ড থেমে একবারে বলে দেবে কোন কোন লেখার চাবি লাগবে (<code>sec.notes</code>, <code>latest.notes</code> … মোট ১১টা)। চাবিগুলো দুই strings ফাইলেই যোগ করে আবার বিল্ড করুন।</p>")}
+{table(["sections.yml-এর অপশন", "কাজ"], [
+    [i("kind"), "পোস্টের ধরন, ফোল্ডারের _directory.yml-এর <code>Kind</code>-এর সাথে মিল রেখে: article বা essay"],
+    [i("numbered"), "পোস্টের শিরোনামে ১, ১.১, ২ নম্বর"],
+    [i("icon"), "ট্যাগ বা বিষয় থেকে আইকন না পেলে পোস্টের স্টিকার"],
+    [i("tagIcons"), "ট্যাগ থেকে আইকন নেবে কিনা (data/icons.yml)"],
+    [i("tint"), "স্টিকারে বিভাগের রঙের হালকা আভা"],
+    [i("links"), "এই বিভাগের পাতায় লিংক নীলের বদলে বিভাগের রঙে"],
+    [i("handColor"), "বিভাগের পাতার হাতের লেখাটা বিভাগের রঙে"],
+    [i("warmCard"), "শেয়ার কার্ডে উষ্ণ কাগজ আর লাল টেপ"],
+])}
+
+<h3>১০.১০ নতুন প্রজেক্টের ধরন</h3>
+{step(1, "<p><code>data/project-types.yml</code>-এ যোগ করুন। <code>look</code> বলে দেয় কোন তৈরি চেহারা পরবে (backend, webapp, client, tool, creative, lab, research):</p>" + c('''  - { key: mobile, icon: "#i-out", look: webapp }'''))}
+{step(2, "<p><code>data/theme.yml</code>-এ রং দিন: <code>project-mobile</code>, light আর dark দুটোতেই।</p>")}
+{step(3, "<p>দুই strings ফাইলে নাম আর হাতের লেখা দিন: <code>ptype.mobile</code> আর <code>ptype.mobile.hand</code>। এরপর প্রজেক্টে <code>Type: mobile</code> লিখলেই হবে।</p>")}
+
+{box("note", "কোড লাগবে কোথায়", "<p>শুধু তিন জায়গায়: পাতার কোনো অংশের HTML গঠন (<code>input/_partials/</code>), প্রজেক্ট কার্ড বা ছবির ফ্রেমের একদম নতুন চেহারা, আর নতুন তৈরি ব্লক (<code>src/Blocks/</code>)। ইংরেজিতে সংক্ষিপ্ত তালিকা আছে প্রজেক্টের <code>CUSTOMIZE.md</code>-এ।</p>")}
 """
 
 # ---------------------------------------------------------------- 11
@@ -688,6 +717,8 @@ BODY += f"""
 {table(["বার্তায় যা লেখা", "মানে", "যা করবেন"], [
     [i("Interface text is out of step"), "en.yml আর bn.yml-এ চাবি মিলছে না", "বার্তায় বলা চাবিটা অন্য ফাইলে যোগ করুন"],
     [i('Interface text "x" is not in ...'), "টেমপ্লেট এমন চাবি চাইছে যেটা নেই", "দুই ফাইলেই চাবিটা যোগ করুন"],
+    [i("Add these keys to every file in data/strings/"), "নতুন বিভাগ, প্রজেক্ট ধরন বা ট্যাবের লেখা নেই", "তালিকার সব চাবি দুই ফাইলে যোগ করুন"],
+    [i('needs a colour "x" in data/theme.yml'), "বিভাগ, ধরন বা ট্যাবের রং নেই", "theme.yml-এর light আর dark-এ রংটা দিন"],
     [i('photo "x" needs alt text'), "ছবির বর্ণনা নেই", i('alt="..."') + " বা <code>ফাইল | বর্ণনা</code> দিন"],
     [i("can't use frame=") , "এই লেআউটে এই ফ্রেম চলে না", "৬.৫-এর তালিকা থেকে অন্য ফ্রেম নিন"],
     [i("takes 2 to 6 photos"), "ছবির সংখ্যা ভুল", "ছবি কমান বা বাড়ান"],
