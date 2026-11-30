@@ -18,11 +18,16 @@ return await Bootstrapper
     // Razor would otherwise write every Bangla letter as an entity (&#x9AC;). Keep the
     // text readable in the page source; HTML-special characters are still escaped.
     .ConfigureServices(services => services.AddSingleton(HtmlEncoder.Create(UnicodeRanges.All)))
-    // Interface text (data/strings/*.yml) is read once per build; read it afresh before each one,
-    // so preview picks up edits, and stop at once if the languages are out of step.
-    .ConfigureEngine(engine => engine.Events.Subscribe<BeforeEngineExecution>(_ =>
+    .ConfigureEngine(engine => engine.Events.Subscribe<BeforeEngineExecution>(e =>
     {
+        // Interface text (data/strings/*.yml) is read once per build: read it afresh before each
+        // one, and stop at once if the languages are out of step.
         Site.Lang.Reload();
         Site.Lang.Check();
+
+        // Preview re-renders only the pages whose own files changed. Everything in data/ feeds
+        // every page, so an edit there has to throw the whole render cache away.
+        var changed = e.Engine.Settings.GetList<string>(WebKeys.ChangedFiles) ?? new List<string>();
+        e.Engine.Settings[Keys.ResetCache] = changed.Any(f => f.Replace('\\', '/').Contains("/data/"));
     }))
     .RunAsync();
