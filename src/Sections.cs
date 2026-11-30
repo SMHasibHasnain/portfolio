@@ -116,3 +116,27 @@ public static class GeneratedStyles
         }
     }
 }
+
+/// <summary>Checks, before anything renders, that every section, tab and project type has its interface text.</summary>
+public static class SiteConfig
+{
+    /// <summary>The interface text keys each section needs, "{0}" being the section's key.</summary>
+    public static readonly IReadOnlyList<string> SectionKeys = new[]
+    {
+        "sec.{0}", "sec.{0}.hand", "sec.{0}.lede", "latest.{0}", "latest.{0}.hand", "latest.{0}.empty",
+        "all.{0}", "count.{0}", "feed.link.{0}", "feeds.{0}", "feeds.{0}.about",
+    };
+
+    public static void Check()
+    {
+        var needed = SiteData.Sections.Sections.SelectMany(s => SectionKeys.Select(k => string.Format(k, s.Key)))
+            .Concat(SiteData.ProjectTypes.Types.SelectMany(t => new[] { $"ptype.{t.Key}", $"ptype.{t.Key}.hand" }))
+            .Concat(SiteData.Nav.Tabs.Where(t => t.Label.Length > 0).Select(t => t.Label));
+        var missing = needed.Where(k => !Lang.Has(k, Lang.Languages[0])).Distinct().ToList();
+        if (missing.Count > 0)
+        {
+            throw new InvalidOperationException("Add these keys to every file in data/strings/: " + string.Join(", ", missing));
+        }
+    }
+}
+

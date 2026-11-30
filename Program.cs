@@ -24,6 +24,7 @@ return await Bootstrapper
         // one, and stop at once if the languages are out of step.
         Site.Lang.Reload();
         Site.Lang.Check();
+        Site.SiteConfig.Check();
 
         // Preview re-renders only the pages whose own files changed. Everything in data/ feeds
         // every page, so an edit there has to throw the whole render cache away.
