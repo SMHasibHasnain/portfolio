@@ -63,6 +63,15 @@ public sealed partial class PhotoPipeline : Pipeline
                     context.LogWarning(null, $"photos/{folder}/{Path.GetFileName(file)}: rename it to say what's in it (e.g. sajek-sunrise-clouds.jpg). The name becomes its URL, and search engines read it");
                 }
 
+                // The profile photo's small copy, for the home page's srcset.
+                string photo = SiteData.Profile.Photo;
+                if (!string.IsNullOrWhiteSpace(photo) && ProfilePhoto.HasSmall(photo))
+                {
+                    documents.Add(context.CreateDocument(
+                        new NormalizedPath(ProfilePhoto.SmallUrl(photo).TrimStart('/')),
+                        context.GetContentProvider(new MemoryStream(ProfilePhoto.MakeSmall(photo)), "image/webp")));
+                }
+
                 context.LogInformation(null, $"{documents.Count} photo files ready");
                 return (object)documents;
             })),

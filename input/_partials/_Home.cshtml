@@ -49,7 +49,14 @@
           }
         </div>
         <figure class="polaroid taped">
-          <div class="photo"><img src="@me.Photo" alt="@me.Name" width="252" height="290" fetchpriority="high"></div>
+          <div class="photo">@if (ProfilePhoto.HasSmall(me.Photo))
+          {
+            <img src="@me.Photo" srcset="@ProfilePhoto.SmallUrl(me.Photo) @(ProfilePhoto.SmallWidth)w, @me.Photo @(ProfilePhoto.Width(me.Photo))w" sizes="@ProfilePhoto.Sizes" alt="@me.Name" width="252" height="290" fetchpriority="high">
+          }
+          else
+          {
+            <img src="@me.Photo" alt="@me.Name" width="252" height="290" fetchpriority="high">
+          }</div>
           <figcaption lang="@(bn ? "en" : "bn")">@(bn ? me.Name : me.NameBn)</figcaption>
           <span class="annot hand" aria-hidden="true">@Lang.T("hello.me", lang)
             <svg viewBox="0 0 64 36"><path d="M4 6c16 0 34 6 48 22"/><path d="m44 26 8 2 0-9"/></svg>
