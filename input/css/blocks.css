@@ -315,11 +315,11 @@
 .blk-flash summary { display: grid; gap: 4px; padding: 18px 20px; cursor: pointer; list-style: none; }
 .blk-flash summary::-webkit-details-marker { display: none; }
 .flash-q { font: 560 19px/1.35 var(--display); }
-.flash-q::before { content: "Q. "; color: var(--margin); }
+.flash-q::before { content: var(--t-flashQ); color: var(--margin); }
 .flash-hint { font: 600 17px/1 var(--hand); color: var(--ink-3); }
 .blk-flash[open] .flash-hint { display: none; }
 .flash-a { padding: 14px 20px 18px; border-top: 1px dashed var(--rule-2); font-size: 15.5px; }
-.flash-a::before { content: "A."; float: left; margin-right: 8px; font: 560 19px/1.35 var(--display); color: var(--pass); }
+.flash-a::before { content: var(--t-flashA); float: left; margin-right: 8px; font: 560 19px/1.35 var(--display); color: var(--pass); }
 
 /* ---------- bug ticket ---------- */
 .blk-ticket { border: 1px solid var(--rule-2); border-radius: 8px; background: var(--card); overflow: hidden; --sev: #a8742a; }

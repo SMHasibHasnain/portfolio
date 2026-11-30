@@ -247,7 +247,7 @@ public static class Writing
         string text = Regex.Replace(html, "<pre.*?</pre>", " ", RegexOptions.Singleline);
         text = Regex.Replace(text, "<[^>]+>", " ");
         int words = Regex.Matches(text, @"\S+").Count;
-        int wpm = lang == "bn" ? 160 : 230;
+        int wpm = Lang.WordsPerMinute(lang);
         return Math.Max(1, (int)Math.Round(words / (double)wpm));
     }
 }

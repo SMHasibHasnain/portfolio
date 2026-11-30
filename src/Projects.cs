@@ -5,11 +5,14 @@ namespace Site;
 /// <summary>
 /// A kind of project. Each one has its own look on cards and on its case study page
 /// (see "Project types" in site.css), so a film doesn't wear an API's clothes.
+/// Its name ("ptype.&lt;key&gt;") and handwritten note ("ptype.&lt;key&gt;.hand") are in data/strings/*.yml.
 /// </summary>
-public sealed record ProjectType(string Key, string Label, string Hand, string Icon, string LabelBn = "", string HandBn = "")
+public sealed record ProjectType(string Key, string Icon)
 {
-    public string LabelIn(string lang) => lang == "bn" && LabelBn.Length > 0 ? LabelBn : Label;
-    public string HandIn(string lang) => lang == "bn" && HandBn.Length > 0 ? HandBn : Hand;
+    public string Label => LabelIn("en");
+    public string Hand => HandIn("en");
+    public string LabelIn(string lang) => Lang.T($"ptype.{Key}", lang);
+    public string HandIn(string lang) => Lang.T($"ptype.{Key}.hand", lang);
 }
 
 /// <summary>A project, read from the front matter of input/work/&lt;slug&gt;.md.</summary>
@@ -55,13 +58,13 @@ public static class Projects
 {
     public static readonly IReadOnlyList<ProjectType> Types =
     [
-        new("backend", "Backend and APIs", "spec sheet", "#i-rest", "ব্যাকএন্ড ও API", "স্পেক শিট"),
-        new("webapp", "Web apps", "shipped", "#i-out", "ওয়েব অ্যাপ", "লাইভ"),
-        new("client", "Client work", "client file", "#i-box", "ক্লায়েন্টের কাজ", "ক্লায়েন্ট ফাইল"),
-        new("tool", "Tools and libraries", "a tool", "#i-plug", "টুলস ও লাইব্রেরি", "একটা টুল"),
-        new("creative", "Creative", "off screen", "#i-film", "সৃজনশীল কাজ", "পর্দার বাইরে"),
-        new("lab", "Experiments", "lab notes", "#i-flask", "এক্সপেরিমেন্ট", "ল্যাব নোট"),
-        new("research", "Research", "paper", "#i-paper", "গবেষণা", "পেপার"),
+        new("backend", "#i-rest"),
+        new("webapp", "#i-out"),
+        new("client", "#i-box"),
+        new("tool", "#i-plug"),
+        new("creative", "#i-film"),
+        new("lab", "#i-flask"),
+        new("research", "#i-paper"),
     ];
 
     public static ProjectType TypeOf(string? key) =>
@@ -131,17 +134,18 @@ public sealed record Paper(
     string? Dataset,
     string? Bibtex)
 {
-    /// <summary>The front matter values Status accepts, with how each one reads on the page.</summary>
-    public static readonly IReadOnlyDictionary<string, string> Statuses = new Dictionary<string, string>
-    {
-        ["in-progress"] = "In progress",
-        ["under-review"] = "Under review",
-        ["accepted"] = "Accepted",
-        ["published"] = "Published",
-        ["preprint"] = "Preprint",
-    };
+    /// <summary>
+    /// The front matter values Status accepts. How each one reads on the page is
+    /// "paper.status.&lt;value&gt;" in data/strings/*.yml; any other value is shown as written.
+    /// </summary>
+    public static readonly IReadOnlyList<string> Statuses = new[] { "in-progress", "under-review", "accepted", "published", "preprint" };
 
-    public string StatusLabel => Statuses.TryGetValue(Status, out var label) ? label : Status;
+    public static string StatusLabelFor(string status, string lang) =>
+        Lang.Has("paper.status." + status, lang) ? Lang.T("paper.status." + status, lang) : status;
+
+    public string StatusLabel => StatusLabelFor(Status, "en");
+
+    public string StatusLabelIn(string lang) => StatusLabelFor(Status, lang);
 
     public string? ArxivLink => LinkFor(Arxiv);
     public string? DoiLink => LinkFor(Doi);
@@ -193,9 +197,7 @@ public sealed record PaperRef(string Title, IReadOnlyList<string> Authors, strin
     {
         0 => "",
         <= 3 => string.Join(", ", Authors),
-        _ => lang == "bn"
-            ? $"{Authors[0]}, {Authors[1]} ও আরও {Lang.Digits(Authors.Count - 2, lang)} জন"
-            : $"{Authors[0]}, {Authors[1]} and {Authors.Count - 2} others",
+        _ => Lang.T("paper.authors.more", lang, ("first", Authors[0]), ("second", Authors[1]), ("n", Authors.Count - 2)),
     };
 
     public static PaperRef? From(IDocument doc)

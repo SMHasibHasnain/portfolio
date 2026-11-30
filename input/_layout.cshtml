@@ -12,7 +12,9 @@
 
     string title = Document.GetString(Keys.Title, me.Name);
     string siteName = lang == "bn" ? me.NameBn : me.Name;
-    string pageTitle = Document.GetBool("IsHome") ? $"{siteName}, {me.In(lang).Role.ToLowerInvariant()}" : $"{title} · {siteName}";
+    string pageTitle = Document.GetBool("IsHome")
+        ? Lang.T("page.title.home", lang, ("name", siteName), ("role", me.In(lang).Role.ToLowerInvariant()))
+        : Lang.T("page.title", lang, ("title", title), ("site", siteName));
     string description = Seo.Description(Document);
     string canonical = Seo.Absolute(Seo.Link(Document));
     // Every post, project and page gets a generated 1200×630 social card
@@ -22,7 +24,7 @@
     bool generatedImage = !Document.ContainsKey(SiteKeys.Image);
     string ogImage = Seo.Absolute(image);
     string ogTitle = Document.GetBool("IsHome") ? pageTitle : title;
-    string imageAlt = cover != null ? post.CoverAlt : $"{title}, {siteName}";
+    string imageAlt = cover != null ? post.CoverAlt : Lang.T("page.imageAlt", lang, ("title", title), ("site", siteName));
     string imageType = Site.Pipelines.Og.MediaType(image);
     bool noIndex = Document.GetBool("NoIndex") || (post?.Draft ?? false);
 
@@ -99,11 +101,11 @@
 <meta name="theme-color" content="#faf6ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1a17" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="alternate" type="application/rss+xml" title="@me.Name: all writing" href="/feed.xml">
-<link rel="alternate" type="application/rss+xml" title="@me.Name: tech" href="/tech/feed.xml">
-<link rel="alternate" type="application/rss+xml" title="@me.Name: life" href="/life/feed.xml">
-<link rel="alternate" type="application/rss+xml" title="@me.Name: বাংলা" href="/bn/feed.xml">
-<link rel="alternate" type="application/json" title="About me, as JSON" href="/api/me.json">
+<link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.all", lang, ("name", me.Name))" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.tech", lang, ("name", me.Name))" href="/tech/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.life", lang, ("name", me.Name))" href="/life/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.bn", lang, ("name", me.Name))" href="/bn/feed.xml">
+<link rel="alternate" type="application/json" title="@Lang.T("api.link", lang)" href="/api/me.json">
 @* Fonts come from this site (tools/fetch-fonts.py). The faces the first screen needs are preloaded:
    the body text and the heading font, in the page's script. *@
 @if (lang == "bn")
@@ -117,6 +119,8 @@ else
 <link rel="preload" href="/fonts/v1/fraunces-normal-300-900-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/site.css">
+@* Labels the stylesheets draw (callouts, footnotes): "css.*" in data/strings/*.yml *@
+<style>@Html.Raw(Lang.StyleText(lang))</style>
 @if (usesBlocks)
 {
 <link rel="stylesheet" href="/css/blocks.css">
@@ -130,6 +134,7 @@ else
     document.documentElement.dataset.theme = t;
   })();
 </script>
+<script type="application/json" id="ui-text">@Html.Raw(Lang.ScriptText(lang))</script>
 <script src="/js/site.js" defer></script>
 @if (Document.GetBool("IsHome"))
 {
@@ -146,11 +151,11 @@ else if (Document.GetString(SiteKeys.Kind) == "project")
 {
 ProjectDoc project = Projects.From(Document);
 <script type="application/ld+json">@Html.Raw(Seo.Project(project, image))</script>
-<script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { ("Home", "/"), ("Work", "/work/"), (project.Name, project.Link) }))</script>
+<script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { (Lang.T("home", lang), "/"), (Lang.T("work", lang), "/work/"), (project.Name, project.Link) }))</script>
 }
 else if (Document.ContainsKey(Keys.GroupKey) && self.StartsWith("/series/"))
 {
-<script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { ("Home", "/"), ("Series", "/series/"), (Document.GetString(Keys.GroupKey), self) }))</script>
+<script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { (Lang.T("home", lang), "/"), (Lang.T("series.title", lang), "/series/"), (Document.GetString(Keys.GroupKey), self) }))</script>
 }
 </head>
 <body>

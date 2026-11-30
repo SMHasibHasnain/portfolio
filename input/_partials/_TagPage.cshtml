@@ -9,13 +9,13 @@
 }
 <div class="wrap section-page">
   <header class="page-head">
-    <span class="hand">@(bn ? "ট্যাগ" : "filed under")</span>
-    <h1>@(key == null ? (bn ? "সব ট্যাগ" : "Tags") : "#" + key)</h1>
+    <span class="hand">@Lang.T("tags.hand", lang)</span>
+    <h1>@(key == null ? Lang.T("tags.title", lang) : "#" + key)</h1>
   </header>
-  <nav class="filters"><a href="@(Writing.Prefix(lang))/tags/">@(bn ? "সব ট্যাগ" : "All tags")</a><a href="@(bn ? "/bn/" : "/writing/")">@(bn ? "সব বাংলা লেখা" : "All writing")</a></nav>
+  <nav class="filters"><a href="@(Writing.Prefix(lang))/tags/">@Lang.T("tags.all", lang)</a><a href="@(bn ? "/bn/" : "/writing/")">@Lang.T("tags.allWriting", lang)</a></nav>
   @if (key == null && tags.Count == 0)
   {
-    <p class="empty">@(bn ? "এখনো কোনো ট্যাগ নেই।" : "No tags yet.")</p>
+    <p class="empty">@Lang.T("tags.empty", lang)</p>
   }
   else if (key == null)
   {

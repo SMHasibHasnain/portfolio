@@ -14,7 +14,7 @@ public sealed class ModelShortcode : Block
     {
         string name = a.Get("name", 0) ?? "model";
         var sb = new StringBuilder("<div class=\"blk blk-model\">");
-        sb.Append($"<div class=\"model-head\"><span class=\"model-glyph\" aria-hidden=\"true\">{Kit.Icon("b-huggingface", "m")}</span><div><p class=\"model-kicker\">{Kit.Esc(a.Get("kind", Kit.T(doc, "model card", "মডেল কার্ড")))}</p>"
+        sb.Append($"<div class=\"model-head\"><span class=\"model-glyph\" aria-hidden=\"true\">{Kit.Icon("b-huggingface", "m")}</span><div><p class=\"model-kicker\">{Kit.Esc(a.Get("kind", Kit.T(doc, "block.model-card")))}</p>"
             + $"<p class=\"model-name\">{Kit.Link(a.Get("link"), Kit.Esc(name))}</p></div></div>");
         sb.Append(Kit.Dl(Kit.Facts(content), "facts facts--model"));
         return sb.Append("</div>").ToString();
@@ -66,7 +66,7 @@ public sealed class ResultsShortcode : Block
         foreach (var r in body)
         {
             bool isBase = baseRow is not null && ReferenceEquals(r, baseRow);
-            sb.Append($"<tr{(isBase ? " class=\"is-base\"" : "")}><th scope=\"row\">{Kit.Inline(r[0])}{(isBase ? $"<span class=\"res-tag\">{Kit.T(doc, "baseline", "বেসলাইন")}</span>" : "")}</th>");
+            sb.Append($"<tr{(isBase ? " class=\"is-base\"" : "")}><th scope=\"row\">{Kit.Inline(r[0])}{(isBase ? $"<span class=\"res-tag\">{Kit.T(doc, "block.baseline")}</span>" : "")}</th>");
             for (int c = 1; c < head.Length; c++)
             {
                 string cell = r.ElementAtOrDefault(c) ?? "";
@@ -118,7 +118,7 @@ public sealed class PromptShortcode : Block
     {
         var sections = Kit.Sections(content).ToList();
         var sb = new StringBuilder("<div class=\"blk blk-prompt\">");
-        sb.Append($"<p class=\"prompt-title\"><span class=\"hand\">{Kit.Esc(Kit.T(doc, "prompt", "প্রম্পট"))}</span>{Kit.Esc(a.Get("title", 0) ?? "")}</p>");
+        sb.Append($"<p class=\"prompt-title\"><span class=\"hand\">{Kit.Esc(Kit.T(doc, "block.prompt"))}</span>{Kit.Esc(a.Get("title", 0) ?? "")}</p>");
         foreach (var s in sections)
         {
             string id = Kit.Id("prompt");
@@ -140,9 +140,9 @@ public sealed class HypothesisShortcode : Block
         string verdict = a.Get("verdict", 0) ?? "";
         string stamp = verdict switch
         {
-            "right" or "confirmed" => Kit.T(doc, "confirmed", "মিলেছে"),
-            "wrong" => Kit.T(doc, "wrong", "মেলেনি"),
-            "mixed" => Kit.T(doc, "partly", "আংশিক"),
+            "right" or "confirmed" => Kit.T(doc, "block.confirmed"),
+            "wrong" => Kit.T(doc, "block.wrong"),
+            "mixed" => Kit.T(doc, "block.partly"),
             _ => "",
         };
         var sb = new StringBuilder($"<div class=\"blk blk-hypo hypo--{Kit.Esc(verdict)}\">");
@@ -173,7 +173,7 @@ public sealed class ConfusionShortcode : Block
             .Select(x => Kit.TryNum(x, out double v) ? v : 0).ToArray()).ToList();
         double max = grid.SelectMany(r => r).DefaultIfEmpty(1).Max();
         var sb = new StringBuilder("<div class=\"blk blk-confusion\"><table>");
-        sb.Append($"<caption>{Kit.Esc(a.Get("caption", Kit.T(doc, "rows: true · columns: predicted", "সারি: আসল · কলাম: অনুমান")))}</caption><thead><tr><td></td>");
+        sb.Append($"<caption>{Kit.Esc(a.Get("caption", Kit.T(doc, "block.rows-true-columns-predicted")))}</caption><thead><tr><td></td>");
         for (int c = 0; c < (grid.FirstOrDefault()?.Length ?? 0); c++) sb.Append($"<th scope=\"col\">{Kit.Esc(labels.ElementAtOrDefault(c) ?? (c + 1).ToString())}</th>");
         sb.Append("</tr></thead><tbody>");
         for (int r = 0; r < grid.Count; r++)

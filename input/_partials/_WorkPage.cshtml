@@ -23,10 +23,10 @@
         <a class="btn btn--ghost" href="mailto:@me.Email"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>@me.Email</a>
       </div>
     </header>
-    <figure class="file" aria-label="A summary of me, written as C#">
+    <figure class="file" aria-label="@Lang.T("w.file.aria", lang)">
       <div class="file-head"><b>@(me.ShortName).cs</b><span>C#</span></div>
-      <div class="src"><span class="l"><span class="k">var</span> <span class="p">@me.ShortName.ToLowerInvariant()</span> = <span class="k">new</span> <span class="t">Developer</span></span><span class="l">{</span><span class="l">    Stack = [@Html.Raw(string.Join(", ", me.Stack.Take(3).Select(s => $"<span class=\"s\">\"{s}\"</span>")))],</span>@foreach (var stat in me.Stats)
-{<span class="l">    @stat.Key = @if (stat.Value.StartsWith('"')) {<span class="s">@stat.Value</span>} else {<span class="t">@stat.Value</span>},</span>}<span class="l">};</span><span class="l"><span class="c">// it compiles, and the tests pass</span></span></div>
+      <div class="src"><span class="l"><span class="k">var</span> <span class="p">@me.ShortName.ToLowerInvariant()</span> = <span class="k">new</span> <span class="t">@Lang.T("w.file.class", lang)</span></span><span class="l">{</span><span class="l">    Stack = [@Html.Raw(string.Join(", ", me.Stack.Take(3).Select(s => $"<span class=\"s\">\"{s}\"</span>")))],</span>@foreach (var stat in me.Stats)
+{<span class="l">    @stat.Key = @if (stat.Value.StartsWith('"')) {<span class="s">@stat.Value</span>} else {<span class="t">@stat.Value</span>},</span>}<span class="l">};</span><span class="l"><span class="c">@Lang.T("w.file.comment", lang)</span></span></div>
     </figure>
   </div>
 
@@ -82,7 +82,7 @@
       </ul>
     </section>
     <section>
-      <div class="sec-head"><div><span class="hand">how-i-work.yml</span><h2>@Lang.T("w.how", lang)</h2></div></div>
+      <div class="sec-head"><div><span class="hand">@Lang.T("w.how.hand", lang)</span><h2>@Lang.T("w.how", lang)</h2></div></div>
       <ol class="flow">
       @foreach (var step in my.HowIWork)
       {

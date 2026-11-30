@@ -10,7 +10,7 @@
 }
 @if (posts.Count == 0)
 {
-  <p class="empty">@(string.IsNullOrEmpty(Model.Empty) ? (lang == "bn" ? "এখানে এখনো কিছু লেখা হয়নি।" : "Nothing here yet. The first pages of this notebook are still being written.") : Model.Empty)</p>
+  <p class="empty">@(string.IsNullOrEmpty(Model.Empty) ? Lang.T("list.empty", lang) : Model.Empty)</p>
 }
 else
 {
@@ -47,11 +47,12 @@ else
               }
               @if (Writing.HasTranslation(p, Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content))))
               {
-                <span class="pill" title="@(p.IsBangla ? "Also in English" : "Also in Bangla")">@(p.IsBangla ? "EN" : "বাং")</span>
+                string otherLang = p.IsBangla ? "en" : "bn";
+                <span class="pill" title="@Lang.T("list.alsoIn", lang, ("language", Lang.T("lang.nameIn." + otherLang, lang)))">@Lang.T("lang.short", otherLang)</span>
               }
               @if (p.Draft)
               {
-                <span class="pill pill--draft">draft</span>
+                <span class="pill pill--draft">@Lang.T("list.draft", lang)</span>
               }
             </p>
           </div>

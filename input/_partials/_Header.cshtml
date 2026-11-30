@@ -12,8 +12,8 @@
     var other = alternates.FirstOrDefault();
     string switchLang = other.Link != null ? other.Lang : (lang == "bn" ? "en" : "bn");
     string switchHref = other.Link ?? (lang == "bn" ? "/" : "/bn/");
-    string switchText = switchLang == "bn" ? "বাংলা" : "English";
-    string switchShort = switchLang == "bn" ? "বাং" : "EN";
+    string switchText = Lang.T("lang.name", switchLang);
+    string switchShort = Lang.T("lang.short", switchLang);
 
     // Notebook divider tabs: one colour per part of the site.
     var tabs = new[]
@@ -30,7 +30,7 @@
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7"/><path class="m-line" d="M9 4v24"/><path class="m-check" d="m13 16.5 4 4 8-9"/></svg>
       <span class="brand-name" aria-hidden="true"></span>
     </a>
-    <nav class="tabs" aria-label="Main">
+    <nav class="tabs" aria-label="@Lang.T("nav.main", lang)">
       @foreach (var t in tabs)
       {
         if (t.Key == "work")

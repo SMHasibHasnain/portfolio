@@ -6,19 +6,18 @@
     var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
     var tech = Writing.In(content, lang, "tech").Take(5).ToList();
     var life = Writing.In(content, lang, "life").Take(4).ToList();
-    bool bn = lang == "bn";
 }
 <section class="sec home-sec home-sec--tech">
   <div class="sec-head">
-    <div><span class="hand">@(bn ? "নতুন কালি" : "fresh ink")</span><h2>@Lang.T("latest.tech", lang)</h2></div>
+    <div><span class="hand">@Lang.T("latest.tech.hand", lang)</span><h2>@Lang.T("latest.tech", lang)</h2></div>
     <a class="more" href="@Writing.SectionLink("tech", lang)">@Lang.T("all.tech", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
   </div>
-  @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(tech, Lang: lang, ByYear: false, Empty: bn ? "এখনো কোনো বাংলা টেক লেখা নেই।" : "The first tech articles are still being written."))
+  @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(tech, Lang: lang, ByYear: false, Empty: Lang.T("latest.tech.empty", lang)))
 </section>
 <section class="sec home-sec home-sec--life">
   <div class="sec-head">
-    <div><span class="hand">@(bn ? "কোডের বাইরে" : "off the clock")</span><h2>@Lang.T("latest.life", lang)</h2></div>
+    <div><span class="hand">@Lang.T("latest.life.hand", lang)</span><h2>@Lang.T("latest.life", lang)</h2></div>
     <a class="more" href="@Writing.SectionLink("life", lang)">@Lang.T("all.life", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
   </div>
-  @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(life, Lang: lang, ByYear: false, Empty: bn ? "এখনো কোনো লেখা নেই।" : "Essays about life will show up here."))
+  @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(life, Lang: lang, ByYear: false, Empty: Lang.T("latest.life.empty", lang)))
 </section>

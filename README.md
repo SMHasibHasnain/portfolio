@@ -15,6 +15,7 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 | What | Where |
 | --- | --- |
 | Profile, skills, practice repos, /now | `data/*.yml` |
+| Every piece of interface text, in English and Bangla (labels, buttons, dates, month names, digits, social card words, block labels). Both files must have the same keys or the build stops | `data/strings/en.yml`, `data/strings/bn.yml` |
 | Tech articles | `input/tech/*.md` |
 | Life essays | `input/life/*.md` |
 | Bangla posts | `input/bn/tech/`, `input/bn/life/` |

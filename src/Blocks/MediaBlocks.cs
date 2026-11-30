@@ -27,7 +27,7 @@ public static class Media
         if (!Kit.TryNum(p[0], out double v)) return "";
         double outOf = p.Length > 1 && Kit.TryNum(p[1], out double o) && o > 0 ? o : 5;
         double five = Math.Round(v / outOf * 5 * 2) / 2;
-        var sb = new StringBuilder($"<span class=\"md-stars\" role=\"img\" aria-label=\"{Kit.Esc(rating)} {Kit.T(doc, "stars", "তারা")}\">");
+        var sb = new StringBuilder($"<span class=\"md-stars\" role=\"img\" aria-label=\"{Kit.Esc(rating)} {Kit.T(doc, "block.stars")}\">");
         for (int i = 1; i <= 5; i++) sb.Append(five >= i ? "<i class=\"on\">★</i>" : five >= i - 0.5 ? "<i class=\"half\">★</i>" : "<i>★</i>");
         return sb.Append("</span>").ToString();
     }
@@ -53,19 +53,19 @@ public sealed class MovieShortcode : Block
         string kind = a.Get("kind", "film");
         string kindLabel = kind switch
         {
-            "series" => Kit.T(doc, "series", "সিরিজ"),
+            "series" => Kit.T(doc, "block.series"),
             "anime" => "anime",
-            "documentary" => Kit.T(doc, "documentary", "ডকুমেন্টারি"),
-            "short" => Kit.T(doc, "short film", "শর্ট ফিল্ম"),
-            _ => Kit.T(doc, "film", "সিনেমা"),
+            "documentary" => Kit.T(doc, "block.documentary"),
+            "short" => Kit.T(doc, "block.short-film"),
+            _ => Kit.T(doc, "block.film"),
         };
         var sb = new StringBuilder($"<div class=\"blk blk-movie\" style=\"--h:{Media.Hue(title)}\">");
         sb.Append($"<div class=\"mv-poster-wrap\">{Media.Cover(a.Get("poster"), title, a.Get("year", ""), "mv-poster")}</div>");
-        sb.Append($"<div class=\"mv-info\"><p class=\"mv-kind\"><span class=\"mv-ticket\">{Kit.Esc(kindLabel)}</span>{(a.Get("watched") is { } w ? $"<span class=\"mv-watched\">{Kit.T(doc, "watched", "দেখেছি")} {Kit.Esc(w)}</span>" : "")}</p>");
+        sb.Append($"<div class=\"mv-info\"><p class=\"mv-kind\"><span class=\"mv-ticket\">{Kit.Esc(kindLabel)}</span>{(a.Get("watched") is { } w ? $"<span class=\"mv-watched\">{Kit.T(doc, "block.watched")} {Kit.Esc(w)}</span>" : "")}</p>");
         sb.Append($"<p class=\"mv-title\">{Kit.Link(a.Get("link"), Kit.Esc(title))}</p>");
         sb.Append($"<p class=\"md-meta\">{Media.Meta(a.Get("year"), a.Get("runtime"), a.Get("genre"), a.Get("seasons"))}</p>");
-        if (a.Get("director") is { } dir) sb.Append($"<p class=\"mv-credit\"><span>{Kit.T(doc, "directed by", "পরিচালনা")}</span> {Kit.Esc(dir)}</p>");
-        if (a.Get("cast") is { } cast) sb.Append($"<p class=\"mv-credit\"><span>{Kit.T(doc, "with", "অভিনয়ে")}</span> {Kit.Esc(cast)}</p>");
+        if (a.Get("director") is { } dir) sb.Append($"<p class=\"mv-credit\"><span>{Kit.T(doc, "block.directed-by")}</span> {Kit.Esc(dir)}</p>");
+        if (a.Get("cast") is { } cast) sb.Append($"<p class=\"mv-credit\"><span>{Kit.T(doc, "block.with")}</span> {Kit.Esc(cast)}</p>");
         sb.Append(Media.Stars(a.Get("rating"), doc));
         sb.Append(Media.Note(content));
         return sb.Append("</div></div>").ToString();
@@ -84,16 +84,16 @@ public sealed class BookShortcode : Block
         string status = a.Get("status", "read");
         string statusLabel = status switch
         {
-            "reading" => Kit.T(doc, "reading now", "পড়ছি"),
-            "want" => Kit.T(doc, "want to read", "পড়তে চাই"),
-            "dropped" => Kit.T(doc, "put down", "রেখে দিয়েছি"),
-            _ => Kit.T(doc, "read", "পড়া শেষ"),
+            "reading" => Kit.T(doc, "block.reading-now"),
+            "want" => Kit.T(doc, "block.want-to-read"),
+            "dropped" => Kit.T(doc, "block.put-down"),
+            _ => Kit.T(doc, "block.read"),
         };
         var sb = new StringBuilder("<div class=\"blk blk-book\">");
         sb.Append($"<div class=\"bk-cover-wrap\">{Media.Cover(a.Get("cover"), title, a.Get("author", ""), "bk-cover")}</div><div class=\"bk-info\">");
         sb.Append($"<p class=\"bk-status bk-status--{Kit.Esc(status)}\">{Kit.Esc(statusLabel)}</p>");
         sb.Append($"<p class=\"bk-title\">{Kit.Link(a.Get("link"), Kit.Esc(title))}</p>");
-        sb.Append($"<p class=\"md-meta\">{Media.Meta(a.Get("author"), a.Get("year"), a.Get("pages") is { } pg ? pg + " " + Kit.T(doc, "pages", "পৃষ্ঠা") : null)}</p>");
+        sb.Append($"<p class=\"md-meta\">{Media.Meta(a.Get("author"), a.Get("year"), a.Get("pages") is { } pg ? pg + " " + Kit.T(doc, "block.pages") : null)}</p>");
         if (a.Number("progress") is { } prog) sb.Append($"<p class=\"bk-progress\"><span style=\"width:{Kit.Num(Math.Clamp(prog, 0, 100))}%\"></span><em>{Kit.Num(prog)}%</em></p>");
         sb.Append(Media.Stars(a.Get("rating"), doc));
         sb.Append(Media.Note(content));
@@ -111,7 +111,7 @@ public sealed class AlbumShortcode : Block
         string title = a.Get("title", 0) ?? "";
         var sb = new StringBuilder($"<div class=\"blk blk-album\" style=\"--h:{Media.Hue(title)}\">");
         sb.Append($"<div class=\"al-deck\"><div class=\"al-vinyl\" aria-hidden=\"true\"><span class=\"al-label\"></span></div>{Media.Cover(a.Get("cover"), title, a.Get("artist", ""), "al-cover")}</div>");
-        sb.Append($"<div class=\"al-info\"><p class=\"al-now\">{Kit.T(doc, "on repeat", "বারবার শুনছি")}</p><p class=\"al-title\">{Kit.Link(a.Get("link"), Kit.Esc(title))}</p>");
+        sb.Append($"<div class=\"al-info\"><p class=\"al-now\">{Kit.T(doc, "block.on-repeat")}</p><p class=\"al-title\">{Kit.Link(a.Get("link"), Kit.Esc(title))}</p>");
         sb.Append($"<p class=\"md-meta\">{Media.Meta(a.Get("artist"), a.Get("year"), a.Get("genre"))}</p>");
         if (a.Get("track") is { } track) sb.Append($"<p class=\"al-track\"><span aria-hidden=\"true\">♪</span> {Kit.Esc(track)}</p>");
         sb.Append(Media.Note(content));
@@ -148,7 +148,7 @@ public sealed class PlaceShortcode : Block
     {
         string name = a.Get("name", 0) ?? "";
         var sb = new StringBuilder($"<div class=\"blk blk-postcard\" style=\"--h:{Media.Hue(name)}\">");
-        sb.Append($"<div class=\"post-front\">{Media.Cover(a.Get("photo"), name, a.Get("where", ""), "post-photo", a.Get("alt", ""))}<span class=\"post-greet\">{Kit.Esc(Kit.T(doc, "greetings from", "শুভেচ্ছা"))} <b>{Kit.Esc(name)}</b></span></div>");
+        sb.Append($"<div class=\"post-front\">{Media.Cover(a.Get("photo"), name, a.Get("where", ""), "post-photo", a.Get("alt", ""))}<span class=\"post-greet\">{Kit.Esc(Kit.T(doc, "block.greetings-from"))} <b>{Kit.Esc(name)}</b></span></div>");
         sb.Append("<div class=\"post-back\">");
         sb.Append($"<div class=\"post-msg blk-prose\">{Kit.Prose(content)}</div>");
         sb.Append($"<div class=\"post-addr\"><span class=\"post-stamp\" aria-hidden=\"true\">{Kit.Icon("i-pin")}</span><span class=\"post-mark\" aria-hidden=\"true\">{Kit.Esc(a.Get("date", ""))}</span>");
@@ -165,12 +165,12 @@ public sealed class CertificateShortcode : Block
     protected override string Render(BlockArgs a, string content, IDocument doc)
     {
         var sb = new StringBuilder("<div class=\"blk blk-cert\"><div class=\"cert-inner\">");
-        sb.Append($"<p class=\"cert-kicker\">{Kit.Esc(a.Get("kind", Kit.T(doc, "certificate of completion", "সনদপত্র")))}</p>");
+        sb.Append($"<p class=\"cert-kicker\">{Kit.Esc(a.Get("kind", Kit.T(doc, "block.certificate-of-completion")))}</p>");
         sb.Append($"<p class=\"cert-title\">{Kit.Esc(a.Get("title", 0) ?? "")}</p>");
         sb.Append($"<p class=\"cert-to\">{Kit.Esc(a.Get("to", doc.GetString("Author", "")))}</p>");
         sb.Append(Media.Note(content));
         sb.Append($"<div class=\"cert-foot\"><span>{Kit.Esc(a.Get("issuer", ""))}</span><span class=\"cert-seal\" aria-hidden=\"true\">★</span><span>{Kit.Esc(a.Get("date", ""))}</span></div>");
-        if (a.Get("link") is { } link) sb.Append($"<p class=\"cert-verify\"><a href=\"{Kit.Esc(link)}\">{Kit.T(doc, "verify", "যাচাই করুন")}{(a.Get("id") is { } id ? " · " + Kit.Esc(id) : "")}</a></p>");
+        if (a.Get("link") is { } link) sb.Append($"<p class=\"cert-verify\"><a href=\"{Kit.Esc(link)}\">{Kit.T(doc, "block.verify")}{(a.Get("id") is { } id ? " · " + Kit.Esc(id) : "")}</a></p>");
         return sb.Append("</div></div>").ToString();
     }
 }
@@ -184,12 +184,12 @@ public sealed class EventShortcode : Block
     {
         string name = a.Get("name", 0) ?? "";
         var sb = new StringBuilder($"<div class=\"blk blk-event\" style=\"--h:{Media.Hue(name)}\"><div class=\"ev-main\">");
-        sb.Append($"<p class=\"ev-kind\">{Kit.Esc(a.Get("kind", Kit.T(doc, "admit one", "প্রবেশপত্র")))}</p><p class=\"ev-name\">{Kit.Link(a.Get("link"), Kit.Esc(name))}</p>");
+        sb.Append($"<p class=\"ev-kind\">{Kit.Esc(a.Get("kind", Kit.T(doc, "block.admit-one")))}</p><p class=\"ev-name\">{Kit.Link(a.Get("link"), Kit.Esc(name))}</p>");
         sb.Append($"<p class=\"md-meta\">{Media.Meta(a.Get("date"), a.Get("place"))}</p>");
         sb.Append(Media.Note(content));
         sb.Append("</div><div class=\"ev-stub\">");
-        if (a.Get("role") is { } role) sb.Append($"<p><span>{Kit.T(doc, "role", "ভূমিকা")}</span>{Kit.Esc(role)}</p>");
-        if (a.Get("result") is { } res) sb.Append($"<p class=\"ev-result\"><span>{Kit.T(doc, "result", "ফলাফল")}</span>{Kit.Esc(res)}</p>");
+        if (a.Get("role") is { } role) sb.Append($"<p><span>{Kit.T(doc, "block.role")}</span>{Kit.Esc(role)}</p>");
+        if (a.Get("result") is { } res) sb.Append($"<p class=\"ev-result\"><span>{Kit.T(doc, "block.result")}</span>{Kit.Esc(res)}</p>");
         sb.Append($"<p class=\"ev-no\">№ {Kit.Hash(name) % 90000 + 10000}</p>");
         return sb.Append("</div></div>").ToString();
     }
@@ -208,7 +208,7 @@ public sealed class AppShortcode : Block
         sb.Append($"<p class=\"app-name\">{Kit.Esc(name)}</p><p class=\"md-meta\">{Media.Meta(a.Get("platform"), a.Get("category"))}</p>");
         sb.Append(Media.Note(content));
         sb.Append("</div>");
-        if (a.Get("link") is { } link) sb.Append($"<a class=\"app-get\" href=\"{Kit.Esc(link)}\">{Kit.Esc(a.Get("price", Kit.T(doc, "get", "নিন")))}</a>");
+        if (a.Get("link") is { } link) sb.Append($"<a class=\"app-get\" href=\"{Kit.Esc(link)}\">{Kit.Esc(a.Get("price", Kit.T(doc, "block.get")))}</a>");
         return sb.Append("</div>").ToString();
     }
 }
@@ -220,9 +220,9 @@ public sealed class GameShortcode : Block
     {
         string title = a.Get("title", 0) ?? "";
         var sb = new StringBuilder($"<div class=\"blk blk-game\" style=\"--h:{Media.Hue(title)}\"><div class=\"gm-cart\">{Media.Cover(a.Get("cover"), title, a.Get("platform", ""), "gm-cover")}</div><div class=\"gm-info\">");
-        sb.Append($"<p class=\"gm-press\">{Kit.T(doc, "press start", "শুরু")}</p><p class=\"gm-title\">{Kit.Link(a.Get("link"), Kit.Esc(title))}</p>");
+        sb.Append($"<p class=\"gm-press\">{Kit.T(doc, "block.press-start")}</p><p class=\"gm-title\">{Kit.Link(a.Get("link"), Kit.Esc(title))}</p>");
         sb.Append($"<p class=\"md-meta\">{Media.Meta(a.Get("studio"), a.Get("year"), a.Get("platform"))}</p>");
-        if (a.Get("hours") is { } h) sb.Append($"<p class=\"gm-hours\">⏱ {Kit.Esc(h)} {Kit.T(doc, "hours played", "ঘণ্টা খেলেছি")}</p>");
+        if (a.Get("hours") is { } h) sb.Append($"<p class=\"gm-hours\">⏱ {Kit.Esc(h)} {Kit.T(doc, "block.hours-played")}</p>");
         sb.Append(Media.Stars(a.Get("rating"), doc));
         sb.Append(Media.Note(content));
         return sb.Append("</div></div>").ToString();

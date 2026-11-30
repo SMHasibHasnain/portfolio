@@ -836,27 +836,22 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
   .lb-prev, .lb-next { top: auto; bottom: 12px; translate: none; }
 }
 
-/* callouts, from Markdown containers:  ::: note  ...  ::: */
+/* callouts, from Markdown containers:  ::: note  ...  :::  (labels: "css.*" in data/strings/*.yml) */
 .prose :is(.note, .tip, .warning, .aside) { position: relative; padding: 18px 22px 18px 22px; border-radius: 6px; background: var(--card); border: 1px solid var(--rule); font-size: 0.94em; }
 .prose :is(.note, .tip, .warning, .aside) > * + * { margin-top: 0.7em; }
 .prose :is(.note, .tip, .warning, .aside)::before { display: block; margin-bottom: 6px; font: 700 21px/1 var(--hand); }
-.prose .note::before { content: "note"; color: var(--pen); }
+.prose .note::before { content: var(--t-note); color: var(--pen); }
 .prose .tip { background-color: color-mix(in srgb, var(--pass) 7%, var(--card)); border-color: color-mix(in srgb, var(--pass) 25%, transparent); }
-.prose .tip::before { content: "tip"; color: var(--pass); }
+.prose .tip::before { content: var(--t-tip); color: var(--pass); }
 .prose .warning { background-color: color-mix(in srgb, var(--margin) 8%, var(--card)); border-color: color-mix(in srgb, var(--margin) 30%, transparent); }
-.prose .warning::before { content: "careful"; color: var(--margin); }
+.prose .warning::before { content: var(--t-warning); color: var(--margin); }
 .prose .aside { background: var(--sticky); color: var(--sticky-ink); border: 0; rotate: -0.4deg; box-shadow: var(--shadow); }
-.prose .aside::before { content: "a small aside"; color: var(--sticky-ink); }
-.prose:lang(bn) .note::before { content: "নোট"; }
-.prose:lang(bn) .tip::before { content: "টিপ"; }
-.prose:lang(bn) .warning::before { content: "সাবধান"; }
-.prose:lang(bn) .aside::before { content: "একটু পাশের কথা"; }
+.prose .aside::before { content: var(--t-aside); color: var(--sticky-ink); }
 
 /* footnotes, and sidenotes on wide screens (site.js copies each footnote into the margin) */
 .prose .footnotes { margin-top: 3em; font-size: 0.85em; color: var(--ink-2); }
 .prose .footnotes hr { margin: 0 0 1.2em; text-align: left; }
-.prose .footnotes hr::after { content: "notes"; font: 700 20px var(--hand); letter-spacing: 0; }
-.prose .footnotes:lang(bn) hr::after { content: "টীকা"; }
+.prose .footnotes hr::after { content: var(--t-notes); font: 700 20px var(--hand); letter-spacing: 0; }
 .prose .footnote-ref { text-decoration: none; padding: 0 1px; font: 700 0.95em var(--hand); color: var(--margin); }
 .prose .footnote-ref sup { vertical-align: super; font-size: 0.85em; line-height: 0; }
 .sidenote { display: none; }
@@ -1459,8 +1454,7 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 .entry-meta:lang(bn), :lang(bn) > .entry-meta { font-family: var(--sans); font-size: 14px; }
 .entry-meta .cat { font-family: var(--sans); }
 .entry-topic { font-family: var(--sans); font-size: 13.5px; color: var(--ink-2); }
-.entry-topic::before { content: "in "; color: var(--ink-3); }
-:lang(bn) .entry-topic::before { content: ""; }
+.entry-topic::before { content: var(--t-topicIn); color: var(--ink-3); }
 .entry-topic:hover { color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
 .entry-series { font-family: var(--hand); font-size: 17px; color: var(--margin); }
 .entry-tags { list-style: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 290px; }

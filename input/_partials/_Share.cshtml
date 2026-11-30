@@ -2,16 +2,16 @@
    site.js adds "Copy link" and the phone's share sheet where the browser has them. *@
 @model Site.ShareModel
 @{
-    bool bn = Model.Lang == "bn";
+    string lang = Model.Lang;
 }
-<section class="share" aria-label="@(bn ? "শেয়ার করুন" : "Share")">
-  <p class="share-h"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg><span class="hand">@(Model.Heading ?? (bn ? "কারও কাজে লাগলে পাঠিয়ে দিন" : "know someone who'd like this?"))</span></p>
+<section class="share" aria-label="@Lang.T("share.aria", lang)">
+  <p class="share-h"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg><span class="hand">@(Model.Heading ?? Lang.T("share.heading", lang))</span></p>
   <ul class="share-list">
-    <li hidden data-share-native><button type="button" class="share-btn share-btn--native" data-title="@Model.Title" data-url="@Model.Url"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg>@(bn ? "শেয়ার" : "Share")</button></li>
+    <li hidden data-share-native><button type="button" class="share-btn share-btn--native" data-title="@Model.Title" data-url="@Model.Url"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg>@Lang.T("share.native", lang)</button></li>
     @foreach (var t in Model.Targets)
     {
-      <li><a class="share-btn share-btn--@t.Key" href="@t.Href" rel="noopener" target="_blank" aria-label="@(bn ? t.Label + "-এ শেয়ার করুন" : "Share on " + t.Label)"><svg class="@(t.Icon.StartsWith("#b-") ? "m" : "i")" aria-hidden="true"><use href="@t.Icon"/></svg><span>@t.Label</span></a></li>
+      <li><a class="share-btn share-btn--@t.Key" href="@t.Href" rel="noopener" target="_blank" aria-label="@Lang.T("share.on", lang, ("platform", t.Label))"><svg class="@(t.Icon.StartsWith("#b-") ? "m" : "i")" aria-hidden="true"><use href="@t.Icon"/></svg><span>@t.Label</span></a></li>
     }
-    <li hidden data-share-copy><button type="button" class="share-btn share-btn--copy" data-url="@Model.Url" data-done="@(bn ? "কপি হয়েছে ✓" : "Copied ✓")"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span>@(bn ? "লিংক কপি" : "Copy link")</span></button></li>
+    <li hidden data-share-copy><button type="button" class="share-btn share-btn--copy" data-url="@Model.Url" data-done="@Lang.T("share.copied", lang)"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span>@Lang.T("share.copy", lang)</span></button></li>
   </ul>
 </section>

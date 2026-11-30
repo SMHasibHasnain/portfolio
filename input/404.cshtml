@@ -6,6 +6,6 @@ Layout: /_layout.cshtml
 ---
 <div class="wrap lost">
   <p class="big">404</p>
-  <p>This page was torn out of the notebook, or it was never written.</p>
-  <a class="btn btn--ink" href="/"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Back to the first page</a>
+  <p>@Lang.T("404.text", "en")</p>
+  <a class="btn btn--ink" href="/"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("404.back", "en")</a>
 </div>

@@ -85,13 +85,13 @@ public sealed class SocialShortcode : Block
                 sb.Append($"<p class=\"rd-meta\">{brand}<b>r/{Kit.Esc(a.Get("sub", "programming"))}</b><span>· u/{Kit.Esc(handle.Length > 0 ? handle.TrimStart('@').Replace("u/", "") : name)}</span><span>· {when}</span></p>");
                 if (a.Get("title") is { } title) sb.Append($"<p class=\"rd-title\">{Kit.Esc(title)}</p>");
                 sb.Append($"<div class=\"so-text blk-prose\">{body}</div>{img}");
-                sb.Append($"<p class=\"so-actions\">{Social.Stat("i-chat", a.Get("comments", a.Get("replies")), Kit.T(doc, "comments", "কমেন্ট"))}{Social.Stat("i-share", a.Get("shares"), Kit.T(doc, "shares", "শেয়ার"))}</p></div>");
+                sb.Append($"<p class=\"so-actions\">{Social.Stat("i-chat", a.Get("comments", a.Get("replies")), Kit.T(doc, "block.comments"))}{Social.Stat("i-share", a.Get("shares"), Kit.T(doc, "block.shares"))}</p></div>");
                 break;
 
             case "photo":
                 sb.Append($"<div class=\"so-head\">{Social.Avatar(a.Get("avatar"), name)}<b>{Kit.Esc(handle.Length > 0 ? handle.TrimStart('@') : name)}</b>{Social.Verified(a.Get("verified") == "true")}{brand}</div>");
                 sb.Append(image is null ? $"<div class=\"so-media so-media--empty\" style=\"--h:{Media.Hue(name + content)}\"></div>" : img);
-                sb.Append($"<p class=\"so-actions\">{Social.Stat("i-heart", a.Get("likes"), Kit.T(doc, "likes", "লাইক"))}{Social.Stat("i-chat", a.Get("comments", a.Get("replies")), Kit.T(doc, "comments", "কমেন্ট"))}<span class=\"so-save\">{Kit.Icon("i-bookmark")}</span></p>");
+                sb.Append($"<p class=\"so-actions\">{Social.Stat("i-heart", a.Get("likes"), Kit.T(doc, "block.likes"))}{Social.Stat("i-chat", a.Get("comments", a.Get("replies")), Kit.T(doc, "block.comments"))}<span class=\"so-save\">{Kit.Icon("i-bookmark")}</span></p>");
                 sb.Append($"<div class=\"so-text blk-prose\"><b>{Kit.Esc(handle.Length > 0 ? handle.TrimStart('@') : name)}</b> {Kit.Inline(content)}</div><p class=\"so-foot\">{when}</p>");
                 break;
 
@@ -104,17 +104,17 @@ public sealed class SocialShortcode : Block
                 sb.Append("<p class=\"so-counts\">");
                 if (likes.Length > 0) sb.Append($"<span class=\"so-reacts\" aria-hidden=\"true\"><i class=\"r-like\">👍</i><i class=\"r-love\">❤</i></span><span>{Social.Count(likes)}</span>");
                 sb.Append("<span class=\"so-right\">");
-                if (comments.Length > 0) sb.Append($"<span>{Social.Count(comments)} {Kit.T(doc, "comments", "কমেন্ট")}</span>");
-                if (shares.Length > 0) sb.Append($"<span>{Social.Count(shares)} {(p.Key == "linkedin" ? Kit.T(doc, "reposts", "রিপোস্ট") : Kit.T(doc, "shares", "শেয়ার"))}</span>");
+                if (comments.Length > 0) sb.Append($"<span>{Social.Count(comments)} {Kit.T(doc, "block.comments")}</span>");
+                if (shares.Length > 0) sb.Append($"<span>{Social.Count(shares)} {(p.Key == "linkedin" ? Kit.T(doc, "block.reposts") : Kit.T(doc, "block.shares"))}</span>");
                 sb.Append("</span></p>");
-                sb.Append($"<p class=\"so-bar\" aria-hidden=\"true\"><span>{Kit.Icon("i-heart")}{Kit.T(doc, "Like", "লাইক")}</span><span>{Kit.Icon("i-chat")}{Kit.T(doc, "Comment", "কমেন্ট")}</span><span>{Kit.Icon(p.Key == "linkedin" ? "i-repeat" : "i-share")}{(p.Key == "linkedin" ? Kit.T(doc, "Repost", "রিপোস্ট") : Kit.T(doc, "Share", "শেয়ার"))}</span></p>");
+                sb.Append($"<p class=\"so-bar\" aria-hidden=\"true\"><span>{Kit.Icon("i-heart")}{Kit.T(doc, "block.like")}</span><span>{Kit.Icon("i-chat")}{Kit.T(doc, "block.comment")}</span><span>{Kit.Icon(p.Key == "linkedin" ? "i-repeat" : "i-share")}{(p.Key == "linkedin" ? Kit.T(doc, "block.repost") : Kit.T(doc, "block.share"))}</span></p>");
                 break;
 
             default: // micro: X, Threads, Bluesky, Mastodon
                 sb.Append($"<div class=\"so-head\">{Social.Avatar(a.Get("avatar"), name)}<div class=\"so-who\"><b>{Kit.Esc(name)}{Social.Verified(a.Get("verified") == "true")}</b><span class=\"so-sub\">{Kit.Esc(handle)}</span></div>{brand}</div>");
                 sb.Append($"<div class=\"so-text blk-prose\">{body}</div>{img}");
                 sb.Append($"<p class=\"so-foot\">{when}</p>");
-                sb.Append($"<p class=\"so-actions\">{Social.Stat("i-chat", a.Get("replies"), Kit.T(doc, "replies", "রিপ্লাই"))}{Social.Stat("i-repeat", a.Get("reposts"), Kit.T(doc, "reposts", "রিপোস্ট"))}{Social.Stat("i-heart", a.Get("likes"), Kit.T(doc, "likes", "লাইক"))}{Social.Stat("i-eye", a.Get("views"), Kit.T(doc, "views", "ভিউ"))}</p>");
+                sb.Append($"<p class=\"so-actions\">{Social.Stat("i-chat", a.Get("replies"), Kit.T(doc, "block.replies"))}{Social.Stat("i-repeat", a.Get("reposts"), Kit.T(doc, "block.reposts"))}{Social.Stat("i-heart", a.Get("likes"), Kit.T(doc, "block.likes"))}{Social.Stat("i-eye", a.Get("views"), Kit.T(doc, "block.views"))}</p>");
                 break;
         }
         return sb.Append("</div>").ToString();
@@ -139,7 +139,7 @@ public sealed class CommentsShortcode : Block
     {
         var p = Social.Find(a.Get("platform", 0));
         var sb = new StringBuilder($"<div class=\"blk blk-comments so--{p.Key}\">");
-        sb.Append($"<p class=\"cm-top\">{(p.Name.Length > 0 ? Kit.Icon(p.Icon, "m") : "")}<span>{Kit.Esc(a.Get("title", Kit.T(doc, "Comments", "কমেন্ট")))}</span></p><ol class=\"cm-list\">");
+        sb.Append($"<p class=\"cm-top\">{(p.Name.Length > 0 ? Kit.Icon(p.Icon, "m") : "")}<span>{Kit.Esc(a.Get("title", Kit.T(doc, "block.comments-label")))}</span></p><ol class=\"cm-list\">");
         foreach (var s in Kit.Sections(content).Where(s => s.Head is not null))
         {
             string head = s.Head!;
@@ -158,12 +158,12 @@ public sealed class CommentsShortcode : Block
             sb.Append($"<li class=\"cm d{Math.Min(depth, 4)}{(author ? " is-author" : "")}{(flags.Contains("accepted") ? " is-accepted" : "")}\">");
             sb.Append(Social.Avatar(null, name, "so-avatar cm-avatar"));
             sb.Append($"<div class=\"cm-main\"><p class=\"cm-head\"><b>{Kit.Esc(name)}</b>");
-            if (author) sb.Append($"<span class=\"cm-badge\">{Kit.T(doc, "author", "লেখক")}</span>");
-            if (flags.Contains("pinned")) sb.Append($"<span class=\"cm-pin\">{Kit.Icon("i-pin")}{Kit.T(doc, "pinned", "পিন করা")}</span>");
-            if (flags.Contains("accepted")) sb.Append($"<span class=\"cm-ok\">✓ {Kit.T(doc, "accepted", "গৃহীত")}</span>");
+            if (author) sb.Append($"<span class=\"cm-badge\">{Kit.T(doc, "block.author")}</span>");
+            if (flags.Contains("pinned")) sb.Append($"<span class=\"cm-pin\">{Kit.Icon("i-pin")}{Kit.T(doc, "block.pinned")}</span>");
+            if (flags.Contains("accepted")) sb.Append($"<span class=\"cm-ok\">✓ {Kit.T(doc, "block.accepted")}</span>");
             sb.Append($"<span class=\"cm-when\">{Kit.Esc(f.ElementAtOrDefault(1) ?? "")}</span></p>");
             sb.Append($"<div class=\"cm-text blk-prose\">{Kit.Prose(s.Body)}</div>");
-            sb.Append($"<p class=\"cm-foot\">{scoreHtml}<span class=\"cm-reply\">{Kit.T(doc, "Reply", "রিপ্লাই")}</span></p></div></li>");
+            sb.Append($"<p class=\"cm-foot\">{scoreHtml}<span class=\"cm-reply\">{Kit.T(doc, "block.reply")}</span></p></div></li>");
         }
         return sb.Append("</ol></div>").ToString();
     }

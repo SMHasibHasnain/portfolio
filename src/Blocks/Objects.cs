@@ -67,8 +67,9 @@ public static class Objects
         + "</div>";
 
     public static string PaperPage(string venue, string statusKey, string statusLabel, IEnumerable<string> authors, string me,
-        string? abstractHtml, IEnumerable<(string, string)> facts, string abstractLabel = "Abstract")
+        string? abstractHtml, IEnumerable<(string, string)> facts, string? abstractLabel = null)
     {
+        abstractLabel ??= Lang.T("block.abstract", "en");
         var sb = new StringBuilder("<div class=\"sheet-paper blk\">");
         sb.Append($"<p class=\"paper-masthead\"><span>{Kit.Esc(venue)}</span>");
         if (statusLabel.Length > 0) sb.Append($"<span class=\"paper-status paper-status--{Kit.Esc(statusKey)}\">{Kit.Esc(statusLabel)}</span>");
@@ -99,21 +100,21 @@ public sealed class BrowserShortcode : Block
 public sealed class TerminalShortcode : Block
 {
     protected override string Render(BlockArgs a, string content, IDocument doc) =>
-        Objects.Terminal(a.Get("title", 0) ?? "terminal", content, a.Get("cursor") != "false");
+        Objects.Terminal(a.Get("title", 0) ?? Kit.T(doc, "block.terminal"), content, a.Get("cursor") != "false");
 }
 
 /// <summary>&lt;?! spec title="SPEC" name="servicehub" stamp="56/56 pass" ?&gt; facts &lt;?!/ spec ?&gt;</summary>
 public sealed class SpecShortcode : Block
 {
     protected override string Render(BlockArgs a, string content, IDocument doc) =>
-        Objects.Spec(a.Get("title", "SPEC"), a.Get("name", 0) ?? "", Kit.Facts(content), a.Get("stamp"));
+        Objects.Spec(a.Get("title", Kit.T(doc, "block.spec")), a.Get("name", 0) ?? "", Kit.Facts(content), a.Get("stamp"));
 }
 
 /// <summary>&lt;?! folder tab="client file" quote="..." by="..." ?&gt; facts &lt;?!/ folder ?&gt;</summary>
 public sealed class FolderShortcode : Block
 {
     protected override string Render(BlockArgs a, string content, IDocument doc) =>
-        Objects.Folder(a.Get("tab", 0) ?? Kit.T(doc, "file", "ফাইল"), Kit.Facts(content), a.Get("quote"), a.Get("by"));
+        Objects.Folder(a.Get("tab", 0) ?? Kit.T(doc, "block.file"), Kit.Facts(content), a.Get("quote"), a.Get("by"));
 }
 
 /// <summary>&lt;?! poster title="..." kicker="..." quote="..." by="..." ?&gt; credits as facts &lt;?!/ poster ?&gt;</summary>
@@ -138,8 +139,8 @@ public sealed class PaperPageShortcode : Block
     protected override string Render(BlockArgs a, string content, IDocument doc)
     {
         string status = a.Get("status", "");
-        string label = Paper.Statuses.TryGetValue(status, out var l) ? l : status;
-        return Objects.PaperPage(a.Get("venue", "Working paper"), status, label, a.List("authors"),
-            doc.GetString("Author", ""), Kit.Prose(content), Array.Empty<(string, string)>(), Kit.T(doc, "Abstract", "সারসংক্ষেপ"));
+        string label = Paper.StatusLabelFor(status, Kit.Lang(doc));
+        return Objects.PaperPage(a.Get("venue", Kit.T(doc, "paper.working")), status, label, a.List("authors"),
+            doc.GetString("Author", ""), Kit.Prose(content), Array.Empty<(string, string)>(), Kit.T(doc, "block.abstract"));
     }
 }

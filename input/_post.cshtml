@@ -48,7 +48,7 @@
         }
         @if (post.Draft)
         {
-          <span class="pill pill--draft">draft, not published</span>
+          <span class="pill pill--draft">@Lang.T("post.draft", lang)</span>
         }
       </p>
       <h1>@post.Title</h1>
@@ -76,7 +76,7 @@
       @if (original != null)
       {
         <p class="translated" lang="@lang">
-          <span class="hand">@(lang == "bn" ? "অনুবাদ" : "translated")</span>
+          <span class="hand">@Lang.T("post.translated", lang)</span>
           @Lang.T("translatedFrom", lang).
           <a href="@original.Link" hreflang="@original.Lang" lang="@original.Lang">@Lang.T("readOriginal", lang)</a>
         </p>
@@ -106,18 +106,18 @@
       @if (project != null)
       {
         <a class="logcard pcard--@project.Type.Key" href="@project.Link#build-log">
-          <span class="hand">@(lang == "bn" ? "প্রজেক্টের খাতা থেকে" : "from the build log of")</span>
+          <span class="hand">@Lang.T("post.buildlogFrom", lang)</span>
           <strong>@project.Name</strong>
-          <span class="logcard-meta">@project.Type.Label · @(lang == "bn" ? "এন্ট্রি" : "entry") @Lang.Digits(logIndex + 1, lang)/@Lang.Digits(log.Count, lang)</span>
+          <span class="logcard-meta">@project.Type.Label · @Lang.T("post.entry", lang) @Lang.Digits(logIndex + 1, lang)/@Lang.Digits(log.Count, lang)</span>
         </a>
       }
       @if (post.Paper != null)
       {
         var paper = post.Paper;
         @* The paper this post reads: a small first page, styled like a research project's (see "papercard" in site.css). *@
-        <aside class="papercard" aria-label="@(lang == "bn" ? "যে পেপার নিয়ে লেখা" : "The paper")">
+        <aside class="papercard" aria-label="@Lang.T("post.paper.aria", lang)">
           <p class="papercard-mast">
-            <span class="hand">@(lang == "bn" ? "যে পেপার পড়লাম" : "the paper")</span>
+            <span class="hand">@Lang.T("post.paper.hand", lang)</span>
             @if (paper.Venue != null || paper.Year != null)
             {
               <span>@string.Join(" · ", new[] { paper.Venue, paper.Year == null ? null : Lang.Digits(paper.Year, lang) }.Where(x => x != null))</span>
@@ -133,11 +133,11 @@
             <p class="papercard-links">
               @if (paper.Link != null)
               {
-                <a class="link" href="@paper.Link"><svg class="i" aria-hidden="true"><use href="#i-paper"/></svg>@(lang == "bn" ? "পেপার" : "Read the paper")</a>
+                <a class="link" href="@paper.Link"><svg class="i" aria-hidden="true"><use href="#i-paper"/></svg>@Lang.T("post.paper.read", lang)</a>
               }
               @if (paper.Code != null)
               {
-                <a class="link" href="@paper.Code"><svg class="i" aria-hidden="true"><use href="#i-rest"/></svg>@(lang == "bn" ? "কোড" : "Code")</a>
+                <a class="link" href="@paper.Code"><svg class="i" aria-hidden="true"><use href="#i-rest"/></svg>@Lang.T("post.paper.code", lang)</a>
               }
             </p>
           }
@@ -162,7 +162,7 @@
 
       @if (post.Tags.Count > 0)
       {
-        <ul class="tags" aria-label="Tags">
+        <ul class="tags" aria-label="@Lang.T("tags.aria", lang)">
         @foreach (var tag in post.Tags)
         {
           <li><a href="@Writing.TagLink(tag, lang)">#@tag</a></li>
@@ -174,7 +174,7 @@
 
       @if (series.Count > 1)
       {
-        <nav class="pager" aria-label="Series">
+        <nav class="pager" aria-label="@Lang.T("series.aria", lang)">
           @if (index > 0)
           {
             <a class="pager-prev" href="@series[index - 1].Link"><span>← @Lang.T("part", lang) @Lang.Digits(index, lang)</span>@series[index - 1].Title</a>

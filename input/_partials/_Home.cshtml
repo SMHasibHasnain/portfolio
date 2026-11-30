@@ -20,17 +20,17 @@
         .Take(3).ToList();
     var projects = Projects.All(content);
     var lead = projects.FirstOrDefault(p => p.Featured);
-    string Count(int n, string key) => n == 0 ? null : bn ? Lang.Digits(n, lang) + Lang.T(key, lang) : $"{n} {Lang.T(key, lang)}";
+    string Count(int n, string key) => n == 0 ? null : Lang.N(key, n, lang);
     string counts = string.Join(" · ", new[] {
         Count(mine.Count(p => p.Section == "tech"), "count.tech"),
         Count(mine.Count(p => p.Section == "life"), "count.life"),
     }.Where(x => x != null));
-    string projectsText = bn ? Lang.Digits(projects.Count, lang) + Lang.T("door.projects", lang) : $"{projects.Count} {Lang.T("door.projects", lang)}";
+    string projectsText = Lang.N("door.projects", projects.Count, lang);
 }
 <div class="wrap">
   <section class="hello">
     <div>
-      <h1>@Lang.T("hello.hey", lang) <span class="name">@my.ShortName<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14c40-9 90-12 130-8 22 2 42 5 64 3"/></svg></span>@(bn ? "।" : ".")</h1>
+      <h1>@Lang.T("hello.hey", lang) <span class="name">@my.ShortName<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14c40-9 90-12 130-8 22 2 42 5 64 3"/></svg></span>@Lang.T("hello.end", lang)</h1>
       <p class="lede">@Html.Raw(Lang.T("hello.lede", lang))</p>
       <p class="hello-meta">
         <span>@Lang.T("hello.study", lang)</span>
@@ -53,7 +53,7 @@
   @* Two doors, two materials from the same desk: a manila folder for recruiters,
      a stack of notebook pages for readers. The whole card is the link; the CV and
      the latest post are their own links on top of it. *@
-  <div class="doors" role="navigation" aria-label="@(bn ? "কোথা থেকে শুরু করবেন" : "Where to start")">
+  <div class="doors" role="navigation" aria-label="@Lang.T("door.aria", lang)">
     <article class="door door--hire">
       <span class="folder-tab hand">@Lang.T("door.hire", lang)</span>
       @if (me.Available)
@@ -64,7 +64,7 @@
       <ul class="door-facts">
         @if (lead != null && lead.ProofIn(lang) != null)
         {
-          <li><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg>@lead.ProofIn(lang) @Lang.T("door.on", lang) @lead.Name</li>
+          <li><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg>@Lang.T("door.proof", lang, ("proof", lead.ProofIn(lang)), ("project", lead.Name))</li>
         }
         <li><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>@string.Join(" · ", me.Stack)</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>@projectsText</li>
@@ -94,8 +94,8 @@
   @if (otherNewest != null)
   {
     <div class="other-lang">
-      <a href="@(bn ? "/" : "/bn/")" lang="@other" hreflang="@other" aria-label="@Lang.T("other.strip", lang) (@Lang.Digits(others.Count, other)@Lang.T("other.count", lang))">
-        <span class="other-lang-glyph" aria-hidden="true">@(bn ? "A" : "অ")</span>
+      <a href="@(bn ? "/" : "/bn/")" lang="@other" hreflang="@other" aria-label="@Lang.T("other.strip", lang) (@Lang.T("other.count", lang, ("n", Lang.Digits(others.Count, other))))">
+        <span class="other-lang-glyph" aria-hidden="true">@Lang.T("other.glyph", lang)</span>
         <span class="other-lang-label">@Lang.T("other.strip", lang)</span>
         <span class="other-lang-n" aria-hidden="true">@Lang.Digits(others.Count, other)</span>
         <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg>

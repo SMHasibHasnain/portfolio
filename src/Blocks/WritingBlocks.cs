@@ -7,7 +7,7 @@ namespace Site.Blocks;
 public sealed class TldrShortcode : Block
 {
     protected override string Render(BlockArgs a, string content, IDocument doc) =>
-        $"<div class=\"blk blk-tldr\"><p class=\"tldr-h\">{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "In short", "সংক্ষেপে"))}</p><div class=\"blk-prose\">{Kit.Prose(content)}</div></div>";
+        $"<div class=\"blk blk-tldr\"><p class=\"tldr-h\">{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "block.in-short"))}</p><div class=\"blk-prose\">{Kit.Prose(content)}</div></div>";
 }
 
 /// <summary>
@@ -91,7 +91,7 @@ public sealed class ReceiptShortcode : Block
     protected override string Render(BlockArgs a, string content, IDocument doc)
     {
         var sb = new StringBuilder("<div class=\"blk blk-receipt\"><div class=\"rc-paper\">");
-        sb.Append($"<p class=\"rc-shop\">{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "What it cost", "খরচের হিসাব"))}</p>");
+        sb.Append($"<p class=\"rc-shop\">{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "block.what-it-cost"))}</p>");
         if (a.Get("date") is { } date) sb.Append($"<p class=\"rc-date\">{Kit.Esc(date)}</p>");
         sb.Append("<dl class=\"rc-lines\">");
         foreach (var (k, v) in Kit.Facts(content))
@@ -100,7 +100,7 @@ public sealed class ReceiptShortcode : Block
             sb.Append($"<div{(total ? " class=\"rc-total\"" : "")}><dt>{Kit.Esc(k)}</dt><dd>{Kit.Esc(v)}</dd></div>");
         }
         sb.Append("</dl>");
-        sb.Append($"<p class=\"rc-foot\">{Kit.Esc(a.Get("footer", Kit.T(doc, "thank you, come again", "আবার আসবেন")))}</p>");
+        sb.Append($"<p class=\"rc-foot\">{Kit.Esc(a.Get("footer", Kit.T(doc, "block.thank-you-come-again")))}</p>");
         return sb.Append("</div></div>").ToString();
     }
 }
@@ -124,7 +124,7 @@ public sealed class GlossaryShortcode : Block
     protected override string Render(BlockArgs a, string content, IDocument doc)
     {
         var sb = new StringBuilder("<div class=\"blk blk-gloss\">");
-        sb.Append($"<p class=\"gloss-h\"><span class=\"hand\">{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "words in this post", "এই লেখার শব্দ"))}</span></p><dl>");
+        sb.Append($"<p class=\"gloss-h\"><span class=\"hand\">{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "block.words-in-this-post"))}</span></p><dl>");
         foreach (var (k, v) in Kit.Facts(content)) sb.Append($"<div><dt lang=\"en\">{Kit.Esc(k)}</dt><dd>{Kit.Inline(v)}</dd></div>");
         return sb.Append("</dl></div>").ToString();
     }
@@ -134,7 +134,7 @@ public sealed class GlossaryShortcode : Block
 public sealed class FlashcardShortcode : Block
 {
     protected override string Render(BlockArgs a, string content, IDocument doc) =>
-        $"<details class=\"blk blk-flash\"><summary><span class=\"flash-q\">{Kit.Inline(a.Get("q", 0) ?? "?")}</span><span class=\"flash-hint\">{Kit.T(doc, "tap for the answer", "উত্তর দেখতে চাপুন")}</span></summary><div class=\"flash-a blk-prose\">{Kit.Prose(content)}</div></details>";
+        $"<details class=\"blk blk-flash\"><summary><span class=\"flash-q\">{Kit.Inline(a.Get("q", 0) ?? "?")}</span><span class=\"flash-hint\">{Kit.T(doc, "block.tap-for-the-answer")}</span></summary><div class=\"flash-a blk-prose\">{Kit.Prose(content)}</div></details>";
 }
 
 /// <summary>

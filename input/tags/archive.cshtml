@@ -1,11 +1,11 @@
 ---
 Title: >
-  => GetString("GroupKey") is string key ? $"#{key}" : "Tags"
+  => GetString("GroupKey") is string key ? $"#{key}" : Site.Lang.T("tags.title", "en")
 # Statiq would otherwise title each group "<Title> - <key>".
 ArchiveTitle: >
-  => GetString("GroupKey") is string key ? $"#{key}" : "Tags"
+  => GetString("GroupKey") is string key ? $"#{key}" : Site.Lang.T("tags.title", "en")
 Description: >
-  => GetString("GroupKey") is string key ? $"Everything I've written and tagged #{key}: tech and life." : null
+  => GetString("GroupKey") is string key ? Site.Lang.T("tags.about", "en", ("tag", key)) : null
 Layout: /_layout.cshtml
 Kind: page
 ArchiveSources: ["tech/*", "life/*"]

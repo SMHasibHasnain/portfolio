@@ -344,7 +344,7 @@ public sealed class StackShortcode : SyncShortcode
     {
         int count = PhotoHtml.Lines(content, document).Count();
         string lang = document.GetString(SiteKeys.InLanguage, "en");
-        string label = lang == "bn" ? $"{Lang.Digits(count, lang)}টা ছবি · খুলে দেখুন" : $"{count} photos · open to see them all";
+        string label = Lang.N("photo.stack.count", count, lang);
         return PhotoHtml.Row("stack", args, content, document, Frames.None, "(min-width: 760px) 420px, 80vw", new[] { Frames.None },
             extra: (i, n) =>
             {

@@ -9,13 +9,13 @@ Kind: page
 }
 <div class="wrap section-page">
   <header class="page-head">
-    <span class="hand">the whole notebook</span>
-    <h1>All writing</h1>
-    <p>@Document.GetString(WebKeys.Description) For Bangla, see <a class="link" href="/bn/" lang="bn">বাংলা লেখা</a>.</p>
+    <span class="hand">@Lang.T("writing.hand", "en")</span>
+    <h1>@Lang.T("writing.title", "en")</h1>
+    <p>@Document.GetString(WebKeys.Description) @Lang.T("writing.forBangla", "en") <a class="link" href="/bn/" lang="bn">@Lang.T("writing.bangla", "en")</a>.</p>
   </header>
-  <nav class="filters" aria-label="Sections">
-    <a href="/writing/" aria-current="page">Everything <sup>@posts.Count</sup></a>
-    <a href="/tech/">Tech</a><a href="/life/">Life</a><a href="/series/">Series</a><a href="/tags/">Tags</a>
+  <nav class="filters" aria-label="@Lang.T("writing.sections", "en")">
+    <a href="/writing/" aria-current="page">@Lang.T("everything", "en") <sup>@posts.Count</sup></a>
+    <a href="/tech/">@Lang.T("sec.tech", "en")</a><a href="/life/">@Lang.T("sec.life", "en")</a><a href="/series/">@Lang.T("series.title", "en")</a><a href="/tags/">@Lang.T("tags.title", "en")</a>
   </nav>
   @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(posts, ShowSection: true))
 </div>

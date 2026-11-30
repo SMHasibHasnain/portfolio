@@ -57,9 +57,17 @@ for subset, body in re.findall(r"/\* ([\w-]+) \*/\s*(@font-face \{.*?\})", css, 
 # English pages show a few Bangla words outside the text (the language switch, the name under the
 # photo, "বাংলায় পড়ুন"). For those, a tiny cut of Hind Siliguri with just their letters, so an
 # English page doesn't download the whole Bangla font for three words. Shaping tables are kept,
-# so conjuncts still join. Add letters here if new Bangla words appear in English pages' chrome.
-name_bn = re.search(r"^nameBn:\s*(.+)$", open(os.path.join(root, "data", "profile.yml"), encoding="utf-8").read(), re.M).group(1)
-UI_TEXT = "বাংলা বাং বাংলায় পড়ুন টি লেখা অ ০১২৩৪৫৬৭৮৯ " + name_bn
+# so conjuncts still join. The letters come from the English interface text (data/strings/en.yml),
+# the Bangla language name and digits, and the Bangla name in profile.yml; run this script again
+# after adding Bangla words there.
+def read(*parts):
+    return open(os.path.join(root, *parts), encoding="utf-8").read()
+def value(text, key):
+    return re.search(rf"^{re.escape(key)}:\s*(.+)$", text, re.M).group(1)
+bn_strings = read("data", "strings", "bn.yml")
+sources = [read("data", "strings", "en.yml"), value(bn_strings, "lang.name"), value(bn_strings, "digits"),
+           value(read("data", "profile.yml"), "nameBn")]
+UI_TEXT = " ".join(re.findall(r"[\u0980-\u09FF\u200C\u200D]+", " ".join(sources)))
 from fontTools import subset
 for weight in ("400", "600"):
     full = os.path.join(out_dir, f"hind-siliguri-normal-{weight}-bengali.woff2")

@@ -59,8 +59,7 @@ public static class Frames
     /// <summary>Everything inside the &lt;figure&gt; of a single photo, in this frame.</summary>
     public static string Inside(string frame, Photo p, string zoom, string? caption, string? place, string? date, string? label, string lang)
     {
-        bool bn = lang == "bn";
-        string T(string en, string b) => bn ? b : en;
+        string T(string key) => Lang.T(key, lang);
         string cap = string.IsNullOrWhiteSpace(caption) ? "" : $"<span class=\"ph-cap\">{PhotoHtml.Text(caption)}</span>";
         string where = Where(place, date);
         var rnd = new Seeded(p.Folder + "/" + p.Name);
@@ -69,14 +68,14 @@ public static class Frames
         {
             case "boarding-pass":
             {
-                var (from, to) = Route(place, T("Home", "বাসা"));
-                string row = Field(T("Date", "তারিখ"), string.IsNullOrWhiteSpace(date) ? "—" : PhotoHtml.Text(date))
-                    + Field(T("Seat", "সিট"), Deco("", $"{rnd.Next(2, 30)}{"ABCD"[rnd.Next(0, 4)]}"))
-                    + Field(T("Gate", "গেট"), Deco("", rnd.Next(1, 12).ToString("00")));
+                var (from, to) = Route(place, T("frame.home"));
+                string row = Field(T("frame.date"), string.IsNullOrWhiteSpace(date) ? "—" : PhotoHtml.Text(date))
+                    + Field(T("frame.seat"), Deco("", $"{rnd.Next(2, 30)}{"ABCD"[rnd.Next(0, 4)]}"))
+                    + Field(T("frame.gate"), Deco("", rnd.Next(1, 12).ToString("00")));
                 return zoom
                     + "<figcaption>"
-                    + Deco("bp-head", label ?? T("Boarding pass", "বোর্ডিং পাস"))
-                    + $"<span class=\"bp-route\"><span>{Small(T("From", "থেকে"))}{from}</span><i aria-hidden=\"true\">✈</i><span>{Small(T("To", "গন্তব্য"))}{to}</span></span>"
+                    + Deco("bp-head", label ?? T("frame.boarding-pass"))
+                    + $"<span class=\"bp-route\"><span>{Small(T("frame.from"))}{from}</span><i aria-hidden=\"true\">✈</i><span>{Small(T("frame.to"))}{to}</span></span>"
                     + $"<span class=\"bp-row\">{row}</span>"
                     + cap
                     + "<span class=\"bp-code\" aria-hidden=\"true\"></span>"
@@ -84,15 +83,15 @@ public static class Frames
             }
 
             case "dossier":
-                return Deco("ds-tab", $"{T("File", "ফাইল")} {rnd.Next(1, 99):00}")
+                return Deco("ds-tab", $"{T("frame.file")} {rnd.Next(1, 99):00}")
                     + "<span class=\"ds-clip\" aria-hidden=\"true\"></span>"
                     + zoom
-                    + Deco("ds-stamp", label ?? T("Mission", "মিশন"))
+                    + Deco("ds-stamp", label ?? T("frame.mission"))
                     + Caption(cap, where);
 
             case "caution":
             {
-                string word = (label ?? T("Caution", "সাবধান")).Trim().ToUpperInvariant();
+                string word = (label ?? T("frame.caution")).Trim().ToUpperInvariant();
                 string tape = string.Join("\u00a0\u00a0▲\u00a0\u00a0", Enumerable.Repeat(word, 10));
                 return Deco("ct-tape ct-tape--a", tape) + Deco("ct-tape ct-tape--b", tape) + zoom + Caption(cap, where);
             }
@@ -103,8 +102,8 @@ public static class Frames
             case "newspaper":
             {
                 // The caption is the headline, so it comes first.
-                string mast = label ?? T("The Notebook Times", "খাতার খবর");
-                string dateline = where.Length > 0 ? where : Deco("ph-where", T("Late edition", "শেষ সংস্করণ"));
+                string mast = label ?? T("frame.the-notebook-times");
+                string dateline = where.Length > 0 ? where : Deco("ph-where", T("frame.late-edition"));
                 return "<figcaption>"
                     + Deco("np-mast", mast)
                     + (cap.Length > 0 ? cap : "")
@@ -116,21 +115,21 @@ public static class Frames
 
             case "receipt":
             {
-                string head = string.IsNullOrWhiteSpace(place) ? Deco("", T("Receipt", "রসিদ")) : PhotoHtml.Text(place!);
+                string head = string.IsNullOrWhiteSpace(place) ? Deco("", T("frame.receipt")) : PhotoHtml.Text(place!);
                 string when = string.IsNullOrWhiteSpace(date) ? "" : $"<span>{PhotoHtml.Text(date!)}</span>";
                 return $"<span class=\"rc-head\"><b>{head}</b>{when}{Deco("", $"#{rnd.Next(1000, 9999)}")}</span>"
                     + zoom
                     + "<figcaption>"
                     + cap
-                    + $"<span class=\"rc-total\">{Deco("", T("Total", "মোট"))}{(label is null ? Deco("", T("worth it", "পুরোটাই উসুল")) : $"<span>{PhotoHtml.Text(label)}</span>")}</span>"
-                    + Deco("rc-foot", T("Thank you · come again", "ধন্যবাদ · আবার আসবেন"))
+                    + $"<span class=\"rc-total\">{Deco("", T("frame.total"))}{(label is null ? Deco("", T("frame.worth-it")) : $"<span>{PhotoHtml.Text(label)}</span>")}</span>"
+                    + Deco("rc-foot", T("frame.thank-you-come-again"))
                     + "<span class=\"bp-code\" aria-hidden=\"true\"></span>"
                     + "</figcaption>";
             }
 
             case "evidence":
             {
-                string tag = label ?? $"{T("Exhibit", "প্রমাণ")} {"ABCDEFGH"[rnd.Next(0, 8)]}";
+                string tag = label ?? $"{T("frame.exhibit")} {"ABCDEFGH"[rnd.Next(0, 8)]}";
                 return "<span class=\"ev-pin\" aria-hidden=\"true\"></span><span class=\"ev-string\" aria-hidden=\"true\"></span>"
                     + zoom
                     + $"<figcaption>{Deco("ev-tag", tag)}{cap}{where}</figcaption>";
@@ -138,7 +137,7 @@ public static class Frames
 
             case "classified":
             {
-                string head = label ?? T("Top secret · eyes only", "অতি গোপন · শুধু আপনার জন্য");
+                string head = label ?? T("frame.top-secret-eyes-only");
                 var bars = new StringBuilder();
                 for (int i = 0; i < 5; i++)
                 {
@@ -149,7 +148,7 @@ public static class Frames
                     + "<figcaption>"
                     + cap
                     + $"<span class=\"cl-bars\" aria-hidden=\"true\">{bars}</span>"
-                    + $"<span class=\"ph-where\">{Deco("", $"{T("Case no.", "কেস নং")} {rnd.Next(10, 99)}-{rnd.Next(100, 999)}" + (where.Length > 0 ? " · " : ""))}{Plain(place, date)}</span>"
+                    + $"<span class=\"ph-where\">{Deco("", $"{T("frame.case-no")} {rnd.Next(10, 99)}-{rnd.Next(100, 999)}" + (where.Length > 0 ? " · " : ""))}{Plain(place, date)}</span>"
                     + "</figcaption>";
             }
 
@@ -168,23 +167,23 @@ public static class Frames
 
             case "glitch":
             {
-                string tag = label ?? T("No signal", "সংকেত নেই");
+                string tag = label ?? T("frame.no-signal");
                 return Over(zoom, "<span class=\"gl gl-c\" aria-hidden=\"true\"></span><span class=\"gl gl-r\" aria-hidden=\"true\"></span><span class=\"gl gl-s\" aria-hidden=\"true\"></span>" + Deco("gl-tag", tag))
                     + Caption(cap, where);
             }
 
             case "magazine":
             {
-                string mast = label ?? T("Notebook", "খাতা");
-                string issue = $"{T("No.", "সংখ্যা")} {rnd.Next(1, 60)}" + (string.IsNullOrWhiteSpace(date) ? "" : " · " + date!.Trim());
+                string mast = label ?? T("frame.notebook");
+                string issue = $"{T("frame.no")} {rnd.Next(1, 60)}" + (string.IsNullOrWhiteSpace(date) ? "" : " · " + date!.Trim());
                 return Over(zoom, Deco("mg-mast", mast) + Deco("mg-issue", issue) + "<span class=\"mg-code\" aria-hidden=\"true\"><span class=\"bp-code\"></span></span>")
                     + (cap.Length == 0 && string.IsNullOrWhiteSpace(place) ? "" : $"<figcaption>{cap}{(string.IsNullOrWhiteSpace(place) ? "" : $"<span class=\"ph-where\">{PhotoHtml.Text(place!)}</span>")}</figcaption>");
             }
 
             case "gazette":
             {
-                string mast = label ?? T("The Daily Notebook", "দৈনিক খাতা");
-                string line = $"{T("Extra", "বিশেষ সংখ্যা")} · " + (string.IsNullOrWhiteSpace(date) ? "" : date!.Trim() + " · ") + T("Price one taka", "মূল্য এক টাকা");
+                string mast = label ?? T("frame.the-daily-notebook");
+                string line = $"{T("frame.extra")} · " + (string.IsNullOrWhiteSpace(date) ? "" : date!.Trim() + " · ") + T("frame.price-one-taka");
                 return "<figcaption>"
                     + Deco("gz-mast", mast)
                     + Deco("gz-line", line)

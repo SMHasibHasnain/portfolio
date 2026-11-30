@@ -10,10 +10,10 @@
     switch (p.Type.Key)
     {
         case "webapp":
-            html = Objects.Browser(p.Live ?? p.Slug, p.Cover, p.Name + ", screenshot", Kit.Dl(facts, "facts facts--plain"));
+            html = Objects.Browser(p.Live ?? p.Slug, p.Cover, Lang.T("project.screenshot", "en", ("name", p.Name)), Kit.Dl(facts, "facts facts--plain"));
             break;
         case "client":
-            html = Objects.Folder("client file", facts, p.Quote, p.QuoteBy);
+            html = Objects.Folder(Lang.T("project.clientFile", "en"), facts, p.Quote, p.QuoteBy);
             break;
         case "tool":
             html = Objects.Terminal(p.Slug, "$ " + (p.Command ?? p.Slug) + "\n" + string.Join("\n", facts.Select(f => "# " + f.Key.ToLowerInvariant() + ": " + f.Value)), dimKeys: true);
@@ -27,13 +27,13 @@
         case "research":
             var paper = p.Paper;
             html = Objects.PaperPage(
-                (paper.Venue ?? "Working paper") + (string.IsNullOrEmpty(p.Year) ? "" : " · " + p.Year),
+                (paper.Venue ?? Lang.T("paper.working", "en")) + (string.IsNullOrEmpty(p.Year) ? "" : " · " + p.Year),
                 paper.Status, paper.StatusLabel, paper.Authors, Document.GetString("Author", ""),
                 string.IsNullOrEmpty(paper.Abstract) ? null : "<p>" + Kit.Esc(paper.Abstract) + "</p>",
                 facts);
             break;
         default:
-            html = Objects.Spec("SPEC", p.Slug, facts, p.Proof);
+            html = Objects.Spec(Lang.T("block.spec", "en"), p.Slug, facts, p.Proof);
             break;
     }
 }

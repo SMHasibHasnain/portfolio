@@ -93,7 +93,15 @@
 
   var prose = document.querySelector('.prose');
   if (!prose) return;
-  var bn = (prose.closest('[lang]') || root).lang === 'bn';
+
+  // Interface text in the page's language, from data/strings/*.yml (the layout writes it into the page).
+  var ui = {};
+  try { ui = JSON.parse(document.getElementById('ui-text').textContent); } catch (e) {}
+  var t = function (key) { return ui[key] || ''; };
+  var digits = function (n) {
+    var d = ui.digits || '0123456789';
+    return String(n).replace(/[0-9]/g, function (c) { return d.charAt(+c); });
+  };
 
   /* ---- Code blocks: a file tab and a copy button ----
      Name a block with a "title" attribute in Markdown:  ```csharp {title="Program.cs"} */
@@ -114,12 +122,12 @@
     var copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'code-copy';
-    copy.textContent = bn ? 'কপি' : 'copy';
+    copy.textContent = t('copy');
     copy.addEventListener('click', function () {
       navigator.clipboard.writeText(code.innerText).then(function () {
-        copy.textContent = bn ? 'কপি হয়েছে ✓' : 'copied ✓';
+        copy.textContent = t('copied');
         copy.classList.add('done');
-        setTimeout(function () { copy.textContent = bn ? 'কপি' : 'copy'; copy.classList.remove('done'); }, 1600);
+        setTimeout(function () { copy.textContent = t('copy'); copy.classList.remove('done'); }, 1600);
       });
     });
     bar.append(tab, copy);
@@ -136,7 +144,7 @@
     var label = btn.textContent;
     btn.addEventListener('click', function () {
       navigator.clipboard.writeText(target.innerText).then(function () {
-        btn.textContent = bn ? 'কপি হয়েছে ✓' : 'copied ✓';
+        btn.textContent = t('copied');
         btn.classList.add('done');
         setTimeout(function () { btn.textContent = label; btn.classList.remove('done'); }, 1600);
       });
@@ -177,16 +185,15 @@
      Each picture is already a link to its largest size, so without this it still works. */
   var zooms = Array.prototype.slice.call(document.querySelectorAll('.post-cover .ph-zoom, .prose .ph-zoom'));
   if (zooms.length && window.HTMLDialogElement) {
-    var digits = function (n) { return bn ? n.toLocaleString('bn-BD') : String(n); };
     var box = document.createElement('dialog');
     box.className = 'lightbox' + (zooms.length === 1 ? ' single' : '');
-    box.setAttribute('aria-label', bn ? 'ছবি' : 'Photo viewer');
+    box.setAttribute('aria-label', t('viewer'));
     box.innerHTML =
       '<figure><img alt=""><figcaption></figcaption></figure>' +
       '<p class="lb-count" aria-live="polite"></p>' +
-      '<button type="button" class="lb-prev" aria-label="' + (bn ? 'আগের ছবি' : 'Previous photo') + '">‹</button>' +
-      '<button type="button" class="lb-next" aria-label="' + (bn ? 'পরের ছবি' : 'Next photo') + '">›</button>' +
-      '<button type="button" class="lb-close" aria-label="' + (bn ? 'বন্ধ করুন' : 'Close') + '">×</button>';
+      '<button type="button" class="lb-prev" aria-label="' + t('prev') + '">‹</button>' +
+      '<button type="button" class="lb-next" aria-label="' + t('next') + '">›</button>' +
+      '<button type="button" class="lb-close" aria-label="' + t('close') + '">×</button>';
     document.body.appendChild(box);
     var big = box.querySelector('img');
     var cap = box.querySelector('figcaption');

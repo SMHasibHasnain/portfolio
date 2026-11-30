@@ -10,14 +10,14 @@ Kind: page
 }
 <div class="wrap section-page">
   <header class="page-head">
-    <span class="hand">one thing, in parts</span>
-    <h1>Series</h1>
-    <p>Longer stories told over several posts. Read them in order, from part one.</p>
+    <span class="hand">@Lang.T("series.hand", "en")</span>
+    <h1>@Lang.T("series.title", "en")</h1>
+    <p>@Lang.T("series.lede", "en")</p>
   </header>
-  <div class="filters"><a href="/writing/">All writing</a><a href="/series/" aria-current="page">All series</a></div>
+  <div class="filters"><a href="/writing/">@Lang.T("series.allWriting", "en")</a><a href="/series/" aria-current="page">@Lang.T("series.all", "en")</a></div>
   @if (series.Count == 0)
   {
-    <p class="empty">No series yet.</p>
+    <p class="empty">@Lang.T("series.none", "en")</p>
   }
   else
   {

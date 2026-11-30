@@ -73,7 +73,7 @@ public sealed class OgPipeline : Pipeline
         foreach (ProjectDoc p in Projects.All(content))
         {
             string? photo = p.Cover is { } c && !c.StartsWith("http") ? Path.Combine(root, "input", c.TrimStart('/')) : null;
-            yield return (p.Link, new OgCard(p.Name, p.Summary, "en", "project", $"case study · {p.Type.Label.ToLowerInvariant()}", Og.Accent("project-" + p.Type.Key), p.Type.Icon, p.Context, photo));
+            yield return (p.Link, new OgCard(p.Name, p.Summary, "en", "project", Lang.T("og.project", "en", ("type", p.Type.Label.ToLowerInvariant())), Og.Accent("project-" + p.Type.Key), p.Type.Icon, p.Context, photo));
         }
 
         // Topic, tag and series pages come from the Archives pipeline.
@@ -144,9 +144,9 @@ public static class Og
         if (parts.Count > 0 && parts[0] == "bn") parts.RemoveAt(0);
         string first = parts.Count == 0 ? "" : Path.GetFileNameWithoutExtension(parts[0]);
 
-        string Posts(int n) => bn ? $"{Lang.Digits(n, "bn")}টি লেখা" : n == 1 ? "1 post" : $"{n} posts";
+        string Posts(int n) => Lang.N("og.posts", n, lang);
         string mePhoto = Path.Combine(root, "input", me.PhotoJpg.TrimStart('/'));
-        string thatsMe = bn ? "এই আমি" : "that's me";
+        string thatsMe = Lang.T("og.thatsMe", lang);
 
         string label, icon = "#d-pencil", meta = name;
         string? photo = null, caption = null;
@@ -154,25 +154,25 @@ public static class Og
         if (doc.GetBool("IsHome"))
         {
             title = me.In(lang).Headline;
-            label = bn ? $"হ্যালো, আমি {me.In(lang).ShortName}" : $"hey, I'm {me.ShortName}";
+            label = Lang.T("og.hello", lang, ("name", me.In(lang).ShortName));
             (photo, caption) = (mePhoto, thatsMe);
         }
         else if (first is "about" or "work")
         {
-            label = doc.GetString("Kicker") ?? (first == "work" ? Lang.T("work.hand", lang) : (bn ? "পরিচয়" : "about me"));
+            label = doc.GetString("Kicker") ?? (first == "work" ? Lang.T("work.hand", lang) : Lang.T("og.about", lang));
             (photo, caption) = (mePhoto, thatsMe);
         }
         else if (first is "tech" or "life")
         {
             string sec = Lang.T("sec." + first, lang).ToLowerInvariant();
             Topic? topic = group is null ? null : SiteData.FindTopic(first, group);
-            label = topic is null ? (bn ? $"লেখা · {sec}" : $"writing · {sec}") : $"{sec} · {(bn ? "বিষয়" : "topic")}";
+            label = Lang.T(topic is null ? "og.section" : "topic.hand", lang, ("section", sec));
             icon = PostIcon.Resolve(null, first, topic?.Key, Array.Empty<string>()).Value;
             meta = Posts(topic is null ? Writing.In(content, lang, first).Count : children);
         }
         else if (first == "tags")
         {
-            label = group is null ? (bn ? "সব ট্যাগ" : "every tag") : (bn ? "ট্যাগ" : "filed under");
+            label = Lang.T(group is null ? "og.tags" : "tags.hand", lang);
             icon = group is not null && SiteData.TagIcons.TryGetValue(group.ToLowerInvariant(), out string? logo) ? logo : "#d-pencil";
             if (group is not null) meta = Posts(children);
         }
@@ -180,16 +180,16 @@ public static class Og
         {
             label = Lang.T("series.hand", lang);
             icon = "#i-layers";
-            if (group is not null) meta = bn ? $"{Lang.Digits(children, "bn")} পর্ব" : $"{children} parts";
+            if (group is not null) meta = Lang.N("og.parts", children, lang);
         }
         else
         {
             (label, icon) = first switch
             {
-                "now" => (bn ? "ইদানীং" : "what I'm up to", "#d-sprout"),
-                "uses" => ("my desk", "#i-box"),
-                "feeds" => ("subscribe", "#i-rss"),
-                "writing" => ("the whole notebook", "#d-book"),
+                "now" => (Lang.T("og.now", lang), "#d-sprout"),
+                "uses" => (Lang.T("og.uses", lang), "#i-box"),
+                "feeds" => (Lang.T("og.feeds", lang), "#i-rss"),
+                "writing" => (Lang.T("og.writing", lang), "#d-book"),
                 _ => ("", "#d-pencil"),
             };
             label = doc.GetString("Kicker") ?? label;

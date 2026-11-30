@@ -4,19 +4,19 @@ Description: Subscribe to everything, or only to tech, life or Bangla writing.
 Layout: /_layout.cshtml
 ---
 <article class="sheet post page">
-  <aside class="sheet-margin"><a class="back" href="/writing/"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Writing</a></aside>
+  <aside class="sheet-margin"><a class="back" href="/writing/"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("feeds.back", "en")</a></aside>
   <div class="sheet-main">
     <header class="post-head">
-      <p class="kicker"><span class="hand">follow along</span></p>
-      <h1>RSS feeds</h1>
-      <p class="post-desc">Paste one of these into your feed reader. Pick only the part of the notebook you care about.</p>
+      <p class="kicker"><span class="hand">@Lang.T("feeds.hand", "en")</span></p>
+      <h1>@Lang.T("feeds.title", "en")</h1>
+      <p class="post-desc">@Lang.T("feeds.lede", "en")</p>
     </header>
     <div class="prose">
       <ul>
-        <li><a href="/feed.xml">Everything in English</a>: tech articles and life essays</li>
-        <li><a href="/tech/feed.xml">Tech</a>: .NET, APIs, testing and tools</li>
-        <li><a href="/life/feed.xml">Life</a>: essays from outside the editor</li>
-        <li><a href="/bn/feed.xml" lang="bn">বাংলা</a>: only the Bangla posts</li>
+        <li><a href="/feed.xml">@Lang.T("feeds.all", "en")</a>@Lang.T("feeds.all.about", "en")</li>
+        <li><a href="/tech/feed.xml">@Lang.T("feeds.tech", "en")</a>@Lang.T("feeds.tech.about", "en")</li>
+        <li><a href="/life/feed.xml">@Lang.T("feeds.life", "en")</a>@Lang.T("feeds.life.about", "en")</li>
+        <li><a href="/bn/feed.xml" lang="bn">@Lang.T("feeds.bn", "en")</a>@Lang.T("feeds.bn.about", "en")</li>
       </ul>
     </div>
   </div>

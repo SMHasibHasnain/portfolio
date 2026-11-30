@@ -7,9 +7,9 @@ ArchiveFilter: => GetString("Series") != null && (Context.Settings.GetBool("Show
 ArchiveKey: Series
 ArchiveDestination: >
   => GetString("GroupKey") is string key ? $"series/{Site.Writing.Slug(key)}/index.html" : "series/all/index.html"
-ArchiveTitle: => GetString("GroupKey") ?? "Series"
+ArchiveTitle: => GetString("GroupKey") ?? Site.Lang.T("series.title", "en")
 Description: >
-  => GetString("GroupKey") is string key ? (Site.SiteData.FindSeries(key)?.About is { Length: > 0 } about ? about : $"{key}: a story told over several posts. Read it in order, from part one.") : null
+  => GetString("GroupKey") is string key ? (Site.SiteData.FindSeries(key)?.About is { Length: > 0 } about ? about : Site.Lang.T("series.about.fallback", "en", ("name", key))) : null
 ArchiveOrderKey: SeriesPart
 NoIndex: => GetString("GroupKey") == null
 IncludeInSitemap: => GetString("GroupKey") != null
@@ -19,16 +19,16 @@ IncludeInSitemap: => GetString("GroupKey") != null
 }
 <div class="wrap">
   <header class="page-head">
-    <span class="hand">one thing, in parts</span>
-    <h1>@(key ?? "Series")</h1>
-    <p>@(key is null ? "Longer stories told over several posts." : Site.SiteData.FindSeries(key)?.AboutIn("en") ?? "Read it in order, from part one.")</p>
+    <span class="hand">@Lang.T("series.hand", "en")</span>
+    <h1>@(key ?? Lang.T("series.title", "en"))</h1>
+    <p>@(key is null ? Lang.T("series.lede.short", "en") : Site.SiteData.FindSeries(key)?.AboutIn("en") ?? Lang.T("series.readInOrder", "en"))</p>
   </header>
-  <div class="filters"><a href="/writing/">All writing</a><a href="/series/">All series</a></div>
+  <div class="filters"><a href="/writing/">@Lang.T("series.allWriting", "en")</a><a href="/series/">@Lang.T("series.all", "en")</a></div>
   @if (key is null)
   {
     if (!Document.GetChildren().Any())
     {
-      <p class="empty">No series yet.</p>
+      <p class="empty">@Lang.T("series.none", "en")</p>
     }
     <ul class="series-cards">
     @foreach (var group in Document.GetChildren())
@@ -42,6 +42,6 @@ IncludeInSitemap: => GetString("GroupKey") != null
   {
     var parts = Document.GetChildren().Select(Post.From).OrderBy(p => p.SeriesPart).ToList();
     @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(parts, Lang: parts.FirstOrDefault()?.Lang ?? "en", ByYear: false))
-    @await Html.PartialAsync("/_partials/_Share.cshtml", new ShareModel(Site.Seo.Link(Document), key, parts.FirstOrDefault()?.Lang ?? "en", parts.FirstOrDefault()?.Lang == "bn" ? "পুরো সিরিজটা শেয়ার করুন" : "share the whole series"))
+    @await Html.PartialAsync("/_partials/_Share.cshtml", new ShareModel(Site.Seo.Link(Document), key, parts.FirstOrDefault()?.Lang ?? "en", Lang.T("series.share", parts.FirstOrDefault()?.Lang ?? "en")))
   }
 </div>

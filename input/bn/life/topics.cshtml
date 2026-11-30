@@ -1,9 +1,9 @@
 ---
 Title: >
-  => GetString("GroupKey") is string key ? (Site.SiteData.FindTopic("life", key)?.NameBn ?? key) : "জীবন"
+  => GetString("GroupKey") is string key ? (Site.SiteData.FindTopic("life", key)?.NameBn ?? key) : Site.Lang.T("sec.life", "bn")
 # Statiq would otherwise title each group "<Title> - <key>".
 ArchiveTitle: >
-  => GetString("GroupKey") is string key ? (Site.SiteData.FindTopic("life", key)?.NameBn ?? key) : "জীবন"
+  => GetString("GroupKey") is string key ? (Site.SiteData.FindTopic("life", key)?.NameBn ?? key) : Site.Lang.T("sec.life", "bn")
 Description: >
   => GetString("GroupKey") is string key ? Site.SiteData.FindTopic("life", key)?.About : null
 Layout: /_layout.cshtml

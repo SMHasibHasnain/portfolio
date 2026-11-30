@@ -4,10 +4,11 @@
     ProjectDoc p = Projects.From(Document);
     var log = Projects.LogOf(p, content);
     string type = p.Type.Key;
+    string lang = Document.GetString(SiteKeys.InLanguage, "en");
 }
 <article class="sheet post case case--@type">
   <aside class="sheet-margin">
-    <a class="back" href="/work/#projects"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Work</a>
+    <a class="back" href="/work/#projects"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("project.back", lang)</a>
   </aside>
   <div class="sheet-main">
     <header class="post-head">
@@ -16,7 +17,7 @@
         <span class="cat case-type"><svg class="i" aria-hidden="true"><use href="@p.Type.Icon"/></svg>@p.Type.Label</span>
         @if (p.Draft)
         {
-          <span class="pill pill--draft">draft, not published</span>
+          <span class="pill pill--draft">@Lang.T("post.draft", lang)</span>
         }
       </p>
       <h1>@p.Name</h1>
@@ -24,40 +25,40 @@
       <p class="post-meta">
         <span>@p.Context</span>
         @if (!string.IsNullOrEmpty(p.Year)) { <span>@p.Year</span> }
-        @if (!string.IsNullOrEmpty(p.Paper?.Bibtex)) { <a class="link" href="#cite">Cite</a> }
-        @if (log.Count > 0) { <a class="link" href="#build-log">@log.Count build log @(log.Count == 1 ? "entry" : "entries")</a> }
+        @if (!string.IsNullOrEmpty(p.Paper?.Bibtex)) { <a class="link" href="#cite">@Lang.T("project.cite", lang)</a> }
+        @if (log.Count > 0) { <a class="link" href="#build-log">@Lang.N("project.logCount", log.Count, lang)</a> }
       </p>
       <div class="case-links">
         @if (p.Paper is { } paper)
         {
           if (!string.IsNullOrEmpty(paper.Pdf))
           {
-            <a class="btn btn--ink" href="@paper.Pdf"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>PDF</a>
+            <a class="btn btn--ink" href="@paper.Pdf"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>@Lang.T("project.pdf", lang)</a>
           }
           if (paper.ArxivLink is { } arxiv)
           {
-            <a class="btn btn--ghost" href="@arxiv"><svg class="i" aria-hidden="true"><use href="#i-paper"/></svg>arXiv</a>
+            <a class="btn btn--ghost" href="@arxiv"><svg class="i" aria-hidden="true"><use href="#i-paper"/></svg>@Lang.T("project.arxiv", lang)</a>
           }
           if (paper.DoiLink is { } doi)
           {
-            <a class="btn btn--ghost" href="@doi"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>DOI</a>
+            <a class="btn btn--ghost" href="@doi"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>@Lang.T("project.doi", lang)</a>
           }
           if (!string.IsNullOrEmpty(paper.Code) && paper.Code != p.Github)
           {
-            <a class="btn btn--ghost" href="@paper.Code"><svg class="i" aria-hidden="true"><use href="#i-rest"/></svg>Code</a>
+            <a class="btn btn--ghost" href="@paper.Code"><svg class="i" aria-hidden="true"><use href="#i-rest"/></svg>@Lang.T("project.code", lang)</a>
           }
           if (!string.IsNullOrEmpty(paper.Dataset))
           {
-            <a class="btn btn--ghost" href="@paper.Dataset"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Dataset</a>
+            <a class="btn btn--ghost" href="@paper.Dataset"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>@Lang.T("project.dataset", lang)</a>
           }
         }
         @if (!string.IsNullOrEmpty(p.Live))
         {
-          <a class="btn btn--ink" href="@p.Live"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>Live site</a>
+          <a class="btn btn--ink" href="@p.Live"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>@Lang.T("project.live", lang)</a>
         }
         @if (!string.IsNullOrEmpty(p.Github))
         {
-          <a class="btn btn--ghost" href="@p.Github"><svg class="m" aria-hidden="true"><use href="#b-github"/></svg>Source</a>
+          <a class="btn btn--ghost" href="@p.Github"><svg class="m" aria-hidden="true"><use href="#b-github"/></svg>@Lang.T("project.source", lang)</a>
         }
         @if (!string.IsNullOrEmpty(p.ProofLink))
         {
@@ -71,7 +72,7 @@
     @if (p.Highlights.Count > 0)
     {
       <section class="case-block">
-        <h2 class="case-h">What I did</h2>
+        <h2 class="case-h">@Lang.T("project.whatIDid", lang)</h2>
         <ul class="case-high">
         @foreach (var h in p.Highlights)
         {
@@ -95,7 +96,7 @@
         string bibtex = p.Paper!.Bibtex!;
         @* Inside .prose so site.js gives it the same tab and copy button as any code block. *@
         <section class="case-cite" id="cite">
-          <h2 class="case-h"><span class="hand">if it helped you</span>Cite this</h2>
+          <h2 class="case-h"><span class="hand">@Lang.T("project.cite.hand", lang)</span>@Lang.T("project.cite.title", lang)</h2>
           <pre title="BibTeX"><code class="language-plaintext">@bibtex</code></pre>
         </section>
       }
@@ -104,7 +105,7 @@
     @if (log.Count > 0)
     {
       <section class="buildlog" id="build-log">
-        <h2 class="case-h"><span class="hand">from the notebook</span>Build log</h2>
+        <h2 class="case-h"><span class="hand">@Lang.T("project.log.hand", lang)</span>@Lang.T("project.log.title", lang)</h2>
         <ol>
         @foreach (var entry in log.AsEnumerable().Reverse())
         {
@@ -118,6 +119,6 @@
       </section>
     }
 
-    @await Html.PartialAsync("/_partials/_Share.cshtml", new ShareModel(p.Link, p.Name, Heading: "share this project"))
+    @await Html.PartialAsync("/_partials/_Share.cshtml", new ShareModel(p.Link, p.Name, lang, Lang.T("project.share", lang)))
   </div>
 </article>

@@ -25,7 +25,7 @@ public sealed record ShareModel(string Link, string Title, string Lang = "en", s
                 new("whatsapp", "WhatsApp", "#b-whatsapp", $"https://wa.me/?text={t}%20{u}"),
                 new("telegram", "Telegram", "#b-telegram", $"https://t.me/share/url?url={u}&text={t}"),
                 new("reddit", "Reddit", "#b-reddit", $"https://www.reddit.com/submit?url={u}&title={t}"),
-                new("email", Lang == "bn" ? "ইমেইল" : "Email", "#i-mail", $"mailto:?subject={t}&body={u}"),
+                new("email", Site.Lang.T("email", Lang), "#i-mail", $"mailto:?subject={t}&body={u}"),
             ];
         }
     }

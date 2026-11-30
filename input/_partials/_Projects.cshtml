@@ -9,7 +9,7 @@
 }
 @if (!Model.FeaturedOnly && types.Count > 1)
 {
-  <div class="filters pfilters" role="group" aria-label="Filter projects by type" data-pfilter>
+  <div class="filters pfilters" role="group" aria-label="@Lang.T("projects.filter", lang)" data-pfilter>
     <button type="button" aria-pressed="true" data-type="">@Lang.T("all", lang) <sup>@Lang.Digits(projects.Count, lang)</sup></button>
     @foreach (var t in types)
     {
@@ -31,19 +31,19 @@
           <span class="prompt">$ @(p.Command ?? p.Slug)</span>
           break;
         case "client":
-          <span class="tab">@(p.Facts.FirstOrDefault(f => f.Key == "Client").Value ?? "client file")</span>
+          <span class="tab">@(p.Facts.FirstOrDefault(f => f.Key == "Client").Value ?? Lang.T("project.clientFile", lang))</span>
           break;
         case "research":
-          <span class="venue">@(p.Paper!.Venue ?? "working paper")</span><span class="status">@p.Paper.StatusLabel</span>
+          <span class="venue">@(p.Paper!.Venue ?? Lang.T("paper.working.card", lang))</span><span class="status">@p.Paper.StatusLabelIn(lang)</span>
           break;
         case "backend":
-          <span class="spec">@(p.Proof ?? "spec")</span>
+          <span class="spec">@(p.Proof ?? Lang.T("project.specStrip", lang))</span>
           break;
       }
     </div>
     <div class="pcard-body">
       <p class="pcard-type"><svg class="i" aria-hidden="true"><use href="@p.Type.Icon"/></svg>@p.Type.LabelIn(lang)<span>·</span>@p.ContextIn(lang)</p>
-      <h3><a href="@p.Link">@p.Name</a>@if (p.Draft) {<span class="pill pill--draft">draft</span>}</h3>
+      <h3><a href="@p.Link">@p.Name</a>@if (p.Draft) {<span class="pill pill--draft">@Lang.T("list.draft", lang)</span>}</h3>
       <p class="pcard-sum">@p.SummaryIn(lang)</p>
       <div class="stack">
         @foreach (var s in p.Stack)

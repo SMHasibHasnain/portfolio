@@ -80,9 +80,9 @@ public sealed class TestsShortcode : Block
         sb.Append("</div>");
         sb.Append($"<div class=\"tests-bar\" role=\"img\" aria-label=\"{passed} passed, {failed} failed, {skipped} skipped\">"
             + $"<i class=\"t-pass\" style=\"flex:{passed}\"></i><i class=\"t-fail\" style=\"flex:{failed}\"></i><i class=\"t-skip\" style=\"flex:{skipped}\"></i></div>");
-        sb.Append($"<p class=\"tests-sum\"><b class=\"t-pass\">{passed} {Kit.T(doc, "passed", "পাস")}</b><b class=\"t-fail\">{failed} {Kit.T(doc, "failed", "ফেল")}</b>");
-        if (skipped > 0) sb.Append($"<b class=\"t-skip\">{skipped} {Kit.T(doc, "skipped", "বাদ")}</b>");
-        sb.Append($"<span>{Kit.Esc(green ? Kit.T(doc, "all green", "সব সবুজ") : Kit.T(doc, "needs work", "ঠিক করতে হবে"))}</span></p>");
+        sb.Append($"<p class=\"tests-sum\"><b class=\"t-pass\">{passed} {Kit.T(doc, "block.passed")}</b><b class=\"t-fail\">{failed} {Kit.T(doc, "block.failed")}</b>");
+        if (skipped > 0) sb.Append($"<b class=\"t-skip\">{skipped} {Kit.T(doc, "block.skipped")}</b>");
+        sb.Append($"<span>{Kit.Esc(green ? Kit.T(doc, "block.all-green") : Kit.T(doc, "block.needs-work"))}</span></p>");
         if (lines.Count > 0)
         {
             sb.Append("<ul class=\"tests-list\">");
@@ -247,7 +247,7 @@ public sealed class BenchShortcode : Block
         double best = rows.Count == 0 ? 0 : lower ? rows.Min(r => r.Value) : rows.Max(r => r.Value);
 
         var sb = new StringBuilder("<div class=\"blk blk-bench\">");
-        if (a.Get("title", 0) is { } title) sb.Append($"<p class=\"bench-title\">{Kit.Esc(title)}<span>{Kit.Esc(lower ? Kit.T(doc, "lower is better", "কম হলে ভালো") : Kit.T(doc, "higher is better", "বেশি হলে ভালো"))}</span></p>");
+        if (a.Get("title", 0) is { } title) sb.Append($"<p class=\"bench-title\">{Kit.Esc(title)}<span>{Kit.Esc(lower ? Kit.T(doc, "block.lower-is-better") : Kit.T(doc, "block.higher-is-better"))}</span></p>");
         sb.Append("<ul class=\"bench-rows\">");
         foreach (var r in rows)
         {
@@ -277,7 +277,7 @@ public sealed class ErrorShortcode : Block
     {
         var sections = Kit.Sections(content);
         var sb = new StringBuilder("<div class=\"blk blk-error\">");
-        sb.Append($"<div class=\"err-head\"><span class=\"err-x\" aria-hidden=\"true\">✗</span>{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "Unhandled exception", "এরর"))}</div>");
+        sb.Append($"<div class=\"err-head\"><span class=\"err-x\" aria-hidden=\"true\">✗</span>{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "block.unhandled-exception"))}</div>");
         foreach (var s in sections)
         {
             if (s.Head is null) sb.Append($"<pre class=\"err-msg\">{Kit.Esc(s.Body)}</pre>");

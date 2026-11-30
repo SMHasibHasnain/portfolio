@@ -1,158 +1,214 @@
 using System.Globalization;
+using YamlDotNet.Serialization;
 
 namespace Site;
 
 /// <summary>
-/// The few interface strings that change on Bangla pages, plus Bangla dates and digits.
-/// The site is English-first; a page switches to Bangla when its InLanguage is "bn".
+/// Every piece of interface text, in data/strings/&lt;lang&gt;.yml (en.yml and bn.yml), plus the
+/// per-language formats: digits, month names, dates, reading speed. The site is English-first;
+/// a page switches to Bangla when its InLanguage is "bn".
+///
+/// The files are read once per build (and again on every rebuild in preview mode). The build stops
+/// when a key is in one language's file but not the other's, or when a template asks for a key
+/// that no file has, so no text can go missing quietly.
 /// </summary>
 public static class Lang
 {
-    private static readonly string[] BnMonths =
+    /// <summary>The languages the site is written in. The first one is the default.</summary>
+    public static readonly IReadOnlyList<string> Languages = new[] { "en", "bn" };
+
+    private static readonly IDeserializer Yaml = new DeserializerBuilder().Build();
+    private static readonly object Gate = new();
+    private static Dictionary<string, Dictionary<string, string>>? _strings;
+
+    private static string Folder => Path.Combine(SiteData.DataDirectory, "strings");
+
+    /// <summary>Forget the loaded files; the next lookup reads them again. Called before every build.</summary>
+    public static void Reload()
     {
-        "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
-        "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর",
-    };
+        lock (Gate)
+        {
+            _strings = null;
+        }
+    }
 
-    private static readonly Dictionary<string, (string En, string Bn)> Strings = new()
+    /// <summary>Reads and checks the files now, so a mistake stops the build before any page renders.</summary>
+    public static void Check() => _ = Strings;
+
+    private static Dictionary<string, Dictionary<string, string>> Strings
     {
-        ["writing"] = ("Writing", "লেখা"),
-        ["work"] = ("Work", "কাজ"),
-        ["about"] = ("About", "পরিচয়"),
-        ["min"] = ("min read", "মিনিটে পড়া"),
-        ["updated"] = ("Updated", "হালনাগাদ"),
-        ["contents"] = ("On this page", "এই লেখায়"),
-        ["series"] = ("Part of a series", "একটা সিরিজের অংশ"),
-        ["part"] = ("Part", "পর্ব"),
-        ["related"] = ("Read next", "এরপর পড়ুন"),
-        ["back"] = ("All writing", "সব লেখা"),
-        ["translatedFrom"] = ("Translated from the Bangla original", "ইংরেজি মূল লেখা থেকে অনুবাদ"),
-        ["readOriginal"] = ("Read the original", "মূল লেখাটা পড়ুন"),
-        ["alsoIn"] = ("Also in", "আরও পড়া যাবে"),
-        ["readIn.bn"] = ("Read in Bangla", "বাংলায় পড়ুন"),
-        ["readIn.en"] = ("Read in English", "ইংরেজিতে পড়ুন"),
-        ["tech"] = ("tech", "টেক"),
-        ["life"] = ("life", "জীবন"),
-        ["skip"] = ("Skip to content", "মূল লেখায় যান"),
-        ["theme"] = ("Switch theme", "থিম বদলান"),
-        ["subscribe"] = ("Subscribe by RSS", "RSS দিয়ে সাবস্ক্রাইব করুন"),
-        ["endmark"] = ("Thanks for reading.", "পড়ার জন্য ধন্যবাদ।"),
-        ["sec.tech"] = ("Tech", "টেক"),
-        ["sec.life"] = ("Life", "জীবন"),
-        ["latest.tech"] = ("Latest in tech", "সাম্প্রতিক টেক লেখা"),
-        ["latest.life"] = ("From life", "জীবন থেকে"),
-        ["all.tech"] = ("All tech", "সব টেক লেখা"),
-        ["all.life"] = ("All life", "সব জীবনের লেখা"),
-        ["topics"] = ("Topics", "বিষয়"),
-        ["everything"] = ("Everything", "সব"),
-        ["home"] = ("Home", "হোম"),
-        // home
-        ["hello.hey"] = ("Hey, I'm", "আমি"),
-        ["hello.lede"] = ("I build <mark>backends in C# and .NET</mark> and test them against a real database. This is my notebook: what I'm building, what I'm learning, and the life around the code.", "C# আর .NET দিয়ে <mark>ব্যাকএন্ড বানাই</mark>, আর আসল ডেটাবেসের সাথে টেস্ট করি। এটা আমার খাতা: কী বানাচ্ছি, কী শিখছি, আর কোডের বাইরের জীবন।"),
-        ["hello.study"] = ("Software Engineering, final semester at DIU", "DIU-তে সফটওয়্যার ইঞ্জিনিয়ারিং, শেষ সেমিস্টার"),
-        ["hello.open"] = ("open to backend roles", "ব্যাকএন্ড কাজের জন্য প্রস্তুত"),
-        ["hello.me"] = ("that's me", "এই যে আমি"),
-        ["door.hire"] = ("hiring?", "নিয়োগ দিচ্ছেন?"),
-        ["door.hire.title"] = ("See the work", "কাজ দেখুন"),
-        ["door.stamp"] = ("available", "প্রস্তুত"),
-        ["door.on"] = ("on", "·"),
-        ["door.projects"] = ("projects with case studies", "টা প্রজেক্ট, কেস স্টাডিসহ"),
-        ["door.cv"] = ("CV (PDF)", "সিভি (PDF)"),
-        ["door.read"] = ("reading?", "পড়তে এসেছেন?"),
-        ["door.read.title"] = ("Open the notebook", "খাতাটা খুলুন"),
-        ["door.read.text"] = ("Articles on .NET and testing, and essays about life.", ".NET আর টেস্টিং নিয়ে লেখা, আর জীবন নিয়ে প্রবন্ধ।"),
-        ["door.latest"] = ("latest", "সর্বশেষ"),
-        ["door.soon"] = ("the first pages are on their way", "প্রথম পাতাগুলো লেখা হচ্ছে"),
-        ["count.tech"] = ("tech articles", "টা টেক লেখা"),
-        ["count.life"] = ("essays", "টা প্রবন্ধ"),
-        ["other.strip"] = ("বাংলায় পড়ুন", "Read in English"),
-        ["other.count"] = ("টি বাংলা লেখা", " posts in English"),
-        ["series.hand"] = ("one thing, in parts", "এক গল্প, কয়েক পর্বে"),
-        ["series.title"] = ("Series", "সিরিজ"),
-        ["series.all"] = ("All series", "সব সিরিজ"),
-        ["series.parts"] = ("parts", "পর্ব"),
-        ["series.part"] = ("part", "পর্ব"),
-        ["series.empty"] = ("Longer stories told in parts will show up here.", "কয়েক পর্বের লম্বা লেখা এখানে আসবে।"),
-        ["now"] = ("now", "এখন"),
-        ["now.updated"] = ("updated", "হালনাগাদ"),
-        ["work.hand"] = ("built and tested", "বানানো আর টেস্ট করা"),
-        ["work.selected"] = ("Selected work", "বাছাই করা কাজ"),
-        ["work.all"] = ("Everything for recruiters", "রিক্রুটারদের জন্য সব"),
-        ["case"] = ("Case study", "কেস স্টাডি"),
-        ["case.en"] = ("Case study", "কেস স্টাডি (ইংরেজিতে)"),
-        // work page
-        ["w.hand"] = ("for recruiters, the short version", "রিক্রুটারদের জন্য, সংক্ষেপে"),
-        ["w.avail"] = ("Available now, based in", "এখনই কাজ শুরু করতে পারি, থাকি"),
-        ["w.cv"] = ("Download CV (PDF)", "সিভি ডাউনলোড (PDF)"),
-        ["w.proof"] = ("the proof", "প্রমাণ"),
-        ["w.projects"] = ("Projects", "প্রজেক্ট"),
-        ["w.practice"] = ("Practice and learning", "প্র্যাকটিস আর শেখা"),
-        ["w.github"] = ("Everything else on GitHub", "বাকি সব GitHub-এ"),
-        ["w.toolbox"] = ("the toolbox", "যন্ত্রপাতি"),
-        ["w.skills"] = ("Skills", "স্কিল"),
-        ["w.also"] = ("and also", "আরও"),
-        ["w.beyond"] = ("Beyond the code", "কোডের বাইরে"),
-        ["w.how"] = ("How I work", "যেভাবে কাজ করি"),
-        ["w.hello"] = ("say hello", "কথা বলুন"),
-        ["w.contact"] = ("Contact", "যোগাযোগ"),
-        ["w.machines"] = ("for machines", "মেশিনের জন্য"),
-        ["w.api"] = ("Or ask the API", "অথবা API-কে জিজ্ঞেস করুন"),
-        ["w.api.text"] = ("This file is generated from the same data as this page, by a small C# pipeline in the site's build. There is one for my writing too:", "এই ফাইলটা এই পাতার একই ডেটা থেকে, সাইট বিল্ডের একটা ছোট C# পাইপলাইন দিয়ে তৈরি। আমার লেখাগুলোর জন্যও একটা আছে:"),
-        ["all"] = ("All", "সব"),
-        // footer
-        ["f.thanks"] = ("thanks for stopping by.", "আসার জন্য ধন্যবাদ।"),
-        ["f.about"] = ("Backend developer in Dhaka. I write here about building backends, testing them properly, and the life around the code.", "ঢাকার ব্যাকএন্ড ডেভেলপার। এখানে লিখি ব্যাকএন্ড বানানো, ঠিকভাবে টেস্ট করা, আর কোডের বাইরের জীবন নিয়ে।"),
-        ["f.writing"] = ("Writing", "লেখা"),
-        ["f.me"] = ("About me", "আমার কথা"),
-        ["f.hire"] = ("Open to backend roles. Say hello:", "ব্যাকএন্ড কাজের জন্য প্রস্তুত। লিখুন:"),
-        ["f.top"] = ("Back to top", "উপরে ফিরুন"),
-        ["f.elsewhere"] = ("Elsewhere", "অন্য কোথাও"),
-        ["f.all"] = ("All writing", "সব লেখা"),
-        ["f.feeds"] = ("RSS feeds", "RSS ফিড"),
-        ["f.built"] = ("Built with", "বানানো হয়েছে"),
-        ["email"] = ("Email", "ইমেইল"),
+        get
+        {
+            lock (Gate)
+            {
+                return _strings ??= Load();
+            }
+        }
+    }
 
-    };
+    private static Dictionary<string, Dictionary<string, string>> Load()
+    {
+        var all = new Dictionary<string, Dictionary<string, string>>();
+        foreach (string lang in Languages)
+        {
+            string path = Path.Combine(Folder, lang + ".yml");
+            if (!File.Exists(path))
+            {
+                throw new InvalidOperationException($"data/strings/{lang}.yml is missing. Every language needs its own file of interface text.");
+            }
+            all[lang] = Yaml.Deserialize<Dictionary<string, string>>(File.ReadAllText(path)) ?? new();
+        }
 
+        // Every language must have every key, so a page never falls back to the wrong language.
+        var problems = new List<string>();
+        var keys = all.Values.SelectMany(d => d.Keys).ToHashSet();
+        foreach (var (lang, strings) in all)
+        {
+            var missing = keys.Where(k => !strings.ContainsKey(k)).OrderBy(k => k, StringComparer.Ordinal).ToList();
+            if (missing.Count > 0)
+            {
+                problems.Add($"data/strings/{lang}.yml is missing: {string.Join(", ", missing)}");
+            }
+            if (strings.TryGetValue("digits", out var d) && d.Length != 10)
+            {
+                problems.Add($"data/strings/{lang}.yml: \"digits\" must be the ten digits 0 to 9, in order.");
+            }
+        }
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException("Interface text is out of step:\n  " + string.Join("\n  ", problems));
+        }
+
+        return all;
+    }
+
+    private static Dictionary<string, string> For(string lang) =>
+        Strings.TryGetValue(lang, out var s) ? s : Strings[Languages[0]];
+
+    /// <summary>True when the strings files have this key.</summary>
+    public static bool Has(string key, string lang) => For(lang).ContainsKey(key);
+
+    /// <summary>The text for a key, in a language. Stops the build if no file has the key.</summary>
     public static string T(string key, string lang) =>
-        Strings.TryGetValue(key, out var s) ? (lang == "bn" ? s.Bn : s.En) : key;
+        For(lang).TryGetValue(key, out var s)
+            ? s
+            : throw new KeyNotFoundException($"Interface text \"{key}\" is not in data/strings/{lang}.yml. Add it to every file in data/strings/.");
 
+    /// <summary>
+    /// The text for a key with its {placeholders} filled in: T("door.projects", lang, ("n", 3)).
+    /// Whole numbers are written in the language's digits; strings go in as they are.
+    /// </summary>
+    public static string T(string key, string lang, params (string Name, object? Value)[] values) =>
+        Fill(T(key, lang), lang, values);
+
+    /// <summary>
+    /// A count: "key.one" when n is 1 and that key exists, otherwise "key"; {n} becomes the number.
+    /// </summary>
+    public static string N(string key, int n, string lang, params (string Name, object? Value)[] values) =>
+        Fill(T(n == 1 && Has(key + ".one", lang) ? key + ".one" : key, lang), lang, values.Prepend(("n", n)).ToArray());
+
+    private static string Fill(string text, string lang, (string Name, object? Value)[] values)
+    {
+        foreach (var (name, value) in values)
+        {
+            string v = value switch
+            {
+                int i => Digits(i, lang),
+                long l => Digits(l.ToString(CultureInfo.InvariantCulture), lang),
+                null => "",
+                _ => value.ToString() ?? "",
+            };
+            text = text.Replace("{" + name + "}", v);
+        }
+        return text;
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions ScriptJson = new()
+    {
+        // Bangla stays readable; &lt; &gt; &amp; and quotes are still escaped, so it is safe inside &lt;script&gt;.
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All),
+    };
+
+    /// <summary>
+    /// The "js.*" text (without the prefix) and the digits, as JSON for site.js. The layout puts it
+    /// in &lt;script type="application/json" id="ui-text"&gt;.
+    /// </summary>
+    public static string ScriptText(string lang)
+    {
+        var text = For(lang).Where(kv => kv.Key.StartsWith("js.", StringComparison.Ordinal))
+            .ToDictionary(kv => kv.Key[3..], kv => kv.Value);
+        text["digits"] = T("digits", lang);
+        return System.Text.Json.JsonSerializer.Serialize(text, ScriptJson);
+    }
+
+    /// <summary>
+    /// The "css.*" text as CSS custom properties (css.note becomes --t-note), for labels that the
+    /// stylesheets draw with content: var(--t-note). The layout puts it in a &lt;style&gt; in the head.
+    /// </summary>
+    public static string StyleText(string lang)
+    {
+        static string Css(string s)
+        {
+            var sb = new System.Text.StringBuilder("\"");
+            foreach (char c in s)
+            {
+                sb.Append(c switch
+                {
+                    '\\' => "\\\\",
+                    '"' => "\\\"",
+                    '<' => "\\3c ",
+                    '\n' => "\\a ",
+                    _ => c.ToString(),
+                });
+            }
+            return sb.Append('"').ToString();
+        }
+
+        var vars = For(lang).Where(kv => kv.Key.StartsWith("css.", StringComparison.Ordinal))
+            .Select(kv => $"--t-{kv.Key[4..]}:{Css(kv.Value)}");
+        return ":root{" + string.Join(";", vars) + "}";
+    }
+
+    /// <summary>"2026" in the language's own digits (data/strings/*.yml, "digits").</summary>
     public static string Digits(string value, string lang)
     {
-        if (lang != "bn")
+        string digits = T("digits", lang);
+        if (digits == "0123456789")
         {
             return value;
         }
 
-        return string.Create(value.Length, value, (span, src) =>
+        return string.Create(value.Length, (value, digits), (span, s) =>
         {
-            for (int i = 0; i < src.Length; i++)
+            for (int i = 0; i < s.value.Length; i++)
             {
-                char c = src[i];
-                span[i] = c is >= '0' and <= '9' ? (char)('০' + (c - '0')) : c;
+                char c = s.value[i];
+                span[i] = c is >= '0' and <= '9' ? s.digits[c - '0'] : c;
             }
         });
     }
 
     public static string Digits(int value, string lang) => Digits(value.ToString(CultureInfo.InvariantCulture), lang);
 
+    private static string Month(DateTime date, string lang) => T("month." + date.Month, lang);
+
     /// <summary>"November 2026" or "নভেম্বর ২০২৬". Most of the site needs no more than this.</summary>
-    public static string Date(DateTime date, string lang) => lang == "bn"
-        ? $"{BnMonths[date.Month - 1]} {Digits(date.Year, lang)}"
-        : date.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+    public static string Date(DateTime date, string lang) =>
+        T("date.monthYear", lang, ("month", Month(date, lang)), ("year", date.Year));
 
     /// <summary>"29 November 2026" or "২৯ নভেম্বর ২০২৬", only on a post's own page.</summary>
-    public static string FullDate(DateTime date, string lang) => lang == "bn"
-        ? $"{Digits(date.Day, lang)} {BnMonths[date.Month - 1]} {Digits(date.Year, lang)}"
-        : date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+    public static string FullDate(DateTime date, string lang) =>
+        T("date.full", lang, ("day", date.Day), ("month", Month(date, lang)), ("year", date.Year));
 
     /// <summary>"Nov" or "নভেম্বর", for lists already grouped by year.</summary>
-    public static string ShortDate(DateTime date, string lang) => lang == "bn"
-        ? BnMonths[date.Month - 1]
-        : date.ToString("MMM", CultureInfo.InvariantCulture);
+    public static string ShortDate(DateTime date, string lang) => T("month.short." + date.Month, lang);
 
     public static string Iso(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    /// <summary>Open Graph locale for a language code.</summary>
-    public static string OgLocale(string lang) => lang == "bn" ? "bn_BD" : "en_US";
+    /// <summary>Open Graph locale for a language code ("en_US", "bn_BD").</summary>
+    public static string OgLocale(string lang) => T("locale", lang);
+
+    /// <summary>How many words a reader gets through in a minute, for the "8 min read" line.</summary>
+    public static int WordsPerMinute(string lang) =>
+        int.TryParse(T("wordsPerMinute", lang), NumberStyles.Integer, CultureInfo.InvariantCulture, out int wpm) && wpm > 0 ? wpm : 200;
 }

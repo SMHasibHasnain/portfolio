@@ -40,11 +40,11 @@
         <ul>
           <li><a href="@pre/about">@Lang.T("about", lang)</a></li>
           <li><a href="@pre/work/">@Lang.T("work", lang)</a></li>
-          <li><a href="@pre/now">@(bn ? "এখন" : "Now")</a></li>
+          <li><a href="@pre/now">@Lang.T("f.now", lang)</a></li>
           @if (!bn)
           {
-            <li><a href="/uses">Uses</a></li>
-            <li><a href="/colophon">Colophon</a></li>
+            <li><a href="/uses">@Lang.T("f.uses", lang)</a></li>
+            <li><a href="/colophon">@Lang.T("f.colophon", lang)</a></li>
           }
         </ul>
       </nav>
@@ -63,15 +63,15 @@
       </nav>
     </div>
     <div class="foot-base">
-      <p>© @Lang.Digits(DateTime.Now.Year, lang) @(bn ? me.NameBn : me.Name) · @Lang.T("f.built", lang) <a href="/colophon">Statiq + C#</a></p>
+      <p>© @Lang.Digits(DateTime.Now.Year, lang) @(bn ? me.NameBn : me.Name) · @Lang.T("f.built", lang) <a href="/colophon">@Lang.T("f.builtWith", lang)</a></p>
       <p class="foot-base-links@(langOnMobile || topOnMobile ? "" : " no-mobile")">
         @if (bn)
         {
-          <a href="/" lang="en" hreflang="en" class="@(langOnMobile ? null : "no-mobile")">English</a>
+          <a href="/" lang="en" hreflang="en" class="@(langOnMobile ? null : "no-mobile")">@Lang.T("lang.name", "en")</a>
         }
         else
         {
-          <a href="/bn/" lang="bn" hreflang="bn" class="@(langOnMobile ? null : "no-mobile")">বাংলা</a>
+          <a href="/bn/" lang="bn" hreflang="bn" class="@(langOnMobile ? null : "no-mobile")">@Lang.T("lang.name", "bn")</a>
         }
         <a href="#" class="@(topOnMobile ? null : "no-mobile")">@Lang.T("f.top", lang) <span aria-hidden="true">↑</span></a>
       </p>
