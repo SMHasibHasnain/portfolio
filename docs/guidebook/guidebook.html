@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><title>সাইট চালানোর গাইডবুক</title>
+<style>@font-face { font-family: "Hind Siliguri"; font-weight: 400; src: url(file:///home/hasib/Documents/cv/portfolio/og/fonts/HindSiliguri-Regular.ttf); }
+@font-face { font-family: "Hind Siliguri"; font-weight: 600; src: url(file:///home/hasib/Documents/cv/portfolio/og/fonts/HindSiliguri-SemiBold.ttf); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url(file:///home/hasib/Documents/cv/portfolio/og/fonts/JetBrainsMono.ttf); }
+
+@page {
+  size: A4;
+  margin: 20mm 18mm 22mm;
+  @bottom-center { content: counter(page); font: 9pt "Hind Siliguri"; color: #7d766b; }
+  @top-right { content: string(chapter); font: 8.5pt "Hind Siliguri"; color: #7d766b; }
+}
+@page :first { @bottom-center { content: none; } @top-right { content: none; } }
+
+html { font: 10.5pt/1.65 "Hind Siliguri", sans-serif; color: #23201b; }
+body { margin: 0; }
+
+.cover { page-break-after: always; height: 240mm; display: flex; flex-direction: column; justify-content: center;
+  border-left: 3px solid #d4574a; padding-left: 14mm; }
+.cover h1 { font-size: 30pt; line-height: 1.3; margin: 0 0 6mm; font-weight: 600; }
+.cover-kicker { font: 11pt "JetBrains Mono", monospace; color: #2652b8; margin: 0 0 4mm; }
+.cover-sub { font-size: 13pt; color: #57514a; max-width: 140mm; margin: 0 0 10mm; }
+.cover-meta { font-size: 10pt; color: #7d766b; }
+
+.toc { page-break-after: always; }
+.toc-h { font-size: 18pt; margin: 0 0 6mm; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.toc li { padding: 1.6mm 0; border-bottom: 1px dotted #d8d0c0; font-size: 11pt; }
+.toc a { color: #23201b; text-decoration: none; }
+.toc a::after { content: leader(".") target-counter(attr(href), page); color: #7d766b; }
+
+h2 { string-set: chapter content(); page-break-before: always; font-size: 18pt; line-height: 1.35; margin: 0 0 5mm;
+  padding-bottom: 2mm; border-bottom: 2px solid #23201b; font-weight: 600; }
+h3 { font-size: 13pt; margin: 7mm 0 2.5mm; font-weight: 600; color: #23201b; page-break-after: avoid; }
+h4 { font-size: 11pt; margin: 5mm 0 1.5mm; font-weight: 600; color: #2652b8; page-break-after: avoid; }
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+a { color: #2652b8; }
+strong { font-weight: 600; }
+
+code { font: 8.8pt "JetBrains Mono", monospace; background: #f3ecdf; padding: 0.2mm 1.2mm; border-radius: 1mm; }
+pre { font: 8.6pt/1.5 "JetBrains Mono", "Hind Siliguri", monospace; background: #23201b; color: #ede6d9;
+  padding: 3.5mm 4mm; border-radius: 2mm; margin: 0 0 3.5mm; white-space: pre-wrap; word-break: break-word;
+  page-break-inside: avoid; }
+pre .c { color: #a89f90; }
+pre code { background: none; padding: 0; font: inherit; color: inherit; }
+.file { display: block; font: 8pt "JetBrains Mono", monospace; color: #7d766b; margin: 0 0 1mm; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.3pt; page-break-inside: auto; }
+th, td { text-align: left; vertical-align: top; padding: 1.6mm 2mm; border-bottom: 1px solid #e3dccd; }
+th { background: #f3ecdf; font-weight: 600; }
+tr { page-break-inside: avoid; }
+td code, th code { font-size: 8.2pt; }
+
+.step { display: flex; gap: 3mm; margin: 0 0 3mm; page-break-inside: avoid; }
+.step-n { flex: none; width: 7mm; height: 7mm; border-radius: 50%; background: #2652b8; color: #fff;
+  text-align: center; font-weight: 600; line-height: 7mm; font-size: 10pt; }
+.step-b { flex: 1; }
+.step-b > :last-child { margin-bottom: 0; }
+
+.box { border-radius: 2mm; padding: 3mm 4mm; margin: 0 0 4mm; page-break-inside: avoid; }
+.box > :last-child { margin-bottom: 0; }
+.box-t { font-weight: 600; display: block; margin-bottom: 1mm; }
+.tip { background: #eaf3ec; border-left: 3px solid #1d7f45; }
+.tip .box-t { color: #1d7f45; }
+.warn { background: #fbecea; border-left: 3px solid #d4574a; }
+.warn .box-t { color: #b3261e; }
+.note { background: #eef2fb; border-left: 3px solid #2652b8; }
+.note .box-t { color: #2652b8; }
+
+.lede { font-size: 11.5pt; color: #57514a; margin-bottom: 5mm; }
+.check li { list-style: none; margin-left: -6mm; }
+.check li::before { content: "☐  "; color: #2652b8; }
+</style></head>
+<body>
+<section class="cover">
+  <p class="cover-kicker">hasibhasnain.com</p>
+  <h1>সাইট চালানোর গাইডবুক</h1>
+  <p class="cover-sub">পোস্ট লেখা, ছবি বসানো, ব্লক, প্রজেক্ট, আর পুরো সাইট নিজের মতো সাজানো: ধাপে ধাপে, উদাহরণসহ।</p>
+  <p class="cover-meta">নভেম্বর ২০২৬ · Statiq + C# · শুধু নিজের জন্য</p>
+</section>
+<nav class="toc"><h2 class="toc-h">সূচিপত্র</h2><ol><li><a href="#start">১. শুরুর আগে</a></li><li><a href="#first-post">২. প্রথম পোস্ট, ধাপে ধাপে</a></li><li><a href="#post-types">৩. পোস্টের ধরন</a></li><li><a href="#front-matter">৪. Front matter-এর সব অপশন</a></li><li><a href="#writing">৫. লেখার ভেতরে: Markdown</a></li><li><a href="#photos">৬. ছবি: প্রস্তুতি থেকে ফ্রেম পর্যন্ত</a></li><li><a href="#blocks">৭. তৈরি ব্লক</a></li><li><a href="#media">৮. মিডিয়া কার্ড, সোশ্যাল পোস্ট আর এমবেড</a></li><li><a href="#projects">৯. প্রজেক্ট আর কেস স্টাডি</a></li><li><a href="#customize">১০. পুরো সাইট নিজের মতো সাজানো</a></li><li><a href="#errors">১১. বিল্ড থেমে গেলে</a></li><li><a href="#checklist">১২. প্রকাশের আগে চেকলিস্ট</a></li></ol></nav>
+
+<h2 id="start">১. শুরুর আগে</h2>
+<p class="lede">এই সাইটে কোনো অ্যাডমিন প্যানেল নেই। সব কিছু ফাইল: পোস্ট হলো Markdown ফাইল, সাইটের সেটিং হলো YAML ফাইল। ফাইল বদলান, বিল্ড চালান, সাইট বদলে যায়।</p>
+
+<h3>যা লাগবে</h3>
+<ul>
+  <li><strong>.NET 10 SDK</strong>: সাইট বানানোর জন্য। এটুকুই আবশ্যিক।</li>
+  <li><strong>Python 3</strong> (ঐচ্ছিক): শুধু লোগো আঁকা আর ফন্ট নামানোর দুটো টুলের জন্য।</li>
+  <li><strong>ImageMagick</strong> (ঐচ্ছিক): ছবি ছোট করার জন্য।</li>
+</ul>
+
+<h3>তিনটা কমান্ড, সবসময় প্রজেক্টের মূল ফোল্ডার থেকে</h3>
+<table><thead><tr><th>কমান্ড</th><th>কী করে</th><th>কখন চালাবেন</th></tr></thead><tbody><tr><td><code>dotnet run</code></td><td>পুরো সাইট বানিয়ে <code>output/</code> ফোল্ডারে রাখে</td><td>প্রকাশের আগে শেষবার দেখতে</td></tr><tr><td><code>dotnet run -- preview</code></td><td>সাইট বানিয়ে http://localhost:5080 এ চালায়; ফাইল সেভ করলেই নিজে আবার বানায়</td><td>লেখার সময়, সবসময়</td></tr><tr><td><code>dotnet run -- preview --setting ShowDrafts=true</code></td><td>একই, তবে খসড়া পোস্টগুলোও দেখায়</td><td>খসড়া পোস্ট লিখতে আর দেখতে</td></tr></tbody></table>
+<div class="box tip"><span class="box-t">অভ্যাস করে নিন</span><p>লেখার সময় একটা টার্মিনালে <code>preview</code> চালিয়ে রাখুন, আর ব্রাউজারে পাতাটা খুলে রাখুন। ফাইল সেভ করলেই পাতা নিজে রিফ্রেশ হবে। <code>data/</code> ফোল্ডারের কোনো ফাইল বদলালে পুরো সাইট আবার বানাতে একটু বেশি সময় লাগে, সেটা স্বাভাবিক।</p></div>
+
+<h3>কোথায় কী থাকে</h3>
+<table><thead><tr><th>ফোল্ডার / ফাইল</th><th>এখানে কী</th></tr></thead><tbody><tr><td><code>input/tech/</code></td><td>ইংরেজি টেক লেখা</td></tr><tr><td><code>input/life/</code></td><td>ইংরেজি জীবনের লেখা (প্রবন্ধ, ভ্রমণ, ছবির গল্প)</td></tr><tr><td><code>input/bn/tech/</code>, <code>input/bn/life/</code></td><td>বাংলা লেখা</td></tr><tr><td><code>input/work/</code></td><td>প্রজেক্ট: প্রতিটা ফাইল একটা কেস স্টাডি পাতা</td></tr><tr><td><code>photos/&lt;পোস্টের-ফাইলের-নাম&gt;/</code></td><td>পোস্টের ছবির আসল ফাইল</td></tr><tr><td><code>input/assets/</code></td><td>সিভি, প্রোফাইল ছবি, আইকন, প্রজেক্টের স্ক্রিনশট</td></tr><tr><td><code>data/profile.yml</code></td><td>আপনার নাম, পরিচয়, যোগাযোগ, লিংক</td></tr><tr><td><code>data/strings/en.yml</code>, <code>bn.yml</code></td><td>সাইটের সব লেখা: বোতাম, শিরোনাম, লেবেল</td></tr><tr><td><code>data/theme.yml</code></td><td>রং, ফন্ট, পাতার মাপ</td></tr><tr><td><code>data/nav.yml</code>, <code>footer.yml</code>, <code>home.yml</code></td><td>উপরের ট্যাব, ফুটারের লিংক, হোম পেজের অংশ</td></tr><tr><td><code>data/topics.yml</code>, <code>series.yml</code>, <code>icons.yml</code></td><td>বিষয়, সিরিজের বিবরণ, ট্যাগের আইকন</td></tr><tr><td><code>data/now.yml</code>, <code>skills.yml</code>, <code>practice.yml</code></td><td>/now পাতা, স্কিল, প্র্যাকটিস রিপো</td></tr><tr><td><code>settings.yml</code></td><td>ডোমেইন, সাইটের নাম, কিছু ছোট সুইচ</td></tr></tbody></table>
+<div class="box note"><span class="box-t">একটা নিয়ম মনে রাখুন</span><p>ফোল্ডারই ঠিক করে পোস্টটা কোন বিভাগের আর কোন ভাষার। <code>input/bn/life/</code> এ রাখা ফাইল সবসময় বাংলা জীবনের লেখা। ইংরেজি আর বাংলা লেখা কখনো এক তালিকায় মেশে না।</p></div>
+
+<h2 id="first-post">২. প্রথম পোস্ট, ধাপে ধাপে</h2>
+<p class="lede">একটা টেক লেখা দিয়ে পুরো পথটা একবার দেখি। অন্য সব ধরনের পোস্টও এভাবেই হয়, শুধু ফোল্ডার আর কয়েকটা লাইন বদলায়।</p>
+
+<div class="step"><span class="step-n">1</span><div class="step-b"><p><strong>ফাইলের নাম ঠিক করুন।</strong> নামটাই পাতার ঠিকানা হবে, তাই ছোট হাতের ইংরেজি আর হাইফেন ব্যবহার করুন। যেমন <code>input/tech/ef-core-indexes.md</code> হলে ঠিকানা হবে <code>/tech/ef-core-indexes</code>। বাংলা লেখার নামও ইংরেজি অক্ষরে লিখুন: <code>input/bn/tech/ef-core-e-index.md</code>।</p></div></div>
+<div class="step"><span class="step-n">2</span><div class="step-b"><p><strong>ফাইলের একদম উপরে front matter লিখুন।</strong> এটা দুটো <code>---</code> লাইনের মাঝে পোস্টের তথ্য:</p><span class="file">input/bn/tech/ef-core-e-index.md</span><pre><code>---
+Title: &quot;EF Core-এ যে ইনডেক্সগুলো আগে দেওয়া উচিত ছিল&quot;
+Description: &quot;তিনটা PostgreSQL ইনডেক্স, যেগুলো ধীর কোয়েরিকে দ্রুত করেছে।&quot;
+Published: 2026-12-02
+Topic: databases
+Tags: [efcore, postgres, performance]
+Draft: true
+---</code></pre></div></div>
+<div class="step"><span class="step-n">3</span><div class="step-b"><p><strong>নিচে লেখা শুরু করুন</strong>, সাধারণ Markdown-এ। <code>## </code> দিয়ে বড় শিরোনাম, <code>### </code> দিয়ে ছোট। টেক লেখায় শিরোনামগুলো নিজে থেকেই নম্বর পায় (১, ১.১, ২ …) আর পাশে সূচিপত্র তৈরি হয়।</p></div></div>
+<div class="step"><span class="step-n">4</span><div class="step-b"><p><strong>খসড়া হিসেবে দেখুন।</strong> <code>dotnet run -- preview --setting ShowDrafts=true</code> চালিয়ে ব্রাউজারে পাতাটা খুলুন। উপরে লাল “খসড়া, প্রকাশিত নয়” লেখা থাকবে।</p></div></div>
+<div class="step"><span class="step-n">5</span><div class="step-b"><p><strong>প্রকাশ করুন।</strong> front matter থেকে <code>Draft: true</code> লাইনটা মুছে দিন। <code>Published</code> তারিখটা আজকের বা আগের হতে হবে।</p></div></div>
+<div class="step"><span class="step-n">6</span><div class="step-b"><p><strong>শেষবার দেখুন</strong> <code>dotnet run</code> দিয়ে। কোনো ভুল থাকলে বিল্ড থেমে যাবে আর ঠিক কোথায় ভুল সেটা বলবে (অধ্যায় ১১ দেখুন)।</p></div></div>
+<div class="step"><span class="step-n">7</span><div class="step-b"><p><strong>Git-এ commit করে <code>master</code> ব্রাঞ্চে push করুন।</strong> GitHub Actions নিজেই সাইট বানিয়ে Vercel-এ তুলে দেয়। কয়েক মিনিটের মধ্যে লেখাটা লাইভ।</p></div></div>
+
+<div class="box warn"><span class="box-t">ভবিষ্যতের তারিখ</span><p><code>Published</code> ভবিষ্যতের তারিখ হলে পোস্টটা লুকানো থাকে। কিন্তু সাইট নিজে থেকে আবার বানানো হয় না: সেই তারিখের পরে একবার push করতে হবে (বা Actions থেকে আবার চালাতে হবে), তবেই পোস্টটা দেখা যাবে।</p></div>
+<div class="box tip"><span class="box-t">Description ভালো করে লিখুন</span><p>এক-দুই বাক্যের <code>Description</code> তালিকায়, Google-এ, সোশ্যাল মিডিয়ার শেয়ার কার্ডে আর RSS-এ দেখা যায়। এটা না থাকলে পাতাটা অনেক দুর্বল দেখায়।</p></div>
+
+<h2 id="post-types">৩. পোস্টের ধরন</h2>
+<p class="lede">প্রতিটা ধরনের জন্য কোন ফোল্ডার, আর front matter-এ কী কী লাগে। নিচের উদাহরণগুলো কপি করে বদলে নিলেই চলবে।</p>
+
+<h3>৩.১ টেক লেখা (ইংরেজি)</h3>
+<p>ফোল্ডার: <code>input/tech/</code>। শিরোনামে নম্বর থাকে, কোড ব্লক সুন্দর রঙে দেখায়।</p>
+<span class="file">input/tech/why-i-stopped-mocking.md</span><pre><code>---
+Title: &quot;Why I stopped mocking the database&quot;
+Description: &quot;Integration tests against a real PostgreSQL caught bugs my mocks never did.&quot;
+Published: 2026-12-02
+Topic: testing
+Tags: [xunit, postgres, testing]
+---</code></pre>
+<p>শিরোনামে নম্বর চান না? <code>Numbered: false</code> যোগ করুন।</p>
+
+<h3>৩.২ জীবনের লেখা (প্রবন্ধ)</h3>
+<p>ফোল্ডার: <code>input/life/</code>। একই front matter, শুধু <code>Topic</code> আসে জীবনের বিষয় থেকে (dhaka, study, reflections, books, travel)। এখানে শিরোনামে নম্বর থাকে না।</p>
+<span class="file">input/life/rickshaw-bells.md</span><pre><code>---
+Title: &quot;Rickshaw bells and rainy afternoons&quot;
+Description: &quot;What a wet Dhaka afternoon taught me about slowing down.&quot;
+Published: 2026-12-05
+Topic: dhaka
+Tags: [dhaka, rain]
+---</code></pre>
+
+<h3>৩.৩ শুধু বাংলায় লেখা</h3>
+<p>ফোল্ডার: <code>input/bn/tech/</code> বা <code>input/bn/life/</code>। আর কিছু লাগে না: তারিখ, সংখ্যা আর সাইটের সব লেবেল নিজে থেকেই বাংলা হয়ে যায়।</p>
+
+<h3>৩.৪ একই লেখা দুই ভাষায়</h3>
+<div class="step"><span class="step-n">১</span><div class="step-b"><p>দুটো ফাইল লিখুন: একটা <code>input/tech/</code>-এ, একটা <code>input/bn/tech/</code>-এ।</p></div></div>
+<div class="step"><span class="step-n">২</span><div class="step-b"><p>দুটোতেই একই <code>Translation</code> চাবি দিন (যেকোনো শব্দ, শুধু দুটোতে একই হতে হবে)।</p></div></div>
+<div class="step"><span class="step-n">৩</span><div class="step-b"><p>যেটা অনুবাদ, শুধু সেটাতে <code>TranslatedFrom</code> লিখুন: মূল লেখা ইংরেজি হলে <code>en</code>, বাংলা হলে <code>bn</code>।</p></div></div>
+<pre><code><span class="c"># মূল লেখা: input/tech/ef-core-n-plus-1.md</span>
+Translation: ef-n-plus-1
+
+<span class="c"># অনুবাদ: input/bn/tech/ef-core-e-n-plus-1.md</span>
+Translation: ef-n-plus-1
+TranslatedFrom: en</code></pre>
+<p>ফলাফল: দুটো পাতা একে অপরকে লিংক করে (“বাংলায় পড়ুন” / “Read in English”), অনুবাদের পাতায় লেখা থাকে এটা অনুবাদ, আর Google দুটোকেই ঠিকভাবে চেনে।</p>
+
+<h3>৩.৫ সিরিজ (কয়েক পর্বের লেখা)</h3>
+<p>প্রতিটা পর্বে একই <code>Series</code> নাম আর একটা পর্ব নম্বর দিন। পোস্টের উপরে সব পর্বের তালিকা আর নিচে আগের/পরের পর্বের লিংক নিজেই আসে।</p>
+<pre><code>Series: Auth from scratch
+SeriesPart: 2</code></pre>
+<p>সিরিজের কার্ডে একটা বিবরণ চাইলে <code>data/series.yml</code>-এ লিখুন (অধ্যায় ১০)। নামটা হুবহু মিলতে হবে।</p>
+
+<h3>৩.৬ প্রজেক্টের বিল্ড লগ</h3>
+<p>কোনো প্রজেক্টে কাজ করার ডায়েরি লিখছেন? পোস্টে <code>Project: &lt;প্রজেক্টের-ফাইলের-নাম&gt;</code> দিন। পোস্টটা সেই প্রজেক্টের কেস স্টাডি পাতার “Build log” তালিকায় যোগ হবে, আর পোস্টের উপরে প্রজেক্টের একটা কার্ড বসবে।</p>
+<pre><code>Project: servicehub-bd
+Series: Building ServiceHub BD
+SeriesPart: 6</code></pre>
+
+<h3>৩.৭ পেপার পড়ার নোট</h3>
+<p>কোনো গবেষণাপত্র নিয়ে লিখলে শিরোনামের নিচে পেপারের একটা কার্ড দেখানো যায়:</p>
+<pre><code>PaperTitle: &quot;Attention Is All You Need&quot;
+PaperAuthors: [Vaswani, Shazeer, Parmar, Uszkoreit]
+PaperVenue: NeurIPS
+PaperYear: 2017
+PaperLink: 1706.03762
+PaperCode: https://github.com/tensorflow/tensor2tensor</code></pre>
+<p><code>PaperLink</code>-এ arXiv নম্বর, DOI (<code>10.1145/...</code>) বা যেকোনো লিংক দেওয়া যায়। তিনজনের বেশি লেখক থাকলে কার্ডে দেখায় “A, B ও আরও ২ জন”।</p>
+
+<h3>৩.৮ ছবির গল্প (ভ্রমণ, কোনো দিনের গল্প)</h3>
+<p>জীবনের লেখায় ছবি দিয়ে পুরো গল্প বলা যায়। front matter-এ একটা কভার ছবি আর জায়গা-সময় দিন:</p>
+<span class="file">input/life/three-days-in-bandarban.md</span><pre><code>---
+Title: &quot;Three days in Bandarban&quot;
+Description: &quot;Clouds, a river boat and a lot of stairs.&quot;
+Published: 2026-12-10
+Topic: travel
+Tags: [travel, photos]
+CoverPhoto: boat-on-the-river.jpg
+CoverAlt: &quot;A wooden boat crossing a wide, still river&quot;
+Place: &quot;Bandarban, Bangladesh&quot;
+When: &quot;August 2026&quot;
+---</code></pre>
+<p>ছবিগুলো রাখুন <code>photos/three-days-in-bandarban/</code> ফোল্ডারে (ফাইলের নামের সাথে মিলিয়ে)। কভার ছবিটা শিরোনামের নিচে বড় করে বসে, শেয়ার কার্ডে পোলারয়েড হয়, আর তালিকায় ছোট করে দেখায়। কীভাবে ছবি বসাবেন, সেটা অধ্যায় ৬-এ।</p>
+
+<h2 id="front-matter">৪. Front matter-এর সব অপশন</h2>
+<p class="lede">পোস্টের ফাইলের উপরের অংশে যা যা লেখা যায়। শুধু <code>Title</code> আবশ্যিক; বাকিগুলো দরকার হলে দিন।</p>
+<table><thead><tr><th>চাবি</th><th>উদাহরণ</th><th>কী করে</th></tr></thead><tbody><tr><td><code>Title</code></td><td><code>&quot;Why I stopped mocking&quot;</code></td><td><strong>আবশ্যিক।</strong> পোস্টের শিরোনাম</td></tr><tr><td><code>Description</code></td><td><code>&quot;এক-দুই বাক্য&quot;</code></td><td>তালিকা, Google, শেয়ার কার্ড আর RSS-এ দেখায়</td></tr><tr><td><code>Published</code></td><td><code>2026-12-02</code></td><td>প্রকাশের তারিখ; ভবিষ্যতের হলে ততদিন লুকানো</td></tr><tr><td><code>Updated</code></td><td><code>2026-12-20</code></td><td>পরে বদলালে; “হালনাগাদ” তারিখ দেখায়</td></tr><tr><td><code>Topic</code></td><td><code>databases</code></td><td>বিষয়, <code>data/topics.yml</code> থেকে একটা চাবি</td></tr><tr><td><code>Tags</code></td><td><code>[efcore, testing]</code></td><td>ট্যাগ; প্রথম যে ট্যাগের লোগো আছে সেটাই পোস্টের আইকন</td></tr><tr><td><code>Icon</code></td><td><code>postgresql.svg</code> বা <code>&quot;#d-coffee&quot;</code></td><td>আইকন নিজে বেছে নিতে</td></tr><tr><td><code>Series</code>, <code>SeriesPart</code></td><td><code>Auth from scratch</code>, <code>2</code></td><td>সিরিজের নাম আর পর্ব নম্বর</td></tr><tr><td><code>Project</code></td><td><code>servicehub-bd</code></td><td>প্রজেক্টের বিল্ড লগে যোগ করে</td></tr><tr><td><code>PaperTitle</code> …</td><td>অধ্যায় ৩.৭</td><td>পেপারের কার্ড</td></tr><tr><td><code>Translation</code></td><td><code>ef-n-plus-1</code></td><td>দুই ভাষার সংস্করণকে জোড়া লাগায়</td></tr><tr><td><code>TranslatedFrom</code></td><td><code>en</code> বা <code>bn</code></td><td>শুধু অনুবাদের ফাইলে</td></tr><tr><td><code>CoverPhoto</code>, <code>CoverAlt</code></td><td><code>boat.jpg</code></td><td>কভার ছবি আর তার বর্ণনা</td></tr><tr><td><code>Place</code>, <code>When</code></td><td><code>&quot;Bandarban&quot;</code>, <code>&quot;August 2026&quot;</code></td><td>শিরোনামের নিচে জায়গা আর সময়</td></tr><tr><td><code>Photos</code></td><td><code>sample-photo-story</code></td><td>অন্য ফোল্ডারের ছবি ব্যবহার (অনুবাদে কাজে লাগে)</td></tr><tr><td><code>PhotoFrame</code></td><td><code>travel</code></td><td>এই পোস্টের সব <code>photo</code>-এর ডিফল্ট ফ্রেম</td></tr><tr><td><code>PhotoSize</code></td><td><code>s</code></td><td>এই পোস্টের সব ছবির ডিফল্ট মাপ</td></tr><tr><td><code>Image</code></td><td><code>/assets/posts/cover.png</code></td><td>নিজের শেয়ার কার্ড ছবি (না দিলে সাইট নিজে বানায়)</td></tr><tr><td><code>Numbered</code></td><td><code>false</code></td><td>টেক লেখার শিরোনাম থেকে নম্বর সরায়</td></tr><tr><td><code>Draft</code></td><td><code>true</code></td><td>লুকিয়ে রাখে; প্রকাশ করতে লাইনটা মুছুন</td></tr><tr><td><code>Sample</code></td><td><code>true</code></td><td>নমুনা লেখা; সব একবারে মোছা যায়</td></tr></tbody></table>
+<div class="box tip"><span class="box-t">নমুনা লেখাগুলো মুছতে</span><p>সাইটে কিছু নমুনা পোস্ট আছে (<code>Sample: true</code>)। নিজের লেখা শুরু করার পর এগুলো একবারে মুছতে:</p><pre><code>grep -rl &quot;^Sample: true&quot; input | xargs rm
+rm -r photos/sample-photo-story</code></pre></div>
+
+<h2 id="writing">৫. লেখার ভেতরে: Markdown</h2>
+<p class="lede">সাধারণ Markdown সবই চলে। তার উপরে এই সাইটের কয়েকটা নিজস্ব সুবিধা আছে।</p>
+
+<h3>শিরোনাম, তালিকা, লিংক</h3>
+<pre><code>## বড় শিরোনাম (সূচিপত্রে আসে)
+### ছোট শিরোনাম (সূচিপত্রে আসে)
+
+- একটা পয়েন্ট
+- আরেকটা পয়েন্ট
+
+**মোটা লেখা**, *বাঁকা লেখা*, `কোড`
+[লিংকের লেখা](https://example.com)
+==হাইলাইটার দিয়ে দাগানো==</code></pre>
+<div class="box warn"><span class="box-t"># (একটা হ্যাশ) ব্যবহার করবেন না</span><p>পাতার মূল শিরোনাম front matter-এর <code>Title</code> থেকে আসে। লেখার ভেতরে <code>## </code> থেকে শুরু করুন।</p></div>
+
+<h3>কোড ব্লক, ফাইলের নামসহ</h3>
+<p>ভাষার নাম দিলে রং হয়; <code>{title="..."}</code> দিলে উপরে ফাইলের ট্যাব বসে। প্রতিটা ব্লকে কপি বোতাম নিজে থেকেই আসে।</p>
+<pre><code>```csharp {title=&quot;Program.cs&quot;}
+var app = WebApplication.Create(args);
+app.Run();
+```</code></pre>
+
+<h3>কলআউট বক্স</h3>
+<p>চার রকম: <code>note</code> (নীল), <code>tip</code> (সবুজ), <code>warning</code> (লাল), <code>aside</code> (হলুদ স্টিকি নোট)।</p>
+<pre><code>::: tip
+একটা partial index প্রায়ই ছোট আর দ্রুত হয়।
+:::</code></pre>
+
+<h3>পাশের টীকা (sidenote)</h3>
+<p>ফুটনোট বড় স্ক্রিনে ডান পাশের মার্জিনে বসে, ফোনে নিচে থাকে।</p>
+<pre><code>এই কথাটার একটা ব্যাখ্যা আছে।[^1]
+
+[^1]: ব্যাখ্যাটা এখানে। এক-দুই বাক্যে রাখুন।</code></pre>
+
+<h3>বড় উদ্ধৃতি (pull quote)</h3>
+<pre><code>&gt; ### যে কোড টেস্ট হয় না, সেটা কাজ করে বলে ধরে নেওয়া যায় না।</code></pre>
+
+<h3>টেবিল</h3>
+<pre><code>| পদ্ধতি | সময় |
+| --- | --- |
+| Mock | ২ মিলিসেকেন্ড |
+| আসল ডেটাবেস | ৪০ মিলিসেকেন্ড |</code></pre>
+<p>চওড়া টেবিল ফোনে পাশে স্ক্রল হয়, ভেঙে যায় না।</p>
+
+<h2 id="photos">৬. ছবি: প্রস্তুতি থেকে ফ্রেম পর্যন্ত</h2>
+<p class="lede">ছবি বসানোর তিনটা ধাপ: ছবি তৈরি করা, কোন লেআউটে দেখাবেন সেটা বাছা, আর চাইলে একটা ফ্রেম বা মুড দেওয়া।</p>
+
+<h3>৬.১ ছবি তৈরি করা</h3>
+<div class="step"><span class="step-n">1</span><div class="step-b"><p><strong>ফোল্ডার বানান</strong> পোস্টের ফাইলের নামে: <code>input/life/three-days-in-bandarban.md</code> হলে ছবি যাবে <code>photos/three-days-in-bandarban/</code>-এ।</p></div></div>
+<div class="step"><span class="step-n">2</span><div class="step-b"><p><strong>ছবির নাম দিন ভেতরে কী আছে সেই অনুযায়ী</strong>, ইংরেজিতে, হাইফেন দিয়ে: <code>nafakhum-waterfall-monsoon.jpg</code>। <code>IMG_2034.jpg</code> নয়: নামটাই ঠিকানা হয় আর Google পড়ে। ক্যামেরার নাম থাকলে বিল্ড সতর্ক করবে।</p></div></div>
+<div class="step"><span class="step-n">3</span><div class="step-b"><p><strong>ছোট করুন</strong> commit করার আগে, যাতে রিপোজিটরি হালকা থাকে:</p><pre><code>magick mogrify -auto-orient -resize &#x27;2400x2400&gt;&#x27; -quality 85 photos/three-days-in-bandarban/*.jpg</code></pre></div></div>
+<div class="step"><span class="step-n">4</span><div class="step-b"><p><strong>প্রতিটা ছবির জন্য alt লেখা ভাবুন</strong>: ছবিতে কী আছে, এক সরল বাক্যে। এটা ছাড়া বিল্ড থেমে যায়। স্ক্রিন রিডার এটা পড়ে, Google Images-ও।</p></div></div>
+<div class="box note"><span class="box-t">বিল্ড নিজে যা করে</span><p>প্রতিটা ছবির ৪৮০ থেকে ২৪০০ পিক্সেলের কয়েকটা WebP কপি বানায়, ফোনের ছবি সোজা করে, আর GPS-সহ সব EXIF তথ্য মুছে দেয়। শুধু প্রকাশিত পাতার ছবিই সাইটে যায়; খসড়ার ছবি গোপন থাকে।</p></div>
+
+<h3>৬.২ কোন লেআউট কখন</h3>
+<table><thead><tr><th>আপনি দেখাতে চান…</th><th>লেআউট</th><th>ছবি কয়টা</th></tr></thead><tbody><tr><td>একটা ছবি, লেখার মাঝে</td><td><code>photo</code></td><td>১</td></tr><tr><td>একটা ছবি, লেখার পাশে, লেখা চারপাশে ঘুরবে</td><td><code>photo … side=&quot;right&quot;</code></td><td>১</td></tr><tr><td>একটা চওড়া দৃশ্য, পুরো পাতা জুড়ে</td><td><code>wide</code></td><td>১</td></tr><tr><td>দুটো ছবি পাশাপাশি, তুলনা</td><td><code>pair</code></td><td>২</td></tr><tr><td>অনেক ছবি সমান গ্রিডে</td><td><code>grid</code></td><td>যত খুশি</td></tr><tr><td>টেবিলে ছড়ানো প্রিন্ট, হাতে লেখা নোটসহ</td><td><code>scatter</code></td><td>যত খুশি</td></tr><tr><td>ম্যাগাজিনের মতো, এক-দুটো বড়</td><td><code>mosaic</code></td><td>২+</td></tr><tr><td>এক জায়গায় প্রিন্টের স্তূপ, হাত রাখলে ছড়ায়</td><td><code>stack</code></td><td>২+</td></tr><tr><td>ফটো বুথের স্ট্রিপ, চারটা করে</td><td><code>booth</code></td><td>২+</td></tr><tr><td>স্ক্র্যাপবুকে টেপ দিয়ে লাগানো</td><td><code>collage</code></td><td>২ থেকে ৬</td></tr><tr><td>ধাপে ধাপে গল্প: ছবি পাশে আটকে থাকে, লেখা চলে</td><td><code>story</code></td><td>প্রতি ধাপে ১</td></tr></tbody></table>
+
+<h3>৬.৩ প্রতিটা লেআউটের উদাহরণ</h3>
+<h4>photo: একটা ছবি</h4>
+<pre><code>&lt;?! photo hills-at-sunrise.jpg alt=&quot;Orange sky over blue hills&quot; caption=&quot;5:40 am&quot; /?&gt;</code></pre>
+<p>অপশন: <code>caption</code> (নিচের লেখা), <code>frame</code>, <code>size</code>, <code>side</code>, আর ফ্রেম অনুযায়ী <code>place</code>, <code>date</code>, <code>label</code>।</p>
+
+<h4>wide: পুরো চওড়া</h4>
+<pre><code>&lt;?! wide boat-to-remakri.jpg alt=&quot;A boat on the Sangu river&quot; /?&gt;</code></pre>
+
+<h4>pair আর grid: একাধিক ছবি</h4>
+<p>ভেতরে প্রতি লাইনে একটা ছবি: <code>ফাইল | alt লেখা</code>। শেষে বন্ধ করতে হয়।</p>
+<pre><code>&lt;?! pair caption=&quot;Same road, two hours apart&quot; ?&gt;
+road-morning.jpg | The market road in the morning
+road-dusk.jpg | The same road at dusk
+&lt;?!/ pair ?&gt;
+
+&lt;?! grid frame=&quot;nostalgia&quot; caption=&quot;Roll 1&quot; ?&gt;
+tea-stall.jpg | A tea stall by the road
+bus-window.jpg | Hills seen through a bus window
+river-bank.jpg | Children on the river bank
+&lt;?!/ grid ?&gt;</code></pre>
+
+<h4>scatter: হাতে লেখা নোটসহ</h4>
+<pre><code>&lt;?! scatter ?&gt;
+hills.jpg | Orange sky over blue hills | day one
+boat.jpg | A wooden boat on the river | the slow way
+&lt;?!/ scatter ?&gt;</code></pre>
+
+<h4>mosaic, stack, booth, collage</h4>
+<p>চারটার লেখার নিয়ম একই: প্রতি লাইনে <code>ফাইল | alt</code>, শেষে <code>&lt;?!/ নাম ?&gt;</code>। <code>booth</code>-এ <code>place</code> আর <code>date</code> দেওয়া যায়।</p>
+<pre><code>&lt;?! booth place=&quot;Cox&#x27;s Bazar&quot; date=&quot;Dec 2026&quot; ?&gt;
+us-1.jpg | Four friends squeezed into the frame
+us-2.jpg | The same four, laughing
+&lt;?!/ booth ?&gt;</code></pre>
+
+<h4>story: ধাপে ধাপে গল্প</h4>
+<p>প্রতিটা ধাপ শুরু হয় <code>@ ফাইল | alt</code> দিয়ে, তার নিচে সেই ধাপের লেখা।</p>
+<pre><code>&lt;?! story ?&gt;
+@ night-bus.jpg | The night bus at the counter
+রাত ১১টায় বাস ছাড়ল। পুরো রাস্তা ঘুম হয়নি।
+@ hills.jpg | Hills at sunrise
+ভোরে জানালা খুলে দেখি মেঘ পাহাড়ের নিচে।
+&lt;?!/ story ?&gt;</code></pre>
+
+<h3>৬.৪ মাপ আর পাশে বসানো</h3>
+<table><thead><tr><th>অপশন</th><th>মান</th><th>ফল</th></tr></thead><tbody><tr><td><code>size</code></td><td><code>s</code></td><td>ছোট, প্রায় ২৬০ পিক্সেল উঁচু</td></tr><tr><td><code>size</code></td><td><code>m</code></td><td>ডিফল্ট, প্রায় ৪২০ পিক্সেল; ফোনে পর্দার অর্ধেক</td></tr><tr><td><code>size</code></td><td><code>l</code></td><td>বড়, পর্দার বেশিরভাগ</td></tr><tr><td><code>side</code></td><td><code>left</code> / <code>right</code></td><td>লেখার পাশে ভাসে (শুধু <code>photo</code>); নিজে থেকে ছোট হয়</td></tr></tbody></table>
+<p>ছবির উচ্চতা ঠিক থাকে আর চওড়া হয় ছবির আকার অনুযায়ী, তাই কোনো ছবি কাটা পড়ে না। <code>pair</code>, <code>grid</code>, <code>scatter</code>-এও <code>size</code> চলে (সারির উচ্চতা ঠিক করে)। পুরো পোস্টের জন্য একবারে: front matter-এ <code>PhotoSize: s</code>।</p>
+<div class="box warn"><span class="box-t">পাশে বসানো যায় না</span><p><code>boarding-pass</code> আর <code>postcard</code> ফ্রেম পাশে বসাতে খুব চওড়া। দিলে বিল্ড থেমে যাবে।</p></div>
+
+<h3>৬.৫ ফ্রেম আর মুড</h3>
+<p>ফ্রেম না দিলে ছবি নরম কোনায় একা দাঁড়ায়। ফ্রেমের নাম দিতে পারেন, বা মুড: মুড দিলে সাইট মানানসই ফ্রেম বেছে নেয়।</p>
+<pre><code>&lt;?! photo boat.jpg frame=&quot;postcard&quot; alt=&quot;A boat at the jetty&quot; caption=&quot;Made it.&quot; place=&quot;Remakri&quot; date=&quot;14 Aug 2026&quot; /?&gt;
+&lt;?! photo bus.jpg frame=&quot;travel&quot; alt=&quot;Our bus at dawn&quot; place=&quot;Dhaka → Bandarban&quot; /?&gt;</code></pre>
+<table><thead><tr><th>মুড</th><th>ফ্রেম</th><th>দেখতে</th><th>যা লাগে</th></tr></thead><tbody><tr><td><code>travel</code></td><td><code>boarding-pass</code></td><td>বোর্ডিং পাস: রুট, সিট, বারকোড</td><td>place=&quot;Dhaka → Bandarban&quot;, date</td></tr><tr><td><code>arrival</code></td><td><code>postcard</code></td><td>পোস্টকার্ড: স্ট্যাম্প, পোস্টমার্ক</td><td>place, date</td></tr><tr><td><code>relax</code></td><td><code>window</code></td><td>প্লেনের জানালা দিয়ে দেখা</td><td></td></tr><tr><td><code>mission</code></td><td><code>dossier</code></td><td>কেস ফাইল, পেপারক্লিপ, লাল সিল</td><td>label = সিলের লেখা</td></tr><tr><td></td><td><code>evidence</code></td><td>কর্ক বোর্ডে পিন করা, লাল সুতা</td><td>label = কার্ডের শিরোনাম</td></tr><tr><td></td><td><code>classified</code></td><td>টপ সিক্রেট ফাইল, কালো দাগ</td><td>label = শিরোনাম</td></tr><tr><td></td><td><code>surveillance</code></td><td>সিসি ক্যামেরার ছবি: REC, সময়</td><td>date = সময়, place</td></tr><tr><td><code>trouble</code></td><td><code>caution</code></td><td>হলুদ-কালো সতর্কতার টেপ</td><td>label = টেপের শব্দ</td></tr><tr><td></td><td><code>cracked</code></td><td>ভাঙা কাচ</td><td></td></tr><tr><td></td><td><code>glitch</code></td><td>ভাঙা সিগন্যাল, রং সরে যাওয়া</td><td>label = এররের লেখা</td></tr><tr><td><code>struggle</code></td><td><code>stained</code></td><td>কোঁচকানো কাগজ, কফির দাগ</td><td></td></tr><tr><td><code>success</code></td><td><code>gilded</code></td><td>সোনালি জাদুঘরের ফ্রেম</td><td>caption = প্লাকের লেখা</td></tr><tr><td><code>milestone</code></td><td><code>newspaper</code></td><td>পত্রিকার কাটিং, সাদা-কালো ছবি</td><td>label = পত্রিকার নাম</td></tr><tr><td></td><td><code>magazine</code></td><td>ম্যাগাজিনের কভার</td><td>label = নাম, place = সংখ্যা</td></tr><tr><td></td><td><code>gazette</code></td><td>পুরোনো হলদে পত্রিকা</td><td>label = পত্রিকার নাম</td></tr><tr><td><code>everyday</code></td><td><code>receipt</code></td><td>দোকানের রসিদ</td><td>place = দোকান, label = মোট</td></tr><tr><td><code>peaceful</code></td><td><code>ambient</code></td><td>ছবির নিজের রং চারপাশে আভা ছড়ায়</td><td></td></tr><tr><td><code>calm</code></td><td><code>matted</code></td><td>চওড়া গ্যালারি ম্যাট</td><td></td></tr><tr><td><code>cozy</code></td><td><code>washi</code></td><td>দুটো নকশাদার ওয়াশি টেপ</td><td></td></tr><tr><td><code>nostalgia</code></td><td><code>deckle</code></td><td>খাঁজকাটা কিনারার পুরোনো প্রিন্ট</td><td></td></tr><tr><td><code>family</code></td><td><code>corners</code></td><td>অ্যালবামের কোনা</td><td></td></tr><tr><td><code>rough</code></td><td><code>torn</code></td><td>ছেঁড়া কাগজের টুকরা</td><td></td></tr></tbody></table>
+<h4>কোন লেআউটে কোন ফ্রেম</h4>
+<table><thead><tr><th>লেআউট</th><th>যে ফ্রেম চলে</th></tr></thead><tbody><tr><td><code>photo</code></td><td>সবগুলো</td></tr><tr><td><code>wide</code></td><td>ambient, gilded, caution, cracked, glitch, surveillance, corners, torn</td></tr><tr><td><code>pair</code>, <code>grid</code></td><td>deckle, corners</td></tr><tr><td><code>scatter</code></td><td>deckle (ডিফল্ট), corners</td></tr><tr><td><code>story</code></td><td>deckle, corners, window</td></tr></tbody></table>
+<p>পুরো পোস্টের <code>photo</code>-গুলোর জন্য একটা ডিফল্ট: front matter-এ <code>PhotoFrame: travel</code>। ফ্রেমের ছাপা লেখা (স্ট্যাম্প, পত্রিকার নাম) বাংলা পাতায় নিজে বাংলা হয়।</p>
+<div class="box tip"><span class="box-t">আসল তথ্য অ্যাট্রিবিউটে দিন</span><p>স্ট্যাম্প, সিট নম্বর, টেপের মতো সাজসজ্জার লেখা শুধু দেখানোর জন্য; Google বা স্ক্রিন রিডার সেগুলো পড়ে না। জায়গা, তারিখ, ক্যাপশনের মতো আসল তথ্য <code>place</code>, <code>date</code>, <code>caption</code>-এ লিখুন।</p></div>
+
+<h2 id="blocks">৭. তৈরি ব্লক</h2>
+<p class="lede">লেখার মাঝে বসানো যায় এমন প্রায় ষাটটা তৈরি জিনিস: টার্মিনাল, API endpoint, টেস্টের ফল, সিনেমার টিকিট, রসিদ … সব বিল্ডের সময় আঁকা হয়, কোনো স্ক্রিপ্ট লাগে না।</p>
+
+<h3>লেখার নিয়ম</h3>
+<pre><code>&lt;?! নাম অবস্থানের-মান key=&quot;value&quot; ?&gt;
+Key: Value          # তথ্যের তালিকা চায় এমন ব্লকে
+@ শিরোনাম           # একটা অংশ শুরু; নিচের Markdown এই অংশের
+&lt;?!/ নাম ?&gt;</code></pre>
+<ul>
+  <li>ভেতরে কিছু না থাকলে নিজেই বন্ধ হয়: <code>&lt;?! keys Ctrl+K /?&gt;</code></li>
+  <li><code>@</code>-এর পরে একটা ফাঁকা জায়গা দিতেই হবে।</li>
+  <li>ভেতরের লেখা Markdown (কোডের ব্লকে কোড যেমন আছে তেমনই দেখায়)।</li>
+  <li>“passed”, “watched”-এর মতো লেবেল বাংলা পাতায় নিজে বাংলা হয়।</li>
+</ul>
+<div class="box warn"><span class="box-t">ব্লকের ট্যাগ ব্যাকটিকের ভেতরে লিখবেন না</span><p>পোস্টে <code>`&lt;?! ... ?&gt;`</code> লিখলেও Statiq সেটা চালিয়ে দেয়। কোনো ব্লকের কথা লিখতে হলে কথায় বর্ণনা দিন।</p></div>
+<div class="box tip"><span class="box-t">সব ব্লক একসাথে দেখতে</span><p><code>dotnet run -- preview --setting ShowDrafts=true</code> চালিয়ে <code>http://localhost:5080/tech/sample-blocks</code> খুলুন। প্রতিটা ব্লকের পুরো রেফারেন্স আছে প্রজেক্টের <code>BLOCKS.md</code> ফাইলে।</p></div>
+
+<h3>৭.১ ব্যাকএন্ড আর কোড</h3>
+<h4>endpoint: একটা API endpoint</h4>
+<pre><code>&lt;?! endpoint POST /api/bookings 201 auth=&quot;Customer&quot; ?&gt;
+একটা খালি স্লট বুক করে।
+@ request
+{ &quot;slotId&quot;: 42 }
+@ response
+{ &quot;id&quot;: 1077 }
+&lt;?!/ endpoint ?&gt;</code></pre>
+<h4>tests: টেস্টের ফল</h4>
+<pre><code>&lt;?! tests title=&quot;ServiceHub.Tests&quot; time=&quot;4.2 s&quot; ?&gt;
++ Booking_a_free_slot_returns_201
+- Refund_after_cancel_is_issued
+~ Slow_report_is_skipped
+&lt;?!/ tests ?&gt;</code></pre>
+<p><code>+</code> পাস, <code>-</code> ফেল, <code>~</code> বাদ। লাইন না দিয়ে সংখ্যাও দেওয়া যায়: <code>passed=56 failed=0</code>।</p>
+<h4>terminal, tree, dbtable</h4>
+<pre><code>&lt;?! terminal title=&quot;servicehub&quot; ?&gt;
+$ dotnet test
+Passed! - Failed: 0, Passed: 56
+&lt;?!/ terminal ?&gt;
+
+&lt;?! tree title=&quot;ServiceHub&quot; ?&gt;
+src/
+  Api/
+    Program.cs  # একটা মন্তব্য
+  * Domain/     # তারকা দিলে লাইনটা হাইলাইট হয়
+&lt;?!/ tree ?&gt;
+
+&lt;?! dbtable Bookings note=&quot;one row per slot&quot; ?&gt;
+Id int pk
+SlotId int fk Slots unique
+Status text # Pending, Confirmed
+&lt;?!/ dbtable ?&gt;</code></pre>
+<table><thead><tr><th>ব্লক</th><th>কাজ</th><th>প্রধান অপশন</th></tr></thead><tbody><tr><td><code>http</code></td><td>কাঁচা request আর response পাশাপাশি</td><td><code>@ request</code>, <code>@ response</code></td></tr><tr><td><code>diff</code></td><td>আগে/পরে পাশাপাশি, বা +/- লাইন</td><td><code>@ before</code>, <code>@ after</code>, <code>lang</code>, <code>title</code></td></tr><tr><td><code>bench</code></td><td>সংখ্যার বার চার্ট; লাইন: <code>লেবেল | মান | নোট</code></td><td><code>unit</code>, <code>better="lower"</code></td></tr><tr><td><code>error</code></td><td>এররটা আগে, তারপর <code>@ what it meant</code>, <code>@ the fix</code></td><td><code>title</code></td></tr><tr><td><code>commit</code></td><td>একটা commit</td><td><code>hash</code>, <code>branch</code>, <code>date</code>, <code>add</code>, <code>del</code>, <code>url</code></td></tr><tr><td><code>adr</code></td><td>সিদ্ধান্তের রেকর্ড</td><td><code>id</code>, <code>title</code>, <code>status</code>, <code>date</code></td></tr><tr><td><code>browser</code>, <code>spec</code>, <code>folder</code>, <code>poster</code>, <code>lab</code>, <code>paperpage</code></td><td>প্রজেক্ট পাতার বস্তুগুলো, পোস্টেও</td><td>BLOCKS.md দেখুন</td></tr></tbody></table>
+
+<h3>৭.২ গবেষণা আর AI</h3>
+<pre><code>&lt;?! results better=&quot;higher&quot; baseline=&quot;mBERT&quot; caption=&quot;Test set, 3 runs&quot; ?&gt;
+| Model | F1 | Acc |
+| mBERT | 0.81 | 0.84 |
+| Ours | 0.87 | 0.88 |
+&lt;?!/ results ?&gt;
+
+&lt;?! confusion labels=&quot;positive; neutral; negative&quot; ?&gt;
+50 3 1
+4 41 6
+0 5 47
+&lt;?!/ confusion ?&gt;
+
+লস কমছে: &lt;?! sparkline values=&quot;2.1, 1.4, 0.9, 0.7&quot; label=&quot;loss&quot; /?&gt;</code></pre>
+<p>আরও: <code>model</code> (মডেল কার্ড), <code>chat</code> (মডেলের সাথে কথোপকথন: <code>@ me</code> ডানে), <code>prompt</code> (কপি বোতামসহ প্রম্পট: <code>@ system</code>, <code>@ user</code>), <code>hypothesis</code> (ধারণা আর ফলাফল, <code>verdict="right|wrong|mixed"</code>)।</p>
+
+<h3>৭.৩ লেখা আর গল্প</h3>
+<pre><code>&lt;?! tldr ?&gt;
+- এক লাইনে মূল কথা
+- আরেকটা মূল কথা
+&lt;?!/ tldr ?&gt;
+
+&lt;?! steps ?&gt;
+@ [x] Install PostgreSQL
+@ Create the database
+&lt;?!/ steps ?&gt;
+
+&lt;?! proscons ?&gt;
+@ EF Core
+দ্রুত শুরু করা যায়।
+@ Dapper
+প্রতিটা কোয়েরি নিজের হাতে।
+&lt;?!/ proscons ?&gt;
+
+&lt;?! receipt title=&quot;What the trip cost&quot; date=&quot;Aug 2026&quot; ?&gt;
+Bus: 1,800
+Boat: 600
+Total: 2,400
+&lt;?!/ receipt ?&gt;
+
+&lt;?! flashcard q=&quot;N+1 কী?&quot; ?&gt;
+একটা তালিকার প্রতিটা জিনিসের জন্য আলাদা কোয়েরি।
+&lt;?!/ flashcard ?&gt;</code></pre>
+<table><thead><tr><th>ব্লক</th><th>কাজ</th></tr></thead><tbody><tr><td><code>timeline</code></td><td><code>@ কখন | কী</code>, নিচে বিস্তারিত</td></tr><tr><td><code>stats</code></td><td>বড় সংখ্যা; লাইন: <code>মান | লেবেল | নোট</code></td></tr><tr><td><code>phone</code></td><td>ফোনের ফ্রেমে স্ক্রিনশট; <code>image</code>, <code>alt</code> (আবশ্যিক), <code>caption</code></td></tr><tr><td><code>glossary</code></td><td><code>শব্দ: অর্থ</code>; ইংরেজি শব্দ বাংলায় বোঝাতে</td></tr><tr><td><code>ticket</code></td><td>বাগের রিপোর্ট: <code>@ symptom</code>, <code>@ cause</code>, <code>@ fix</code>, <code>@ lesson</code></td></tr><tr><td><code>messages</code></td><td>চ্যাট অ্যাপের থ্রেড: <code>@ me 10:42</code> ডানে, অন্য নাম বামে</td></tr><tr><td><code>keys</code></td><td>কিবোর্ডের বোতাম: <code>&lt;?! keys Ctrl+Shift+P /?&gt;</code></td></tr><tr><td><code>quote</code></td><td>বড় উদ্ধৃতি; <code>by</code>, <code>source</code>, <code>link</code></td></tr></tbody></table>
+
+<h2 id="media">৮. মিডিয়া কার্ড, সোশ্যাল পোস্ট আর এমবেড</h2>
+
+<h3>৮.১ মিডিয়া কার্ড</h3>
+<p>সিনেমা, বই, গান … প্রতিটা কার্ডে একটা ছবি দেওয়া যায় (<code>poster</code>, <code>cover</code>, <code>photo</code> বা <code>icon</code>)। না দিলে শিরোনাম থেকে নিজেই একটা কভার আঁকে। ভেতরের লেখা আপনার মন্তব্য। <code>rating</code>-এ <code>4/5</code>, <code>4.5</code> বা <code>8/10</code>: সবসময় পাঁচ তারায় দেখায়।</p>
+<pre><code>&lt;?! movie title=&quot;Arrival&quot; year=2016 director=&quot;Denis Villeneuve&quot; runtime=&quot;116 min&quot; genre=&quot;Sci-fi&quot; rating=&quot;4.5/5&quot; watched=&quot;Mar 2026&quot; ?&gt;
+যা মনে থেকে গেছে।
+&lt;?!/ movie ?&gt;
+
+&lt;?! book title=&quot;Clean Code&quot; author=&quot;Robert C. Martin&quot; pages=464 status=&quot;reading&quot; progress=40 ?&gt;
+নাম দেওয়ার অধ্যায়টা বারবার পড়ি।
+&lt;?!/ book ?&gt;</code></pre>
+<table><thead><tr><th>ব্লক</th><th>কী</th><th>অপশন</th></tr></thead><tbody><tr><td><code>movie</code></td><td>সিনেমা, সিরিজ, ডকুমেন্টারি</td><td>title year kind director cast runtime seasons genre poster rating watched link</td></tr><tr><td><code>book</code></td><td>বই</td><td>title author year pages cover status (reading, read, want, dropped) progress rating link</td></tr><tr><td><code>album</code></td><td>গান/অ্যালবাম</td><td>title artist year genre cover track link</td></tr><tr><td><code>podcast</code></td><td>পডকাস্ট পর্ব</td><td>show episode host length date cover link</td></tr><tr><td><code>place</code></td><td>পোস্টকার্ড</td><td>name where date photo alt map</td></tr><tr><td><code>certificate</code></td><td>কোর্স বা পুরস্কার</td><td>title issuer date id link kind to</td></tr><tr><td><code>event</code></td><td>হ্যাকাথন, টক, মিটআপ</td><td>name date place role result kind link</td></tr><tr><td><code>app</code></td><td>একটা অ্যাপ</td><td>name platform category icon link price</td></tr><tr><td><code>game</code></td><td>গেম</td><td>title year studio platform hours cover rating link</td></tr></tbody></table>
+
+<h3>৮.২ সোশ্যাল পোস্ট আর কমেন্ট</h3>
+<p>স্থির ছবি হিসেবে আঁকা, কোনো নেটওয়ার্ক থেকে কিছু লোড হয় না। অন্যের পোস্ট দেখালে শুধু পাবলিক পোস্ট বা অনুমতি নিয়ে, আর <code>link</code> দিয়ে মূলটার লিংক দিন।</p>
+<pre><code>&lt;?! social platform=&quot;linkedin&quot; name=&quot;S M Hasib Hasnain&quot; role=&quot;Backend developer&quot; date=&quot;4 Mar 2026&quot; likes=120 comments=8 link=&quot;https://...&quot; ?&gt;
+পোস্টের লেখা, Markdown-এ।
+&lt;?!/ social ?&gt;
+
+&lt;?! comments platform=&quot;youtube&quot; title=&quot;3 comments&quot; ?&gt;
+@ A Reader | 2 days ago | 34 | pinned
+দারুণ ব্যাখ্যা।
+@ &gt; S M Hasib Hasnain | 1 day ago | 5 | author
+ধন্যবাদ!
+&lt;?!/ comments ?&gt;</code></pre>
+<p><code>platform</code>: x, threads, bluesky, mastodon, facebook, linkedin, reddit, instagram। কমেন্টে: youtube, reddit, github, hackernews, facebook, stackoverflow, devto, discord, blog। <code>&gt;</code> মানে উত্তর, <code>&gt;&gt;</code> উত্তরের উত্তর। ফ্ল্যাগ: <code>author</code>, <code>pinned</code>, <code>accepted</code>। বড় সংখ্যা নিজেই ছোট হয়: 9800 দেখায় 9.8K।</p>
+
+<h3>৮.৩ এমবেড: ভিডিও, গান, ম্যাপ</h3>
+<p>এগুলো পাঠক “play” চাপার আগে কিছুই লোড করে না, তাই পাতা দ্রুত থাকে আর ট্র্যাকিং হয় না।</p>
+<table><thead><tr><th>ব্লক</th><th>উদাহরণ</th></tr></thead><tbody><tr><td><code>yt</code></td><td><code>&lt;?! yt aircAruvnKk title=&quot;But what is a neural network?&quot; start=60 /?&gt;</code></td></tr><tr><td><code>spotify</code></td><td><code>&lt;?! spotify https://open.spotify.com/track/... title=&quot;...&quot; artist=&quot;...&quot; /?&gt;</code></td></tr><tr><td><code>map</code></td><td><code>&lt;?! map q=&quot;Nilgiri, Bandarban&quot; /?&gt;</code> বা <code>&lt;?! map lat=21.92 lon=92.33 zoom=13 /?&gt;</code></td></tr><tr><td><code>pen</code></td><td><code>&lt;?! pen user=&quot;name&quot; id=&quot;abcdef&quot; /?&gt;</code></td></tr><tr><td><code>figma</code></td><td><code>&lt;?! figma https://www.figma.com/file/... /?&gt;</code></td></tr><tr><td><code>frame</code></td><td><code>&lt;?! frame src=&quot;https://...&quot; title=&quot;Live demo&quot; ratio=&quot;4 / 3&quot; /?&gt;</code></td></tr></tbody></table>
+<p>নিজের সাইট থেকে সাথে সাথে লোড হয়: <code>video</code> (<code>loop="true"</code> দিলে শব্দহীন ঘুরতে থাকা স্ক্রিন রেকর্ডিং), <code>audio</code> (ক্যাসেটের মতো আঁকা), <code>pdf</code> (ডাউনলোড বোতামসহ)। লেখা হাতে দেওয়া কার্ড: <code>repo</code> (GitHub রিপো) আর <code>linkcard</code> (লিংকের প্রিভিউ)।</p>
+<pre><code>&lt;?! video /assets/demo.mp4 poster=&quot;/assets/demo.jpg&quot; caption=&quot;Booking in 20 seconds&quot; /?&gt;
+&lt;?! repo SMHasibHasnain/servicehub-bd lang=&quot;C#&quot; stars=12 topics=&quot;aspnetcore; postgresql&quot; ?&gt;
+Marketplace API for local services in Bangladesh.
+&lt;?!/ repo ?&gt;</code></pre>
+
+<h2 id="projects">৯. প্রজেক্ট আর কেস স্টাডি</h2>
+<p class="lede">প্রতিটা <code>input/work/&lt;নাম&gt;.md</code> ফাইল একটা প্রজেক্ট: /work পাতায় তার কার্ড, আর নিজের একটা কেস স্টাডি পাতা।</p>
+
+<div class="step"><span class="step-n">1</span><div class="step-b"><p><strong>ধরন বাছুন।</strong> প্রতিটা ধরনের চেহারা আলাদা:</p><table><thead><tr><th>Type</th><th>দেখতে</th><th>কোন কাজের জন্য</th></tr></thead><tbody><tr><td><code>backend</code></td><td>ব্লুপ্রিন্ট স্পেক শিট</td><td>API, সার্ভার</td></tr><tr><td><code>webapp</code></td><td>ব্রাউজারের জানালা, স্ক্রিনশটসহ</td><td>লাইভ ওয়েব অ্যাপ</td></tr><tr><td><code>client</code></td><td>ম্যানিলা ক্লায়েন্ট ফাইল</td><td>ক্লায়েন্টের কাজ</td></tr><tr><td><code>tool</code></td><td>টার্মিনাল</td><td>CLI টুল, লাইব্রেরি</td></tr><tr><td><code>creative</code></td><td>সিনেমার পোস্টার</td><td>শর্ট ফিল্ম, ডিজাইন</td></tr><tr><td><code>lab</code></td><td>গ্রাফ পেপারে ল্যাব নোট</td><td>এক্সপেরিমেন্ট</td></tr><tr><td><code>research</code></td><td>গবেষণাপত্রের প্রথম পাতা</td><td>পেপার, থিসিস</td></tr></tbody></table></div></div>
+<div class="step"><span class="step-n">2</span><div class="step-b"><p><strong>ফাইল লিখুন।</strong></p><span class="file">input/work/servicehub-bd.md</span><pre><code>---
+Title: ServiceHub BD
+Type: backend
+Context: &quot;Solo, in progress&quot;
+Year: 2026
+Summary: &quot;A marketplace API for local services in Bangladesh, tested against a real PostgreSQL.&quot;
+Highlights:
+  - Designed the booking flow so a slot can never be booked twice
+  - 56 integration tests against a throwaway PostgreSQL
+Stack: [ASP.NET Core, EF Core, PostgreSQL, xUnit]
+Facts: [&quot;Role: Everything&quot;, &quot;Tests: 56 of 56 pass&quot;]
+Github: https://github.com/SMHasibHasnain/servicehub-bd
+Proof: &quot;56/56 tests passing&quot;
+ProofLink: https://github.com/SMHasibHasnain/servicehub-bd/actions
+Featured: true
+Order: 1
+---
+এখানে কেস স্টাডির লেখা, সাধারণ Markdown আর ব্লকসহ।</code></pre></div></div>
+<div class="step"><span class="step-n">3</span><div class="step-b"><p><strong>ধরন অনুযায়ী বাড়তি জিনিস দিন:</strong> <code>webapp</code>-এ <code>Live</code> আর <code>Cover: /assets/work/&lt;নাম&gt;.png</code>; <code>tool</code>-এ <code>Command: "dotnet tool install -g foo"</code>; <code>client</code> বা <code>creative</code>-এ <code>Quote</code> আর <code>QuoteBy</code>।</p></div></div>
+<div class="step"><span class="step-n">4</span><div class="step-b"><p><strong>গবেষণা হলে</strong> পেপারের তথ্য দিন: <code>Venue</code>, <code>Status</code> (in-progress, under-review, accepted, published, preprint), <code>Abstract</code>, <code>Pdf</code>, <code>Arxiv</code>, <code>Doi</code>, <code>Code</code>, <code>Dataset</code>, <code>Bibtex</code>। BibTeX দিলে “Cite this” অংশ আসে, কপি বোতামসহ।</p></div></div>
+<table><thead><tr><th>চাবি</th><th>কাজ</th></tr></thead><tbody><tr><td><code>Featured: true</code></td><td>হোম পেজে দেখায়</td></tr><tr><td><code>Order</code></td><td>ছোট সংখ্যা আগে</td></tr><tr><td><code>Proof</code> + <code>ProofLink</code></td><td>সবুজ টিক দেওয়া প্রমাণ (টেস্ট পাস, লাইভ সাইট)</td></tr><tr><td><code>SummaryBn</code>, <code>ContextBn</code>, <code>ProofBn</code>, <code>HighlightsBn</code></td><td>বাংলা /bn/work পাতার জন্য বাংলা লেখা</td></tr><tr><td><code>Draft: true</code></td><td>লুকিয়ে রাখে</td></tr></tbody></table>
+<p>প্রজেক্টে কাজের ডায়েরি যোগ করতে পোস্টে <code>Project: servicehub-bd</code> দিন (অধ্যায় ৩.৬)।</p>
+
+<h2 id="customize">১০. পুরো সাইট নিজের মতো সাজানো</h2>
+<p class="lede">কোড না ছুঁয়েই সাইটের প্রায় সব কিছু বদলানো যায়। প্রতিটা ফাইলের উপরে মন্তব্যে নিয়ম লেখা আছে।</p>
+
+<h3>১০.১ আপনার পরিচয়: data/profile.yml</h3>
+<p>নাম, ছোট নাম, বাংলা নাম, ভূমিকা, শহর, ইমেইল, ফোন, GitHub, LinkedIn, সিভি, ছবি, হেডলাইন, পরিচয়, স্ট্যাক, /work পাতার কোড কার্ডের তথ্য। নিচের <code>bn:</code> অংশে বাংলা পাতার জন্য বাংলা লেখা; কোনোটা বাদ দিলে ইংরেজিটা বসে।</p>
+<pre><code>name: S M Hasib Hasnain
+shortName: Hasib
+wordmark: hasib          # হেডারের লোগোর শব্দ
+available: true          # false দিলে &quot;কাজের জন্য প্রস্তুত&quot; সরে যায়
+scholar: &quot;&quot;              # খালি থাকলে সাইটে দেখায় না
+bn:
+  shortName: হাসিব</code></pre>
+<div class="box note"><span class="box-t">লোগোর শব্দ বদলালে</span><p><code>wordmark</code> বদলে <code>python3 tools/make-logo.py</code> চালান। এটা হেডারের লোগো নতুন করে আঁকে আর CSS-এর মাপ ঠিক করে দেয়।</p></div>
+
+<h3>১০.২ ডোমেইন আর সাইটের নাম: settings.yml</h3>
+<p><code>Host</code> বদলালে সব লিংক, sitemap, robots.txt, শেয়ার কার্ড নতুন ডোমেইন নেয়। এখানে ফোনে ফুটারের ভাষার লিংক আর “উপরে ফিরুন” দেখাবে কিনা তার সুইচও আছে।</p>
+
+<h3>১০.৩ সাইটের সব লেখা: data/strings/en.yml আর bn.yml</h3>
+<p>প্রতিটা বোতাম, শিরোনাম, খালি তালিকার বার্তা, মাসের নাম, ছবির ফ্রেমের লেখা, শেয়ার কার্ডের শব্দ। প্রতিটা লাইন <code>চাবি: "লেখা"</code>।</p>
+<pre><code>endmark: &quot;পড়ার জন্য ধন্যবাদ।&quot;
+door.projects: &quot;{n}টা প্রজেক্ট, কেস স্টাডিসহ&quot;
+og.posts: &quot;{n} posts&quot;
+og.posts.one: &quot;{n} post&quot;</code></pre>
+<ul>
+  <li><code>{n}</code>, <code>{name}</code>-এর মতো বন্ধনীর শব্দ সাইট নিজে ভরে দেয়; এগুলো রেখে দিন।</li>
+  <li><code>.one</code> দিয়ে শেষ হওয়া চাবি সংখ্যা ১ হলে ব্যবহার হয় (“1 post”, “2 posts”)।</li>
+  <li>লেখা সবসময় ডাবল কোটে। ভেতরে কোট লাগলে <code>\"</code> লিখুন।</li>
+</ul>
+<div class="box warn"><span class="box-t">দুই ফাইলে একই চাবি</span><p>en.yml-এ কোনো চাবি যোগ করলে bn.yml-এও করতে হবে (আর উল্টোটা)। না করলে বিল্ড থেমে যাবে আর কোন চাবি নেই সেটা বলে দেবে।</p></div>
+
+<h3>১০.৪ রং আর ফন্ট: data/theme.yml</h3>
+<pre><code>colors:
+  light:
+    paper: &quot;#faf6ee&quot;     # পাতার রং
+    pen: &quot;#2652b8&quot;       # লিংক
+    project-webapp: &quot;#3b7d6e&quot;
+  dark:
+    paper: &quot;#1c1a17&quot;
+    pen: &quot;#93b2ff&quot;
+    project-webapp: &quot;#7cc4b3&quot;
+css: &quot;.hello h1 { letter-spacing: -0.03em; }&quot;</code></pre>
+<ul>
+  <li><code>light</code> আর <code>dark</code>-এ একই নামগুলো থাকতে হবে।</li>
+  <li><code>var(--ink)</code> লিখলে অন্য রঙটাই ব্যবহার হয়।</li>
+  <li><code>social</code> অংশে শেয়ার কার্ডের রং আর ফন্ট; সেখানে শুধু <code>#rrggbb</code> চলে।</li>
+  <li><code>css</code>-এ যেকোনো বাড়তি CSS লেখা যায়: অন্য সব বদলানোর পথ।</li>
+  <li>ফন্ট বদলাতে <code>fonts.download</code> বদলে <code>fonts.version</code> বাড়ান, তারপর <code>python3 tools/fetch-fonts.py</code> চালান।</li>
+</ul>
+
+<h3>১০.৫ উপরের ট্যাব: data/nav.yml</h3>
+<pre><code>tabs:
+  - { key: tech, link: /tech/, label: sec.tech, icon: &quot;#d-terminal&quot; }
+  - { key: work, link: /work/, label: work, icon: &quot;#d-briefcase&quot;, separator: true }
+  - { key: about, link: /about, label: about, icon: &quot;#d-user&quot;, also: [now, uses, colophon] }</code></pre>
+<p><code>label</code> হলো strings ফাইলের চাবি (তাই দুই ভাষায় চলে)। <code>also</code>-তে যে পাতাগুলো এই ট্যাবের অংশ। বাংলা পাতায় লিংকের সামনে <code>/bn</code> নিজে বসে।</p>
+
+<h3>১০.৬ ফুটার: data/footer.yml</h3>
+<pre><code>columns:
+  - heading: f.elsewhere
+    icons: true
+    links:
+      - { text: GitHub, link: &quot;{github}&quot;, icon: &quot;#b-github&quot;, rel: me }
+      - { research: true }
+      - { label: f.uses, link: /uses, only: en }
+      - { label: f.feeds, link: /feeds, bn: /bn/feed.xml }</code></pre>
+<table><thead><tr><th>অপশন</th><th>কাজ</th></tr></thead><tbody><tr><td><code>label</code> / <code>text</code></td><td>strings-এর চাবি (দুই ভাষায়), বা হুবহু লেখা</td></tr><tr><td><code>{github}</code></td><td>profile.yml-এর যেকোনো ঘর; ঘরটা খালি হলে লিংকটাই লুকায়</td></tr><tr><td><code>only: en</code></td><td>শুধু ইংরেজি পাতায়</td></tr><tr><td><code>bn:</code></td><td>বাংলা পাতার জন্য আলাদা লিংক</td></tr><tr><td><code>shared: true</code></td><td>দুই ভাষায় একই লিংক (/bn যোগ হয় না)</td></tr><tr><td><code>research: true</code></td><td>Scholar, ORCID, Hugging Face (profile.yml-এ যেগুলো ভরা)</td></tr></tbody></table>
+
+<h3>১০.৭ হোম পেজ: data/home.yml</h3>
+<pre><code>show: [hello, doors, writing, otherLanguage, seriesAndNow, projects]
+latest: { tech: 5, life: 4 }
+series: 3</code></pre>
+<p>কোনো অংশ বাদ দিলে লুকায়, জায়গা বদলালে ক্রম বদলায়। অংশগুলো: <code>hello</code> (শুভেচ্ছা আর ছবি), <code>doors</code> (দুটো কার্ড), <code>writing</code> (সাম্প্রতিক লেখা), <code>otherLanguage</code> (অন্য ভাষার লেখার ফিতা), <code>seriesAndNow</code> (সিরিজ আর /now নোট), <code>projects</code>।</p>
+
+<h3>১০.৮ বাকি ডেটা ফাইল</h3>
+<table><thead><tr><th>ফাইল</th><th>কী</th><th>উদাহরণ</th></tr></thead><tbody><tr><td><code>topics.yml</code></td><td>প্রতিটা বিভাগের বিষয়</td><td><code>- { key: books, name: Books, nameBn: বই, icon: &quot;#d-book&quot;, about: &quot;...&quot; }</code></td></tr><tr><td><code>series.yml</code></td><td>সিরিজের বিবরণ, আইকন বা কভার</td><td><code>- name: Auth from scratch</code><br><code>  about: ...</code></td></tr><tr><td><code>icons.yml</code></td><td>ট্যাগ থেকে আইকন</td><td><code>postgres: postgresql.svg</code></td></tr><tr><td><code>now.yml</code></td><td>/now পাতা আর হোমের স্টিকি নোট</td><td><code>updated: 2026-11-29</code></td></tr><tr><td><code>skills.yml</code></td><td>/work-এর স্কিলের দল</td><td><code>- { name: C#, icon: csharp.svg }</code></td></tr><tr><td><code>practice.yml</code></td><td>প্র্যাকটিস রিপোর তালিকা</td><td><code>- name: ...</code><br><code>  url: ...</code></td></tr></tbody></table>
+<div class="box note"><span class="box-t">কোড লাগবে কোথায়</span><p>নতুন বিভাগ (tech আর life ছাড়া), নতুন প্রজেক্ট ধরন, বা কোনো অংশের HTML গঠন বদলাতে এখনো <code>input/_partials/</code>-এর টেমপ্লেট আর <code>src/</code>-এর কোড ছুঁতে হয়।</p></div>
+
+<h2 id="errors">১১. বিল্ড থেমে গেলে</h2>
+<p class="lede">ভুল কিছু থাকলে সাইট চুপচাপ ভাঙা পাতা বানায় না, থেমে যায় আর বলে দেয় কোথায়। টার্মিনালে <code>[CRIT]</code> বা <code>[ERRO]</code> লাইনটা পড়ুন।</p>
+<table><thead><tr><th>বার্তায় যা লেখা</th><th>মানে</th><th>যা করবেন</th></tr></thead><tbody><tr><td><code>Interface text is out of step</code></td><td>en.yml আর bn.yml-এ চাবি মিলছে না</td><td>বার্তায় বলা চাবিটা অন্য ফাইলে যোগ করুন</td></tr><tr><td><code>Interface text &quot;x&quot; is not in ...</code></td><td>টেমপ্লেট এমন চাবি চাইছে যেটা নেই</td><td>দুই ফাইলেই চাবিটা যোগ করুন</td></tr><tr><td><code>photo &quot;x&quot; needs alt text</code></td><td>ছবির বর্ণনা নেই</td><td><code>alt=&quot;...&quot;</code> বা <code>ফাইল | বর্ণনা</code> দিন</td></tr><tr><td><code>can&#x27;t use frame=</code></td><td>এই লেআউটে এই ফ্রেম চলে না</td><td>৬.৫-এর তালিকা থেকে অন্য ফ্রেম নিন</td></tr><tr><td><code>takes 2 to 6 photos</code></td><td>ছবির সংখ্যা ভুল</td><td>ছবি কমান বা বাড়ান</td></tr><tr><td><code>too wide to sit beside the text</code></td><td>boarding-pass/postcard পাশে</td><td><code>side</code> সরান বা অন্য ফ্রেম নিন</td></tr><tr><td><code>data/nav.yml, line 13: Property &#x27;x&#x27; not found</code></td><td>YAML-এ চাবির বানান ভুল</td><td>সেই লাইনে বানান ঠিক করুন</td></tr><tr><td><code>colors.dark has no ...</code></td><td>light আর dark-এ রঙের নাম মিলছে না</td><td>দুই জায়গায় একই নাম দিন</td></tr><tr><td><code>data/home.yml shows ...</code></td><td>home.yml-এ অচেনা অংশের নাম</td><td>১০.৭-এর নামগুলো ব্যবহার করুন</td></tr><tr><td><code>profile.yml has no field</code></td><td>লিংকে ভুল {ঘর}</td><td>profile.yml-এর আসল ঘরের নাম দিন</td></tr></tbody></table>
+<div class="box tip"><span class="box-t">সন্দেহ হলে</span><p>শেষে যে ফাইল বদলেছেন সেখানে ফিরে যান। YAML-এ ফাঁকা জায়গা (indent) আর কোলন <code>:</code>-এর পরের ফাঁকাটা প্রায়ই ভুলের কারণ।</p></div>
+
+<h2 id="checklist">১২. প্রকাশের আগে চেকলিস্ট</h2>
+<p class="lede">প্রতিটা পোস্ট push করার আগে একবার মিলিয়ে নিন।</p>
+<ul class="check">
+  <li>ফাইল ঠিক ফোল্ডারে (বিভাগ আর ভাষা অনুযায়ী), নাম ছোট হাতের ইংরেজি আর হাইফেনে।</li>
+  <li><code>Title</code> আর এক-দুই বাক্যের <code>Description</code> আছে।</li>
+  <li><code>Published</code> আজকের বা আগের তারিখ; <code>Draft: true</code> মুছে দিয়েছেন।</li>
+  <li><code>Topic</code> topics.yml-এর একটা চাবি; ট্যাগগুলো ঠিক।</li>
+  <li>প্রতিটা ছবির alt লেখা আছে, নাম ছবির বিষয় অনুযায়ী, ছবি ছোট করা।</li>
+  <li>অনুবাদ হলে দুই ফাইলে একই <code>Translation</code>, অনুবাদেরটায় <code>TranslatedFrom</code>।</li>
+  <li>সিরিজ হলে নাম হুবহু এক, <code>SeriesPart</code> ঠিক।</li>
+  <li><code>preview</code>-এ পাতাটা ফোনের মাপেও দেখেছেন (ব্রাউজারের ছোট জানালায়)।</li>
+  <li><code>dotnet run</code> কোনো ভুল ছাড়া শেষ হয়েছে।</li>
+  <li>commit করে <code>master</code>-এ push করেছেন; কয়েক মিনিট পরে লাইভ সাইটে দেখেছেন।</li>
+</ul>
+
+</body></html>

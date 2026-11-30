@@ -1,0 +1,68 @@
+@page {
+  size: A4;
+  margin: 20mm 18mm 22mm;
+  @bottom-center { content: counter(page); font: 9pt "Hind Siliguri"; color: #7d766b; }
+  @top-right { content: string(chapter); font: 8.5pt "Hind Siliguri"; color: #7d766b; }
+}
+@page :first { @bottom-center { content: none; } @top-right { content: none; } }
+
+html { font: 10.5pt/1.65 "Hind Siliguri", sans-serif; color: #23201b; }
+body { margin: 0; }
+
+.cover { page-break-after: always; height: 240mm; display: flex; flex-direction: column; justify-content: center;
+  border-left: 3px solid #d4574a; padding-left: 14mm; }
+.cover h1 { font-size: 30pt; line-height: 1.3; margin: 0 0 6mm; font-weight: 600; }
+.cover-kicker { font: 11pt "JetBrains Mono", monospace; color: #2652b8; margin: 0 0 4mm; }
+.cover-sub { font-size: 13pt; color: #57514a; max-width: 140mm; margin: 0 0 10mm; }
+.cover-meta { font-size: 10pt; color: #7d766b; }
+
+.toc { page-break-after: always; }
+.toc-h { font-size: 18pt; margin: 0 0 6mm; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.toc li { padding: 1.6mm 0; border-bottom: 1px dotted #d8d0c0; font-size: 11pt; }
+.toc a { color: #23201b; text-decoration: none; }
+.toc a::after { content: leader(".") target-counter(attr(href), page); color: #7d766b; }
+
+h2 { string-set: chapter content(); page-break-before: always; font-size: 18pt; line-height: 1.35; margin: 0 0 5mm;
+  padding-bottom: 2mm; border-bottom: 2px solid #23201b; font-weight: 600; }
+h3 { font-size: 13pt; margin: 7mm 0 2.5mm; font-weight: 600; color: #23201b; page-break-after: avoid; }
+h4 { font-size: 11pt; margin: 5mm 0 1.5mm; font-weight: 600; color: #2652b8; page-break-after: avoid; }
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+a { color: #2652b8; }
+strong { font-weight: 600; }
+
+code { font: 8.8pt "JetBrains Mono", monospace; background: #f3ecdf; padding: 0.2mm 1.2mm; border-radius: 1mm; }
+pre { font: 8.6pt/1.5 "JetBrains Mono", "Hind Siliguri", monospace; background: #23201b; color: #ede6d9;
+  padding: 3.5mm 4mm; border-radius: 2mm; margin: 0 0 3.5mm; white-space: pre-wrap; word-break: break-word;
+  page-break-inside: avoid; }
+pre .c { color: #a89f90; }
+pre code { background: none; padding: 0; font: inherit; color: inherit; }
+.file { display: block; font: 8pt "JetBrains Mono", monospace; color: #7d766b; margin: 0 0 1mm; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.3pt; page-break-inside: auto; }
+th, td { text-align: left; vertical-align: top; padding: 1.6mm 2mm; border-bottom: 1px solid #e3dccd; }
+th { background: #f3ecdf; font-weight: 600; }
+tr { page-break-inside: avoid; }
+td code, th code { font-size: 8.2pt; }
+
+.step { display: flex; gap: 3mm; margin: 0 0 3mm; page-break-inside: avoid; }
+.step-n { flex: none; width: 7mm; height: 7mm; border-radius: 50%; background: #2652b8; color: #fff;
+  text-align: center; font-weight: 600; line-height: 7mm; font-size: 10pt; }
+.step-b { flex: 1; }
+.step-b > :last-child { margin-bottom: 0; }
+
+.box { border-radius: 2mm; padding: 3mm 4mm; margin: 0 0 4mm; page-break-inside: avoid; }
+.box > :last-child { margin-bottom: 0; }
+.box-t { font-weight: 600; display: block; margin-bottom: 1mm; }
+.tip { background: #eaf3ec; border-left: 3px solid #1d7f45; }
+.tip .box-t { color: #1d7f45; }
+.warn { background: #fbecea; border-left: 3px solid #d4574a; }
+.warn .box-t { color: #b3261e; }
+.note { background: #eef2fb; border-left: 3px solid #2652b8; }
+.note .box-t { color: #2652b8; }
+
+.lede { font-size: 11.5pt; color: #57514a; margin-bottom: 5mm; }
+.check li { list-style: none; margin-left: -6mm; }
+.check li::before { content: "☐  "; color: #2652b8; }
