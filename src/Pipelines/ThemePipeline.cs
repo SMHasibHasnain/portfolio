@@ -46,7 +46,7 @@ public sealed class ThemePipeline : Pipeline
 
                 return (object)new[]
                 {
-                    context.CreateDocument(new NormalizedPath("css/site.css"), context.GetContentProvider(css, MediaTypes.Css)),
+                    context.CreateDocument(new NormalizedPath("css/site.css"), context.GetContentProvider(CssMinify.Minify(css), MediaTypes.Css)),
                     context.CreateDocument(new NormalizedPath("favicon.svg"), context.GetContentProvider(favicon, "image/svg+xml")),
                 };
             })),

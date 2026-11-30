@@ -107,6 +107,14 @@ public sealed class ThemeFonts
         Preload.TryGetValue(lang, out var files) ? files : Preload.TryGetValue("en", out var en) ? en : new List<string>();
 
     public string Url(string file) => $"/fonts/{Version}/{file}";
+
+    /// <summary>
+    /// The @font-face rules (input/css/fonts.css, written by tools/fetch-fonts.py), minified, for a
+    /// &lt;style&gt; in every page's head: a couple of KB, and the browser finds the fonts without
+    /// first waiting for another stylesheet.
+    /// </summary>
+    public static string FaceCss() =>
+        CssMinify.Minify(File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "input", "css", "fonts.css")));
 }
 
 public sealed class ThemeSocial

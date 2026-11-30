@@ -36,7 +36,7 @@
     case "hello":
       <section class="hello">
         <div>
-          <h1>@Lang.T("hello.hey", lang) <span class="name">@my.ShortName<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14c40-9 90-12 130-8 22 2 42 5 64 3"/></svg></span>@Lang.T("hello.end", lang)</h1>
+          <h1>@Lang.T("hello.hey", lang) <span class="name">@my.ShortName<span class="ul" aria-hidden="true"><svg viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M3 14c40-9 90-12 130-8 22 2 42 5 64 3"/></svg></span></span>@Lang.T("hello.end", lang)</h1>
           <p class="lede">@Html.Raw(Lang.T("hello.lede", lang))</p>
           @if (home.Proof.Show && home.Proof.In(lang).Count > 0)
           {

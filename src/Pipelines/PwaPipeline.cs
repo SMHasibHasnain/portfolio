@@ -106,7 +106,7 @@ public sealed class PwaPipeline : Pipeline
         // the script and the icons. Fonts and pages are saved as they are used, so a Bangla reader
         // never downloads the Latin fonts just for having visited.
         var precache = Lang.Languages.Select(l => l == "en" ? "/offline" : $"/{l}/offline").ToList();
-        precache.AddRange(new[] { "/css/fonts.css", "/css/site.css", "/js/site.js" }.Select(Pwa.Asset));
+        precache.AddRange(new[] { "/css/site.css", "/js/site.js" }.Select(Pwa.Asset));
         precache.AddRange(new[] { "/favicon.svg", "/icon-192.png" });
 
         return template

@@ -120,7 +120,7 @@
 {
 <link rel="preload" href="@theme.Fonts.Url(file)" as="font" type="font/woff2" crossorigin>
 }
-<link rel="stylesheet" href="@Pwa.Asset("/css/fonts.css")">
+<style>@Html.Raw(ThemeFonts.FaceCss())</style>
 <link rel="stylesheet" href="@Pwa.Asset("/css/site.css")">
 @* Labels the stylesheets draw (callouts, footnotes): "css.*" in data/strings/*.yml *@
 <style>@Html.Raw(Lang.StyleText(lang))</style>

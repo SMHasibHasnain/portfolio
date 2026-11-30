@@ -14,11 +14,11 @@
   /* ---- Header: hidden while you scroll down to read, back as soon as you scroll up ---- */
   var top = document.querySelector('.top');
   if (top) {
-    var lastY = window.scrollY, ticking = false;
+    var lastY = 0, ticking = false, ready = false;
     // Three states: "full" near the top of the page, "hidden" while scrolling down, and
     // "peek" when scrolling back up mid-page. On phones the peek header is one slim line
     // instead of two; a bottom margin makes up the difference so the page never jumps.
-    var state = 'full', fullH = top.offsetHeight;
+    var state = 'full', fullH = 0;
     var setState = function (next) {
       if (next === state) return;
       if (state === 'full') fullH = top.offsetHeight;
@@ -30,10 +30,9 @@
       // sticky things below the header (the table of contents) move with it
       root.style.setProperty('--top-h', next === 'hidden' ? '0px' : top.offsetHeight + 'px');
     };
-    root.style.setProperty('--top-h', fullH + 'px');
-    window.addEventListener('resize', function () { if (state === 'full') fullH = top.offsetHeight; });
     var update = function () {
       ticking = false;
+      if (!ready) return;
       var y = window.scrollY, dy = y - lastY;
       if (y <= 4) setState('full');
       else if (dy > 6 && y > fullH) setState('hidden');
@@ -46,7 +45,22 @@
     }, { passive: true });
     // a keyboard user tabbing into the header always gets it back
     top.addEventListener('focusin', function () { if (state === 'hidden') setState(window.scrollY < fullH ? 'full' : 'peek'); });
-    update();
+    // The header's height is read once the browser has laid the page out (a ResizeObserver runs
+    // then), never while it loads: reading it earlier would make the browser lay out the page
+    // ahead of time just to answer. It runs again whenever the header changes size.
+    var measure = function () {
+      if (state === 'full') {
+        fullH = top.offsetHeight;
+        root.style.setProperty('--top-h', fullH + 'px');
+      }
+      if (!ready) {
+        ready = true;
+        lastY = window.scrollY;
+        update();
+      }
+    };
+    if ('ResizeObserver' in window) new ResizeObserver(measure).observe(top);
+    else addEventListener('load', measure);
   }
 
   /* ---- Share: the phone's own share sheet, and "Copy link", where the browser has them ---- */
