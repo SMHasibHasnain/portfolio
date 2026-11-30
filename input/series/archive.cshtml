@@ -42,5 +42,6 @@ IncludeInSitemap: => GetString("GroupKey") != null
   {
     var parts = Document.GetChildren().Select(Post.From).OrderBy(p => p.SeriesPart).ToList();
     @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(parts, Lang: parts.FirstOrDefault()?.Lang ?? "en", ByYear: false))
+    @await Html.PartialAsync("/_partials/_Share.cshtml", new ShareModel(Site.Seo.Link(Document), key, parts.FirstOrDefault()?.Lang ?? "en", parts.FirstOrDefault()?.Lang == "bn" ? "পুরো সিরিজটা শেয়ার করুন" : "share the whole series"))
   }
 </div>

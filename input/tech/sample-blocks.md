@@ -325,3 +325,77 @@ Where every post starts.
 <?! game title="A Sample Game" year=2020 studio="A Studio" platform="PC" hours=60 rating="5/5" ?>
 The one I played through the exam break.
 <?!/ game ?>
+
+## Social posts and comments
+
+<?! social platform="x" name="S M Hasib Hasnain" handle="@hasibhasnain" date="4 Mar 2026" replies=8 reposts=14 likes=120 views=9800 ?>
+Spent the evening replacing a read-then-write with one conditional `UPDATE`. Double bookings: gone. Lines of code: fewer.
+<?!/ social ?>
+
+<?! social platform="linkedin" name="S M Hasib Hasnain" role="Backend developer · C#, .NET" date="2w" likes=212 comments=31 reposts=9 ?>
+I just shipped ServiceHub BD: a booking marketplace with 56 integration tests running against a real PostgreSQL.
+
+Three things I learned:
+- Let the database settle races
+- Test against the real thing
+- Write it down as you go
+<?!/ social ?>
+
+<?! social platform="facebook" name="A Reader" date="Yesterday" likes=48 comments=6 shares=2 ?>
+This post on EF Core migrations finally made it click for me. Sharing with my batch.
+<?!/ social ?>
+
+<?! social platform="reddit" sub="dotnet" handle="u/hasib" date="5h" score=342 comments=57 title="Why I stopped mocking the database in my integration tests" ?>
+After two years of mocks that lied to me, I switched to Testcontainers. Here's what changed.
+<?!/ social ?>
+
+<?! social platform="instagram" handle="hasib.codes" likes=86 comments=4 date="2 days ago" ?>
+Desk at 2 a.m., tests green. #dotnet
+<?!/ social ?>
+
+<?! comments platform="youtube" title="3 comments" ?>
+@ A Reader | 2 days ago | 34 | pinned
+The part about conditional updates saved my semester project.
+@ > S M Hasib Hasnain | 1 day ago | 5 | author
+Glad it helped! The index is the real hero.
+@ >> A Reader | 1 day ago | 1
+Adding it tonight.
+@ Another Reader | 3 hours ago | 2
+Could you do one on Dapper?
+<?!/ comments ?>
+
+<?! comments platform="github" title="Issue #12 · Double bookings" ?>
+@ a-contributor | 3 days ago
+Two confirmations for the same slot at 10:00.
+@ SMHasibHasnain | 2 days ago | | author
+Fixed in a1b2c3d with a conditional update and a unique index.
+<?!/ comments ?>
+
+<?! comments platform="stackoverflow" title="1 answer" ?>
+@ S M Hasib Hasnain | answered Mar 4 | 27 | accepted
+Use `ExecuteUpdateAsync` with the condition in the `Where`. It runs as one statement, so two requests can't both win.
+<?!/ comments ?>
+
+## Embeds
+
+Nothing below loads from another site until you press play.
+
+<?! yt aircAruvnKk title="But what is a neural network?" caption="3Blue1Brown on the basics." /?>
+
+<?! spotify https://open.spotify.com/track/0000000000000000000000 title="A sample track" artist="replace with a real link" /?>
+
+<?! map q="Nilgiri, Bandarban" title="Nilgiri, Bandarban" caption="Where the postcard came from." /?>
+
+<?! pen user="someone" id="abcdef" title="A sample pen" /?>
+
+<?! frame src="https://chatrabash.vercel.app" title="Chatrabash, live" ratio="16 / 10" /?>
+
+<?! repo DIU-Durnibar/Chatrabash lang="C#" topics="aspnetcore; jwt; react" ?>
+A hostel management platform for student hostels.
+<?!/ repo ?>
+
+<?! linkcard https://learn.microsoft.com/ef/core/ title="EF Core documentation" site="Microsoft Learn" ?>
+Everything about Entity Framework Core, from your first model to performance.
+<?!/ linkcard ?>
+
+<?! pdf /assets/S_M_Hasib_Hasnain_CV.pdf title="My CV" pages=2 /?>

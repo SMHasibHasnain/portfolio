@@ -117,5 +117,7 @@
         </ol>
       </section>
     }
+
+    @await Html.PartialAsync("/_partials/_Share.cshtml", new ShareModel(p.Link, p.Name, Heading: "share this project"))
   </div>
 </article>

@@ -219,3 +219,90 @@ cover from the title in a colour of its own. The text inside is your note, in Ma
 What stayed with me.
 <?!/ movie ?>
 ```
+
+---
+
+## Social posts and comments
+
+Static cards: nothing loads from the network, no embed scripts. Each takes the network's colour
+and logo as an accent. Quote other people's posts only when they are public or you have their
+permission, and link to the original with `link="..."`.
+
+**social** — one post.
+```
+<?! social platform="x" name="S M Hasib Hasnain" handle="@hasibhasnain" date="4 Mar 2026" likes=120 reposts=14 replies=8 views=9800 link="https://..." ?>
+The post, in Markdown.
+<?!/ social ?>
+```
+| platform | looks like | extra options |
+| --- | --- | --- |
+| `x` `threads` `bluesky` `mastodon` | a short post with reply / repost / like / views | `views` |
+| `facebook` `linkedin` | a feed post with reaction counts and a Like / Comment / Share bar | `role` (LinkedIn headline), `comments`, `shares` or `reposts` |
+| `reddit` | a vote column, `r/sub`, a title | `sub`, `title`, `score`, `comments` |
+| `instagram` | a square photo with the caption below | `image` (without one, a colour fills the square) |
+
+All of them: `name`, `handle`, `date`, `avatar` (else a letter), `verified="true"`, `image` + `alt`, `link`.
+Big numbers shorten themselves: `9800` shows as `9.8K`.
+
+**comments** — a thread. Each comment starts with `@ name | when | score | flags`; put `>` before
+the name for a reply, `>>` for a reply to a reply.
+```
+<?! comments platform="youtube" title="3 comments" ?>
+@ A Reader | 2 days ago | 34 | pinned
+The comment, in Markdown.
+@ > S M Hasib Hasnain | 1 day ago | 5 | author
+A reply.
+<?!/ comments ?>
+```
+Flags: `author` (or `op`), `pinned`, `accepted` (a green tick, for an answer).
+platform: `youtube`, `reddit`, `github` (boxed comments), `hackernews` (monospace, no avatars),
+`facebook` (bubbles), `stackoverflow`, `devto`, `discord`, or `blog` (the default).
+
+---
+
+## Embeds
+
+YouTube, Spotify, maps, CodePen, Figma and any other page **load nothing until the reader presses
+play**: the block is a picture and a button, and site.js swaps in the real player on click.
+Without JavaScript the button is a link to the original. Each says where it will load from.
+
+| Block | Example | Options |
+| --- | --- | --- |
+| **yt** | `<?! yt aircAruvnKk title="..." /?>` | an id or any YouTube link; `title`, `start` (seconds), `caption`, `ratio`. Plays from youtube-nocookie.com |
+| **spotify** | `<?! spotify https://open.spotify.com/track/... title="..." artist="..." /?>` | track, album, playlist, episode or show |
+| **map** | `<?! map q="Nilgiri, Bandarban" /?>` or `<?! map lat=21.92 lon=92.33 zoom=13 /?>` | a search uses Google Maps, coordinates use OpenStreetMap; `title`, `caption` |
+| **pen** | `<?! pen user="name" id="abcdef" /?>` | a CodePen; `tab` (result, html, css, js) |
+| **figma** | `<?! figma https://www.figma.com/file/... /?>` | |
+| **frame** | `<?! frame src="https://..." title="..." ratio="4 / 3" /?>` | any other page, e.g. a live demo |
+
+Named `yt` and `pen` because Statiq has its own `Youtube` and `CodePen` shortcodes, which load
+at once; those still work if you ever want them.
+
+These load straight away, from this site only:
+
+| Block | Example | Options |
+| --- | --- | --- |
+| **video** | `<?! video /assets/demo.mp4 poster="/assets/demo.jpg" /?>` | `caption`, `loop="true"` (silent, looping, no controls: for short screen recordings) |
+| **audio** | `<?! audio /assets/note.mp3 title="..." by="..." /?>` | drawn as a cassette |
+| **pdf** | `<?! pdf /assets/cv.pdf title="My CV" pages=2 /?>` | a viewer with a download button |
+
+And two cards that are written in, so the build never calls another site:
+
+**repo** — a GitHub repository.
+```
+<?! repo SMHasibHasnain/servicehub-bd lang="C#" stars=12 forks=2 topics="aspnetcore; postgresql" updated="Mar 2026" ?>
+The description.
+<?!/ repo ?>
+```
+
+**linkcard** — a link preview: `<?! linkcard https://... title="..." site="..." image="..." ?>` description `<?!/ linkcard ?>`.
+
+---
+
+## Share buttons
+
+Every post, project and series page ends with share buttons: X, Facebook, LinkedIn, WhatsApp,
+Telegram, Reddit and email. They are plain links to each network's own share page, so no
+script or tracker from any of them loads here. site.js adds "Copy link", and on phones the
+phone's own share sheet. The partial is `input/_partials/_Share.cshtml`; the list of networks
+is in `src/Share/Share.cs`.

@@ -49,6 +49,48 @@
     update();
   }
 
+  /* ---- Share: the phone's own share sheet, and "Copy link", where the browser has them ---- */
+  document.querySelectorAll('.share').forEach(function (box) {
+    var native = box.querySelector('[data-share-native]');
+    if (native && navigator.share) {
+      native.hidden = false;
+      native.querySelector('button').addEventListener('click', function () {
+        var b = this;
+        navigator.share({ title: b.dataset.title, url: b.dataset.url }).catch(function () {});
+      });
+    }
+    var copy = box.querySelector('[data-share-copy]');
+    if (copy && navigator.clipboard) {
+      copy.hidden = false;
+      var btn = copy.querySelector('button'), label = btn.querySelector('span'), text = label.textContent;
+      btn.addEventListener('click', function () {
+        navigator.clipboard.writeText(btn.dataset.url).then(function () {
+          label.textContent = btn.dataset.done;
+          btn.classList.add('done');
+          setTimeout(function () { label.textContent = text; btn.classList.remove('done'); }, 1800);
+        });
+      });
+    }
+  });
+
+  /* ---- Embeds: nothing from YouTube, Spotify or a map loads until the reader asks for it ---- */
+  document.querySelectorAll('[data-embed]').forEach(function (box) {
+    var go = box.querySelector('.embed-go');
+    if (!go) return;
+    go.addEventListener('click', function (e) {
+      e.preventDefault();
+      var f = document.createElement('iframe');
+      f.src = box.dataset.embed;
+      f.title = box.dataset.title || '';
+      f.loading = 'lazy';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write';
+      f.setAttribute('allowfullscreen', '');
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      box.querySelector('.embed-stage').replaceChildren(f);
+      box.classList.add('is-live');
+    });
+  });
+
   var prose = document.querySelector('.prose');
   if (!prose) return;
   var bn = (prose.closest('[lang]') || root).lang === 'bn';

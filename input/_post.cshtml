@@ -170,6 +170,8 @@
         </ul>
       }
 
+      @await Html.PartialAsync("/_partials/_Share.cshtml", new ShareModel(post.Link, post.Title, lang))
+
       @if (series.Count > 1)
       {
         <nav class="pager" aria-label="Series">
