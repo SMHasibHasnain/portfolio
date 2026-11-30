@@ -25,7 +25,8 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 | Social card generator (og:image) | `src/Og/`, `src/Pipelines/OgPipeline.cs`, fonts in `og/fonts/`. Every post, project and indexable page gets its own 1200×630 card; `Image: /path.png` in front matter overrides it |
 | Projects (one file each: data, type and case study) | `input/work/<slug>.md` |
 | Layouts and partials | `input/_layout.cshtml`, `input/_post.cshtml`, `input/_partials/` |
-| Styles and script | `input/css/site.css`, `input/js/site.js` |
+| Colours (light and dark), fonts, page widths, social card colours and fonts, extra CSS | `data/theme.yml` |
+| Styles and script. `_site.css` becomes `/css/site.css` with the theme's tokens written in; `_favicon.svg` takes the theme's colours | `input/css/_site.css`, `input/css/blocks.css`, `input/js/site.js`, `input/_favicon.svg` |
 | C# helpers and pipelines (JSON API, sitemap) | `src/` |
 | Site settings, including the domain (`Host`, used by links, JSON-LD, sitemap, robots.txt and social cards) | `settings.yml` |
 | Header logo word and social card wordmark (`wordmark` in profile; redraw with `python3 tools/make-logo.py`) | `data/profile.yml` |

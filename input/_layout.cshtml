@@ -5,6 +5,7 @@
     // The ready-made blocks (src/Blocks) bring their own stylesheet; pages without one skip it.
     bool usesBlocks = (await Document.GetContentStringAsync()).Contains("class=\"blk");
     Profile me = SiteData.Profile;
+    ThemeData theme = SiteData.Theme;
 
     bool isWriting = Document.Source.Extension == ".md" && Writing.Kinds.Contains(Document.GetString(SiteKeys.Kind));
     Post post = isWriting ? Post.From(Document) : null;
@@ -98,8 +99,8 @@
 <meta name="twitter:description" content="@Seo.Attr(description)">
 <meta name="twitter:image" content="@ogImage">
 <meta name="twitter:image:alt" content="@Seo.Attr(imageAlt)">
-<meta name="theme-color" content="#faf6ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1c1a17" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="@theme.Colors["light"]["paper"]" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="@theme.Colors["dark"]["paper"]" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.all", lang, ("name", me.Name))" href="/feed.xml">
 <link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.tech", lang, ("name", me.Name))" href="/tech/feed.xml">
@@ -107,16 +108,11 @@
 <link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.bn", lang, ("name", me.Name))" href="/bn/feed.xml">
 <link rel="alternate" type="application/json" title="@Lang.T("api.link", lang)" href="/api/me.json">
 @* Fonts come from this site (tools/fetch-fonts.py). The faces the first screen needs are preloaded:
-   the body text and the heading font, in the page's script. *@
-@if (lang == "bn")
+   fonts.preload in data/theme.yml, per page language. *@
+@foreach (string file in theme.Fonts.PreloadFor(lang))
 {
-<link rel="preload" href="/fonts/v1/hind-siliguri-normal-400-bengali.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="@theme.Fonts.Url(file)" as="font" type="font/woff2" crossorigin>
 }
-else
-{
-<link rel="preload" href="/fonts/v1/ibm-plex-sans-normal-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
-}
-<link rel="preload" href="/fonts/v1/fraunces-normal-300-900-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/site.css">
 @* Labels the stylesheets draw (callouts, footnotes): "css.*" in data/strings/*.yml *@

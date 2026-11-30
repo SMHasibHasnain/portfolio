@@ -30,7 +30,8 @@ public sealed class OgPipeline : Pipeline
                 using var renderer = new OgRenderer(
                     Path.Combine(root, "og", "fonts"),
                     Path.Combine(root, "input", "assets", "icons"),
-                    Path.Combine(root, "input", "_partials", "_Icons.cshtml"));
+                    Path.Combine(root, "input", "_partials", "_Icons.cshtml"),
+                    SiteData.Theme);
 
                 var cards = Cards(content, archives).DistinctBy(c => c.Link).ToList();
                 var documents = new List<IDocument>();
@@ -198,14 +199,13 @@ public static class Og
         return new OgCard(title, description, lang, variant, label, accent, icon, meta, photo, caption);
     }
 
-    public static string Accent(string kind) => kind switch
+    /// <summary>
+    /// The card's accent: the section's colour ("tech", "life") or a project type's
+    /// ("project-webapp"), from the light theme in data/theme.yml; anything else gets the pen colour.
+    /// </summary>
+    public static string Accent(string kind)
     {
-        "life" => "#b5533c",
-        "project-webapp" => "#3b7d6e",
-        "project-client" => "#a8742a",
-        "project-tool" => "#23201b",
-        "project-creative" => "#9b3b52",
-        "project-lab" => "#3f8a3a",
-        _ => "#2652b8",
-    };
+        ThemeData theme = SiteData.Theme;
+        return theme.LightValue(theme.HasColor(kind) ? kind : "pen");
+    }
 }

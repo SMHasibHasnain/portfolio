@@ -9,71 +9,7 @@
    Rule       one hand-written accent per view, not ten. Lively, never cluttered. */
 
 /* ---------- Tokens ---------- */
-:root {
-  --paper: #faf6ee;
-  --paper-2: #f3ecdf;
-  --card: #fffdf8;
-  --ink: #23201b;
-  --ink-2: #57514a;
-  --ink-3: #7d766b;
-  --rule: rgb(35 32 27 / 0.1);
-  --rule-2: rgb(35 32 27 / 0.18);
-  --dot: rgb(35 32 27 / 0.085);
-  --card-rule: rgb(70 110 190 / 0.16);
-  --margin: #d4574a;
-  --pen: #2652b8;
-  --marker: rgb(255 214 64 / 0.55);
-  --marker-strong: rgb(255 206 40 / 0.75);
-  --sticky: #fff0a3;
-  --sticky-ink: #3a3420;
-  --tape: rgb(214 87 74 / 0.22);
-  --tape-2: rgb(38 82 184 / 0.16);
-  --pass: #1d7f45;
-  --tech: #2652b8;
-  --life: #b5533c;
-  --shadow: 0 1px 1px rgb(35 32 27 / 0.04), 0 6px 18px -6px rgb(35 32 27 / 0.12);
-  --shadow-lift: 0 2px 2px rgb(35 32 27 / 0.05), 0 14px 30px -10px rgb(35 32 27 / 0.2);
-
-  --display: "Fraunces", "Tiro Bangla", Georgia, serif;
-  --serif: "Newsreader", "Tiro Bangla", Georgia, serif;
-  --sans: "IBM Plex Sans", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --hand: "Caveat", "Hind Siliguri", cursive;
-  /* Bangla words in the page's chrome. English pages swap in a tiny cut of the font (see below). */
-  --bn-ui: "Hind Siliguri";
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  --wrap: 1120px;
-  --text: 620px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  color-scheme: light;
-}
-
-[data-theme="dark"] {
-  --paper: #1c1a17;
-  --paper-2: #25221e;
-  --card: #221f1b;
-  --ink: #ede6d9;
-  --ink-2: #b9b0a1;
-  --ink-3: #8f877a;
-  --rule: rgb(237 230 217 / 0.09);
-  --rule-2: rgb(237 230 217 / 0.17);
-  --dot: rgb(237 230 217 / 0.06);
-  --card-rule: rgb(143 176 255 / 0.1);
-  --margin: #e0796b;
-  --pen: #93b2ff;
-  --marker: rgb(214 170 30 / 0.35);
-  --marker-strong: rgb(214 170 30 / 0.5);
-  --sticky: #423a22;
-  --sticky-ink: #f2e7b8;
-  --tape: rgb(224 121 107 / 0.25);
-  --tape-2: rgb(147 178 255 / 0.18);
-  --pass: #5cc98a;
-  --tech: #93b2ff;
-  --life: #e8957c;
-  --shadow: 0 1px 1px rgb(0 0 0 / 0.2), 0 8px 20px -8px rgb(0 0 0 / 0.5);
-  --shadow-lift: 0 2px 2px rgb(0 0 0 / 0.25), 0 16px 32px -10px rgb(0 0 0 / 0.6);
-  color-scheme: dark;
-}
+/* @theme-tokens: written from data/theme.yml */
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -1100,8 +1036,7 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 /* ======================================================================
    The two doors: a manila folder (hiring) and a stack of pages (reading)
    ====================================================================== */
-:root { --manila: #ecd6a3; --manila-2: #e2c78a; --manila-ink: #3d3220; --stamp: #1d7f45; }
-[data-theme="dark"] { --manila: #4a3e26; --manila-2: #57492c; --manila-ink: #f1e3c2; --stamp: #6fd39a; }
+/* colours: manila, manila-2, manila-ink and stamp in data/theme.yml */
 
 .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 96px; align-items: stretch; }
 .door { position: relative; display: flex; flex-direction: column; min-height: 300px; padding: 34px 32px 28px; transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease); }
@@ -1162,19 +1097,14 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 /* ======================================================================
    Project types. One accent and one material per type.
    ====================================================================== */
-.pcard--backend  { --pt: var(--pen); }
-.pcard--webapp   { --pt: #3b7d6e; }
-.pcard--client   { --pt: #a8742a; }
-.pcard--tool     { --pt: #23201b; }
-.pcard--creative { --pt: #9b3b52; }
-.pcard--lab      { --pt: #3f8a3a; }
-.pcard--research { --pt: #7a2e2e; }
-[data-theme="dark"] .pcard--webapp { --pt: #7cc4b3; }
-[data-theme="dark"] .pcard--client { --pt: #e3b46a; }
-[data-theme="dark"] .pcard--tool { --pt: #ede6d9; }
-[data-theme="dark"] .pcard--creative { --pt: #e58aa0; }
-[data-theme="dark"] .pcard--lab { --pt: #8fd48a; }
-[data-theme="dark"] .pcard--research { --pt: #e0a090; }
+/* each type's colour is a token in data/theme.yml (project-<type>), for both themes */
+.pcard--backend  { --pt: var(--project-backend); }
+.pcard--webapp   { --pt: var(--project-webapp); }
+.pcard--client   { --pt: var(--project-client); }
+.pcard--tool     { --pt: var(--project-tool); }
+.pcard--creative { --pt: var(--project-creative); }
+.pcard--lab      { --pt: var(--project-lab); }
+.pcard--research { --pt: var(--project-research); }
 
 .pfilters button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 999px; font-size: 14px; color: var(--ink-2); transition: all 0.15s var(--ease); }
 .pfilters button:hover { border-color: var(--ink); color: var(--ink); }
@@ -1216,11 +1146,9 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 
 /* ---------- Case study: the sheet per type ---------- */
 .case .case-type { color: var(--pt, var(--ink-3)); }
-.case--backend { --pt: var(--pen); } .case--webapp { --pt: #3b7d6e; } .case--client { --pt: #a8742a; }
-.case--tool { --pt: var(--ink); } .case--creative { --pt: #9b3b52; } .case--lab { --pt: #3f8a3a; }
-[data-theme="dark"] .case--webapp { --pt: #7cc4b3; } [data-theme="dark"] .case--client { --pt: #e3b46a; }
-[data-theme="dark"] .case--creative { --pt: #e58aa0; } [data-theme="dark"] .case--lab { --pt: #8fd48a; }
-.case--research { --pt: #7a2e2e; } [data-theme="dark"] .case--research { --pt: #e0a090; }
+.case--backend { --pt: var(--project-backend); } .case--webapp { --pt: var(--project-webapp); } .case--client { --pt: var(--project-client); }
+.case--tool { --pt: var(--project-tool); } .case--creative { --pt: var(--project-creative); } .case--lab { --pt: var(--project-lab); }
+.case--research { --pt: var(--project-research); }
 .case .case-type .i { width: 14px; height: 14px; }
 .case .case-type::before { display: none; }
 .btn--proof { color: var(--pass); border-color: var(--pass); }
@@ -1315,8 +1243,7 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 @media (max-width: 640px) { .sheet-paper { padding: 20px 20px 24px; } .paper-abstract p { text-align: left; } }
 
 /* on a post: the paper it reads, as a small first page (same masthead as .sheet-paper) */
-.papercard { --pt: #7a2e2e; display: grid; gap: 6px; margin-top: 22px; padding: 4px 22px 16px; background: var(--card); border: 1px solid var(--rule); border-radius: 2px; box-shadow: var(--shadow); font-family: var(--serif); }
-[data-theme="dark"] .papercard { --pt: #e0a090; }
+.papercard { --pt: var(--project-research); display: grid; gap: 6px; margin-top: 22px; padding: 4px 22px 16px; background: var(--card); border: 1px solid var(--rule); border-radius: 2px; box-shadow: var(--shadow); font-family: var(--serif); }
 .papercard-mast { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 14px; margin: 0 -22px 4px; padding: 8px 22px 6px; border-top: 3px double var(--pt); border-bottom: 1px solid var(--pt); font: italic 400 14px/1.3 var(--serif); color: var(--ink-3); }
 .papercard-mast .hand { font-style: normal; font-size: 21px; color: var(--pt); }
 .papercard-title { font: 560 20px/1.3 var(--display); color: var(--ink); text-wrap: balance; }

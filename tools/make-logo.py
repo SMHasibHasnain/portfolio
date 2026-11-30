@@ -7,7 +7,7 @@ file, which saves ~150 KB on every page that has no other italic heading.
     python3 tools/make-logo.py        (after tools/fetch-fonts.py)
 
 Writes input/assets/wordmark.svg; the header shows it as a CSS mask, so it takes the text colour.
-Also updates the wordmark's width-to-height ratio in input/css/site.css, so the header fits the new word.
+Also updates the wordmark's width-to-height ratio in input/css/_site.css, so the header fits the new word.
 """
 import os, re, sys
 from fontTools.ttLib import TTFont
@@ -59,11 +59,11 @@ print(f"wrote {os.path.relpath(out, root)}: {len(svg)} bytes, aspect ratio {rati
       f"ink height {vb[3] / upm * SIZE:.2f}px at {SIZE}px", file=sys.stderr)
 
 # The header sizes the mask from this ratio; keep it in step with the new word.
-css_path = os.path.join(root, "input", "css", "site.css")
+css_path = os.path.join(root, "input", "css", "_site.css")
 with open(css_path, encoding="utf-8") as f:
     css = f.read()
 css, n = re.subn(r"(\.brand-name \{[^}]*?width: calc\(var\(--wm\) \* )[\d.]+(\))", rf"\g<1>{ratio:.4f}\2", css)
 if n != 1:
-    sys.exit("could not find the .brand-name width in input/css/site.css")
+    sys.exit("could not find the .brand-name width in input/css/_site.css")
 with open(css_path, "w", encoding="utf-8") as f:
     f.write(css)

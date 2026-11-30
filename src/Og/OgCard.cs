@@ -26,7 +26,7 @@ public sealed record OgCard(
     public string Hash()
     {
         string photo = Photo is not null && File.Exists(Photo) ? $"{Photo}|{File.GetLastWriteTimeUtc(Photo).Ticks}" : "";
-        string key = string.Join("\u001f", OgRenderer.Version, SiteData.Profile.Brand, Seo.Host, Title, Description, Lang, Variant, Label, Accent, Icon, Meta, photo, Caption ?? "");
+        string key = string.Join("\u001f", OgRenderer.Version, SiteData.Profile.Brand, Seo.Host, SiteData.Theme.SocialSignature(), Title, Description, Lang, Variant, Label, Accent, Icon, Meta, photo, Caption ?? "");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16].ToLowerInvariant();
     }
 }
@@ -38,29 +38,36 @@ public sealed record OgCard(
 /// </summary>
 public sealed class OgRenderer : IDisposable
 {
-    public const string Version = "5";
+    public const string Version = "6";
     private const int W = 1200, H = 630;
     private const float Left = 150, StickerSize = 170;
     private const float BrandGap = 14; // space between the wordmark and the domain
 
-    private static readonly SKColor Ink = SKColor.Parse("#23201b");
-    private static readonly SKColor Ink2 = SKColor.Parse("#57514a");
-    private static readonly SKColor Ink3 = SKColor.Parse("#7d766b");
-    private static readonly SKColor Margin = SKColor.Parse("#d4574a");
-    private static readonly SKColor Pass = SKColor.Parse("#1d7f45");
+    // Colours from data/theme.yml (light theme); the cards can't read CSS.
+    private readonly SKColor Ink, Ink2, Ink3, Margin, Pass, Pen, Paper, PaperLife, Card;
 
     private readonly SKTypeface _title, _hand, _mono, _bn, _bnBold;
     private readonly SKShaper _bnShaper, _bnBoldShaper;
     private readonly string _iconsDir;
     private readonly Dictionary<string, string> _sprite;
 
-    public OgRenderer(string fontsDir, string iconsDir, string spriteFile)
+    public OgRenderer(string fontsDir, string iconsDir, string spriteFile, ThemeData theme)
     {
-        _title = Variable(Path.Combine(fontsDir, "Fraunces.ttf"), ("wght", 600), ("opsz", 72), ("SOFT", 50), ("WONK", 0));
-        _hand = Variable(Path.Combine(fontsDir, "Caveat.ttf"), ("wght", 600));
-        _mono = Variable(Path.Combine(fontsDir, "JetBrainsMono.ttf"), ("wght", 400));
-        _bn = SKTypeface.FromFile(Path.Combine(fontsDir, "HindSiliguri-Regular.ttf"));
-        _bnBold = SKTypeface.FromFile(Path.Combine(fontsDir, "HindSiliguri-SemiBold.ttf"));
+        (Ink, Ink2, Ink3) = (theme.Color("ink"), theme.Color("ink-2"), theme.Color("ink-3"));
+        (Margin, Pass, Pen) = (theme.Color("margin"), theme.Color("pass"), theme.Color("pen"));
+        (Paper, Card) = (theme.Color("paper"), theme.Color("card"));
+        PaperLife = ThemeData.Hex(theme.Social.PaperLife, "social.paperLife");
+
+        SKTypeface Font(string role)
+        {
+            SocialFont f = theme.Social.Font(role);
+            return Variable(Path.Combine(fontsDir, f.File), f.Axes.Select(a => (a.Key, a.Value)).ToArray());
+        }
+        _title = Font("title");
+        _hand = Font("hand");
+        _mono = Font("mono");
+        _bn = Font("bangla");
+        _bnBold = Font("banglaBold");
         _bnShaper = new SKShaper(_bn);
         _bnBoldShaper = new SKShaper(_bnBold);
         _iconsDir = iconsDir;
@@ -161,17 +168,13 @@ public sealed class OgRenderer : IDisposable
 
     // ---------- pieces ----------
 
-    private static void DrawPaper(SKCanvas c, string variant)
+    private void DrawPaper(SKCanvas c, string variant)
     {
-        SKColor paper = variant switch
-        {
-            "life" => SKColor.Parse("#f7ede0"),
-            _ => SKColor.Parse("#faf6ee"),
-        };
+        SKColor paper = variant == "life" ? PaperLife : Paper;
         c.Clear(paper);
 
         // dot grid
-        using var dot = Fill(new SKColor(35, 32, 27, 26));
+        using var dot = Fill(Ink.WithAlpha(26));
         for (float dx = 12; dx < W; dx += 24)
             for (float dy = 12; dy < H; dy += 24)
                 c.DrawCircle(dx, dy, 1.4f, dot);
@@ -193,13 +196,13 @@ public sealed class OgRenderer : IDisposable
             shadow.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 14);
             c.DrawRoundRect(x + 4, y + 12, StickerSize, StickerSize, 22, 22, shadow);
         }
-        using (var card = Fill(SKColor.Parse("#fffdf8")))
+        using (var card = Fill(Card))
             c.DrawRoundRect(x, y, StickerSize, StickerSize, 22, 22, card);
-        using (var edge = Stroke(new SKColor(35, 32, 27, 40), 1.5f))
+        using (var edge = Stroke(Ink.WithAlpha(40), 1.5f))
             c.DrawRoundRect(x, y, StickerSize, StickerSize, 22, 22, edge);
 
         // washi tape across the top corner
-        using (var tape = Fill(variant == "life" ? Margin.WithAlpha(70) : new SKColor(38, 82, 184, 50)))
+        using (var tape = Fill(variant == "life" ? Margin.WithAlpha(70) : Pen.WithAlpha(50)))
         {
             c.Save();
             c.RotateDegrees(-28, x + 20, y + 4);
@@ -237,9 +240,9 @@ public sealed class OgRenderer : IDisposable
             shadow.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 16);
             c.DrawRect(p.X + 6, p.Y + 14, p.Width, p.Height, shadow);
         }
-        using (var paper = Fill(SKColor.Parse("#fffdf8")))
+        using (var paper = Fill(Card))
             c.DrawRect(p.X, p.Y, p.Width, p.Height, paper);
-        using (var edge = Stroke(new SKColor(35, 32, 27, 34), 1.2f))
+        using (var edge = Stroke(Ink.WithAlpha(34), 1.2f))
             c.DrawRect(p.X, p.Y, p.Width, p.Height, edge);
 
         // The photo, cropped from its centre (a little above, where faces usually are).
@@ -249,7 +252,7 @@ public sealed class OgRenderer : IDisposable
         var crop = SKRect.Create((photo.Width - cw) / 2, (photo.Height - ch) * 0.4f, cw, ch);
         using (SKImage img = SKImage.FromBitmap(photo))
             c.DrawImage(img, crop, box, new SKSamplingOptions(SKCubicResampler.Mitchell));
-        using (var inner = Stroke(new SKColor(35, 32, 27, 30), 1f))
+        using (var inner = Stroke(Ink.WithAlpha(30), 1f))
             c.DrawRect(box, inner);
 
         if (!string.IsNullOrWhiteSpace(caption))
@@ -269,7 +272,7 @@ public sealed class OgRenderer : IDisposable
         }
 
         // two pieces of washi tape holding it to the page
-        using (var tape = Fill(variant == "life" ? Margin.WithAlpha(70) : new SKColor(38, 82, 184, 50)))
+        using (var tape = Fill(variant == "life" ? Margin.WithAlpha(70) : Pen.WithAlpha(50)))
         {
             c.Save();
             c.RotateDegrees(-32, p.X + 8, p.Y + 6);
@@ -289,7 +292,7 @@ public sealed class OgRenderer : IDisposable
         float y = H - 62;
 
         // the site mark: a page with a margin line and a green check
-        using (var bg = Fill(SKColor.Parse("#fffdf8")))
+        using (var bg = Fill(Card))
             c.DrawRoundRect(Left, y - 30, 40, 40, 9, 9, bg);
         using (var edge = Stroke(Ink, 2.2f))
             c.DrawRoundRect(Left, y - 30, 40, 40, 9, 9, edge);
@@ -457,7 +460,16 @@ public sealed class OgRenderer : IDisposable
 
     private static SKTypeface Variable(string file, params (string Axis, float Value)[] axes)
     {
-        SKTypeface baseFace = SKTypeface.FromFile(file);
+        SKTypeface baseFace = SKTypeface.FromFile(file)
+            ?? throw new FileNotFoundException($"Social card font {file} is missing or unreadable (social.fonts in data/theme.yml).");
+        if (axes.Length == 0)
+        {
+            return baseFace;
+        }
+        if (axes.FirstOrDefault(a => a.Axis.Length != 4) is { Axis: not null } bad)
+        {
+            throw new InvalidOperationException($"Font axis \"{bad.Axis}\" in data/theme.yml must be a four-letter tag such as wght.");
+        }
         var coords = axes.Select(a => new SKFontVariationPositionCoordinate
         {
             Axis = (uint)(a.Axis[0] << 24 | a.Axis[1] << 16 | a.Axis[2] << 8 | a.Axis[3]),

@@ -7,25 +7,22 @@ no request to another domain, and the main faces can be preloaded.
 
 Writes input/fonts/<version>/*.woff2 and input/css/fonts.css. Only the latin, latin-ext and
 bengali subsets are kept; each @font-face keeps its unicode-range, so a browser still fetches
-only the files a page's text needs. Change FAMILIES and bump VERSION to update.
+only the files a page's text needs. To change fonts, edit fonts.download in data/theme.yml
+(and bump fonts.version), then run this again.
 """
 import os, re, shutil, sys, urllib.request
 
-VERSION = "v1"
-FAMILIES = [
-    # Headings. SOFT and WONK give the soft corners and the wonky italic, so they stay.
-    "Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1",
-    "IBM+Plex+Sans:ital,wght@0,400..700;1,400..700",   # body text
-    "Newsreader:ital,wght@0,400..600;1,400..600",       # quotes and the paper pages
-    "JetBrains+Mono:wght@400..800",                      # code
-    "Caveat:wght@500..700",                              # handwriting
-    "Hind+Siliguri:wght@400;500;600",                    # Bangla body text
-    "Tiro+Bangla:ital@0;1",                              # Bangla serif
-]
+import yaml  # PyYAML
+
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# The families and the version folder are fonts.download and fonts.version in data/theme.yml.
+with open(os.path.join(root, "data", "theme.yml"), encoding="utf-8") as f:
+    theme_fonts = yaml.safe_load(f)["fonts"]
+VERSION = theme_fonts["version"]
+FAMILIES = theme_fonts["download"]
 KEEP = {"latin", "latin-ext", "bengali"}
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
 
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out_dir = os.path.join(root, "input", "fonts", VERSION)
 css_path = os.path.join(root, "input", "css", "fonts.css")
 

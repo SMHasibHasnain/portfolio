@@ -1,0 +1,128 @@
+# The look of the site. tools and the build read this file; nothing here needs code.
+#
+# colors   every colour token, for the light and the dark theme (both need the same names).
+#          A value is any CSS colour, or var(--name) to reuse another token.
+#          The stylesheets use them as var(--name).
+# fonts    which fonts to download, which one each role uses, and which files load first.
+#          (bnUi is the font for Bangla words in the page chrome on English pages.)
+# layout   page widths and the easing curve for movement.
+# social   colours and fonts on the generated social cards (og:image), which are PNGs and
+#          can't read CSS, so they take plain #rrggbb values from the light theme.
+# css      any extra CSS, added at the end of site.css. The way to change anything else.
+
+colors:
+  light:
+    paper: "#faf6ee"   # page background
+    paper-2: "#f3ecdf"   # a slightly darker paper (hover, code)
+    card: "#fffdf8"   # cards and sheets on the paper
+    ink: "#23201b"   # main text
+    ink-2: "#57514a"   # secondary text
+    ink-3: "#7d766b"   # quiet text (dates, meta)
+    rule: "rgb(35 32 27 / 0.1)"   # thin lines
+    rule-2: "rgb(35 32 27 / 0.18)"   # stronger lines
+    dot: "rgb(35 32 27 / 0.085)"   # the dot grid on the paper
+    card-rule: "rgb(70 110 190 / 0.16)"   # lines ruled on index cards
+    margin: "#d4574a"   # the red margin line, warnings
+    pen: "#2652b8"   # links and the tech accent
+    marker: "rgb(255 214 64 / 0.55)"   # highlighter
+    marker-strong: "rgb(255 206 40 / 0.75)"   # highlighter, stronger
+    sticky: "#fff0a3"   # sticky note
+    sticky-ink: "#3a3420"   # text on the sticky note
+    tape: "rgb(214 87 74 / 0.22)"   # washi tape (red)
+    tape-2: "rgb(38 82 184 / 0.16)"   # washi tape (blue)
+    pass: "#1d7f45"   # the green check: tests pass, live
+    tech: "#2652b8"   # the tech section
+    life: "#b5533c"   # the life section
+    shadow: "0 1px 1px rgb(35 32 27 / 0.04), 0 6px 18px -6px rgb(35 32 27 / 0.12)"   # card shadow
+    shadow-lift: "0 2px 2px rgb(35 32 27 / 0.05), 0 14px 30px -10px rgb(35 32 27 / 0.2)"   # card shadow on hover
+    project-backend: "var(--pen)"   # project type colours (cards, case studies, social cards)
+    project-webapp: "#3b7d6e"
+    project-client: "#a8742a"
+    project-tool: "var(--ink)"
+    project-creative: "#9b3b52"
+    project-lab: "#3f8a3a"
+    project-research: "#7a2e2e"
+    manila: "#ecd6a3"   # the hiring folder on the home page
+    manila-2: "#e2c78a"
+    manila-ink: "#3d3220"
+    stamp: "#1d7f45"   # the 'available' stamp
+  dark:
+    paper: "#1c1a17"
+    paper-2: "#25221e"
+    card: "#221f1b"
+    ink: "#ede6d9"
+    ink-2: "#b9b0a1"
+    ink-3: "#8f877a"
+    rule: "rgb(237 230 217 / 0.09)"
+    rule-2: "rgb(237 230 217 / 0.17)"
+    dot: "rgb(237 230 217 / 0.06)"
+    card-rule: "rgb(143 176 255 / 0.1)"
+    margin: "#e0796b"
+    pen: "#93b2ff"
+    marker: "rgb(214 170 30 / 0.35)"
+    marker-strong: "rgb(214 170 30 / 0.5)"
+    sticky: "#423a22"
+    sticky-ink: "#f2e7b8"
+    tape: "rgb(224 121 107 / 0.25)"
+    tape-2: "rgb(147 178 255 / 0.18)"
+    pass: "#5cc98a"
+    tech: "#93b2ff"
+    life: "#e8957c"
+    shadow: "0 1px 1px rgb(0 0 0 / 0.2), 0 8px 20px -8px rgb(0 0 0 / 0.5)"
+    shadow-lift: "0 2px 2px rgb(0 0 0 / 0.25), 0 16px 32px -10px rgb(0 0 0 / 0.6)"
+    project-backend: "var(--pen)"
+    project-webapp: "#7cc4b3"
+    project-client: "#e3b46a"
+    project-tool: "var(--ink)"
+    project-creative: "#e58aa0"
+    project-lab: "#8fd48a"
+    project-research: "#e0a090"
+    manila: "#4a3e26"
+    manila-2: "#57492c"
+    manila-ink: "#f1e3c2"
+    stamp: "#6fd39a"
+
+fonts:
+  # Google Fonts families to download. After changing them, run: python3 tools/fetch-fonts.py
+  # (and bump version, so browsers fetch the new files).
+  version: v1
+  download:
+    # Headings. SOFT and WONK give the soft corners and the wonky italic, so they stay.
+    - "Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1"
+    - "IBM+Plex+Sans:ital,wght@0,400..700;1,400..700"   # body text
+    - "Newsreader:ital,wght@0,400..600;1,400..600"   # quotes and the paper pages
+    - "JetBrains+Mono:wght@400..800"   # code
+    - "Caveat:wght@500..700"   # handwriting
+    - "Hind+Siliguri:wght@400;500;600"   # Bangla body text
+    - "Tiro+Bangla:ital@0;1"   # Bangla serif
+  # The font each role uses, as a CSS font-family list.
+  display: "\"Fraunces\", \"Tiro Bangla\", Georgia, serif"
+  serif: "\"Newsreader\", \"Tiro Bangla\", Georgia, serif"
+  sans: "\"IBM Plex Sans\", \"Hind Siliguri\", system-ui, -apple-system, \"Segoe UI\", sans-serif"
+  hand: "\"Caveat\", \"Hind Siliguri\", cursive"
+  mono: "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+  bnUi: "\"Hind Siliguri\""
+  # Font files the first screen needs, per page language, loaded before anything else.
+  preload:
+    en: [ibm-plex-sans-normal-400-700-latin.woff2, fraunces-normal-300-900-latin.woff2]
+    bn: [hind-siliguri-normal-400-bengali.woff2, fraunces-normal-300-900-latin.woff2]
+
+layout:
+  wrap: "1120px"
+  text: "620px"
+  ease: "cubic-bezier(0.22, 1, 0.36, 1)"
+
+social:
+  # Background of a life post's card; every other card uses the light paper colour.
+  paperLife: "#f7ede0"
+  # Font files in og/fonts. A variable font takes its axes, such as wght: 600.
+  fonts:
+    title: { file: Fraunces.ttf, axes: { wght: 600, opsz: 72, SOFT: 50, WONK: 0 } }
+    hand: { file: Caveat.ttf, axes: { wght: 600 } }
+    mono: { file: JetBrainsMono.ttf, axes: { wght: 400 } }
+    bangla: { file: HindSiliguri-Regular.ttf }
+    banglaBold: { file: HindSiliguri-SemiBold.ttf }
+
+# Extra CSS, added at the very end of site.css. For example:
+#   .hello h1 { letter-spacing: -0.03em; }
+css: ""
