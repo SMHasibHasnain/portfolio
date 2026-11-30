@@ -42,7 +42,7 @@
       }
     </div>
     <div class="pcard-body">
-      <p class="pcard-type"><svg class="i" aria-hidden="true"><use href="@p.Type.Icon"/></svg>@p.Type.LabelIn(lang)<span>·</span>@p.ContextIn(lang)</p>
+      <p class="pcard-type"><svg class="i" aria-hidden="true"><use href="@p.Type.Icon"/></svg>@p.Type.LabelIn(lang)<span aria-hidden="true">·</span>@p.ContextIn(lang)</p>
       <h3><a href="@p.Link">@p.Name</a>@if (p.Draft) {<span class="pill pill--draft">@Lang.T("list.draft", lang)</span>}</h3>
       <p class="pcard-sum">@p.SummaryIn(lang)</p>
       <div class="stack">

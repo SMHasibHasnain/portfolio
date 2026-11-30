@@ -17,7 +17,7 @@ colors:
     card: "#fffdf8"   # cards and sheets on the paper
     ink: "#23201b"   # main text
     ink-2: "#57514a"   # secondary text
-    ink-3: "#7d766b"   # quiet text (dates, meta)
+    ink-3: "#706a60"   # quiet text (dates, meta); 4.5:1 or more on paper, paper-2 and card
     rule: "rgb(35 32 27 / 0.1)"   # thin lines
     rule-2: "rgb(35 32 27 / 0.18)"   # stronger lines
     dot: "rgb(35 32 27 / 0.085)"   # the dot grid on the paper
@@ -52,7 +52,7 @@ colors:
     card: "#221f1b"
     ink: "#ede6d9"
     ink-2: "#b9b0a1"
-    ink-3: "#8f877a"
+    ink-3: "#928a7d"
     rule: "rgb(237 230 217 / 0.09)"
     rule-2: "rgb(237 230 217 / 0.17)"
     dot: "rgb(237 230 217 / 0.06)"
