@@ -32,4 +32,7 @@ return await Bootstrapper
         var changed = e.Engine.Settings.GetList<string>(WebKeys.ChangedFiles) ?? new List<string>();
         e.Engine.Settings[Keys.ResetCache] = changed.Any(f => f.Replace('\\', '/').Contains("/data/"));
     }))
+    // Every page then links a stylesheet cut to the rules it can use (src/PageCss.cs).
+    .ConfigureEngine(engine => engine.Events.Subscribe<AfterEngineExecution>(e =>
+        Site.PageCss.Run(e.Engine.FileSystem.OutputPath.FullPath)))
     .RunAsync();
