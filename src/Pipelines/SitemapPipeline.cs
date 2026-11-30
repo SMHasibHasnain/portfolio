@@ -65,11 +65,9 @@ public sealed class SitemapPipeline : Pipeline
     {
         var entry = new XElement(Sm + "url", new XElement(Sm + "loc", url));
 
-        bool isPost = doc.Source.Extension == ".md" && Writing.Kinds.Contains(doc.GetString(SiteKeys.Kind));
-        if (isPost)
+        if (LastModified(doc, content) is { } lastmod)
         {
-            Post post = Post.From(doc);
-            entry.Add(new XElement(Sm + "lastmod", Lang.Iso(post.Updated ?? post.Published)));
+            entry.Add(new XElement(Sm + "lastmod", Lang.Iso(lastmod)));
         }
 
         // Any page or post that exists in both languages lists both, plus x-default.
@@ -92,6 +90,37 @@ public sealed class SitemapPipeline : Pipeline
         }
 
         return entry;
+    }
+
+    /// <summary>
+    /// When a page last changed, only where that is known for sure: a post's Updated or Published
+    /// date, a project's Updated date, and for a list page (home, a section, a series, a tag) the
+    /// newest post on it. File times are not used: on CI every file has the checkout's time.
+    /// </summary>
+    private static DateTime? LastModified(IDocument doc, IEnumerable<IDocument> content)
+    {
+        if (doc.Source.Extension == ".md" && Writing.Kinds.Contains(doc.GetString(SiteKeys.Kind)))
+        {
+            Post post = Post.From(doc);
+            return post.Updated ?? post.Published;
+        }
+        if (doc.GetString(SiteKeys.Kind) == "project")
+        {
+            return doc.ContainsKey("Updated") ? doc.GetDateTime("Updated") : null;
+        }
+
+        string link = Seo.Link(doc);
+        if (!link.EndsWith('/'))
+        {
+            return null;
+        }
+        string lang = doc.GetString(SiteKeys.InLanguage, "en");
+        var posts = Writing.All(content).Where(p => p.Lang == lang);
+        // A folder page lists what is under it; a series or tag page lists its own posts.
+        var listed = doc.GetChildren().Count > 0
+            ? doc.GetChildren().Select(Post.From)
+            : link is "/" or "/bn/" ? posts : posts.Where(p => p.Link.StartsWith(link, StringComparison.Ordinal));
+        return listed.Select(p => (DateTime?)(p.Updated ?? p.Published)).Max();
     }
 
     private static XElement Alternate(string lang, string href) => new(

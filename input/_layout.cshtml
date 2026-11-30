@@ -140,6 +140,17 @@ else if (post != null)
 var photos = Site.Photos.PagePhotos.In(await Document.GetContentStringAsync());
 if (cover != null) { photos = photos.Prepend(new Site.Photos.PagePhoto(cover.Url(cover.Largest), post.CoverAlt)).ToList(); }
 <script type="application/ld+json">@Html.Raw(Seo.Article(post, translations, image, photos))</script>
+<script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { (Lang.T("home", lang), lang == "bn" ? "/bn/" : "/"), (Lang.T("sec." + post.Section, lang), Writing.SectionLink(post.Section, lang)), (post.Title, post.Link) }))</script>
+}
+else if (Document.GetString(SiteKeys.Kind) == "project")
+{
+ProjectDoc project = Projects.From(Document);
+<script type="application/ld+json">@Html.Raw(Seo.Project(project, image))</script>
+<script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { ("Home", "/"), ("Work", "/work/"), (project.Name, project.Link) }))</script>
+}
+else if (Document.ContainsKey(Keys.GroupKey) && self.StartsWith("/series/"))
+{
+<script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { ("Home", "/"), ("Series", "/series/"), (Document.GetString(Keys.GroupKey), self) }))</script>
 }
 </head>
 <body>

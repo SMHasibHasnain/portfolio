@@ -192,6 +192,62 @@ public static class Seo
         return node;
     }
 
+    /// <summary>
+    /// A project page. A research project is a ScholarlyArticle; one with source on GitHub is
+    /// SoftwareSourceCode; anything else (a film, a client site) a CreativeWork.
+    /// </summary>
+    public static string Project(ProjectDoc p, string? image)
+    {
+        string type = p.Paper is not null ? "ScholarlyArticle" : !string.IsNullOrEmpty(p.Github) ? "SoftwareSourceCode" : "CreativeWork";
+        var node = new JsonObject
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = type,
+            ["@id"] = Absolute(p.Link) + "#work",
+            ["name"] = p.Name,
+            ["headline"] = p.Name,
+            ["description"] = p.Summary,
+            ["url"] = Absolute(p.Link),
+            ["mainEntityOfPage"] = Absolute(p.Link),
+            ["inLanguage"] = "en",
+            ["creator"] = Person(),
+            ["image"] = Absolute(image ?? SiteData.Profile.PhotoJpg),
+        };
+        if (p.Year.Length == 4) node["dateCreated"] = p.Year;
+        if (p.Stack.Count > 0) node["keywords"] = string.Join(", ", p.Stack);
+        if (type == "SoftwareSourceCode")
+        {
+            node["codeRepository"] = p.Github;
+            node["programmingLanguage"] = new JsonArray(p.Stack.Take(4).Select(x => (JsonNode)x).ToArray());
+        }
+        if (!string.IsNullOrEmpty(p.Live)) node["sameAs"] = p.Live;
+        if (p.Paper is { } paper)
+        {
+            node["author"] = new JsonArray(paper.Authors.Select(a => (JsonNode)(Paper.IsMe(a, SiteData.Profile.Name)
+                ? new JsonObject { ["@type"] = "Person", ["@id"] = Origin + "/#person", ["name"] = a }
+                : new JsonObject { ["@type"] = "Person", ["name"] = a })).ToArray());
+            if (paper.Abstract is { } abs) node["abstract"] = abs;
+            if (paper.Venue is { } venue) node["publisher"] = new JsonObject { ["@type"] = "Organization", ["name"] = venue };
+            var same = new[] { paper.DoiLink, paper.ArxivLink, paper.Pdf is null ? null : Absolute(paper.Pdf) }.Where(x => x is not null).Select(x => (JsonNode)x!).ToArray();
+            if (same.Length > 0) node["sameAs"] = new JsonArray(same);
+        }
+        return Serialize(node);
+    }
+
+    /// <summary>Where a page sits: Home › Section › Page, for the path Google shows in results.</summary>
+    public static string Breadcrumbs(IEnumerable<(string Name, string Link)> trail) => Serialize(new JsonObject
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "BreadcrumbList",
+        ["itemListElement"] = new JsonArray(trail.Select((t, i) => (JsonNode)new JsonObject
+        {
+            ["@type"] = "ListItem",
+            ["position"] = i + 1,
+            ["name"] = t.Name,
+            ["item"] = Absolute(t.Link),
+        }).ToArray()),
+    });
+
     private static JsonObject Ref(Post p) => new()
     {
         ["@type"] = "BlogPosting",
