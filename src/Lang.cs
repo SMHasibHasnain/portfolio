@@ -107,21 +107,21 @@ public static class Lang
     public static string N(string key, int n, string lang, params (string Name, object? Value)[] values) =>
         Fill(T(n == 1 && Has(key + ".one", lang) ? key + ".one" : key, lang), lang, values.Prepend(("n", n)).ToArray());
 
-    private static string Fill(string text, string lang, (string Name, object? Value)[] values)
-    {
-        foreach (var (name, value) in values)
+    private static readonly System.Text.RegularExpressions.Regex Placeholder = new(@"\{(\w+)\}");
+
+    // One pass, so a value that itself contains "{site}" (a post title, say) is left as it is.
+    private static string Fill(string text, string lang, (string Name, object? Value)[] values) =>
+        Placeholder.Replace(text, m =>
         {
-            string v = value switch
+            foreach (var (name, value) in values)
             {
-                int i => Digits(i, lang),
-                long l => Digits(l.ToString(CultureInfo.InvariantCulture), lang),
-                null => "",
-                _ => value.ToString() ?? "",
-            };
-            text = text.Replace("{" + name + "}", v);
-        }
-        return text;
-    }
+                if (name == m.Groups[1].Value)
+                {
+                    return value is int i ? Digits(i, lang) : value?.ToString() ?? "";
+                }
+            }
+            return m.Value;
+        });
 
     private static readonly System.Text.Json.JsonSerializerOptions ScriptJson = new()
     {
@@ -210,5 +210,7 @@ public static class Lang
 
     /// <summary>How many words a reader gets through in a minute, for the "8 min read" line.</summary>
     public static int WordsPerMinute(string lang) =>
-        int.TryParse(T("wordsPerMinute", lang), NumberStyles.Integer, CultureInfo.InvariantCulture, out int wpm) && wpm > 0 ? wpm : 200;
+        int.TryParse(T("wordsPerMinute", lang), NumberStyles.Integer, CultureInfo.InvariantCulture, out int wpm) && wpm > 0
+            ? wpm
+            : throw new InvalidOperationException($"data/strings/{lang}.yml: wordsPerMinute must be a whole number above 0.");
 }

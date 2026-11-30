@@ -31,7 +31,10 @@ IncludeInSitemap: => GetString("GroupKey") != null
       <p class="empty">@Lang.T("series.none", "en")</p>
     }
     <ul class="series-cards">
-    @foreach (var group in Document.GetChildren())
+    @* Newest series first; the grouping itself comes back in no fixed order. *@
+    @foreach (var group in Document.GetChildren()
+        .OrderByDescending(g => g.GetChildren().Max(c => Post.From(c).Published))
+        .ThenBy(g => g.GetString(Keys.GroupKey), StringComparer.Ordinal))
     {
       var parts = group.GetChildren().Select(Post.From).OrderBy(p => p.SeriesPart).ToList();
       <li>@await Html.PartialAsync("/_partials/_SeriesCard.cshtml", new SeriesCard(group.GetString(Keys.GroupKey), parts, "en"))</li>

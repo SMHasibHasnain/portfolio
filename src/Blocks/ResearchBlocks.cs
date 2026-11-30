@@ -59,7 +59,7 @@ public sealed class ResultsShortcode : Block
         sb.Append("<thead><tr>");
         for (int c = 0; c < head.Length; c++)
         {
-            string arrow = c == 0 || !best.ContainsKey(c) ? "" : Better(c) == "lower" ? " <span class=\"res-dir\" title=\"lower is better\">↓</span>" : " <span class=\"res-dir\" title=\"higher is better\">↑</span>";
+            string arrow = c == 0 || !best.ContainsKey(c) ? "" : Better(c) == "lower" ? $" <span class=\"res-dir\" title=\"{Kit.T(doc, "block.lower-is-better")}\">↓</span>" : $" <span class=\"res-dir\" title=\"{Kit.T(doc, "block.higher-is-better")}\">↑</span>";
             sb.Append($"<th scope=\"col\">{Kit.Inline(head[c])}{arrow}</th>");
         }
         sb.Append("</tr></thead><tbody>");

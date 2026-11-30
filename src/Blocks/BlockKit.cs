@@ -50,10 +50,7 @@ public static class Kit
 
     public static string Lang(IDocument doc) => doc.GetString(SiteKeys.InLanguage, "en");
 
-    /// <summary>Interface text (data/strings/*.yml) in the page's language.</summary>
-    public static string T(IDocument doc, string key) => Site.Lang.T(key, Lang(doc));
-
-    /// <summary>Interface text with its {placeholders} filled in.</summary>
+    /// <summary>Interface text (data/strings/*.yml) in the page's language, with any {placeholders} filled in.</summary>
     public static string T(IDocument doc, string key, params (string Name, object? Value)[] values) => Site.Lang.T(key, Lang(doc), values);
 
     public static string Esc(string? s) => (s ?? "").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");

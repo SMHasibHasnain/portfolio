@@ -135,11 +135,9 @@ public sealed record Paper(
     string? Bibtex)
 {
     /// <summary>
-    /// The front matter values Status accepts. How each one reads on the page is
-    /// "paper.status.&lt;value&gt;" in data/strings/*.yml; any other value is shown as written.
+    /// How a Status reads on the page: "paper.status.&lt;value&gt;" in data/strings/*.yml
+    /// (in-progress, under-review, accepted, published, preprint); any other value is shown as written.
     /// </summary>
-    public static readonly IReadOnlyList<string> Statuses = new[] { "in-progress", "under-review", "accepted", "published", "preprint" };
-
     public static string StatusLabelFor(string status, string lang) =>
         Lang.Has("paper.status." + status, lang) ? Lang.T("paper.status." + status, lang) : status;
 

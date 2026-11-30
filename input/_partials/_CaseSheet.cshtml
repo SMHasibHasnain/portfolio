@@ -30,7 +30,7 @@
                 (paper.Venue ?? Lang.T("paper.working", "en")) + (string.IsNullOrEmpty(p.Year) ? "" : " · " + p.Year),
                 paper.Status, paper.StatusLabel, paper.Authors, Document.GetString("Author", ""),
                 string.IsNullOrEmpty(paper.Abstract) ? null : "<p>" + Kit.Esc(paper.Abstract) + "</p>",
-                facts);
+                facts, "en");
             break;
         default:
             html = Objects.Spec(Lang.T("block.spec", "en"), p.Slug, facts, p.Proof);

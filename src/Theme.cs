@@ -53,6 +53,10 @@ public sealed class ThemeData
 
     public bool HasColor(string name) => Light.ContainsKey(name);
 
+    /// <summary>A colour token as written in theme.yml, for the light or the dark theme.</summary>
+    public string Value(string mode, string name) =>
+        (mode == "dark" ? Dark : Light).TryGetValue(name, out var v) ? v : throw new KeyNotFoundException($"data/theme.yml has no colour \"{name}\" in colors.{mode}.");
+
     private static readonly Regex VarRef = new(@"^var\(--([\w-]+)\)$");
 
     /// <summary>A light-theme colour as plain CSS, following var(--other) to its value.</summary>

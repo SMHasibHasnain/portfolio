@@ -99,8 +99,8 @@
 <meta name="twitter:description" content="@Seo.Attr(description)">
 <meta name="twitter:image" content="@ogImage">
 <meta name="twitter:image:alt" content="@Seo.Attr(imageAlt)">
-<meta name="theme-color" content="@theme.Colors["light"]["paper"]" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="@theme.Colors["dark"]["paper"]" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="@theme.Value("light", "paper")" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="@theme.Value("dark", "paper")" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.all", lang, ("name", me.Name))" href="/feed.xml">
 <link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.tech", lang, ("name", me.Name))" href="/tech/feed.xml">

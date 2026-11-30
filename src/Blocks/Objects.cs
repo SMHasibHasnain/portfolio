@@ -67,9 +67,8 @@ public static class Objects
         + "</div>";
 
     public static string PaperPage(string venue, string statusKey, string statusLabel, IEnumerable<string> authors, string me,
-        string? abstractHtml, IEnumerable<(string, string)> facts, string? abstractLabel = null)
+        string? abstractHtml, IEnumerable<(string, string)> facts, string lang)
     {
-        abstractLabel ??= Lang.T("block.abstract", "en");
         var sb = new StringBuilder("<div class=\"sheet-paper blk\">");
         sb.Append($"<p class=\"paper-masthead\"><span>{Kit.Esc(venue)}</span>");
         if (statusLabel.Length > 0) sb.Append($"<span class=\"paper-status paper-status--{Kit.Esc(statusKey)}\">{Kit.Esc(statusLabel)}</span>");
@@ -77,11 +76,11 @@ public static class Objects
         var list = authors.ToList();
         if (list.Count > 0)
         {
-            sb.Append("<ul class=\"paper-authors\" aria-label=\"Authors\">");
+            sb.Append($"<ul class=\"paper-authors\" aria-label=\"{Kit.Esc(Lang.T("block.authors", lang))}\">");
             foreach (string a in list) sb.Append(Paper.IsMe(a, me) ? $"<li><strong>{Kit.Esc(a)}</strong></li>" : $"<li>{Kit.Esc(a)}</li>");
             sb.Append("</ul>");
         }
-        if (!string.IsNullOrEmpty(abstractHtml)) sb.Append($"<div class=\"paper-abstract\"><p class=\"paper-abstract-h\">{Kit.Esc(abstractLabel)}</p>{abstractHtml}</div>");
+        if (!string.IsNullOrEmpty(abstractHtml)) sb.Append($"<div class=\"paper-abstract\"><p class=\"paper-abstract-h\">{Kit.Esc(Lang.T("block.abstract", lang))}</p>{abstractHtml}</div>");
         var f = facts.ToList();
         if (f.Count > 0) sb.Append(Kit.Dl(f, "facts facts--paper"));
         return sb.Append("</div>").ToString();
@@ -141,6 +140,6 @@ public sealed class PaperPageShortcode : Block
         string status = a.Get("status", "");
         string label = Paper.StatusLabelFor(status, Kit.Lang(doc));
         return Objects.PaperPage(a.Get("venue", Kit.T(doc, "paper.working")), status, label, a.List("authors"),
-            doc.GetString("Author", ""), Kit.Prose(content), Array.Empty<(string, string)>(), Kit.T(doc, "block.abstract"));
+            doc.GetString("Author", ""), Kit.Prose(content), Array.Empty<(string, string)>(), Kit.Lang(doc));
     }
 }

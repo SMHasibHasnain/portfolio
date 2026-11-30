@@ -51,8 +51,8 @@ public static class Social
     public static string Stat(string icon, string? value, string label) =>
         string.IsNullOrEmpty(value) ? "" : $"<span class=\"so-stat\" title=\"{Kit.Esc(label)}\">{Kit.Icon(icon)}<span>{Count(value)}</span><span class=\"sr\"> {Kit.Esc(label)}</span></span>";
 
-    public static string Verified(bool on) =>
-        on ? "<svg class=\"so-check\" viewBox=\"0 0 24 24\" aria-label=\"verified\"><path d=\"M12 2l2.4 2.1 3.2-.4.9 3.1 2.9 1.5-1 3.1 1 3.1-2.9 1.5-.9 3.1-3.2-.4L12 22l-2.4-2.1-3.2.4-.9-3.1-2.9-1.5 1-3.1-1-3.1 2.9-1.5.9-3.1 3.2.4z\"/><path d=\"m8.5 12 2.5 2.5 4.5-5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"/></svg>" : "";
+    public static string Verified(bool on, string label) =>
+        on ? $"<svg class=\"so-check\" viewBox=\"0 0 24 24\" aria-label=\"{Kit.Esc(label)}\"><path d=\"M12 2l2.4 2.1 3.2-.4.9 3.1 2.9 1.5-1 3.1 1 3.1-2.9 1.5-.9 3.1-3.2-.4L12 22l-2.4-2.1-3.2.4-.9-3.1-2.9-1.5 1-3.1-1-3.1 2.9-1.5.9-3.1 3.2.4z\"/><path d=\"m8.5 12 2.5 2.5 4.5-5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"/></svg>" : "";
 }
 
 /// <summary>
@@ -81,22 +81,22 @@ public sealed class SocialShortcode : Block
         switch (p.Layout)
         {
             case "reddit":
-                sb.Append($"<div class=\"rd-votes\" aria-label=\"score\">{Kit.Icon("i-up")}<b>{Social.Count(a.Get("score", a.Get("likes", "")))}</b>{Kit.Icon("i-up", "i rd-down")}</div><div class=\"rd-main\">");
+                sb.Append($"<div class=\"rd-votes\" aria-label=\"{Kit.T(doc, "block.score")}\">{Kit.Icon("i-up")}<b>{Social.Count(a.Get("score", a.Get("likes", "")))}</b>{Kit.Icon("i-up", "i rd-down")}</div><div class=\"rd-main\">");
                 sb.Append($"<p class=\"rd-meta\">{brand}<b>r/{Kit.Esc(a.Get("sub", "programming"))}</b><span>· u/{Kit.Esc(handle.Length > 0 ? handle.TrimStart('@').Replace("u/", "") : name)}</span><span>· {when}</span></p>");
                 if (a.Get("title") is { } title) sb.Append($"<p class=\"rd-title\">{Kit.Esc(title)}</p>");
                 sb.Append($"<div class=\"so-text blk-prose\">{body}</div>{img}");
-                sb.Append($"<p class=\"so-actions\">{Social.Stat("i-chat", a.Get("comments", a.Get("replies")), Kit.T(doc, "block.comments"))}{Social.Stat("i-share", a.Get("shares"), Kit.T(doc, "block.shares"))}</p></div>");
+                sb.Append($"<p class=\"so-actions\">{Social.Stat("i-chat", a.Get("comments", a.Get("replies", "")), Kit.T(doc, "block.comments"))}{Social.Stat("i-share", a.Get("shares"), Kit.T(doc, "block.shares"))}</p></div>");
                 break;
 
             case "photo":
-                sb.Append($"<div class=\"so-head\">{Social.Avatar(a.Get("avatar"), name)}<b>{Kit.Esc(handle.Length > 0 ? handle.TrimStart('@') : name)}</b>{Social.Verified(a.Get("verified") == "true")}{brand}</div>");
+                sb.Append($"<div class=\"so-head\">{Social.Avatar(a.Get("avatar"), name)}<b>{Kit.Esc(handle.Length > 0 ? handle.TrimStart('@') : name)}</b>{Social.Verified(a.Get("verified") == "true", Kit.T(doc, "block.verified"))}{brand}</div>");
                 sb.Append(image is null ? $"<div class=\"so-media so-media--empty\" style=\"--h:{Media.Hue(name + content)}\"></div>" : img);
-                sb.Append($"<p class=\"so-actions\">{Social.Stat("i-heart", a.Get("likes"), Kit.T(doc, "block.likes"))}{Social.Stat("i-chat", a.Get("comments", a.Get("replies")), Kit.T(doc, "block.comments"))}<span class=\"so-save\">{Kit.Icon("i-bookmark")}</span></p>");
+                sb.Append($"<p class=\"so-actions\">{Social.Stat("i-heart", a.Get("likes"), Kit.T(doc, "block.likes"))}{Social.Stat("i-chat", a.Get("comments", a.Get("replies", "")), Kit.T(doc, "block.comments"))}<span class=\"so-save\">{Kit.Icon("i-bookmark")}</span></p>");
                 sb.Append($"<div class=\"so-text blk-prose\"><b>{Kit.Esc(handle.Length > 0 ? handle.TrimStart('@') : name)}</b> {Kit.Inline(content)}</div><p class=\"so-foot\">{when}</p>");
                 break;
 
             case "feed":
-                sb.Append($"<div class=\"so-head\">{Social.Avatar(a.Get("avatar"), name)}<div class=\"so-who\"><b>{Kit.Esc(name)}{Social.Verified(a.Get("verified") == "true")}</b>");
+                sb.Append($"<div class=\"so-head\">{Social.Avatar(a.Get("avatar"), name)}<div class=\"so-who\"><b>{Kit.Esc(name)}{Social.Verified(a.Get("verified") == "true", Kit.T(doc, "block.verified"))}</b>");
                 if (a.Get("role") is { } role) sb.Append($"<span class=\"so-role\">{Kit.Esc(role)}</span>");
                 sb.Append($"<span class=\"so-sub\">{when}</span></div>{brand}</div>");
                 sb.Append($"<div class=\"so-text blk-prose\">{body}</div>{img}");
@@ -111,7 +111,7 @@ public sealed class SocialShortcode : Block
                 break;
 
             default: // micro: X, Threads, Bluesky, Mastodon
-                sb.Append($"<div class=\"so-head\">{Social.Avatar(a.Get("avatar"), name)}<div class=\"so-who\"><b>{Kit.Esc(name)}{Social.Verified(a.Get("verified") == "true")}</b><span class=\"so-sub\">{Kit.Esc(handle)}</span></div>{brand}</div>");
+                sb.Append($"<div class=\"so-head\">{Social.Avatar(a.Get("avatar"), name)}<div class=\"so-who\"><b>{Kit.Esc(name)}{Social.Verified(a.Get("verified") == "true", Kit.T(doc, "block.verified"))}</b><span class=\"so-sub\">{Kit.Esc(handle)}</span></div>{brand}</div>");
                 sb.Append($"<div class=\"so-text blk-prose\">{body}</div>{img}");
                 sb.Append($"<p class=\"so-foot\">{when}</p>");
                 sb.Append($"<p class=\"so-actions\">{Social.Stat("i-chat", a.Get("replies"), Kit.T(doc, "block.replies"))}{Social.Stat("i-repeat", a.Get("reposts"), Kit.T(doc, "block.reposts"))}{Social.Stat("i-heart", a.Get("likes"), Kit.T(doc, "block.likes"))}{Social.Stat("i-eye", a.Get("views"), Kit.T(doc, "block.views"))}</p>");

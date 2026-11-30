@@ -15,6 +15,12 @@ public static class SiteData
         .IgnoreUnmatchedProperties()
         .Build();
 
+    // The files that only configure the site (no free-form content) are read strictly, so a
+    // misspelt key ("seperator: true") stops the build instead of being quietly ignored.
+    private static readonly IDeserializer StrictYaml = new DeserializerBuilder()
+        .WithNamingConvention(CamelCaseNamingConvention.Instance)
+        .Build();
+
     private static readonly Dictionary<string, (DateTime Stamp, object Value)> Cache = new();
     private static readonly object Gate = new();
 
@@ -27,10 +33,10 @@ public static class SiteData
     public static Dictionary<string, List<Topic>> Topics => Load<Dictionary<string, List<Topic>>>("topics.yml");
     public static Dictionary<string, string> TagIcons => Load<Dictionary<string, string>>("icons.yml");
     public static List<SeriesInfo> Series => Load<List<SeriesInfo>>("series.yml");
-    public static ThemeData Theme => Load<ThemeData>("theme.yml");
-    public static NavData Nav => Load<NavData>("nav.yml");
-    public static FooterData Footer => Load<FooterData>("footer.yml");
-    public static HomeData Home => Load<HomeData>("home.yml");
+    public static ThemeData Theme => Load<ThemeData>("theme.yml", strict: true);
+    public static NavData Nav => Load<NavData>("nav.yml", strict: true);
+    public static FooterData Footer => Load<FooterData>("footer.yml", strict: true);
+    public static HomeData Home => Load<HomeData>("home.yml", strict: true);
 
     public static SeriesInfo? FindSeries(string? name) =>
         name is null ? null : Series.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -41,7 +47,7 @@ public static class SiteData
     public static Topic? FindTopic(string section, string? key) =>
         key is null ? null : TopicsOf(section).FirstOrDefault(t => t.Key == key);
 
-    private static T Load<T>(string file) where T : new()
+    private static T Load<T>(string file, bool strict = false) where T : new()
     {
         string path = Path.Combine(DataDirectory, file);
         if (!File.Exists(path))
@@ -57,7 +63,15 @@ public static class SiteData
                 return (T)hit.Value;
             }
 
-            T value = Yaml.Deserialize<T>(File.ReadAllText(path)) ?? new T();
+            T value;
+            try
+            {
+                value = (strict ? StrictYaml : Yaml).Deserialize<T>(File.ReadAllText(path)) ?? new T();
+            }
+            catch (YamlDotNet.Core.YamlException e)
+            {
+                throw new InvalidOperationException($"data/{file}, line {e.Start.Line}: {(e.InnerException ?? e).Message}", e);
+            }
             Cache[path] = (stamp, value);
             return value;
         }
