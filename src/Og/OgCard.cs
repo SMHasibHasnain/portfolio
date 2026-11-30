@@ -38,7 +38,7 @@ public sealed record OgCard(
 /// </summary>
 public sealed class OgRenderer : IDisposable
 {
-    public const string Version = "6";
+    public const string Version = "7";
     private const int W = 1200, H = 630;
     private const float Left = 150, StickerSize = 170;
     private const float BrandGap = 14; // space between the wordmark and the domain
@@ -102,7 +102,7 @@ public sealed class OgRenderer : IDisposable
         {
             using var f = new SKFont(_hand, 42);
             using var p = Fill(accent);
-            c.DrawText(card.Label, Left, y, f, p);
+            c.DrawText(card.Label, Left, y, SKTextAlign.Left, f, p);
         }
 
         // Title: the biggest size at which it fits in three lines.
@@ -122,7 +122,7 @@ public sealed class OgRenderer : IDisposable
                 else
                 {
                     using var f = new SKFont(_title, size) { Subpixel = true };
-                    c.DrawText(line, Left, y, f, titlePaint);
+                    c.DrawText(line, Left, y, SKTextAlign.Left, f, titlePaint);
                 }
             }
         }
@@ -302,10 +302,11 @@ public sealed class OgRenderer : IDisposable
         {
             check.StrokeCap = SKStrokeCap.Round;
             check.StrokeJoin = SKStrokeJoin.Round;
-            using var path = new SKPath();
-            path.MoveTo(Left + 17, y - 9);
-            path.LineTo(Left + 22, y - 4);
-            path.LineTo(Left + 32, y - 17);
+            using var builder = new SKPathBuilder();
+            builder.MoveTo(Left + 17, y - 9);
+            builder.LineTo(Left + 22, y - 4);
+            builder.LineTo(Left + 32, y - 17);
+            using SKPath path = builder.Detach();
             c.DrawPath(path, check);
         }
 
@@ -315,12 +316,12 @@ public sealed class OgRenderer : IDisposable
         using (var p = Fill(_ink))
         {
             string brand = SiteData.Profile.Brand;
-            c.DrawText(brand, Left + 56, y, f, p);
+            c.DrawText(brand, Left + 56, y, SKTextAlign.Left, f, p);
             domainX = Left + 56 + f.MeasureText(brand) + BrandGap;
         }
         using (var f = new SKFont(_mono, 21))
         using (var p = Fill(_ink3))
-            c.DrawText(Seo.Host, domainX, y - 1, f, p);
+            c.DrawText(Seo.Host, domainX, y - 1, SKTextAlign.Left, f, p);
 
         if (!string.IsNullOrEmpty(meta))
         {

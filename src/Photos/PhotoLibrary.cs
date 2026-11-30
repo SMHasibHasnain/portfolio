@@ -208,7 +208,7 @@ public static class PhotoLibrary
         using (var canvas = new SKCanvas(upright))
         {
             canvas.SetMatrix(m);
-            canvas.DrawBitmap(bitmap, 0, 0);
+            canvas.DrawBitmap(bitmap, 0, 0, SKSamplingOptions.Default, null);
         }
         bitmap.Dispose();
         return upright;
