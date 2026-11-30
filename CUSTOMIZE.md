@@ -20,7 +20,7 @@ A longer guide in Bangla, with examples for every post type, photo layout and bl
 | Anything else about the look | `css:` in `data/theme.yml` (added at the end of site.css) |
 | Header tabs, their colours and which pages light each one up | `data/nav.yml` |
 | Footer columns and links | `data/footer.yml` |
-| Home page parts, their order, how many posts and series | `data/home.yml` |
+| Home page parts, their order, how many posts and series, the proof line under the intro | `data/home.yml` |
 | Writing sections and their look | `data/sections.yml` |
 | Project types, their icons and looks | `data/project-types.yml` |
 | Topics, series descriptions, tag icons | `data/topics.yml`, `data/series.yml`, `data/icons.yml` |

@@ -38,14 +38,15 @@
         <div>
           <h1>@Lang.T("hello.hey", lang) <span class="name">@my.ShortName<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14c40-9 90-12 130-8 22 2 42 5 64 3"/></svg></span>@Lang.T("hello.end", lang)</h1>
           <p class="lede">@Html.Raw(Lang.T("hello.lede", lang))</p>
-          <p class="hello-meta">
-            <span>@Lang.T("hello.study", lang)</span>
-            <span><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>@my.City</span>
-            @if (me.Available)
-            {
-              <span class="ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>@Lang.T("hello.open", lang)</span>
-            }
-          </p>
+          @if (home.Proof.Show && home.Proof.In(lang).Count > 0)
+          {
+            <p class="hello-meta">
+              @foreach (string fact in home.Proof.In(lang))
+              {
+                <span>@fact</span>
+              }
+            </p>
+          }
         </div>
         <figure class="polaroid taped">
           <div class="photo"><img src="@me.Photo" alt="@me.Name" width="252" height="290" fetchpriority="high"></div>

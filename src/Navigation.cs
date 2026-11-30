@@ -120,6 +120,17 @@ public sealed class FooterColumn
     public List<SiteLink> Links { get; set; } = new();
 }
 
+/// <summary>data/home.yml proof: the line of facts under the intro. Hidden unless Show is true.</summary>
+public sealed class HomeProof
+{
+    public bool Show { get; set; }
+    public List<string> Items { get; set; } = new();
+    public List<string> ItemsBn { get; set; } = new();
+
+    /// <summary>The facts in that language; Bangla falls back to English when it has none.</summary>
+    public List<string> In(string lang) => lang == "bn" && ItemsBn.Count > 0 ? ItemsBn : Items;
+}
+
 /// <summary>data/home.yml: which parts the home page shows, in what order, and how much of each.</summary>
 public sealed class HomeData
 {
@@ -131,6 +142,7 @@ public sealed class HomeData
     public int Series { get; set; } = 3;
     public SiteLink HireDoor { get; set; } = new();
     public SiteLink ReadDoor { get; set; } = new();
+    public HomeProof Proof { get; set; } = new();
 
     public int LatestIn(string section) => Latest.TryGetValue(section, out int n) ? n : 5;
 

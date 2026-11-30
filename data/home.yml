@@ -16,3 +16,16 @@ series: 3
 # Where the two door cards go. The labels are door.* in data/strings/*.yml.
 hireDoor: { link: /work/ }
 readDoor: { link: /writing/, bn: /bn/tech/ }
+
+# A short line of proof under the intro: facts nobody else could write about you.
+# Off by default. Set show to true to put it on the home page.
+proof:
+  show: false
+  items:
+    - 56 integration tests on a real PostgreSQL
+    - 200+ tech articles in Bangla
+    - CGPA 3.85
+  itemsBn:
+    - আসল PostgreSQL-এ ৫৬টা ইন্টিগ্রেশন টেস্ট
+    - বাংলায় ২০০+ টেক আর্টিকেল
+    - CGPA ৩.৮৫
