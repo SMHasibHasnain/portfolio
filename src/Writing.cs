@@ -194,13 +194,8 @@ public static class Writing
 
     // ---------- Navigation ----------
 
-    /// <summary>Header tabs, in order. Their keys are what <see cref="NavSection"/> returns.</summary>
-    public static readonly string[] NavTabs = { "tech", "life", "work", "about" };
-
-    static readonly string[] AboutPages = { "about", "now", "uses", "colophon" };
-
     /// <summary>
-    /// Which header tab a page belongs to, or null (home, all-writing lists).
+    /// Which header tab (data/nav.yml) a page belongs to, or null (home, all-writing lists).
     /// A page's own Section wins; a tag or series page goes with the section most of its
     /// posts are in; otherwise the first part of the URL decides.
     /// </summary>
@@ -222,8 +217,8 @@ public static class Writing
         if (parts.Count > 0 && parts[0] == "bn") parts.RemoveAt(0);
         if (parts.Count == 0) return null;
         string first = Path.GetFileNameWithoutExtension(parts[0]);
-        if (AboutPages.Contains(first)) return "about";
-        return NavTabs.Contains(first) ? first : null;
+        // The header tabs (data/nav.yml) decide: a tab's own key, or one of its "also" parts.
+        return SiteData.Nav.Tabs.FirstOrDefault(t => t.Key == first || t.Also.Contains(first))?.Key;
     }
 
     // ---------- URLs ----------

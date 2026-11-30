@@ -1,0 +1,18 @@
+# The home page (/ and /bn/).
+#
+# show: its parts, top to bottom. Leave one out to hide it, or move it to reorder.
+#   hello          the greeting, the intro and the photo
+#   doors          the two cards: one for recruiters, one for readers
+#   writing        the latest tech and life posts
+#   otherLanguage  the strip that points to the other language's posts
+#   seriesAndNow   the series, with the /now sticky note beside them
+#   projects       the featured projects
+show: [hello, doors, writing, otherLanguage, seriesAndNow, projects]
+
+# How many of the latest posts each section shows, and how many series.
+latest: { tech: 5, life: 4 }
+series: 3
+
+# Where the two door cards go. The labels are door.* in data/strings/*.yml.
+hireDoor: { link: /work/ }
+readDoor: { link: /writing/, bn: /bn/tech/ }

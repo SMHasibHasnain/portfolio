@@ -26,6 +26,7 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 | Projects (one file each: data, type and case study) | `input/work/<slug>.md` |
 | Layouts and partials | `input/_layout.cshtml`, `input/_post.cshtml`, `input/_partials/` |
 | Colours (light and dark), fonts, page widths, social card colours and fonts, extra CSS | `data/theme.yml` |
+| Header tabs, footer columns and links, home page parts (order, on/off, how many posts) | `data/nav.yml`, `data/footer.yml`, `data/home.yml` |
 | Styles and script. `_site.css` becomes `/css/site.css` with the theme's tokens written in; `_favicon.svg` takes the theme's colours | `input/css/_site.css`, `input/css/blocks.css`, `input/js/site.js`, `input/_favicon.svg` |
 | C# helpers and pipelines (JSON API, sitemap) | `src/` |
 | Site settings, including the domain (`Host`, used by links, JSON-LD, sitemap, robots.txt and social cards) | `settings.yml` |

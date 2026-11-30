@@ -2,7 +2,6 @@
     Profile me = SiteData.Profile;
     string lang = (string)ViewData["lang"]!;
     bool bn = lang == "bn";
-    string pre = Writing.Prefix(lang);
     // settings.yml decides whether these two show on phones.
     bool langOnMobile = Context.Settings.GetBool("FooterLanguageLinkOnMobile", true);
     bool topOnMobile = Context.Settings.GetBool("FooterBackToTopOnMobile", true);
@@ -22,48 +21,22 @@
           </p>
         }
       </div>
-      <nav aria-label="@Lang.T("f.writing", lang)">
-        <h2>@Lang.T("f.writing", lang)</h2>
-        <ul>
-          <li><a href="@pre/tech/">@Lang.T("sec.tech", lang)</a></li>
-          <li><a href="@pre/life/">@Lang.T("sec.life", lang)</a></li>
-          <li><a href="/series/">@Lang.T("series.title", lang)</a></li>
-          @if (!bn)
+      @foreach (var column in SiteData.Footer.Columns)
+      {
+        <nav aria-label="@Lang.T(column.Heading, lang)">
+          <h2>@Lang.T(column.Heading, lang)</h2>
+          <ul class="@(column.Icons ? "foot-links" : null)">
+          @foreach (var (link, href) in SiteLink.For(column.Links, lang))
           {
-            <li><a href="/writing/">@Lang.T("f.all", lang)</a></li>
+            <li><a href="@href" rel="@(link.Rel.Length > 0 ? link.Rel : null)">@if (column.Icons && link.Icon.Length > 0)
+              {<svg class="i" aria-hidden="true"><use href="@link.Icon"/></svg>}@link.Title(lang)</a></li>
           }
-          <li><a href="@(bn ? "/bn/feed.xml" : "/feeds")">@Lang.T("f.feeds", lang)</a></li>
-        </ul>
-      </nav>
-      <nav aria-label="@Lang.T("f.me", lang)">
-        <h2>@Lang.T("f.me", lang)</h2>
-        <ul>
-          <li><a href="@pre/about">@Lang.T("about", lang)</a></li>
-          <li><a href="@pre/work/">@Lang.T("work", lang)</a></li>
-          <li><a href="@pre/now">@Lang.T("f.now", lang)</a></li>
-          @if (!bn)
-          {
-            <li><a href="/uses">@Lang.T("f.uses", lang)</a></li>
-            <li><a href="/colophon">@Lang.T("f.colophon", lang)</a></li>
-          }
-        </ul>
-      </nav>
-      <nav aria-label="@Lang.T("f.elsewhere", lang)">
-        <h2>@Lang.T("f.elsewhere", lang)</h2>
-        <ul class="foot-links">
-          <li><a href="@me.Github" rel="me"><svg class="i" aria-hidden="true"><use href="#b-github"/></svg>GitHub</a></li>
-          <li><a href="@me.Linkedin" rel="me"><svg class="i" aria-hidden="true"><use href="#b-linkedin"/></svg>LinkedIn</a></li>
-          @foreach (var r in me.ResearchLinks)
-          {
-            <li><a href="@r.Url" rel="me"><svg class="i" aria-hidden="true"><use href="@r.Icon"/></svg>@r.Label</a></li>
-          }
-          <li><a href="mailto:@me.Email"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>@Lang.T("email", lang)</a></li>
-          <li><a href="/api/me.json"><svg class="i" aria-hidden="true"><use href="#i-rest"/></svg>/api/me.json</a></li>
-        </ul>
-      </nav>
+          </ul>
+        </nav>
+      }
     </div>
     <div class="foot-base">
-      <p>© @Lang.Digits(DateTime.Now.Year, lang) @(bn ? me.NameBn : me.Name) · @Lang.T("f.built", lang) <a href="/colophon">@Lang.T("f.builtWith", lang)</a></p>
+      <p>© @Lang.Digits(DateTime.Now.Year, lang) @(bn ? me.NameBn : me.Name) · @Lang.T("f.built", lang) <a href="@SiteData.Footer.BuiltWithLink">@Lang.T("f.builtWith", lang)</a></p>
       <p class="foot-base-links@(langOnMobile || topOnMobile ? "" : " no-mobile")">
         @if (bn)
         {

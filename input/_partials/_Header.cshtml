@@ -2,7 +2,6 @@
     string lang = (string)ViewData["lang"]!;
     var alternates = (List<(string Lang, string Link, bool IsTranslated)>)ViewData["alternates"]!;
     string navSection = (string)ViewData["section"];
-    string pre = Writing.Prefix(lang);
     // "page" on the tab's own landing page, "true" anywhere else inside that part of the site.
     string here = Seo.Link(Document);
     string Current(string key, string href) => key != navSection ? "false" : here == href || here + "/" == href ? "page" : "true";
@@ -15,14 +14,8 @@
     string switchText = Lang.T("lang.name", switchLang);
     string switchShort = Lang.T("lang.short", switchLang);
 
-    // Notebook divider tabs: one colour per part of the site.
-    var tabs = new[]
-    {
-        (Key: "tech", Href: pre + "/tech/", Icon: "#d-terminal", Label: Lang.T("sec.tech", lang)),
-        (Key: "life", Href: pre + "/life/", Icon: "#d-coffee", Label: Lang.T("sec.life", lang)),
-        (Key: "work", Href: pre + "/work/", Icon: "#d-briefcase", Label: Lang.T("work", lang)),
-        (Key: "about", Href: pre + "/about", Icon: "#d-user", Label: Lang.T("about", lang)),
-    };
+    // Notebook divider tabs (data/nav.yml): one colour per part of the site.
+    var tabs = SiteLink.For(SiteData.Nav.Tabs, lang).ToList();
 }
 <header class="top">
   <div class="wrap top-in">
@@ -31,13 +24,13 @@
       <span class="brand-name" aria-hidden="true"></span>
     </a>
     <nav class="tabs" aria-label="@Lang.T("nav.main", lang)">
-      @foreach (var t in tabs)
+      @foreach (var (t, href) in tabs)
       {
-        if (t.Key == "work")
+        if (t.Separator)
         {
           <span class="tab-sep" aria-hidden="true"></span>
         }
-        <a class="tab tab--@t.Key@(t.Key == navSection ? " on" : "")" href="@t.Href" aria-current="@Current(t.Key, t.Href)"><svg class="i" aria-hidden="true"><use href="@t.Icon"/></svg>@t.Label</a>
+        <a class="tab tab--@t.Key@(t.Key == navSection ? " on" : "")" href="@href" aria-current="@Current(t.Key, href)"><svg class="i" aria-hidden="true"><use href="@t.Icon"/></svg>@t.Title(lang)</a>
       }
     </nav>
     <div class="toggles">

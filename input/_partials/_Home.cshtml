@@ -10,6 +10,7 @@
     Profile me = SiteData.Profile;
     var my = me.In(lang);
     NowPage now = SiteData.Now;
+    HomeData home = SiteData.Home;
     var mine = Writing.In(content, lang);
     var newest = mine.FirstOrDefault();
     var others = Writing.In(content, other);
@@ -17,7 +18,7 @@
     var series = mine.Where(p => p.Series != null).GroupBy(p => p.Series!)
         .Select(g => new SeriesCard(g.Key, g.OrderBy(p => p.SeriesPart).ToList(), lang))
         .OrderByDescending(c => c.Latest.Published)
-        .Take(3).ToList();
+        .Take(home.Series).ToList();
     var projects = Projects.All(content);
     var lead = projects.FirstOrDefault(p => p.Featured);
     string Count(int n, string key) => n == 0 ? null : Lang.N(key, n, lang);
@@ -28,115 +29,129 @@
     string projectsText = Lang.N("door.projects", projects.Count, lang);
 }
 <div class="wrap">
-  <section class="hello">
-    <div>
-      <h1>@Lang.T("hello.hey", lang) <span class="name">@my.ShortName<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14c40-9 90-12 130-8 22 2 42 5 64 3"/></svg></span>@Lang.T("hello.end", lang)</h1>
-      <p class="lede">@Html.Raw(Lang.T("hello.lede", lang))</p>
-      <p class="hello-meta">
-        <span>@Lang.T("hello.study", lang)</span>
-        <span><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>@my.City</span>
-        @if (me.Available)
-        {
-          <span class="ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>@Lang.T("hello.open", lang)</span>
-        }
-      </p>
-    </div>
-    <figure class="polaroid taped">
-      <div class="photo"><img src="@me.Photo" alt="@me.Name" width="252" height="290" fetchpriority="high"></div>
-      <figcaption lang="@(bn ? "en" : "bn")">@(bn ? me.Name : me.NameBn)</figcaption>
-      <span class="annot hand" aria-hidden="true">@Lang.T("hello.me", lang)
-        <svg viewBox="0 0 64 36"><path d="M4 6c16 0 34 6 48 22"/><path d="m44 26 8 2 0-9"/></svg>
-      </span>
-    </figure>
-  </section>
-
-  @* Two doors, two materials from the same desk: a manila folder for recruiters,
-     a stack of notebook pages for readers. The whole card is the link; the CV and
-     the latest post are their own links on top of it. *@
-  <div class="doors" role="navigation" aria-label="@Lang.T("door.aria", lang)">
-    <article class="door door--hire">
-      <span class="folder-tab hand">@Lang.T("door.hire", lang)</span>
-      @if (me.Available)
-      {
-        <span class="stamp">@Lang.T("door.stamp", lang)</span>
-      }
-      <h2><a class="door-link" href="@pre/work/">@Lang.T("door.hire.title", lang)</a></h2>
-      <ul class="door-facts">
-        @if (lead != null && lead.ProofIn(lang) != null)
-        {
-          <li><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg>@Lang.T("door.proof", lang, ("proof", lead.ProofIn(lang)), ("project", lead.Name))</li>
-        }
-        <li><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>@string.Join(" · ", me.Stack)</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>@projectsText</li>
-      </ul>
-      <div class="door-actions">
-        <a class="btn btn--ink" href="@me.Cv" download><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>@Lang.T("door.cv", lang)</a>
-        <span class="go" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
-      </div>
-    </article>
-    <article class="door door--read">
-      <span class="hand">@Lang.T("door.read", lang)</span>
-      <h2><a class="door-link" href="@(bn ? "/bn/tech/" : "/writing/")">@Lang.T("door.read.title", lang)</a></h2>
-      <p>@Lang.T("door.read.text", lang)</p>
-      @if (newest != null)
-      {
-        <p class="door-latest"><span class="hand">@Lang.T("door.latest", lang)</span><a href="@newest.Link">@newest.Title</a></p>
-      }
-      <div class="door-actions">
-        <span class="door-counts">@(counts.Length > 0 ? counts : Lang.T("door.soon", lang))</span>
-        <span class="go" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
-      </div>
-    </article>
-  </div>
-
-  @await Html.PartialAsync("/_partials/_HomeWriting.cshtml", lang)
-
-  @if (otherNewest != null)
+@* The parts and their order come from data/home.yml. *@
+@foreach (string part in home.Checked())
+{
+  switch (part)
   {
-    <div class="other-lang">
-      <a href="@(bn ? "/" : "/bn/")" lang="@other" hreflang="@other" aria-label="@Lang.T("other.strip", lang) (@Lang.T("other.count", lang, ("n", Lang.Digits(others.Count, other))))">
-        <span class="other-lang-glyph" aria-hidden="true">@Lang.T("other.glyph", lang)</span>
-        <span class="other-lang-label">@Lang.T("other.strip", lang)</span>
-        <span class="other-lang-n" aria-hidden="true">@Lang.Digits(others.Count, other)</span>
-        <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg>
-      </a>
-    </div>
+    case "hello":
+      <section class="hello">
+        <div>
+          <h1>@Lang.T("hello.hey", lang) <span class="name">@my.ShortName<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14c40-9 90-12 130-8 22 2 42 5 64 3"/></svg></span>@Lang.T("hello.end", lang)</h1>
+          <p class="lede">@Html.Raw(Lang.T("hello.lede", lang))</p>
+          <p class="hello-meta">
+            <span>@Lang.T("hello.study", lang)</span>
+            <span><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>@my.City</span>
+            @if (me.Available)
+            {
+              <span class="ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>@Lang.T("hello.open", lang)</span>
+            }
+          </p>
+        </div>
+        <figure class="polaroid taped">
+          <div class="photo"><img src="@me.Photo" alt="@me.Name" width="252" height="290" fetchpriority="high"></div>
+          <figcaption lang="@(bn ? "en" : "bn")">@(bn ? me.Name : me.NameBn)</figcaption>
+          <span class="annot hand" aria-hidden="true">@Lang.T("hello.me", lang)
+            <svg viewBox="0 0 64 36"><path d="M4 6c16 0 34 6 48 22"/><path d="m44 26 8 2 0-9"/></svg>
+          </span>
+        </figure>
+      </section>
+      break;
+    case "doors":
+      @* Two doors, two materials from the same desk: a manila folder for recruiters,
+         a stack of notebook pages for readers. The whole card is the link; the CV and
+         the latest post are their own links on top of it. *@
+      <div class="doors" role="navigation" aria-label="@Lang.T("door.aria", lang)">
+        <article class="door door--hire">
+          <span class="folder-tab hand">@Lang.T("door.hire", lang)</span>
+          @if (me.Available)
+          {
+            <span class="stamp">@Lang.T("door.stamp", lang)</span>
+          }
+          <h2><a class="door-link" href="@home.HireDoor.Href(lang)">@Lang.T("door.hire.title", lang)</a></h2>
+          <ul class="door-facts">
+            @if (lead != null && lead.ProofIn(lang) != null)
+            {
+              <li><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg>@Lang.T("door.proof", lang, ("proof", lead.ProofIn(lang)), ("project", lead.Name))</li>
+            }
+            <li><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>@string.Join(" · ", me.Stack)</li>
+            <li><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>@projectsText</li>
+          </ul>
+          <div class="door-actions">
+            <a class="btn btn--ink" href="@me.Cv" download><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>@Lang.T("door.cv", lang)</a>
+            <span class="go" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+          </div>
+        </article>
+        <article class="door door--read">
+          <span class="hand">@Lang.T("door.read", lang)</span>
+          <h2><a class="door-link" href="@home.ReadDoor.Href(lang)">@Lang.T("door.read.title", lang)</a></h2>
+          <p>@Lang.T("door.read.text", lang)</p>
+          @if (newest != null)
+          {
+            <p class="door-latest"><span class="hand">@Lang.T("door.latest", lang)</span><a href="@newest.Link">@newest.Title</a></p>
+          }
+          <div class="door-actions">
+            <span class="door-counts">@(counts.Length > 0 ? counts : Lang.T("door.soon", lang))</span>
+            <span class="go" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+          </div>
+        </article>
+      </div>
+      break;
+    case "writing":
+      <text>@await Html.PartialAsync("/_partials/_HomeWriting.cshtml", lang)</text>
+      break;
+    case "otherLanguage":
+      if (otherNewest != null)
+      {
+        <div class="other-lang">
+          <a href="@(bn ? "/" : "/bn/")" lang="@other" hreflang="@other" aria-label="@Lang.T("other.strip", lang) (@Lang.T("other.count", lang, ("n", Lang.Digits(others.Count, other))))">
+            <span class="other-lang-glyph" aria-hidden="true">@Lang.T("other.glyph", lang)</span>
+            <span class="other-lang-label">@Lang.T("other.strip", lang)</span>
+            <span class="other-lang-n" aria-hidden="true">@Lang.Digits(others.Count, other)</span>
+            <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+        </div>
+      }
+      break;
+    case "seriesAndNow":
+      <div class="sec now-row">
+        <section>
+          <div class="sec-head"><div><span class="hand">@Lang.T("series.hand", lang)</span><h2>@Lang.T("series.title", lang)</h2></div><a class="more" href="/series/">@Lang.T("series.all", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+          @if (series.Count == 0)
+          {
+            <p class="empty">@Lang.T("series.empty", lang)</p>
+          }
+          else
+          {
+            <ul class="series-cards">
+            @foreach (var sr in series)
+            {
+              <li>@await Html.PartialAsync("/_partials/_SeriesCard.cshtml", sr)</li>
+            }
+            </ul>
+          }
+        </section>
+        <aside class="sticky" aria-labelledby="now-title">
+          <h2 id="now-title">@Lang.T("now", lang)</h2>
+          <ul>
+          @foreach (var item in now.ItemsIn(lang))
+          {
+            <li>@item</li>
+          }
+          </ul>
+          <p class="now-stamp">@Lang.T("now.updated", lang) @Lang.Date(now.Updated, lang) · <a href="@pre/now">/now</a></p>
+        </aside>
+      </div>
+      break;
+    case "projects":
+      <section class="sec">
+        <div class="sec-head">
+          <div><span class="hand">@Lang.T("work.hand", lang)</span><h2>@Lang.T("work.selected", lang)</h2></div>
+          <a class="more" href="@pre/work/">@Lang.T("work.all", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        @await Html.PartialAsync("/_partials/_Projects.cshtml", new ProjectList(true, lang))
+      </section>
+      break;
   }
-
-  <div class="sec now-row">
-    <section>
-      <div class="sec-head"><div><span class="hand">@Lang.T("series.hand", lang)</span><h2>@Lang.T("series.title", lang)</h2></div><a class="more" href="/series/">@Lang.T("series.all", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
-      @if (series.Count == 0)
-      {
-        <p class="empty">@Lang.T("series.empty", lang)</p>
-      }
-      else
-      {
-        <ul class="series-cards">
-        @foreach (var sr in series)
-        {
-          <li>@await Html.PartialAsync("/_partials/_SeriesCard.cshtml", sr)</li>
-        }
-        </ul>
-      }
-    </section>
-    <aside class="sticky" aria-labelledby="now-title">
-      <h2 id="now-title">@Lang.T("now", lang)</h2>
-      <ul>
-      @foreach (var item in now.ItemsIn(lang))
-      {
-        <li>@item</li>
-      }
-      </ul>
-      <p class="now-stamp">@Lang.T("now.updated", lang) @Lang.Date(now.Updated, lang) · <a href="@pre/now">/now</a></p>
-    </aside>
-  </div>
-
-  <section class="sec">
-    <div class="sec-head">
-      <div><span class="hand">@Lang.T("work.hand", lang)</span><h2>@Lang.T("work.selected", lang)</h2></div>
-      <a class="more" href="@pre/work/">@Lang.T("work.all", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-    </div>
-    @await Html.PartialAsync("/_partials/_Projects.cshtml", new ProjectList(true, lang))
-  </section>
+}
 </div>

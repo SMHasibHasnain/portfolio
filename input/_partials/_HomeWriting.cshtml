@@ -4,8 +4,8 @@
 @{
     string lang = Model;
     var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
-    var tech = Writing.In(content, lang, "tech").Take(5).ToList();
-    var life = Writing.In(content, lang, "life").Take(4).ToList();
+    var tech = Writing.In(content, lang, "tech").Take(SiteData.Home.LatestIn("tech")).ToList();
+    var life = Writing.In(content, lang, "life").Take(SiteData.Home.LatestIn("life")).ToList();
 }
 <section class="sec home-sec home-sec--tech">
   <div class="sec-head">

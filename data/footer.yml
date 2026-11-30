@@ -1,0 +1,40 @@
+# The footer: link columns, then the last line.
+#
+# A link takes:
+#   label    interface text key from data/strings/*.yml (follows the page's language), or
+#   text     text shown as it is in every language
+#   link     the English path; Bangla pages get /bn in front, unless the link is
+#   shared   true: the same URL in every language, or
+#   bn       a different link for Bangla pages
+#   only     en or bn: show the link on pages in that language only
+#   icon     a sprite id (shown in columns with icons: true)
+#   rel      for example "me" on your own profiles
+# {github}, {linkedin}, {email} and any other profile.yml field can go in a link; a link
+# whose field is empty is left out. research: true stands for the research profiles
+# (Google Scholar, ORCID, Hugging Face) that profile.yml fills in.
+columns:
+  - heading: f.writing
+    links:
+      - { label: sec.tech, link: /tech/ }
+      - { label: sec.life, link: /life/ }
+      - { label: series.title, link: /series/, shared: true }
+      - { label: f.all, link: /writing/, only: en }
+      - { label: f.feeds, link: /feeds, bn: /bn/feed.xml }
+  - heading: f.me
+    links:
+      - { label: about, link: /about }
+      - { label: work, link: /work/ }
+      - { label: f.now, link: /now }
+      - { label: f.uses, link: /uses, only: en }
+      - { label: f.colophon, link: /colophon, only: en }
+  - heading: f.elsewhere
+    icons: true
+    links:
+      - { text: GitHub, link: "{github}", icon: "#b-github", rel: me }
+      - { text: LinkedIn, link: "{linkedin}", icon: "#b-linkedin", rel: me }
+      - { research: true, rel: me }
+      - { label: email, link: "mailto:{email}", icon: "#i-mail" }
+      - { text: /api/me.json, link: /api/me.json, icon: "#i-rest", shared: true }
+
+# "Built with ..." on the last line links here.
+builtWithLink: /colophon

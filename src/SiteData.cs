@@ -28,6 +28,9 @@ public static class SiteData
     public static Dictionary<string, string> TagIcons => Load<Dictionary<string, string>>("icons.yml");
     public static List<SeriesInfo> Series => Load<List<SeriesInfo>>("series.yml");
     public static ThemeData Theme => Load<ThemeData>("theme.yml");
+    public static NavData Nav => Load<NavData>("nav.yml");
+    public static FooterData Footer => Load<FooterData>("footer.yml");
+    public static HomeData Home => Load<HomeData>("home.yml");
 
     public static SeriesInfo? FindSeries(string? name) =>
         name is null ? null : Series.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));

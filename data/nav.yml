@@ -1,0 +1,14 @@
+# The tabs in the header, left to right.
+#
+#   key        the part of the site the tab stands for. A page lights up this tab when it is a
+#              post in that section, or when its URL starts with the key (after /bn).
+#   also       more first URL parts that count as this tab.
+#   link       where it goes, as the English path; Bangla pages get /bn in front.
+#   label      interface text key from data/strings/*.yml, so it follows the page's language.
+#   icon       a sprite id from input/_partials/_Icons.cshtml (#d-... are the doodles).
+#   separator  true draws a divider before the tab.
+tabs:
+  - { key: tech, link: /tech/, label: sec.tech, icon: "#d-terminal" }
+  - { key: life, link: /life/, label: sec.life, icon: "#d-coffee" }
+  - { key: work, link: /work/, label: work, icon: "#d-briefcase", separator: true }
+  - { key: about, link: /about, label: about, icon: "#d-user", also: [now, uses, colophon] }
