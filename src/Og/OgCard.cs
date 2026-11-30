@@ -26,7 +26,7 @@ public sealed record OgCard(
     public string Hash()
     {
         string photo = Photo is not null && File.Exists(Photo) ? $"{Photo}|{File.GetLastWriteTimeUtc(Photo).Ticks}" : "";
-        string key = string.Join("\u001f", OgRenderer.Version, Title, Description, Lang, Variant, Label, Accent, Icon, Meta, photo, Caption ?? "");
+        string key = string.Join("\u001f", OgRenderer.Version, SiteData.Profile.Brand, Seo.Host, Title, Description, Lang, Variant, Label, Accent, Icon, Meta, photo, Caption ?? "");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16].ToLowerInvariant();
     }
 }
@@ -38,9 +38,10 @@ public sealed record OgCard(
 /// </summary>
 public sealed class OgRenderer : IDisposable
 {
-    public const string Version = "4";
+    public const string Version = "5";
     private const int W = 1200, H = 630;
     private const float Left = 150, StickerSize = 170;
+    private const float BrandGap = 14; // space between the wordmark and the domain
 
     private static readonly SKColor Ink = SKColor.Parse("#23201b");
     private static readonly SKColor Ink2 = SKColor.Parse("#57514a");
@@ -305,12 +306,18 @@ public sealed class OgRenderer : IDisposable
             c.DrawPath(path, check);
         }
 
+        // the wordmark, then the domain right after it
+        float domainX;
         using (var f = new SKFont(_title, 30))
         using (var p = Fill(Ink))
-            c.DrawText("hasib", Left + 56, y, f, p);
+        {
+            string brand = SiteData.Profile.Brand;
+            c.DrawText(brand, Left + 56, y, f, p);
+            domainX = Left + 56 + f.MeasureText(brand) + BrandGap;
+        }
         using (var f = new SKFont(_mono, 21))
         using (var p = Fill(Ink3))
-            c.DrawText("hasibhasnain.com", Left + 142, y - 1, f, p);
+            c.DrawText(Seo.Host, domainX, y - 1, f, p);
 
         if (!string.IsNullOrEmpty(meta))
         {

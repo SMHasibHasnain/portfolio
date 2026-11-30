@@ -6,7 +6,7 @@ using Statiq.Core;
 namespace Site.Pipelines;
 
 /// <summary>
-/// sitemap.xml, replacing Statiq's built-in one (turned off in settings.yml) for two
+/// sitemap.xml (and robots.txt, which links to it), replacing Statiq's built-in one (turned off in settings.yml) for two
 /// reasons: folder pages need their trailing slash, and a post that exists in English
 /// and Bangla should list both versions as xhtml:link alternates, as Google recommends.
 /// </summary>
@@ -52,9 +52,13 @@ public sealed class SitemapPipeline : Pipeline
                     pages.Select(p => Entry(p.Doc, p.Url, content, photos[p.Url])));
 
                 string xml = new XDocument(new XDeclaration("1.0", "utf-8", null), urlset).Declaration + "\n" + urlset;
-                return (object)context.CreateDocument(
-                    new NormalizedPath("sitemap.xml"),
-                    context.GetContentProvider(xml, MediaTypes.Xml));
+                // robots.txt points at the sitemap, so it needs the domain from settings.yml too.
+                string robots = $"User-agent: *\nAllow: /\n\nSitemap: {Seo.Absolute("/sitemap.xml")}\n";
+                return (object)new[]
+                {
+                    context.CreateDocument(new NormalizedPath("sitemap.xml"), context.GetContentProvider(xml, MediaTypes.Xml)),
+                    context.CreateDocument(new NormalizedPath("robots.txt"), context.GetContentProvider(robots, "text/plain")),
+                };
             })),
         };
 

@@ -26,7 +26,8 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 | Layouts and partials | `input/_layout.cshtml`, `input/_post.cshtml`, `input/_partials/` |
 | Styles and script | `input/css/site.css`, `input/js/site.js` |
 | C# helpers and pipelines (JSON API, sitemap) | `src/` |
-| Site settings | `settings.yml` |
+| Site settings, including the domain (`Host`, used by links, JSON-LD, sitemap, robots.txt and social cards) | `settings.yml` |
+| Header logo word and social card wordmark (`wordmark` in profile; redraw with `python3 tools/make-logo.py`) | `data/profile.yml` |
 
 Every front matter key a post can use is listed in `input/tech/_directory.yml`;
 for projects, in `input/work/_directory.yml`.

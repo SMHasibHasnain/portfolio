@@ -2,6 +2,9 @@
 name: S M Hasib Hasnain
 shortName: Hasib
 nameBn: এস এম হাসিব হাসনাইন
+# The word in the header logo and on the social cards. Leave empty to use shortName in
+# lower case. After changing it, run: python3 tools/make-logo.py
+wordmark: hasib
 role: Junior backend developer
 city: Dhaka
 country: BD

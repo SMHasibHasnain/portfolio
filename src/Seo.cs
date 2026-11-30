@@ -12,7 +12,12 @@ namespace Site;
 /// </summary>
 public static class Seo
 {
-    public const string Origin = "https://hasibhasnain.com";
+    /// <summary>The site's domain, from Host in settings.yml ("example.com", no scheme).</summary>
+    public static string Host => IExecutionContext.Current?.Settings.GetString(Keys.Host, "") ?? "";
+
+    /// <summary>"https://example.com": Host plus the scheme LinksUseHttps asks for, no trailing slash.</summary>
+    public static string Origin =>
+        (IExecutionContext.Current?.Settings.GetBool(Keys.LinksUseHttps) == false ? "http://" : "https://") + Host;
 
     private static readonly JsonSerializerOptions Options = new()
     {

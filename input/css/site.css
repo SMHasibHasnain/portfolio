@@ -130,8 +130,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .brand-mark rect { fill: var(--card); stroke: var(--ink); stroke-width: 1.6; }
 .brand-mark .m-line { stroke: var(--margin); stroke-width: 1.6; }
 .brand-mark .m-check { fill: none; stroke: var(--pass); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-/* The wordmark "hasib" in Fraunces italic, drawn as a path (tools/make-logo.py) and shown as a mask
-   so it takes the text colour. No italic font file has to load just for the header. */
+/* The wordmark (profile.yml) in Fraunces italic, drawn as a path by tools/make-logo.py and shown as a mask
+   so it takes the text colour. No italic font file has to load just for the header. The script also
+   writes the ratio in the width below. */
 .brand-name { --wm: 17.75px; display: block; width: calc(var(--wm) * 3.2962); height: var(--wm); margin-top: 3px; background: currentColor;
   -webkit-mask: url(/assets/wordmark.svg) center / contain no-repeat; mask: url(/assets/wordmark.svg) center / contain no-repeat; }
 .brand:hover .brand-mark { transform: rotate(-6deg); }

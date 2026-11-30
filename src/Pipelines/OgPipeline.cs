@@ -154,7 +154,7 @@ public static class Og
         if (doc.GetBool("IsHome"))
         {
             title = me.In(lang).Headline;
-            label = bn ? "হ্যালো, আমি হাসিব" : "hey, I'm Hasib";
+            label = bn ? $"হ্যালো, আমি {me.In(lang).ShortName}" : $"hey, I'm {me.ShortName}";
             (photo, caption) = (mePhoto, thatsMe);
         }
         else if (first is "about" or "work")

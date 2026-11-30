@@ -1,5 +1,5 @@
 FeedSources: ["tech/*"]
 FeedRss: tech/feed.xml
-FeedTitle: S M Hasib Hasnain, tech
+FeedTitle: => $"{Site.SiteData.Profile.Name}, tech"
 FeedDescription: Building and testing backends with C# and .NET.
 FeedSize: 30

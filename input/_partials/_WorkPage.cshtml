@@ -24,8 +24,8 @@
       </div>
     </header>
     <figure class="file" aria-label="A summary of me, written as C#">
-      <div class="file-head"><b>Hasib.cs</b><span>C#</span></div>
-      <div class="src"><span class="l"><span class="k">var</span> <span class="p">hasib</span> = <span class="k">new</span> <span class="t">Developer</span></span><span class="l">{</span><span class="l">    Stack = [@Html.Raw(string.Join(", ", me.Stack.Take(3).Select(s => $"<span class=\"s\">\"{s}\"</span>")))],</span>@foreach (var stat in me.Stats)
+      <div class="file-head"><b>@(me.ShortName).cs</b><span>C#</span></div>
+      <div class="src"><span class="l"><span class="k">var</span> <span class="p">@me.ShortName.ToLowerInvariant()</span> = <span class="k">new</span> <span class="t">Developer</span></span><span class="l">{</span><span class="l">    Stack = [@Html.Raw(string.Join(", ", me.Stack.Take(3).Select(s => $"<span class=\"s\">\"{s}\"</span>")))],</span>@foreach (var stat in me.Stats)
 {<span class="l">    @stat.Key = @if (stat.Value.StartsWith('"')) {<span class="s">@stat.Value</span>} else {<span class="t">@stat.Value</span>},</span>}<span class="l">};</span><span class="l"><span class="c">// it compiles, and the tests pass</span></span></div>
     </figure>
   </div>
@@ -108,7 +108,7 @@
     </section>
     <section>
       <div class="sec-head"><div><span class="hand">@Lang.T("w.machines", lang)</span><h2>@Lang.T("w.api", lang)</h2></div></div>
-      <a class="curl" href="/api/me.json">$ curl hasibhasnain.com/api/me.json</a>
+      <a class="curl" href="/api/me.json">$ curl @(Seo.Host)/api/me.json</a>
       <p class="api-note">@Lang.T("w.api.text", lang) <a class="link" href="/api/posts.json">/api/posts.json</a></p>
     </section>
   </div>

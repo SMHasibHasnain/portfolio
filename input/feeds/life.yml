@@ -1,5 +1,5 @@
 FeedSources: ["life/*"]
 FeedRss: life/feed.xml
-FeedTitle: S M Hasib Hasnain, life
+FeedTitle: => $"{Site.SiteData.Profile.Name}, life"
 FeedDescription: Essays from outside the editor.
 FeedSize: 30

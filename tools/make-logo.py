@@ -1,21 +1,34 @@
 #!/usr/bin/env python3
 """
-Draws the "hasib" wordmark in the header as an SVG path, from the same Fraunces italic the
+Draws the wordmark in the header (profile.yml's "wordmark", or its shortName in lower case) as an SVG path, from the same Fraunces italic the
 CSS asked for (600, SOFT 100, WONK 1, optical size 23). The header then needs no italic font
 file, which saves ~150 KB on every page that has no other italic heading.
 
     python3 tools/make-logo.py        (after tools/fetch-fonts.py)
 
 Writes input/assets/wordmark.svg; the header shows it as a CSS mask, so it takes the text colour.
+Also updates the wordmark's width-to-height ratio in input/css/site.css, so the header fits the new word.
 """
-import os, sys
+import os, re, sys
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
-TEXT, SIZE, TRACKING = "hasib", 23, -0.01
+SIZE, TRACKING = 23, -0.01
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def profile_value(key):
+    """A top-level "key: value" from data/profile.yml (no YAML library needed for two keys)."""
+    with open(os.path.join(root, "data", "profile.yml"), encoding="utf-8") as f:
+        m = re.search(rf"^{key}:[ \t]*(.*?)[ \t]*$", f.read(), re.M)
+    return m.group(1).strip("\"'") if m else ""
+
+
+TEXT = profile_value("wordmark") or profile_value("shortName").lower()
+if not TEXT:
+    sys.exit("data/profile.yml has neither wordmark nor shortName")
 font = TTFont(os.path.join(root, "input", "fonts", "v1", "fraunces-italic-300-900-latin.woff2"))
 font = instancer.instantiateVariableFont(font, {"wght": 600, "SOFT": 100, "WONK": 1, "opsz": SIZE})
 upm = font["head"].unitsPerEm
@@ -44,3 +57,13 @@ with open(out, "w") as f:
 ratio = vb[2] / vb[3]
 print(f"wrote {os.path.relpath(out, root)}: {len(svg)} bytes, aspect ratio {ratio:.4f}, "
       f"ink height {vb[3] / upm * SIZE:.2f}px at {SIZE}px", file=sys.stderr)
+
+# The header sizes the mask from this ratio; keep it in step with the new word.
+css_path = os.path.join(root, "input", "css", "site.css")
+with open(css_path, encoding="utf-8") as f:
+    css = f.read()
+css, n = re.subn(r"(\.brand-name \{[^}]*?width: calc\(var\(--wm\) \* )[\d.]+(\))", rf"\g<1>{ratio:.4f}\2", css)
+if n != 1:
+    sys.exit("could not find the .brand-name width in input/css/site.css")
+with open(css_path, "w", encoding="utf-8") as f:
+    f.write(css)

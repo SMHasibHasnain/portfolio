@@ -67,6 +67,14 @@ public sealed class Profile
     public string Name { get; set; } = "";
     public string ShortName { get; set; } = "";
     public string NameBn { get; set; } = "";
+
+    /// <summary>
+    /// The word in the header logo and on the social cards. Empty means the short name in
+    /// lower case. After changing it, run tools/make-logo.py to redraw the header logo.
+    /// </summary>
+    public string Wordmark { get; set; } = "";
+
+    public string Brand => string.IsNullOrWhiteSpace(Wordmark) ? ShortName.ToLowerInvariant() : Wordmark;
     public string Role { get; set; } = "";
     public string City { get; set; } = "";
     public string Country { get; set; } = "";
