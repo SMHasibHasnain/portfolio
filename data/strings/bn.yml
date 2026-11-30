@@ -233,6 +233,9 @@ nowpage.note: "এটা একটা <a href=\"https://nownownow.com/about\">no
 # ---- pages: Single pages: 404, RSS feeds, all writing.
 404.text: "এই পাতাটা খাতা থেকে ছিঁড়ে গেছে, অথবা কখনো লেখাই হয়নি।"
 404.back: "প্রথম পাতায় ফিরুন"
+offline.text: "আপনি এখন অফলাইনে, আর এই পাতাটা এখনো এই ডিভাইসে রাখা হয়নি।"
+offline.saved: "এই ডিভাইসে রাখা আছে, এখনই পড়া যাবে:"
+offline.retry: "আবার চেষ্টা করুন"
 feeds.back: "লেখা"
 feeds.hand: "সাথে থাকুন"
 feeds.title: "RSS ফিড"

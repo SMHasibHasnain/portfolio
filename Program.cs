@@ -23,6 +23,7 @@ return await Bootstrapper
         // Interface text (data/strings/*.yml) is read once per build: read it afresh before each
         // one, and stop at once if the languages are out of step.
         Site.Lang.Reload();
+        Site.Pwa.Reload();
         Site.Lang.Check();
         Site.SiteConfig.Check();
 

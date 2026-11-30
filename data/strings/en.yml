@@ -233,6 +233,9 @@ nowpage.note: "This is a <a href=\"https://nownownow.com/about\">now page</a>. I
 # ---- pages: Single pages: 404, RSS feeds, all writing.
 404.text: "This page was torn out of the notebook, or it was never written."
 404.back: "Back to the first page"
+offline.text: "You're offline, and this page isn't saved on this device yet."
+offline.saved: "Saved here, readable now:"
+offline.retry: "Try again"
 feeds.back: "Writing"
 feeds.hand: "follow along"
 feeds.title: "RSS feeds"

@@ -30,3 +30,7 @@ GenerateSitemap: false
 # true shows them, false hides them. Wider screens always show both.
 FooterLanguageLinkOnMobile: false
 FooterBackToTopOnMobile: false
+
+# Installable on phones and readable offline (manifest, icons and a service worker; see src/Pwa.cs).
+# Set to false to turn it off: browsers that installed the site then remove it on their next visit.
+Pwa: true

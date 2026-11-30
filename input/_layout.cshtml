@@ -102,6 +102,11 @@
 <meta name="theme-color" content="@theme.Value("light", "paper")" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="@theme.Value("dark", "paper")" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+@if (Pwa.Enabled)
+{
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+}
 <link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.all", lang, ("name", me.Name))" href="/feed.xml">
 @foreach (string sec in Writing.Sections)
 {
@@ -115,13 +120,13 @@
 {
 <link rel="preload" href="@theme.Fonts.Url(file)" as="font" type="font/woff2" crossorigin>
 }
-<link rel="stylesheet" href="/css/fonts.css">
-<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="@Pwa.Asset("/css/fonts.css")">
+<link rel="stylesheet" href="@Pwa.Asset("/css/site.css")">
 @* Labels the stylesheets draw (callouts, footnotes): "css.*" in data/strings/*.yml *@
 <style>@Html.Raw(Lang.StyleText(lang))</style>
 @if (usesBlocks)
 {
-<link rel="stylesheet" href="/css/blocks.css">
+<link rel="stylesheet" href="@Pwa.Asset("/css/blocks.css")">
 }
 <script>
   // Set the theme before first paint, so a dark-mode reader never sees a white flash.
@@ -133,7 +138,13 @@
   })();
 </script>
 <script type="application/json" id="ui-text">@Html.Raw(Lang.ScriptText(lang))</script>
-<script src="/js/site.js" defer></script>
+<script src="@Pwa.Asset("/js/site.js")" defer></script>
+@* The service worker (input/_sw.js) is left out of local previews, where it would only get in the way.
+   With Pwa off, browsers that already have it still fetch /sw.js and get one that removes itself. *@
+@if (Pwa.Enabled)
+{
+<script>if ('serviceWorker' in navigator && !/^(localhost|127\.|\[::1\])/.test(location.hostname)) addEventListener('load', function () { navigator.serviceWorker.register('/sw.js'); });</script>
+}
 @if (Document.GetBool("IsHome"))
 {
 <script type="application/ld+json">@Html.Raw(Seo.Home())</script>

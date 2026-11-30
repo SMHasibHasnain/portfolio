@@ -14,6 +14,7 @@ A longer guide in Bangla, with examples for every post type, photo layout and bl
 | Name, role, city, contact, links, CV, photo, intro, the /work code card | `data/profile.yml` (Bangla under `bn:`) |
 | Logo word in the header and on social cards | `wordmark` in `data/profile.yml`, then `python3 tools/make-logo.py` |
 | Domain (links, sitemap, robots.txt, social cards) | `Host` in `settings.yml` |
+| Installable app and offline reading (on by default) | `Pwa` in `settings.yml`; the offline page's text is `offline.*` in the strings files, the app icon is `input/_favicon.svg` |
 | Any interface text, in either language: labels, buttons, empty states, month names, digits, date formats, reading speed | `data/strings/en.yml` and `data/strings/bn.yml` |
 | Colours (light and dark), fonts, page widths | `data/theme.yml` |
 | Social card colours and fonts | `social:` in `data/theme.yml` |

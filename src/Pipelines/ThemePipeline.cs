@@ -42,10 +42,7 @@ public sealed class ThemePipeline : Pipeline
                     css = css.TrimEnd() + "\n\n/* ---------- Extra CSS from data/theme.yml ---------- */\n" + theme.Css.Trim() + "\n";
                 }
 
-                string favicon = System.Text.RegularExpressions.Regex.Replace(
-                    File.ReadAllText(Path.Combine(input, "_favicon.svg")),
-                    @"\{\{([\w-]+)\}\}",
-                    m => theme.LightValue(m.Groups[1].Value));
+                string favicon = Favicon(theme);
 
                 return (object)new[]
                 {
@@ -57,6 +54,13 @@ public sealed class ThemePipeline : Pipeline
 
         OutputModules = new ModuleList { new WriteFiles() };
     }
+
+    /// <summary>input/_favicon.svg with its {{name}} placeholders filled in with light-theme colours.</summary>
+    public static string Favicon(ThemeData theme) =>
+        System.Text.RegularExpressions.Regex.Replace(
+            File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "input", "_favicon.svg")),
+            @"\{\{([\w-]+)\}\}",
+            m => theme.LightValue(m.Groups[1].Value));
 
     /// <summary>
     /// The greeting's name is set in "Display Name" alone, and the name under the photo on Bangla

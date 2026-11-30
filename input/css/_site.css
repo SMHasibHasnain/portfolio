@@ -981,6 +981,10 @@ html[lang="bn"] .polaroid figcaption { font-family: "Hand Name", cursive; }
 .lost .big { font: italic 500 clamp(96px, 18vw, 180px)/1 var(--display); color: var(--margin); font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; }
 .lost p { margin-top: 12px; font-size: 19px; color: var(--ink-2); }
 .lost .btn { margin-top: 28px; }
+.offline__mark { display: block; width: 72px; height: 72px; margin: 0 auto; color: var(--margin); }
+.offline__saved { max-width: 34rem; margin: 48px auto 0; text-align: left; }
+.offline__saved ul { margin-top: 8px; padding-left: 1.2em; }
+.offline__saved li { margin-top: 6px; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
