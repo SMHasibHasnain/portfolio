@@ -1,133 +1,40 @@
 @* The fact sheet at the top of a case study. Same data, a different object per project type:
-   a blueprint spec sheet, a browser window, a manila client file, a terminal, a film poster, lab notes, the first page of a paper. *@
+   a blueprint spec sheet, a browser window, a manila client file, a terminal, a film poster, lab notes,
+   the first page of a paper. The objects live in src/Blocks/Objects.cs, so posts can use them too. *@
+@using Site.Blocks
 @model Site.ProjectDoc
 @{
     var p = Model;
+    var facts = p.Facts.Select(f => (f.Key, f.Value)).ToList();
+    string html;
+    switch (p.Type.Key)
+    {
+        case "webapp":
+            html = Objects.Browser(p.Live ?? p.Slug, p.Cover, p.Name + ", screenshot", Kit.Dl(facts, "facts facts--plain"));
+            break;
+        case "client":
+            html = Objects.Folder("client file", facts, p.Quote, p.QuoteBy);
+            break;
+        case "tool":
+            html = Objects.Terminal(p.Slug, "$ " + (p.Command ?? p.Slug) + "\n" + string.Join("\n", facts.Select(f => "# " + f.Key.ToLowerInvariant() + ": " + f.Value)), dimKeys: true);
+            break;
+        case "creative":
+            html = Objects.Poster(p.Context + (string.IsNullOrEmpty(p.Year) ? "" : " · " + p.Year), p.Name, facts, p.Quote, p.QuoteBy);
+            break;
+        case "lab":
+            html = Objects.Lab(facts);
+            break;
+        case "research":
+            var paper = p.Paper;
+            html = Objects.PaperPage(
+                (paper.Venue ?? "Working paper") + (string.IsNullOrEmpty(p.Year) ? "" : " · " + p.Year),
+                paper.Status, paper.StatusLabel, paper.Authors, Document.GetString("Author", ""),
+                string.IsNullOrEmpty(paper.Abstract) ? null : "<p>" + Kit.Esc(paper.Abstract) + "</p>",
+                facts);
+            break;
+        default:
+            html = Objects.Spec("SPEC", p.Slug, facts, p.Proof);
+            break;
+    }
 }
-@switch (p.Type.Key)
-{
-  case "webapp":
-    <figure class="sheet-browser">
-      <div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">@(p.Live?.Replace("https://", "") ?? p.Slug)</span></div>
-      <div class="browser-view">
-        @if (!string.IsNullOrEmpty(p.Cover))
-        {
-          <img src="@p.Cover" alt="@p.Name, screenshot" loading="lazy">
-        }
-        else
-        {
-          <dl class="facts facts--plain">
-          @foreach (var f in p.Facts)
-          {
-            <div><dt>@f.Key</dt><dd>@f.Value</dd></div>
-          }
-          </dl>
-        }
-      </div>
-    </figure>
-    break;
-
-  case "client":
-    <div class="sheet-folder">
-      <span class="folder-tab">client file</span>
-      <dl class="facts facts--form">
-      @foreach (var f in p.Facts)
-      {
-        <div><dt>@f.Key</dt><dd>@f.Value</dd></div>
-      }
-      </dl>
-      @if (!string.IsNullOrEmpty(p.Quote))
-      {
-        <blockquote class="testimonial taped"><p>“@p.Quote”</p><footer>@p.QuoteBy</footer></blockquote>
-      }
-    </div>
-    break;
-
-  case "tool":
-    <div class="sheet-term">
-      <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span>@p.Slug</span></div>
-      <pre class="term-out"><span class="pr">$</span> @(p.Command ?? p.Slug)
-@foreach (var f in p.Facts)
-{<span class="dim"># @f.Key.ToLowerInvariant():</span> @f.Value
-}<span class="pr">$</span> <span class="cursor"></span></pre>
-    </div>
-    break;
-
-  case "creative":
-    <div class="sheet-poster">
-      <p class="poster-kicker">@p.Context@(string.IsNullOrEmpty(p.Year) ? "" : " · " + p.Year)</p>
-      <p class="poster-title">@p.Name</p>
-      <dl class="credits">
-      @foreach (var f in p.Facts)
-      {
-        <div><dt>@f.Key</dt><dd>@f.Value</dd></div>
-      }
-      </dl>
-      @if (!string.IsNullOrEmpty(p.Quote))
-      {
-        <blockquote class="laurel"><p>“@p.Quote”</p><footer>@p.QuoteBy</footer></blockquote>
-      }
-    </div>
-    break;
-
-  case "lab":
-    <div class="sheet-lab">
-      @foreach (var f in p.Facts)
-      {
-        <div class="lab-row"><span class="hand">@f.Key.ToLowerInvariant()</span><p>@f.Value</p></div>
-      }
-    </div>
-    break;
-
-  case "research":
-    var paper = p.Paper!;
-    string me = Document.GetString("Author", "");
-    <div class="sheet-paper">
-      <p class="paper-masthead">
-        <span>@(paper.Venue ?? "Working paper")@(string.IsNullOrEmpty(p.Year) ? "" : " · " + p.Year)</span>
-        <span class="paper-status paper-status--@paper.Status">@paper.StatusLabel</span>
-      </p>
-      @if (paper.Authors.Count > 0)
-      {
-        <ul class="paper-authors" aria-label="Authors">
-        @foreach (var a in paper.Authors)
-        {
-          if (Paper.IsMe(a, me)) { <li><strong>@a</strong></li> } else { <li>@a</li> }
-        }
-        </ul>
-      }
-      @if (!string.IsNullOrEmpty(paper.Abstract))
-      {
-        <div class="paper-abstract">
-          <h2>Abstract</h2>
-          <p>@paper.Abstract</p>
-        </div>
-      }
-      @if (p.Facts.Count > 0)
-      {
-        <dl class="facts facts--paper">
-        @foreach (var f in p.Facts)
-        {
-          <div><dt>@f.Key</dt><dd>@f.Value</dd></div>
-        }
-        </dl>
-      }
-    </div>
-    break;
-
-  default:
-    <div class="sheet-spec">
-      <div class="spec-head"><span>SPEC</span><span>@p.Slug</span></div>
-      <dl class="facts facts--spec">
-      @foreach (var f in p.Facts)
-      {
-        <div><dt>@f.Key</dt><dd>@f.Value</dd></div>
-      }
-      </dl>
-      @if (!string.IsNullOrEmpty(p.Proof))
-      {
-        <span class="stamp stamp--pass">✓ @p.Proof</span>
-      }
-    </div>
-    break;
-}
+@Html.Raw(html)

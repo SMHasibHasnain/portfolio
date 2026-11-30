@@ -1,0 +1,203 @@
+using System.Text;
+using Statiq.Common;
+
+namespace Site.Blocks;
+
+/// <summary>&lt;?! tldr ?&gt; - three short lines &lt;?!/ tldr ?&gt; The point of the post before the post.</summary>
+public sealed class TldrShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc) =>
+        $"<div class=\"blk blk-tldr\"><p class=\"tldr-h\">{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "In short", "সংক্ষেপে"))}</p><div class=\"blk-prose\">{Kit.Prose(content)}</div></div>";
+}
+
+/// <summary>
+/// &lt;?! timeline ?&gt;
+/// @ March 2026 | Started the backend
+/// Markdown
+/// &lt;?!/ timeline ?&gt;
+/// </summary>
+public sealed class TimelineShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        var sb = new StringBuilder("<ol class=\"blk blk-timeline\">");
+        foreach (var s in Kit.Sections(content).Where(s => s.Head is not null))
+        {
+            var p = Kit.Pipe(s.Head, 2);
+            string when = p.Length > 1 ? p[0] : "", what = p.Length > 1 ? p[1] : p[0];
+            sb.Append($"<li><span class=\"tl-when\">{Kit.Esc(when)}</span><p class=\"tl-what\">{Kit.Inline(what)}</p>{(s.Body.Length > 0 ? $"<div class=\"blk-prose\">{Kit.Prose(s.Body)}</div>" : "")}</li>");
+        }
+        return sb.Append("</ol>").ToString();
+    }
+}
+
+/// <summary>
+/// Numbered steps. "@ Title" starts one; "@ [x] Title" marks it done.
+/// &lt;?! steps ?&gt; @ Install the SDK ... @ Create the project ... &lt;?!/ steps ?&gt;
+/// </summary>
+public sealed class StepsShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        var sb = new StringBuilder("<ol class=\"blk blk-steps\">");
+        foreach (var s in Kit.Sections(content).Where(s => s.Head is not null))
+        {
+            string head = s.Head!;
+            bool done = head.StartsWith("[x]", StringComparison.OrdinalIgnoreCase);
+            if (done) head = head[3..].Trim();
+            sb.Append($"<li class=\"{(done ? "is-done" : "")}\"><p class=\"step-h\">{Kit.Inline(head)}</p>{(s.Body.Length > 0 ? $"<div class=\"blk-prose\">{Kit.Prose(s.Body)}</div>" : "")}</li>");
+        }
+        return sb.Append("</ol>").ToString();
+    }
+}
+
+/// <summary>&lt;?! proscons ?&gt; @ pros - ... @ cons - ... &lt;?!/ proscons ?&gt; (any two heads work: "@ EF Core", "@ Dapper")</summary>
+public sealed class ProsConsShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        var sections = Kit.Sections(content).Where(s => s.Head is not null).ToList();
+        var sb = new StringBuilder($"<div class=\"blk blk-pc\" style=\"--cols:{Math.Max(1, sections.Count)}\">");
+        for (int i = 0; i < sections.Count; i++)
+        {
+            string cls = sections.Count == 2 ? (i == 0 ? "pc-pro" : "pc-con") : "pc-col";
+            sb.Append($"<div class=\"{cls}\"><p class=\"pc-h\">{Kit.Inline(sections[i].Head)}</p><div class=\"blk-prose\">{Kit.Prose(sections[i].Body)}</div></div>");
+        }
+        return sb.Append("</div>").ToString();
+    }
+}
+
+/// <summary>&lt;?! stats ?&gt; 63 | endpoints / 3 | roles / 56 | tests, all green &lt;?!/ stats ?&gt;</summary>
+public sealed class StatsShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        var sb = new StringBuilder("<dl class=\"blk blk-stats\">");
+        foreach (string l in Kit.NonEmpty(content))
+        {
+            var p = Kit.Pipe(l, 3);
+            sb.Append($"<div><dt>{Kit.Inline(p.ElementAtOrDefault(1) ?? "")}</dt><dd>{Kit.Esc(p[0])}</dd>{(p.Length > 2 ? $"<p class=\"stat-note\">{Kit.Inline(p[2])}</p>" : "")}</div>");
+        }
+        return sb.Append("</dl>").ToString();
+    }
+}
+
+/// <summary>
+/// What it cost, on a till receipt. Each line "Item: amount"; a "Total" line is set apart.
+/// &lt;?! receipt title="What the capstone cost" date="Dec 2025" ?&gt; ... &lt;?!/ receipt ?&gt;
+/// </summary>
+public sealed class ReceiptShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        var sb = new StringBuilder("<div class=\"blk blk-receipt\"><div class=\"rc-paper\">");
+        sb.Append($"<p class=\"rc-shop\">{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "What it cost", "খরচের হিসাব"))}</p>");
+        if (a.Get("date") is { } date) sb.Append($"<p class=\"rc-date\">{Kit.Esc(date)}</p>");
+        sb.Append("<dl class=\"rc-lines\">");
+        foreach (var (k, v) in Kit.Facts(content))
+        {
+            bool total = k.Equals("total", StringComparison.OrdinalIgnoreCase) || k == "মোট";
+            sb.Append($"<div{(total ? " class=\"rc-total\"" : "")}><dt>{Kit.Esc(k)}</dt><dd>{Kit.Esc(v)}</dd></div>");
+        }
+        sb.Append("</dl>");
+        sb.Append($"<p class=\"rc-foot\">{Kit.Esc(a.Get("footer", Kit.T(doc, "thank you, come again", "আবার আসবেন")))}</p>");
+        return sb.Append("</div></div>").ToString();
+    }
+}
+
+/// <summary>&lt;?! phone image="/assets/app.png" alt="..." caption="..." ?&gt; — a phone around a mobile screenshot.</summary>
+public sealed class PhoneShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        string img = a.Get("image", 0) ?? "";
+        string alt = a.Get("alt") ?? throw new InvalidOperationException($"{doc.Source}: phone \"{img}\" needs alt text.");
+        string cap = a.Get("caption") ?? content.Trim();
+        return $"<div class=\"blk blk-phone\"><div class=\"phone-body\"><span class=\"phone-notch\" aria-hidden=\"true\"></span><img src=\"{Kit.Esc(img)}\" alt=\"{Kit.Esc(alt)}\" loading=\"lazy\"></div>"
+            + (cap.Length > 0 ? $"<p class=\"phone-cap\">{Kit.Inline(cap)}</p>" : "") + "</div>";
+    }
+}
+
+/// <summary>&lt;?! glossary ?&gt; Migration: ডেটাবেসের গঠন বদলানোর একটা ধাপ ... &lt;?!/ glossary ?&gt;</summary>
+public sealed class GlossaryShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        var sb = new StringBuilder("<div class=\"blk blk-gloss\">");
+        sb.Append($"<p class=\"gloss-h\"><span class=\"hand\">{Kit.Esc(a.Get("title", 0) ?? Kit.T(doc, "words in this post", "এই লেখার শব্দ"))}</span></p><dl>");
+        foreach (var (k, v) in Kit.Facts(content)) sb.Append($"<div><dt lang=\"en\">{Kit.Esc(k)}</dt><dd>{Kit.Inline(v)}</dd></div>");
+        return sb.Append("</dl></div>").ToString();
+    }
+}
+
+/// <summary>&lt;?! flashcard q="What does AsNoTracking skip?" ?&gt; answer Markdown &lt;?!/ flashcard ?&gt; — opens on click, no script.</summary>
+public sealed class FlashcardShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc) =>
+        $"<details class=\"blk blk-flash\"><summary><span class=\"flash-q\">{Kit.Inline(a.Get("q", 0) ?? "?")}</span><span class=\"flash-hint\">{Kit.T(doc, "tap for the answer", "উত্তর দেখতে চাপুন")}</span></summary><div class=\"flash-a blk-prose\">{Kit.Prose(content)}</div></details>";
+}
+
+/// <summary>
+/// A bug ticket or a short postmortem.
+/// &lt;?! ticket id="BUG-12" severity="high" title="Double bookings at midnight" status="fixed" ?&gt;
+/// @ symptom ... @ cause ... @ fix ... @ lesson ...
+/// &lt;?!/ ticket ?&gt;
+/// </summary>
+public sealed class TicketShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        string sev = a.Get("severity", "medium").ToLowerInvariant();
+        var sb = new StringBuilder($"<div class=\"blk blk-ticket sev--{Kit.Esc(sev)}\">");
+        sb.Append($"<div class=\"tk-head\"><span class=\"tk-id\">{Kit.Esc(a.Get("id", "BUG"))}</span><span class=\"tk-sev\">{Kit.Esc(sev)}</span>{(a.Get("status") is { } st ? $"<span class=\"tk-status\">{Kit.Esc(st)}</span>" : "")}</div>");
+        sb.Append($"<p class=\"tk-title\">{Kit.Inline(a.Get("title", 0) ?? "")}</p><dl class=\"tk-body\">");
+        foreach (var s in Kit.Sections(content).Where(s => s.Head is not null)) sb.Append($"<div><dt>{Kit.Esc(s.Head)}</dt><dd>{Kit.Prose(s.Body)}</dd></div>");
+        return sb.Append("</dl></div>").ToString();
+    }
+}
+
+/// <summary>
+/// A messaging-app thread. "@ me 10:42" sits on the right; any other name on the left.
+/// &lt;?! messages title="Client" ?&gt; @ Client 10:40 ... @ me 10:42 ... &lt;?!/ messages ?&gt;
+/// </summary>
+public sealed class MessagesShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        var sb = new StringBuilder("<div class=\"blk blk-msgs\">");
+        sb.Append($"<p class=\"msgs-top\"><span class=\"msgs-avatar\" aria-hidden=\"true\">{Kit.Esc((a.Get("title", 0) ?? "?")[..1].ToUpperInvariant())}</span>{Kit.Esc(a.Get("title", 0) ?? "")}</p><div class=\"msgs-list\">");
+        foreach (var s in Kit.Sections(content).Where(s => s.Head is not null))
+        {
+            var words = s.Head!.Split(' ', 2);
+            string who = words[0];
+            string time = words.Length > 1 ? words[1] : "";
+            bool me = who.Equals("me", StringComparison.OrdinalIgnoreCase) || who == "আমি";
+            sb.Append($"<div class=\"msg {(me ? "is-me" : "is-them")}\"><div class=\"msg-text\">{Kit.Inline(s.Body)}</div><span class=\"msg-time\">{Kit.Esc(time)}{(me ? " ✓✓" : "")}</span></div>");
+        }
+        return sb.Append("</div></div>").ToString();
+    }
+}
+
+/// <summary>&lt;?! keys Ctrl+Shift+P /?&gt; — keyboard keys, inline in a sentence.</summary>
+public sealed class KeysShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        string combo = a.Get("keys", 0) ?? content.Trim();
+        var keys = combo.Split('+').Select(k => k.Trim()).Where(k => k.Length > 0).Select(k => $"<kbd>{Kit.Esc(k)}</kbd>");
+        return $"<span class=\"blk-keys\">{string.Join("<span aria-hidden=\"true\">+</span>", keys)}</span>";
+    }
+}
+
+/// <summary>&lt;?! quote by="Edsger Dijkstra" source="EWD 340" ?&gt; the words &lt;?!/ quote ?&gt; — a big pull quote.</summary>
+public sealed class QuoteShortcode : Block
+{
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        string by = a.Get("by", 0) ?? "";
+        string src = a.Get("source", "");
+        return $"<div class=\"blk blk-quote\"><blockquote>{Kit.Prose(content)}</blockquote>"
+            + (by.Length > 0 ? $"<p class=\"quote-by\">— {Kit.Link(a.Get("link"), Kit.Esc(by))}{(src.Length > 0 ? $", <cite>{Kit.Esc(src)}</cite>" : "")}</p>" : "")
+            + "</div>";
+    }
+}

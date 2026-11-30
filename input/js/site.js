@@ -56,6 +56,7 @@
   /* ---- Code blocks: a file tab and a copy button ----
      Name a block with a "title" attribute in Markdown:  ```csharp {title="Program.cs"} */
   prose.querySelectorAll('pre > code').forEach(function (code) {
+    if (code.closest('.blk')) return; // ready-made blocks draw their own frame
     var pre = code.parentElement;
     var wrap = document.createElement('div');
     wrap.className = 'code';
@@ -85,8 +86,24 @@
     if (!tab.textContent) pre.style.borderTopLeftRadius = '8px';
   });
 
+  /* ---- Copy buttons inside blocks (prompts): copy the text of the element they name ---- */
+  prose.querySelectorAll('.blk-copy[data-copy]').forEach(function (btn) {
+    var target = document.getElementById(btn.getAttribute('data-copy'));
+    if (!target || !navigator.clipboard) return;
+    btn.hidden = false;
+    var label = btn.textContent;
+    btn.addEventListener('click', function () {
+      navigator.clipboard.writeText(target.innerText).then(function () {
+        btn.textContent = bn ? 'কপি হয়েছে ✓' : 'copied ✓';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = label; btn.classList.remove('done'); }, 1600);
+      });
+    });
+  });
+
   /* ---- Wide tables scroll sideways instead of breaking the page ---- */
   prose.querySelectorAll('table').forEach(function (t) {
+    if (t.closest('.blk')) return;
     var s = document.createElement('div');
     s.className = 'table-scroll';
     t.parentNode.insertBefore(s, t);
