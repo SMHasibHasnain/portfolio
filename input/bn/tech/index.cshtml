@@ -1,8 +1,10 @@
 ---
-Title: "টেক"
-Description: "C# আর .NET দিয়ে ব্যাকএন্ড বানানো, আসল ডেটাবেসের সাথে টেস্ট করা, আর তার আশেপাশের টুলস।"
-Translation: page-tech
+# The same file in every section folder: the section and the language come from the folder's
+# _directory.yml, the title and description from data/strings/*.yml (sec.<key>, sec.<key>.lede).
+Title: => Site.Lang.T("sec." + GetString("Section"), GetString("InLanguage", "en"))
+Description: => Site.Lang.T("sec." + GetString("Section") + ".lede", GetString("InLanguage", "en"))
+Translation: => "page-" + GetString("Section")
 Layout: /_layout.cshtml
 Kind: page
 ---
-@await Html.PartialAsync("/_partials/_SectionPage.cshtml", new SectionPage("tech", "bn", null))
+@await Html.PartialAsync("/_partials/_SectionPage.cshtml", new SectionPage(Document.GetString("Section"), Document.GetString(SiteKeys.InLanguage, "en"), null))

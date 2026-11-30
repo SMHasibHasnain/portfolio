@@ -14,7 +14,7 @@ public sealed record OgCard(
     string Title,
     string Description,
     string Lang,
-    string Variant,      // tech | life | project | page
+    string Variant,      // a section key, "warm" (sections with warmCard), "project" or "page"
     string Label,        // "tech · Databases", "টেক · ডেটাবেস", "case study · Backend and APIs"
     string Accent,       // hex colour for the label and the sticker icon
     string Icon,         // a PostIcon value: "postgresql.svg" or "#d-coffee"
@@ -38,7 +38,7 @@ public sealed record OgCard(
 /// </summary>
 public sealed class OgRenderer : IDisposable
 {
-    public const string Version = "7";
+    public const string Version = "8";
     private const int W = 1200, H = 630;
     private const float Left = 150, StickerSize = 170;
     private const float BrandGap = 14; // space between the wordmark and the domain
@@ -170,7 +170,7 @@ public sealed class OgRenderer : IDisposable
 
     private void DrawPaper(SKCanvas c, string variant)
     {
-        SKColor paper = variant == "life" ? _paperLife : _paper;
+        SKColor paper = variant == Site.Pipelines.Og.WarmVariant ? _paperLife : _paper;
         c.Clear(paper);
 
         // dot grid
@@ -202,7 +202,7 @@ public sealed class OgRenderer : IDisposable
             c.DrawRoundRect(x, y, StickerSize, StickerSize, 22, 22, edge);
 
         // washi tape across the top corner
-        using (var tape = Fill(variant == "life" ? _margin.WithAlpha(70) : _pen.WithAlpha(50)))
+        using (var tape = Fill(variant == Site.Pipelines.Og.WarmVariant ? _margin.WithAlpha(70) : _pen.WithAlpha(50)))
         {
             c.Save();
             c.RotateDegrees(-28, x + 20, y + 4);
@@ -272,7 +272,7 @@ public sealed class OgRenderer : IDisposable
         }
 
         // two pieces of washi tape holding it to the page
-        using (var tape = Fill(variant == "life" ? _margin.WithAlpha(70) : _pen.WithAlpha(50)))
+        using (var tape = Fill(variant == Site.Pipelines.Og.WarmVariant ? _margin.WithAlpha(70) : _pen.WithAlpha(50)))
         {
             c.Save();
             c.RotateDegrees(-32, p.X + 8, p.Y + 6);

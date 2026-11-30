@@ -104,8 +104,6 @@ mark, .marker {
 
 .cat { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1; color: var(--ink-3); }
 .cat::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.cat--tech { color: var(--tech); }
-.cat--life { color: var(--life); }
 a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid var(--rule-2); border-radius: 999px; font-size: 12px; line-height: 1; color: var(--ink-2); white-space: nowrap; }
@@ -861,9 +859,6 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 .rel .sticker { width: 38px; height: 38px; border-radius: 10px; }
 .rel .sticker img { width: 22px; height: 22px; }
 .rel .sticker .i { width: 20px; height: 20px; }
-.rel--tech .sticker .i { color: var(--tech); }
-.rel--life .sticker { background: color-mix(in srgb, var(--life) 8%, var(--card)); }
-.rel--life .sticker .i { color: var(--life); }
 .rel-main { display: grid; gap: 3px; }
 .rel-title { font: 500 18px/1.35 var(--display); letter-spacing: -0.01em; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; transition: color 0.15s var(--ease); }
 .rel-title:lang(bn) { letter-spacing: 0; }
@@ -1097,14 +1092,6 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 /* ======================================================================
    Project types. One accent and one material per type.
    ====================================================================== */
-/* each type's colour is a token in data/theme.yml (project-<type>), for both themes */
-.pcard--backend  { --pt: var(--project-backend); }
-.pcard--webapp   { --pt: var(--project-webapp); }
-.pcard--client   { --pt: var(--project-client); }
-.pcard--tool     { --pt: var(--project-tool); }
-.pcard--creative { --pt: var(--project-creative); }
-.pcard--lab      { --pt: var(--project-lab); }
-.pcard--research { --pt: var(--project-research); }
 
 .pfilters button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 999px; font-size: 14px; color: var(--ink-2); transition: all 0.15s var(--ease); }
 .pfilters button:hover { border-color: var(--ink); color: var(--ink); }
@@ -1146,9 +1133,6 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 
 /* ---------- Case study: the sheet per type ---------- */
 .case .case-type { color: var(--pt, var(--ink-3)); }
-.case--backend { --pt: var(--project-backend); } .case--webapp { --pt: var(--project-webapp); } .case--client { --pt: var(--project-client); }
-.case--tool { --pt: var(--project-tool); } .case--creative { --pt: var(--project-creative); } .case--lab { --pt: var(--project-lab); }
-.case--research { --pt: var(--project-research); }
 .case .case-type .i { width: 14px; height: 14px; }
 .case .case-type::before { display: none; }
 .btn--proof { color: var(--pass); border-color: var(--pass); }
@@ -1290,10 +1274,6 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
    ====================================================================== */
 :root { --sc: var(--rule-2); --mark-a: 28%; }
 [data-theme="dark"] { --mark-a: 30%; }
-[data-section="tech"]  { --sc: var(--tech); }
-[data-section="life"]  { --sc: var(--life); --pen: var(--life); }
-[data-section="work"]  { --sc: var(--pass); }
-[data-section="about"] { --sc: var(--ink-2); }
 
 .top {
   position: sticky; top: 0; z-index: 30;
@@ -1329,10 +1309,6 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 .tab:focus-visible { outline: 2px solid var(--tc); outline-offset: 0; }
 /* the writing first, then the pages about me */
 .tab-sep { flex: none; width: 1px; height: 18px; margin: 0 7px; background: var(--rule-2); }
-.tab--tech { --tc: var(--tech); }
-.tab--life { --tc: var(--life); }
-.tab--work { --tc: var(--pass); }
-.tab--about { --tc: var(--ink-2); }
 .tab:lang(bn), :lang(bn) .tab { font-size: 16px; }
 .ls-short { display: none; }
 
@@ -1365,9 +1341,6 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 .sticker .i { width: 24px; height: 24px; stroke-width: 1.8; }
 .sticker .m { width: 22px; height: 22px; color: var(--ink); }
 [data-theme="dark"] .sticker img.mono { filter: grayscale(1) brightness(0) invert(0.88); }
-.entry--tech .sticker .i { color: var(--tech); }
-.entry--life .sticker { background: color-mix(in srgb, var(--life) 8%, var(--card)); }
-.entry--life .sticker .i { color: var(--life); }
 
 .entries { list-style: none; display: grid; gap: 4px; }
 .entry { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 12px 10px; margin: 0 -10px; border-radius: 12px; transition: background-color 0.2s var(--ease); }
@@ -1396,17 +1369,12 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 /* section and topic pages */
 .section-page .page-head h1 { display: flex; align-items: center; gap: 14px; }
 .topic-icon { width: 42px; height: 42px; stroke-width: 1.6; }
-.section-page--tech .topic-icon { color: var(--tech); }
-.section-page--life .topic-icon { color: var(--life); }
-.section-page--tech .page-head .hand { color: var(--tech); }
 .filters sup { font: 400 11px var(--mono); opacity: 0.65; margin-left: 2px; }
 .filters .rss { display: inline-flex; gap: 6px; margin-left: auto; border-style: dashed; }
 .kicker-topic { font-size: 13px; color: var(--ink-2); padding-left: 12px; border-left: 1px solid var(--rule-2); }
 .kicker-topic:hover { color: var(--pen); }
 .kicker .sticker { width: 38px; height: 38px; }
 .kicker .sticker img { width: 22px; height: 22px; }
-.post--article .kicker .sticker .i { color: var(--tech); }
-.post--essay .kicker .sticker .i { color: var(--life); }
 .tag-cloud--big { font-size: 17px; gap: 12px 22px; }
 
 /* home: life + notes side by side, the Bangla strip, series and now */
@@ -1443,8 +1411,6 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
   transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
 }
 .series-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 -1px var(--card), 7px 7px 0 0 var(--rule-2), 14px 14px 0 -1px var(--card), 14px 14px 0 0 var(--rule), var(--shadow-lift); }
-.series-card--tech { --sa: var(--tech); }
-.series-card--life { --sa: var(--life); }
 .series-spine {
   position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 11px 0 0 11px;
   background: color-mix(in srgb, var(--sa) 10%, transparent); border-right: 1.5px solid color-mix(in srgb, var(--sa) 45%, transparent);
@@ -1680,3 +1646,6 @@ html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), curs
 .share-btn--copy.done { color: var(--pass); border-color: var(--pass); }
 .share-btn--copy.done:hover { background: none; color: var(--pass); }
 @media (max-width: 560px) { .share-btn span { display: none; } .share-btn { width: 38px; height: 38px; padding: 0; justify-content: center; } .share-btn--native span, .share-btn--copy span { display: inline; } .share-btn--native, .share-btn--copy { width: auto; padding: 0 13px; } }
+
+/* Section, tab and project type colours: written from data/sections.yml, nav.yml and project-types.yml */
+/* @generated-styles */

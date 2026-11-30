@@ -2,18 +2,6 @@ using Statiq.Common;
 
 namespace Site;
 
-/// <summary>
-/// A kind of project. Each one has its own look on cards and on its case study page
-/// (see "Project types" in site.css), so a film doesn't wear an API's clothes.
-/// Its name ("ptype.&lt;key&gt;") and handwritten note ("ptype.&lt;key&gt;.hand") are in data/strings/*.yml.
-/// </summary>
-public sealed record ProjectType(string Key, string Icon)
-{
-    public string Label => LabelIn("en");
-    public string Hand => HandIn("en");
-    public string LabelIn(string lang) => Lang.T($"ptype.{Key}", lang);
-    public string HandIn(string lang) => Lang.T($"ptype.{Key}.hand", lang);
-}
 
 /// <summary>A project, read from the front matter of input/work/&lt;slug&gt;.md.</summary>
 public sealed record ProjectDoc(
@@ -56,16 +44,8 @@ public sealed record ProjectDoc(
 
 public static class Projects
 {
-    public static readonly IReadOnlyList<ProjectType> Types =
-    [
-        new("backend", "#i-rest"),
-        new("webapp", "#i-out"),
-        new("client", "#i-box"),
-        new("tool", "#i-plug"),
-        new("creative", "#i-film"),
-        new("lab", "#i-flask"),
-        new("research", "#i-paper"),
-    ];
+    /// <summary>The project types, from data/project-types.yml.</summary>
+    public static IReadOnlyList<ProjectType> Types => SiteData.ProjectTypes.Types;
 
     public static ProjectType TypeOf(string? key) =>
         Types.FirstOrDefault(t => t.Key == key) ?? Types[0];
@@ -166,7 +146,7 @@ public sealed record Paper(
 
     public static Paper? From(IDocument doc)
     {
-        if (doc.GetString("Type") != "research") return null;
+        if (Projects.TypeOf(doc.GetString("Type")).LookOrKey != "research") return null;
         // An empty "Pdf:" line in front matter means "not yet", not a link to nowhere.
         string? Get(string key) => doc.GetString(key) is { } v && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
         return new(

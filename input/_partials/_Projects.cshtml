@@ -20,9 +20,9 @@
 <div class="projects">
 @foreach (var p in projects)
 {
-  <article class="pcard pcard--@p.Type.Key" data-type="@p.Type.Key">
+  <article class="pcard @p.Type.Classes("pcard")" data-type="@p.Type.Key">
     <div class="pcard-strip" aria-hidden="true">
-      @switch (p.Type.Key)
+      @switch (p.Type.LookOrKey)
       {
         case "webapp":
           <span class="dots"><i></i><i></i><i></i></span><span class="url">@(p.Live?.Replace("https://", "").TrimEnd('/') ?? p.Slug)</span>

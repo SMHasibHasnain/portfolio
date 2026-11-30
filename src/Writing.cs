@@ -43,12 +43,12 @@ public sealed record Post(
     /// <summary>The paper this post is about, when the front matter names one (PaperTitle).</summary>
     public PaperRef? Paper => PaperRef.From(Document);
 
-    /// <summary>Kept for templates written before sections existed: tech | life.</summary>
+    /// <summary>Kept for templates written before sections existed: the section's key.</summary>
     public string Category => Section;
 
     public static Post From(IDocument doc)
     {
-        string section = doc.GetString(SiteKeys.Category, "tech");
+        string section = doc.GetString(SiteKeys.Category, Writing.Sections[0]);
         string? topic = doc.GetString(SiteKeys.Topic);
         var tags = doc.GetList<string>(SiteKeys.Tags) ?? (IReadOnlyList<string>)Array.Empty<string>();
 
@@ -96,7 +96,8 @@ public sealed record PostIcon(string Value)
             return new PostIcon(explicitIcon);
         }
 
-        if (section != "life")
+        SectionInfo? info = SiteData.Sections.Find(section);
+        if (info?.TagIcons ?? true)
         {
             var map = SiteData.TagIcons;
             foreach (string tag in tags)
@@ -113,11 +114,7 @@ public sealed record PostIcon(string Value)
             return new PostIcon(t.Icon);
         }
 
-        return new PostIcon(section switch
-        {
-            "life" => "#d-coffee",
-            _ => "#d-terminal",
-        });
+        return new PostIcon(info is { Icon.Length: > 0 } ? info.Icon : "#d-pencil");
     }
 }
 
@@ -146,8 +143,11 @@ public static class SiteKeys
 /// </summary>
 public static class Writing
 {
-    public static readonly string[] Kinds = { "article", "essay" };
-    public static readonly string[] Sections = { "tech", "life" };
+    /// <summary>The Kinds a post can have, one per section in data/sections.yml (article, essay).</summary>
+    public static IReadOnlyList<string> Kinds => SiteData.Sections.Kinds;
+
+    /// <summary>The writing sections' keys, in order (data/sections.yml).</summary>
+    public static IReadOnlyList<string> Sections => SiteData.Sections.Keys;
 
     public static IReadOnlyList<Post> All(IEnumerable<IDocument> content) => content
         .Where(d => d.ContainsKey(SiteKeys.Kind) && Kinds.Contains(d.GetString(SiteKeys.Kind)))
@@ -226,6 +226,9 @@ public static class Writing
     public static string Prefix(string lang) => lang == "bn" ? "/bn" : "";
 
     public static string SectionLink(string section, string lang = "en") => $"{Prefix(lang)}/{section}/";
+
+    /// <summary>A section's folder under input/ and output/: "tech", or "bn/tech" for Bangla.</summary>
+    public static string SectionFolder(string section, string lang) => $"{Prefix(lang)}/{section}".TrimStart('/');
 
     public static string TopicLink(string section, string topic, string lang = "en") => $"{Prefix(lang)}/{section}/{topic}/";
 

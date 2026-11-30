@@ -3,10 +3,10 @@
     var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
     ProjectDoc p = Projects.From(Document);
     var log = Projects.LogOf(p, content);
-    string type = p.Type.Key;
+    string type = p.Type.Classes("case");
     string lang = Document.GetString(SiteKeys.InLanguage, "en");
 }
-<article class="sheet post case case--@type">
+<article class="sheet post case @type">
   <aside class="sheet-margin">
     <a class="back" href="/work/#projects"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("project.back", lang)</a>
   </aside>

@@ -18,10 +18,8 @@
 
 /* The case-study objects take their accent from the project type; in a post they pick their own. */
 .prose .sheet-spec { --pt: var(--pen); }
-.prose .sheet-lab { --pt: #3f8a3a; }
-.prose .sheet-paper { --pt: #7a2e2e; }
-[data-theme="dark"] .prose .sheet-lab { --pt: #8fd48a; }
-[data-theme="dark"] .prose .sheet-paper { --pt: #e0a090; }
+.prose .sheet-lab { --pt: var(--project-lab); }
+.prose .sheet-paper { --pt: var(--project-research); }
 .prose .sheet-spec .facts--spec > div { padding: 10px 0; }
 .prose .sheet-spec { margin-bottom: 28px; }
 .prose .sheet-folder { margin-top: 3em; }

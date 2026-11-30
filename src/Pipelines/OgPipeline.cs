@@ -68,7 +68,7 @@ public sealed class OgPipeline : Pipeline
 
             // A photo story shows its cover photo as a polaroid, captioned with the place.
             string? photo = post.Cover is { } cover ? Site.Photos.PhotoLibrary.CachedFile(cover, cover.Largest) : null;
-            yield return (post.Link, new OgCard(post.Title, post.Description, post.Lang, post.Section, label, Og.Accent(post.Section), post.Icon.Value, meta, photo, post.Place));
+            yield return (post.Link, new OgCard(post.Title, post.Description, post.Lang, Og.Variant(post.Section), label, Og.Accent(post.Section), post.Icon.Value, meta, photo, post.Place));
         }
 
         foreach (ProjectDoc p in Projects.All(content))
@@ -135,8 +135,8 @@ public static class Og
         string title = doc.GetString(Keys.Title, me.Name);
         string description = Seo.Description(doc);
         string? section = Writing.NavSection(doc);
-        string accent = Accent(section ?? "tech");
-        string variant = section is "life" ? section : "page";
+        string accent = Accent(section ?? Writing.Sections[0]);
+        string variant = SiteData.Sections.Find(section)?.WarmCard == true ? WarmVariant : "page";
         string name = bn ? me.NameBn : me.Name;
         string? group = doc.GetString(Keys.GroupKey);
         int children = doc.GetChildren().Count;
@@ -163,7 +163,7 @@ public static class Og
             label = doc.GetString("Kicker") ?? (first == "work" ? Lang.T("work.hand", lang) : Lang.T("og.about", lang));
             (photo, caption) = (mePhoto, thatsMe);
         }
-        else if (first is "tech" or "life")
+        else if (Writing.Sections.Contains(first))
         {
             string sec = Lang.T("sec." + first, lang).ToLowerInvariant();
             Topic? topic = group is null ? null : SiteData.FindTopic(first, group);
@@ -198,6 +198,12 @@ public static class Og
 
         return new OgCard(title, description, lang, variant, label, accent, icon, meta, photo, caption);
     }
+
+    /// <summary>Cards of a section with warmCard in data/sections.yml get the warm paper and red tape.</summary>
+    public const string WarmVariant = "warm";
+
+    public static string Variant(string section) =>
+        SiteData.Sections.Find(section)?.WarmCard == true ? WarmVariant : section;
 
     /// <summary>
     /// The card's accent: the section's colour ("tech", "life") or a project type's

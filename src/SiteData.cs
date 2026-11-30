@@ -37,6 +37,8 @@ public static class SiteData
     public static NavData Nav => Load<NavData>("nav.yml", strict: true);
     public static FooterData Footer => Load<FooterData>("footer.yml", strict: true);
     public static HomeData Home => Load<HomeData>("home.yml", strict: true);
+    public static SectionsData Sections => Load<SectionsData>("sections.yml", strict: true);
+    public static ProjectTypesData ProjectTypes => Load<ProjectTypesData>("project-types.yml", strict: true);
 
     public static SeriesInfo? FindSeries(string? name) =>
         name is null ? null : Series.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));

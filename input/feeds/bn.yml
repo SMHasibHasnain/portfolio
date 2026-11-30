@@ -1,4 +1,5 @@
 FeedSources: ["bn/tech/*", "bn/life/*"]
+FeedFilter: => Site.Writing.Kinds.Contains(GetString("Kind"))   # posts only, not the section pages
 FeedRss: bn/feed.xml
 FeedTitle: => $"{Site.SiteData.Profile.NameBn}, বাংলা লেখা"
 FeedDescription: কোড, টেস্টিং আর জীবন নিয়ে বাংলা লেখা।

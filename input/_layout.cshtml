@@ -103,8 +103,10 @@
 <meta name="theme-color" content="@theme.Value("dark", "paper")" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.all", lang, ("name", me.Name))" href="/feed.xml">
-<link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.tech", lang, ("name", me.Name))" href="/tech/feed.xml">
-<link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.life", lang, ("name", me.Name))" href="/life/feed.xml">
+@foreach (string sec in Writing.Sections)
+{
+<link rel="alternate" type="application/rss+xml" title="@Lang.T($"feed.link.{sec}", lang, ("name", me.Name))" href="/@sec/feed.xml">
+}
 <link rel="alternate" type="application/rss+xml" title="@Lang.T("feed.link.bn", lang, ("name", me.Name))" href="/bn/feed.xml">
 <link rel="alternate" type="application/json" title="@Lang.T("api.link", lang)" href="/api/me.json">
 @* Fonts come from this site (tools/fetch-fonts.py). The faces the first screen needs are preloaded:

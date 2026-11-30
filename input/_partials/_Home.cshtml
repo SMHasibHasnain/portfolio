@@ -22,10 +22,9 @@
     var projects = Projects.All(content);
     var lead = projects.FirstOrDefault(p => p.Featured);
     string Count(int n, string key) => n == 0 ? null : Lang.N(key, n, lang);
-    string counts = string.Join(" · ", new[] {
-        Count(mine.Count(p => p.Section == "tech"), "count.tech"),
-        Count(mine.Count(p => p.Section == "life"), "count.life"),
-    }.Where(x => x != null));
+    string counts = string.Join(" · ", Writing.Sections
+        .Select(s => Count(mine.Count(p => p.Section == s), "count." + s))
+        .Where(x => x != null));
     string projectsText = Lang.N("door.projects", projects.Count, lang);
 }
 <div class="wrap">

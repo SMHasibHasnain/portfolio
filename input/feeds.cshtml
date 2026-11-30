@@ -14,8 +14,10 @@ Layout: /_layout.cshtml
     <div class="prose">
       <ul>
         <li><a href="/feed.xml">@Lang.T("feeds.all", "en")</a>@Lang.T("feeds.all.about", "en")</li>
-        <li><a href="/tech/feed.xml">@Lang.T("feeds.tech", "en")</a>@Lang.T("feeds.tech.about", "en")</li>
-        <li><a href="/life/feed.xml">@Lang.T("feeds.life", "en")</a>@Lang.T("feeds.life.about", "en")</li>
+        @foreach (string sec in Writing.Sections)
+        {
+        <li><a href="/@sec/feed.xml">@Lang.T($"feeds.{sec}", "en")</a>@Lang.T($"feeds.{sec}.about", "en")</li>
+        }
         <li><a href="/bn/feed.xml" lang="bn">@Lang.T("feeds.bn", "en")</a>@Lang.T("feeds.bn.about", "en")</li>
       </ul>
     </div>

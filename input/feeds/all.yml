@@ -1,4 +1,5 @@
 FeedSources: ["tech/*", "life/*"]
+FeedFilter: => Site.Writing.Kinds.Contains(GetString("Kind"))   # posts only, not the section pages
 FeedRss: feed.xml
 FeedTitle: => $"{Site.SiteData.Profile.Name}, all writing"
 FeedDescription: Tech articles and life essays from a backend developer in Dhaka.

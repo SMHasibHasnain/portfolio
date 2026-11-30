@@ -1,4 +1,5 @@
 FeedSources: ["life/*"]
+FeedFilter: => Site.Writing.Kinds.Contains(GetString("Kind"))   # posts only, not the section pages
 FeedRss: life/feed.xml
 FeedTitle: => $"{Site.SiteData.Profile.Name}, life"
 FeedDescription: Essays from outside the editor.

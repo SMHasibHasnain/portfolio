@@ -1,8 +1,10 @@
 ---
-Title: "Life"
-Description: "Essays from outside the editor: studying, Dhaka, work, and the things I am figuring out."
-Translation: page-life
+# The same file in every section folder: the section and the language come from the folder's
+# _directory.yml, the title and description from data/strings/*.yml (sec.<key>, sec.<key>.lede).
+Title: => Site.Lang.T("sec." + GetString("Section"), GetString("InLanguage", "en"))
+Description: => Site.Lang.T("sec." + GetString("Section") + ".lede", GetString("InLanguage", "en"))
+Translation: => "page-" + GetString("Section")
 Layout: /_layout.cshtml
 Kind: page
 ---
-@await Html.PartialAsync("/_partials/_SectionPage.cshtml", new SectionPage("life", "en", null))
+@await Html.PartialAsync("/_partials/_SectionPage.cshtml", new SectionPage(Document.GetString("Section"), Document.GetString(SiteKeys.InLanguage, "en"), null))

@@ -16,9 +16,9 @@
     ProjectDoc project = Projects.Find(post.Project, content);
     var log = project == null ? (IReadOnlyList<Post>)Array.Empty<Post>() : Projects.LogOf(project, content);
     int logIndex = log.ToList().FindIndex(e => e.Link == post.Link);
-    // h2 and h3 get numbers (1, 1.1, 2 ...) in the text and the table of contents:
-    // on in tech posts unless "Numbered: false".
-    bool numbered = post.Section == "tech" && Document.GetBool("Numbered", true);
+    // h2 and h3 get numbers (1, 1.1, 2 ...) in the text and the table of contents: on in the
+    // sections that ask for it (data/sections.yml) unless the post says "Numbered: false".
+    bool numbered = (SiteData.Sections.Find(post.Section)?.Numbered ?? false) && Document.GetBool("Numbered", true);
 }
 <article class="sheet post post--@post.Kind post--@post.Category@(numbered ? " numbered" : "")" lang="@lang">
   <aside class="sheet-margin">
@@ -105,7 +105,7 @@
       }
       @if (project != null)
       {
-        <a class="logcard pcard--@project.Type.Key" href="@project.Link#build-log">
+        <a class="logcard @project.Type.Classes("pcard")" href="@project.Link#build-log">
           <span class="hand">@Lang.T("post.buildlogFrom", lang)</span>
           <strong>@project.Name</strong>
           <span class="logcard-meta">@project.Type.Label · @Lang.T("post.entry", lang) @Lang.Digits(logIndex + 1, lang)/@Lang.Digits(log.Count, lang)</span>

@@ -1,4 +1,5 @@
 FeedSources: ["tech/*"]
+FeedFilter: => Site.Writing.Kinds.Contains(GetString("Kind"))   # posts only, not the section pages
 FeedRss: tech/feed.xml
 FeedTitle: => $"{Site.SiteData.Profile.Name}, tech"
 FeedDescription: Building and testing backends with C# and .NET.

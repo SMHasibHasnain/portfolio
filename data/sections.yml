@@ -1,0 +1,23 @@
+# The writing sections, in order (home page, feeds, counts).
+#
+# Each section is a folder: input/<key>/ for English, input/bn/<key>/ for Bangla. To add one:
+#   1. add it below, and a colour token with the same name to data/theme.yml (light and dark)
+#   2. copy input/life/ to input/<key>/ and input/bn/life/ to input/bn/<key>/; in both copies'
+#      _directory.yml, set Category and Section to the new key and Kind to its kind
+#   3. copy input/feeds/life.yml to input/feeds/<key>.yml and change its paths and title
+#   4. add its topics to data/topics.yml, a tab to data/nav.yml, links to data/footer.yml
+#   5. add its interface text to data/strings/*.yml (sec.<key>, latest.<key> ...);
+#      the build names every key that is missing
+#
+#   key        the folder, the URL, and the name everything else uses
+#   kind       what its posts are, as in its _directory.yml: article or essay
+#   numbered   number the h2/h3 headings of its posts (1, 1.1, 2 ...)
+#   icon       a post's sticker when neither its tags nor its topic give one
+#   tagIcons   let a post's tags pick its sticker (data/icons.yml)
+#   tint       stickers get a wash of the section's colour
+#   links      on its pages, links take the section's colour instead of the pen blue
+#   handColor  the handwritten note on its section page takes the section's colour
+#   warmCard   its social cards use the warm paper and the red tape
+sections:
+  - { key: tech, kind: article, numbered: true, icon: "#d-terminal", tagIcons: true, handColor: true }
+  - { key: life, kind: essay, numbered: false, icon: "#d-coffee", tint: true, links: true, warmCard: true }

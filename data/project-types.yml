@@ -1,0 +1,19 @@
+# Kinds of project. A project picks one with "Type: <key>" in input/work/<slug>.md.
+#
+#   key   the name projects use; its colour is the theme token project-<key> (data/theme.yml),
+#         its name and handwritten note are ptype.<key> and ptype.<key>.hand (data/strings/*.yml)
+#   icon  a sprite id from input/_partials/_Icons.cshtml
+#   look  which built-in look it wears; leave it out when the key is one of them:
+#         backend   a blueprint spec sheet         webapp    a browser window with a screenshot
+#         client    a manila client file           tool      a terminal
+#         creative  a film poster                  lab       graph-paper lab notes
+#         research  the first page of a paper (reads Venue, Status, Abstract, Pdf, Bibtex ...)
+# The first type is the fallback for a project with no Type, or one that isn't listed.
+types:
+  - { key: backend, icon: "#i-rest" }
+  - { key: webapp, icon: "#i-out" }
+  - { key: client, icon: "#i-box" }
+  - { key: tool, icon: "#i-plug" }
+  - { key: creative, icon: "#i-film" }
+  - { key: lab, icon: "#i-flask" }
+  - { key: research, icon: "#i-paper" }

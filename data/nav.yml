@@ -6,9 +6,10 @@
 #   link       where it goes, as the English path; Bangla pages get /bn in front.
 #   label      interface text key from data/strings/*.yml, so it follows the page's language.
 #   icon       a sprite id from input/_partials/_Icons.cshtml (#d-... are the doodles).
+#   color      a colour token from data/theme.yml, for the tab and the line along its pages.
 #   separator  true draws a divider before the tab.
 tabs:
-  - { key: tech, link: /tech/, label: sec.tech, icon: "#d-terminal" }
-  - { key: life, link: /life/, label: sec.life, icon: "#d-coffee" }
-  - { key: work, link: /work/, label: work, icon: "#d-briefcase", separator: true }
-  - { key: about, link: /about, label: about, icon: "#d-user", also: [now, uses, colophon] }
+  - { key: tech, link: /tech/, label: sec.tech, icon: "#d-terminal", color: tech }
+  - { key: life, link: /life/, label: sec.life, icon: "#d-coffee", color: life }
+  - { key: work, link: /work/, label: work, icon: "#d-briefcase", separator: true, color: pass }
+  - { key: about, link: /about, label: about, icon: "#d-user", also: [now, uses, colophon], color: ink-2 }

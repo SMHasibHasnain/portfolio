@@ -7,7 +7,7 @@
     var p = Model;
     var facts = p.Facts.Select(f => (f.Key, f.Value)).ToList();
     string html;
-    switch (p.Type.Key)
+    switch (p.Type.LookOrKey)
     {
         case "webapp":
             html = Objects.Browser(p.Live ?? p.Slug, p.Cover, Lang.T("project.screenshot", "en", ("name", p.Name)), Kit.Dl(facts, "facts facts--plain"));

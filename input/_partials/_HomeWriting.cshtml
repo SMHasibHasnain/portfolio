@@ -1,23 +1,18 @@
-@* The writing half of a home page: latest tech, then life.
+@* The writing half of a home page: the latest posts of each section in data/sections.yml, in order.
    Model: the language. English and Bangla homes never mix. *@
 @model string
 @{
     string lang = Model;
     var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
-    var tech = Writing.In(content, lang, "tech").Take(SiteData.Home.LatestIn("tech")).ToList();
-    var life = Writing.In(content, lang, "life").Take(SiteData.Home.LatestIn("life")).ToList();
 }
-<section class="sec home-sec home-sec--tech">
+@foreach (string sec in Writing.Sections)
+{
+  var posts = Writing.In(content, lang, sec).Take(SiteData.Home.LatestIn(sec)).ToList();
+<section class="sec home-sec home-sec--@sec">
   <div class="sec-head">
-    <div><span class="hand">@Lang.T("latest.tech.hand", lang)</span><h2>@Lang.T("latest.tech", lang)</h2></div>
-    <a class="more" href="@Writing.SectionLink("tech", lang)">@Lang.T("all.tech", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <div><span class="hand">@Lang.T($"latest.{sec}.hand", lang)</span><h2>@Lang.T($"latest.{sec}", lang)</h2></div>
+    <a class="more" href="@Writing.SectionLink(sec, lang)">@Lang.T($"all.{sec}", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
   </div>
-  @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(tech, Lang: lang, ByYear: false, Empty: Lang.T("latest.tech.empty", lang)))
+  @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(posts, Lang: lang, ByYear: false, Empty: Lang.T($"latest.{sec}.empty", lang)))
 </section>
-<section class="sec home-sec home-sec--life">
-  <div class="sec-head">
-    <div><span class="hand">@Lang.T("latest.life.hand", lang)</span><h2>@Lang.T("latest.life", lang)</h2></div>
-    <a class="more" href="@Writing.SectionLink("life", lang)">@Lang.T("all.life", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-  </div>
-  @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(life, Lang: lang, ByYear: false, Empty: Lang.T("latest.life.empty", lang)))
-</section>
+}

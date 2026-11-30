@@ -24,6 +24,8 @@ public sealed class SiteLink
     public string Only { get; set; } = "";
     public string Icon { get; set; } = "";
     public string Rel { get; set; } = "";
+    /// <summary>Header tabs: the theme colour token (data/theme.yml) for the tab and its pages.</summary>
+    public string Color { get; set; } = "";
     /// <summary>Header tabs: draw a divider before this tab.</summary>
     public bool Separator { get; set; }
     /// <summary>Header tabs: other first URL parts that count as this tab (now, uses ...).</summary>
