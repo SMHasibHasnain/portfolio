@@ -28,7 +28,7 @@
   <div class="wrap top-in">
     <a class="brand" href="@(lang == "bn" ? "/bn/" : "/")" aria-label="@SiteData.Profile.Name, @Lang.T("home", lang)">
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7"/><path class="m-line" d="M9 4v24"/><path class="m-check" d="m13 16.5 4 4 8-9"/></svg>
-      <span class="brand-name">hasib</span>
+      <span class="brand-name" aria-hidden="true"></span>
     </a>
     <nav class="tabs" aria-label="Main">
       @foreach (var t in tabs)

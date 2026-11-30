@@ -2,6 +2,8 @@
     // Everything the <head>, header and footer need, worked out once per page.
     var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
     string lang = Document.GetString(SiteKeys.InLanguage, "en");
+    // The ready-made blocks (src/Blocks) bring their own stylesheet; pages without one skip it.
+    bool usesBlocks = (await Document.GetContentStringAsync()).Contains("class=\"blk");
     Profile me = SiteData.Profile;
 
     bool isWriting = Document.Source.Extension == ".md" && Writing.Kinds.Contains(Document.GetString(SiteKeys.Kind));
@@ -102,11 +104,23 @@
 <link rel="alternate" type="application/rss+xml" title="@me.Name: life" href="/life/feed.xml">
 <link rel="alternate" type="application/rss+xml" title="@me.Name: বাংলা" href="/bn/feed.xml">
 <link rel="alternate" type="application/json" title="About me, as JSON" href="/api/me.json">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..700,0..100,0..1;1,9..144,300..700,0..100,0..1&family=Hind+Siliguri:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&family=Tiro+Bangla:ital@0;1&display=swap">
+@* Fonts come from this site (tools/fetch-fonts.py). The faces the first screen needs are preloaded:
+   the body text and the heading font, in the page's script. *@
+@if (lang == "bn")
+{
+<link rel="preload" href="/fonts/v1/hind-siliguri-normal-400-bengali.woff2" as="font" type="font/woff2" crossorigin>
+}
+else
+{
+<link rel="preload" href="/fonts/v1/ibm-plex-sans-normal-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+}
+<link rel="preload" href="/fonts/v1/fraunces-normal-300-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/site.css">
+@if (usesBlocks)
+{
 <link rel="stylesheet" href="/css/blocks.css">
+}
 <script>
   // Set the theme before first paint, so a dark-mode reader never sees a white flash.
   (function () {

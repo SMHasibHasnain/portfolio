@@ -38,6 +38,8 @@
   --serif: "Newsreader", "Tiro Bangla", Georgia, serif;
   --sans: "IBM Plex Sans", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
   --hand: "Caveat", "Hind Siliguri", cursive;
+  /* Bangla words in the page's chrome. English pages swap in a tiny cut of the font (see below). */
+  --bn-ui: "Hind Siliguri";
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --wrap: 1120px;
@@ -128,7 +130,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .brand-mark rect { fill: var(--card); stroke: var(--ink); stroke-width: 1.6; }
 .brand-mark .m-line { stroke: var(--margin); stroke-width: 1.6; }
 .brand-mark .m-check { fill: none; stroke: var(--pass); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.brand-name { font: italic 600 23px/1 var(--display); font-variation-settings: "SOFT" 100, "WONK" 1; letter-spacing: -0.01em; }
+/* The wordmark "hasib" in Fraunces italic, drawn as a path (tools/make-logo.py) and shown as a mask
+   so it takes the text colour. No italic font file has to load just for the header. */
+.brand-name { --wm: 17.75px; display: block; width: calc(var(--wm) * 3.2962); height: var(--wm); margin-top: 3px; background: currentColor;
+  -webkit-mask: url(/assets/wordmark.svg) center / contain no-repeat; mask: url(/assets/wordmark.svg) center / contain no-repeat; }
 .brand:hover .brand-mark { transform: rotate(-6deg); }
 .brand-mark { transition: transform 0.3s var(--ease); }
 
@@ -140,7 +145,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
 }
 .ctl:hover { background: var(--paper-2); color: var(--ink); }
-.lang-switch { font-family: "Hind Siliguri", var(--sans); }
+.lang-switch { font-family: var(--bn-ui), var(--sans); }
 .lang-switch:lang(en) { font-family: var(--sans); }
 .i-sun { display: none; }
 [data-theme="dark"] .i-sun { display: block; }
@@ -221,6 +226,14 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 [data-theme="dark"] .polaroid .photo { background: radial-gradient(120% 90% at 50% 100%, #6b5a2a 0%, #5d3f37 60%, #4a3036 100%); }
 .polaroid img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .polaroid figcaption { padding: 12px 4px 16px; text-align: center; font: 600 22px/1 var(--hand); color: var(--ink-2); }
+/* English pages: the few Bangla words outside the text (language switch, the name under the photo,
+   "বাংলায় পড়ুন") use "Hind Siliguri UI", a 6 KB cut with just those letters, instead of the whole
+   Bangla font. Text inside .prose keeps the full font, so a Bangla line in a post still joins
+   its conjuncts properly. Any letter missing from the cut falls back to the full font. */
+html[lang="en"] { --bn-ui: "Hind Siliguri UI", "Hind Siliguri"; }
+html[lang="en"] body { font-family: "IBM Plex Sans", var(--bn-ui), system-ui, -apple-system, "Segoe UI", sans-serif; }
+html[lang="en"] .prose { font-family: var(--sans); }
+html[lang="en"] .polaroid figcaption { font-family: "Caveat", var(--bn-ui), cursive; }
 .annot { position: absolute; left: -96px; bottom: 64px; display: flex; flex-direction: column; align-items: flex-end; transform: rotate(-6deg); }
 .annot svg { width: 64px; height: 36px; fill: none; stroke: var(--margin); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -315,7 +328,7 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .translated { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 20px; font-size: 15px; color: var(--ink-2); }
 .translated a:not(.lang-pill) { color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
-.lang-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; background: var(--paper-2); border-radius: 999px; font-family: "Hind Siliguri", var(--sans); font-size: 14.5px; color: var(--ink); transition: background-color 0.15s var(--ease); }
+.lang-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; background: var(--paper-2); border-radius: 999px; font-family: var(--bn-ui), var(--sans); font-size: 14.5px; color: var(--ink); transition: background-color 0.15s var(--ease); }
 .lang-pill:hover { background: var(--marker); }
 
 .series { margin-top: 24px; padding: 16px 20px; background: var(--card); border: 1px dashed var(--rule-2); border-radius: 8px; font-size: 15px; }
@@ -1482,12 +1495,12 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 .other-lang a {
   display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px;
   border: 1.5px solid var(--rule-2); border-radius: 999px; background: var(--card); box-shadow: var(--shadow);
-  font-family: "Hind Siliguri", var(--sans); transition: border-color 0.2s var(--ease), transform 0.25s var(--ease);
+  font-family: var(--bn-ui), var(--sans); transition: border-color 0.2s var(--ease), transform 0.25s var(--ease);
 }
 .other-lang a:lang(en) { font-family: var(--sans); }
 .other-lang-glyph {
   display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--margin); color: var(--paper); font: 600 18px/1 "Hind Siliguri", var(--display);
+  background: var(--margin); color: var(--paper); font: 600 18px/1 var(--bn-ui), var(--display);
   rotate: -8deg; transition: rotate 0.35s var(--ease);
 }
 .other-lang-label { font-size: 16px; font-weight: 600; color: var(--ink); background: linear-gradient(transparent 62%, var(--marker) 62%, var(--marker) 92%, transparent 92%); }
@@ -1580,7 +1593,7 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
      one slim line instead (.is-peek, set by site.js): the logo mark and the links. */
   .top-in { flex-wrap: wrap; height: auto; gap: 0 8px; }
   .brand { order: 1; height: 48px; }
-  .brand-name { font-size: 21px; }
+  .brand-name { --wm: 16.2px; }
   .brand-mark { width: 26px; height: 26px; }
   .toggles { order: 2; gap: 0; }
   .ctl { height: 32px; min-width: 32px; padding: 0 7px; }
@@ -1726,3 +1739,22 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
   .entry.entry--photo { grid-template-columns: 38px minmax(0, 1fr) 64px; }
   .entry--photo .entry-thumb { width: 64px; }
 }
+
+/* ======================================================================
+   Share buttons (posts, projects, series)
+   ====================================================================== */
+.share { margin-top: 28px; padding: 16px 18px; border: 1px dashed var(--rule-2); border-radius: 10px; }
+.share-h { display: flex; align-items: center; gap: 8px; color: var(--ink-3); }
+.share-h .i { width: 17px; height: 17px; }
+.share-h .hand { font-size: 22px; color: var(--ink-2); }
+.share-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; }
+.share-list li[hidden] { display: none; }
+.share-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); font: 500 13.5px/1 var(--sans); color: var(--ink-2); text-decoration: none; transition: all 0.15s var(--ease); }
+.share-btn .m, .share-btn .i { width: 15px; height: 15px; }
+.share-btn:hover { color: #fff; border-color: transparent; background: var(--sb, var(--ink)); text-decoration: none; }
+.share-btn--x { --sb: #0f1419; } .share-btn--facebook { --sb: #1877f2; } .share-btn--linkedin { --sb: #0a66c2; } .share-btn--whatsapp { --sb: #1fa855; }
+.share-btn--telegram { --sb: #229ed9; } .share-btn--reddit { --sb: #ff4500; } .share-btn--email { --sb: var(--margin); } .share-btn--native { --sb: var(--pen); }
+[data-theme="dark"] .share-btn--x:hover { background: #ede6d9; color: #0f1419; }
+.share-btn--copy.done { color: var(--pass); border-color: var(--pass); }
+.share-btn--copy.done:hover { background: none; color: var(--pass); }
+@media (max-width: 560px) { .share-btn span { display: none; } .share-btn { width: 38px; height: 38px; padding: 0; justify-content: center; } .share-btn--native span, .share-btn--copy span { display: inline; } .share-btn--native, .share-btn--copy { width: auto; padding: 0 13px; } }

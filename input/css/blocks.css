@@ -689,22 +689,3 @@ div.md-standin { display: flex; flex-direction: column; justify-content: flex-en
 .lc-img--none { display: grid; place-items: center; background: linear-gradient(135deg, hsl(var(--h) 40% 50%), hsl(calc(var(--h) + 40) 40% 30%)); color: #fff; }
 .lc-img--none .i { width: 30px; height: 30px; }
 @media (max-width: 560px) { .prose a.blk-linkcard { grid-template-columns: 1fr 90px; } .blk-audio { grid-template-columns: 90px 1fr; } .tape { height: 56px; } .tape i { width: 22px; height: 22px; border-width: 4px; } }
-
-/* ======================================================================
-   Share buttons (posts, projects, series)
-   ====================================================================== */
-.share { margin-top: 28px; padding: 16px 18px; border: 1px dashed var(--rule-2); border-radius: 10px; }
-.share-h { display: flex; align-items: center; gap: 8px; color: var(--ink-3); }
-.share-h .i { width: 17px; height: 17px; }
-.share-h .hand { font-size: 22px; color: var(--ink-2); }
-.share-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; }
-.share-list li[hidden] { display: none; }
-.share-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); font: 500 13.5px/1 var(--sans); color: var(--ink-2); text-decoration: none; transition: all 0.15s var(--ease); }
-.share-btn .m, .share-btn .i { width: 15px; height: 15px; }
-.share-btn:hover { color: #fff; border-color: transparent; background: var(--sb, var(--ink)); text-decoration: none; }
-.share-btn--x { --sb: #0f1419; } .share-btn--facebook { --sb: #1877f2; } .share-btn--linkedin { --sb: #0a66c2; } .share-btn--whatsapp { --sb: #1fa855; }
-.share-btn--telegram { --sb: #229ed9; } .share-btn--reddit { --sb: #ff4500; } .share-btn--email { --sb: var(--margin); } .share-btn--native { --sb: var(--pen); }
-[data-theme="dark"] .share-btn--x:hover { background: #ede6d9; color: #0f1419; }
-.share-btn--copy.done { color: var(--pass); border-color: var(--pass); }
-.share-btn--copy.done:hover { background: none; color: var(--pass); }
-@media (max-width: 560px) { .share-btn span { display: none; } .share-btn { width: 38px; height: 38px; padding: 0; justify-content: center; } .share-btn--native span, .share-btn--copy span { display: inline; } .share-btn--native, .share-btn--copy { width: auto; padding: 0 13px; } }
