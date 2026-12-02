@@ -1185,15 +1185,22 @@ html[data-section="resources"], .shelf { --sc: var(--pen); }
 .pcard { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; box-shadow: var(--shadow); transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease); }
 .pcard:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
 .pcard[hidden] { display: none; }
-.pcard-body { display: flex; flex-direction: column; flex: 1; padding: 24px 28px 26px; }
+.pcard-shot { position: relative; z-index: 1; margin: 16px 16px 0; aspect-ratio: 16 / 8.5; overflow: hidden; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--ink) 45%, transparent); cursor: pointer; }
+.pcard-track { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.pcard-track::-webkit-scrollbar { display: none; }
+.pcard-track img { flex: 0 0 100%; display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; scroll-snap-align: start; }
+.pcard-dots { position: absolute; left: 50%; bottom: 8px; display: flex; gap: 5px; padding: 4px 6px; transform: translateX(-50%); background: color-mix(in srgb, #000 35%, transparent); border-radius: 99px; pointer-events: none; }
+.pcard-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / 0.5); transition: background 0.3s, width 0.3s var(--ease); }
+.pcard-dots i.is-on { width: 14px; border-radius: 3px; background: #fff; }
+.pcard-body { display: flex; flex-direction: column; flex: 1; padding: 18px 22px 20px; }
 .pcard-type { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); }
 .pcard-type .i { color: var(--pt); width: 15px; height: 15px; }
 .pcard-type > span { opacity: 0.6; }
-.pcard h3 { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 26px; }
+.pcard h3 { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 23px; }
 .pcard h3 a::after { content: ""; position: absolute; inset: 0; }
-.pcard-sum { margin-top: 10px; color: var(--ink-2); font-size: 16px; }
-.pcard .stack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
-.pcard .proof { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: auto; padding-top: 20px; font-size: 14px; }
+.pcard-sum { margin-top: 8px; color: var(--ink-2); font-size: 15px; }
+.pcard .stack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.pcard .proof { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: auto; padding-top: 16px; font-size: 14px; }
 
 /* the strip: each type's material, 34px tall */
 .pcard-strip { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 16px; border-bottom: 1px solid var(--rule); font: 400 12px/1 var(--mono); color: var(--ink-3); overflow: hidden; white-space: nowrap; }
@@ -1662,7 +1669,8 @@ html[data-section="resources"], .shelf { --sc: var(--pen); }
   .file .src { font-size: 12px; line-height: 21px; }
   .file .l::before { width: 30px; padding-right: 10px; }
   .pcard-body { padding: 20px 18px 20px; }
-  .pcard h3 { font-size: 23px; }
+  .pcard-shot { margin: 12px 12px 0; }
+  .pcard h3 { font-size: 21px; }
   .practice { grid-template-columns: 1fr; gap: 10px; }
   .sgroup { padding: 16px 0; gap: 10px; }
   .tiles { gap: 8px; }

@@ -294,6 +294,31 @@
   }
 })();
 
+/* ---- project cards: pictures slide while the cursor rests on the card; a click opens the case study ---- */
+(function () {
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('.pcard-shot').forEach(function (shot) {
+    var card = shot.closest('.pcard');
+    var link = card && card.querySelector('h3 a');
+    if (link) shot.addEventListener('click', function () { link.click(); });
+    if (!shot.hasAttribute('data-shots')) return;
+    var track = shot.querySelector('.pcard-track');
+    var dots = shot.querySelectorAll('.pcard-dots i');
+    var n = dots.length, timer = null;
+    function at() { return Math.round(track.scrollLeft / track.clientWidth); }
+    function mark(i) { dots.forEach(function (d, k) { d.classList.toggle('is-on', k === i); }); }
+    function go(i) { mark(i); track.scrollTo({ left: i * track.clientWidth, behavior: still.matches ? 'auto' : 'smooth' }); }
+    // A swipe on a touch screen moves the dots too.
+    track.addEventListener('scroll', function () { if (!timer) mark(at()); }, { passive: true });
+    card.addEventListener('mouseenter', function () {
+      clearInterval(timer);
+      go((at() + 1) % n);
+      timer = setInterval(function () { go((at() + 1) % n); }, 1800);
+    });
+    card.addEventListener('mouseleave', function () { clearInterval(timer); timer = null; go(0); });
+  });
+})();
+
 /* ---- /work: filter project cards by type ---- */
 (function () {
   var group = document.querySelector('[data-pfilter]');

@@ -38,6 +38,27 @@ public sealed record ProjectDoc(
     public IReadOnlyList<string> HighlightsIn(string lang) =>
         lang == "bn" && Document.GetList<string>("HighlightsBn") is { Count: > 0 } bn ? bn : Highlights;
 
+    /// <summary>
+    /// The pictures on the project's card, in order (front matter: Images, a list of paths like
+    /// /assets/work/x.webp; a single Image works too). The card slides through them while the
+    /// cursor rests on it. A smaller copy beside each, named x-640.webp, goes to narrow screens.
+    /// </summary>
+    public IReadOnlyList<ProjectShot> Images => _images ??= (
+        Document.GetList<string>("Images") is { Count: > 0 } list ? list
+        : Document.GetString("Image") is { Length: > 0 } one ? new[] { one }
+        : Array.Empty<string>())
+        .Where(i => !string.IsNullOrWhiteSpace(i))
+        .Select(i => ProjectShot.From(i.Trim()))
+        .ToList();
+
+    private IReadOnlyList<ProjectShot>? _images;
+
+    /// <summary>Alt text for picture n (1-based): ImageAlts in front matter, else "Name, screenshot".</summary>
+    public string ImageAltIn(int n, string lang) =>
+        Document.GetList<string>("ImageAlts") is { } alts && alts.Count >= n && alts[n - 1] is { Length: > 0 } a
+            ? a
+            : Lang.T("project.screenshot", lang, ("name", Name)) + (Images.Count > 1 ? $" {Site.Lang.Digits(n, lang)}" : "");
+
     private string Pick(string lang, string key, string fallback) =>
         lang == "bn" && Document.GetString(key) is { Length: > 0 } value ? value : fallback;
 }
@@ -189,6 +210,24 @@ public sealed record PaperRef(string Title, IReadOnlyList<string> Authors, strin
             Get("PaperYear"),
             Paper.LinkFor(Get("PaperLink")),
             Get("PaperCode"));
+    }
+}
+
+/// <summary>One picture on a project card: its URL, the smaller copy (if any), and its size.</summary>
+public sealed record ProjectShot(string Src, string? Srcset, int? Width, int? Height)
+{
+    public static ProjectShot From(string src)
+    {
+        string? file = src.StartsWith("http") ? null : Path.Combine(Directory.GetCurrentDirectory(), "input", src.TrimStart('/'));
+        var size = file is not null && File.Exists(file) ? ResourceCovers.SizeOf(file) : null;
+        string? srcset = null;
+        if (file is not null && size is { } sz)
+        {
+            string ext = Path.GetExtension(src);
+            if (File.Exists(file[..^ext.Length] + "-640" + ext))
+                srcset = $"{src[..^ext.Length]}-640{ext} 640w, {src} {sz.Width}w";
+        }
+        return new(src, srcset, size?.Width, size?.Height);
     }
 }
 

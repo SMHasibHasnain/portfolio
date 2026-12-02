@@ -21,6 +21,9 @@ Facts:
   - "Endpoints: 63 in 11 controllers"
   - "Roles: Manager, Boarder, SuperAdmin"
 Github: https://github.com/DIU-Durnibar/Chatrabash
+Images:
+  - /assets/work/chatrabash.webp
+  - /assets/work/chatrabash-2.webp
 Live: https://chatrabash.vercel.app
 Proof: Live, 63 endpoints
 ContextBn: ভার্সিটির ক্যাপস্টোন, তিনজনের টিম

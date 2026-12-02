@@ -11,6 +11,9 @@
 #   Facts:      ["Role: Backend", "Team: 3 people"], shown as the type's fact sheet
 #   Github / Live / Proof / ProofLink: links; Proof gets the green check
 #   Cover:      /assets/work/<slug>.png   (shown in the browser frame of a webapp, the poster of a creative)
+#   Images:     [/assets/work/<slug>.webp, /assets/work/<slug>-2.webp]   (screenshots in a framed box on
+#               the project's card; with more than one they slide while the cursor rests on the card.
+#               A smaller copy beside each, named <name>-640.webp, goes to phones. ImageAlts: their alt text)
 #   Command:    "dotnet tool install -g foo"   (shown in the terminal of a tool)
 #   Quote / QuoteBy: a client's words (client work) or an award citation (creative)
 #   Featured:   true to show it on the home page

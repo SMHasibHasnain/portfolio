@@ -41,6 +41,23 @@
           break;
       }
     </div>
+    @if (p.Images.Count > 0)
+    {
+      @* More than one picture: they slide while the cursor rests on the card (site.js), and swipe on touch. *@
+      <div class="pcard-shot"@(p.Images.Count > 1 ? " data-shots" : "")>
+        <div class="pcard-track">
+          @for (int i = 0; i < p.Images.Count; i++)
+          {
+            var shot = p.Images[i];
+            <img src="@shot.Src" srcset="@shot.Srcset" sizes="(max-width: 900px) 92vw, 520px" alt="@p.ImageAltIn(i + 1, lang)" width="@shot.Width" height="@shot.Height" loading="lazy" decoding="async">
+          }
+        </div>
+        @if (p.Images.Count > 1)
+        {
+          <span class="pcard-dots" aria-hidden="true">@for (int i = 0; i < p.Images.Count; i++) {<i class="@(i == 0 ? "is-on" : null)"></i>}</span>
+        }
+      </div>
+    }
     <div class="pcard-body">
       <p class="pcard-type"><svg class="i" aria-hidden="true"><use href="@p.Type.Icon"/></svg>@p.Type.LabelIn(lang)<span aria-hidden="true">·</span>@p.ContextIn(lang)</p>
       <h3><a href="@p.Link">@p.Name</a>@if (p.Draft) {<span class="pill pill--draft">@Lang.T("list.draft", lang)</span>}</h3>
