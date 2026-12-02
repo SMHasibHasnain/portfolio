@@ -1,7 +1,7 @@
 ---
 Title: "Chasing a 100 on PageSpeed"
 Description: "Eight fixes that made my portfolio load faster: fonts, CSS, one photo and a few small things. What worked, what didn't, and the numbers."
-Published: "2026-12-03"
+Published: "2026-12-02"
 Topic: "tools"
 Tags: [performance, css, fonts, statiq]
 ---
