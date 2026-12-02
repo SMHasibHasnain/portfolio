@@ -42,7 +42,9 @@ The mobile test is the hard one. It pretends to be a slow phone on a slow networ
 @ [x] Give each page its own stylesheet
 <?!/ steps ?>
 
-## 1. Fonts come from my own domain
+## The Execution
+
+### Fonts come from my own domain
 
 The site used Google Fonts. That means a second domain, a second connection, and a CSS file from Google before the browser even knows which font files it needs.
 
@@ -60,7 +62,7 @@ After, heaviest page | 475 |
 After, lightest page | 270 |
 <?!/ bench ?>
 
-## 2. Five letters, 150 KB
+### Five letters, 150 KB
 
 After step 1, the home page was still slow. The greeting at the top says hello with my name in a big italic font. That greeting is the LCP element, so the page is not "loaded" until that font arrives.
 
@@ -80,7 +82,7 @@ Name-only cut | 8 |
 
 That was the biggest single jump in the whole project.
 
-## 3. A colour that was almost dark enough
+### A colour that was almost dark enough
 
 This one was not about speed. PageSpeed also checks accessibility, and it flagged the small grey text on my project cards.
 
@@ -95,7 +97,7 @@ A slightly darker grey: #706a60 in light mode (4.56 to 5.27 on every background)
 "Almost passes" is a fail. Check a colour on every background it sits on, not only the one the tool happens to test.
 <?!/ ticket ?>
 
-## 4. Bangla pages were loading English fonts
+### Bangla pages were loading English fonts
 
 The site has Bangla pages too. I expected them to load only Bangla fonts. They didn't.
 
@@ -109,13 +111,13 @@ My name in the greeting got the same treatment: one small cut for the English sp
 5.1 s → 4.7 s | LCP on Bangla pages | mobile
 <?!/ stats ?>
 
-## 5. Offline reading
+### Offline reading
 
 This step doesn't raise the score, but it is close to it. A service worker now saves pages, styles, scripts and fonts. A second visit loads from the phone, not the network, and the site works with no connection at all.
 
 One thing I had to be careful about: after a deploy, nobody should get an old CSS file from the cache. Every stylesheet and script link now ends with a version made from its content, like `site.css?v=3fa9c1`. New content, new link, no stale file.
 
-## 6. Three small warnings
+### Three small warnings
 
 PageSpeed had three more warnings. Each was small. Together they mattered.
 
@@ -156,7 +158,7 @@ Now it is a "wipe": the box around the line slides in from the left, and the lin
 
 To make sure none of this changed how the site looks, I took full-page screenshots of twelve pages, in both themes, at phone and desktop widths, before and after. They matched pixel for pixel, apart from the underline in the middle of its animation.
 
-## 7. A photo that was too big
+### A photo that was too big
 
 On desktop, PageSpeed said my profile photo was 400 px wide but shown at about 290 px. The browser was downloading pixels it threw away.
 
@@ -177,7 +179,7 @@ Original | 19 |
 300 px copy | 8 |
 <?!/ bench ?>
 
-## 8. Each page gets its own stylesheet
+### Each page gets its own stylesheet
 
 The last warning was "reduce unused CSS". The site has one stylesheet for everything: the home page, posts, project pages, photo galleries. Any single page uses a small part of it.
 
@@ -197,7 +199,7 @@ One stylesheet for the site | 24 |
 Cut for this page | 9 |
 <?!/ bench ?>
 
-### What I tried first
+#### What I tried first
 
 <?! hypothesis verdict="wrong" ?>
 @ I thought
