@@ -4,7 +4,7 @@ Description: "Eight fixes that made my portfolio load faster: fonts, CSS, one ph
 Published: "2026-12-03"
 Topic: "tools"
 Tags: [performance, css, fonts, statiq]
-Draft: true
+Draft: false
 ---
 I ran PageSpeed Insights on this site and did not like what I saw. The home page took over four seconds on a phone to show its biggest piece of text. That was a static site with no framework, so the problem was mine.
 
