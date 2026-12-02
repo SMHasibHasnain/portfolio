@@ -98,7 +98,7 @@ public sealed class SitemapPipeline : Pipeline
 
     /// <summary>
     /// When a page last changed, only where that is known for sure: a post's Updated or Published
-    /// date, a project's Updated date, and for a list page (home, a section, a series, a tag) the
+    /// date, a project's Updated date, a resource's Updated or Published date, and for a list page (home, a section, a series, a tag) the
     /// newest post on it. File times are not used: on CI every file has the checkout's time.
     /// </summary>
     private static DateTime? LastModified(IDocument doc, IEnumerable<IDocument> content)
@@ -111,6 +111,11 @@ public sealed class SitemapPipeline : Pipeline
         if (doc.GetString(SiteKeys.Kind) == "project")
         {
             return doc.ContainsKey("Updated") ? doc.GetDateTime("Updated") : null;
+        }
+        if (doc.GetString(SiteKeys.Kind) == "resource")
+        {
+            ResourceDoc r = Resources.From(doc);
+            return r.Updated ?? r.Published;
         }
 
         string link = Seo.Link(doc);

@@ -1,0 +1,36 @@
+@* /resources/ and /bn/resources/: the resources with pages in that language. Ones that exist only
+   in the other language are not mixed in; a line at the end points to them. Model: the language. *@
+@model string
+@{
+    string lang = Model;
+    string other = lang == "bn" ? "en" : "bn";
+    var content = Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
+    var all = Resources.In(content, lang).OrderByDescending(r => r.Featured).ToList();
+    int elsewhere = Resources.OnlyIn(content, other, lang).Count;
+}
+<div class="wrap">
+  <header class="page-head">
+    <span class="hand">@Lang.T("res.hand", lang)</span>
+    <h1>@Lang.T("res.title", lang)</h1>
+    <p>@Lang.T("res.lede", lang)</p>
+  </header>
+
+  @if (all.Count == 0)
+  {
+    <p class="res-empty">@Lang.T("res.empty", lang)</p>
+  }
+  else
+  {
+    <ul class="shelf">
+    @foreach (var r in all)
+    {
+      @await Html.PartialAsync("/_partials/_ResourceTile.cshtml", r)
+    }
+    </ul>
+  }
+
+  @if (elsewhere > 0)
+  {
+    <p class="res-other" lang="@other"><a class="more" href="@(Writing.Prefix(other))/resources/">@Lang.N("res.other", elsewhere, other) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
+  }
+</div>

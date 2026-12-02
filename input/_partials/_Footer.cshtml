@@ -5,6 +5,14 @@
     // settings.yml decides whether these two show on phones.
     bool langOnMobile = Context.Settings.GetBool("FooterLanguageLinkOnMobile", true);
     bool topOnMobile = Context.Settings.GetBool("FooterBackToTopOnMobile", true);
+    // Links with "when: resources" wait until this language has something to download.
+    bool hasResources = Resources.In(Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content)), lang).Count > 0;
+    bool Shows(SiteLink link) => link.When switch
+    {
+        "" => true,
+        "resources" => hasResources,
+        _ => throw new InvalidOperationException($"data/footer.yml: when: {link.When} isn't known; use resources."),
+    };
 }
 <footer class="foot">
   <div class="wrap">
@@ -26,7 +34,7 @@
         <nav aria-label="@Lang.T(column.Heading, lang)">
           <h2>@Lang.T(column.Heading, lang)</h2>
           <ul class="@(column.Icons ? "foot-links" : null)">
-          @foreach (var (link, href) in SiteLink.For(column.Links, lang))
+          @foreach (var (link, href) in SiteLink.For(column.Links, lang).Where(l => Shows(l.Link)))
           {
             <li><a href="@href" rel="@(link.Rel.Length > 0 ? link.Rel : null)">@if (column.Icons && link.Icon.Length > 0)
               {<svg class="i" aria-hidden="true"><use href="@link.Icon"/></svg>}@link.Title(lang)</a></li>

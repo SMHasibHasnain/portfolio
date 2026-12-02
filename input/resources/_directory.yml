@@ -1,0 +1,31 @@
+# Every resources/<slug>.md is something to download (a book, notes, slides) and its English page.
+# Bangla pages live in bn/resources/<slug>.md, the same way; each list shows its own language only.
+# Put the file beside it with the same name (resources/<slug>.pdf) and it is found on its own.
+# When a resource has both an English and a Bangla page, give both the same Translation key: the
+# language switch then goes from one to the other, and the lists don't point to it twice.
+#
+#   Title:      its name, as it is printed on the cover
+#   Type:       book | notes | slides | sheet | template | code, or anything else as written
+#   Summary:    two or three sentences for the list and the page header
+#   Description: one line for search engines (defaults to Summary when left out)
+#   Translation: a key shared with its page in the other language (optional)
+#   Language:   en or bn, the language the file is written in (the page's language when left out)
+#   File:       only when it isn't beside the .md: another path on this site (a Bangla page
+#               can use the English one's: /resources/x.pdf) or a full URL (a GitHub release)
+#   Read:       a link to read it online, when that is somewhere other than File
+#   Format:     shown on the page; worked out from File's extension when left out (PDF, EPUB)
+#   Pages:      how many pages; a PDF on this site is counted on its own (so is its size)
+#   Cover:      a picture of the cover (/assets/resources/<slug>.webp). Left out, a PDF on this
+#               site shows its first page (drawn with poppler's pdftoppm), anything else a drawn cover
+#   Version:    "2nd edition", "v1.2"
+#   License:    "CC BY 4.0", "Free to share"
+#   Published:  2026-12-03     Updated: 2027-01-10
+#   Tags:       [C#, EF Core]
+#   Featured:   true to show it first
+#   Order:      lower comes first, then the newest
+#   Draft:      true to hide it unless built with --setting ShowDrafts=true
+#
+# What comes after the front matter is the page: what is inside, who it is for, the contents.
+Layout: /_resource.cshtml
+Kind: resource
+Section: resources

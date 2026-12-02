@@ -1,0 +1,5 @@
+# Bangla version of ../../resources/_directory.yml (every key is listed there).
+InLanguage: bn
+Layout: /_resource.cshtml
+Kind: resource
+Section: resources

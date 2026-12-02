@@ -1,0 +1,25 @@
+@* A resource's cover: its Cover picture, the first page of its PDF, or, failing both, a notebook
+   cover drawn with its title on it. Large is the one on the resource's own page. *@
+@model Site.ResourceCover
+@{
+    ResourceDoc r = Model.Resource;
+    string size = Model.Large ? "rcover rcover--lg" : "rcover";
+    int[] widths = ResourceCovers.Widths;
+    int shown = Model.Large ? 200 : 96;
+    // Width and height keep the page from jumping as the picture loads.
+    var px = r.HasPageCover ? ResourceCovers.SizeOf(ResourceCovers.File(r.LocalFile, widths[0])) : null;
+    int height = px is { } p ? (int)Math.Round(shown * (double)p.Height / p.Width) : (int)Math.Round(shown * 1.414);
+}
+@if (r.CoverAt(widths[0]) is { } src)
+{
+  string srcset = r.HasPageCover ? string.Join(", ", widths.Select(w => $"{r.CoverAt(w)} {w}w")) : null;
+  <img class="@size rcover--img" src="@src" srcset="@srcset" sizes="@(shown)px" alt="@Lang.T("res.coverAlt", r.Lang, ("title", r.Title))" width="@shown" height="@height" loading="@(Model.Large ? "eager" : "lazy")" decoding="async">
+}
+else
+{
+  <div class="@size rcover--drawn" aria-hidden="true">
+    <span class="rcover-type">@r.TypeLabel</span>
+    <span class="rcover-title">@r.Title</span>
+    <span class="rcover-by">@(r.Lang == "bn" ? SiteData.Profile.NameBn : SiteData.Profile.Name)</span>
+  </div>
+}

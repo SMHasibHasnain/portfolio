@@ -162,6 +162,12 @@ ProjectDoc project = Projects.From(Document);
 <script type="application/ld+json">@Html.Raw(Seo.Project(project, image))</script>
 <script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { (Lang.T("home", lang), "/"), (Lang.T("work", lang), "/work/"), (project.Name, project.Link) }))</script>
 }
+else if (Document.GetString(SiteKeys.Kind) == "resource")
+{
+ResourceDoc resource = Resources.From(Document);
+<script type="application/ld+json">@Html.Raw(Seo.Resource(resource, image))</script>
+<script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { (Lang.T("home", lang), lang == "bn" ? "/bn/" : "/"), (Lang.T("resources", lang), Writing.Prefix(lang) + "/resources/"), (resource.Title, resource.Link) }))</script>
+}
 else if (Document.ContainsKey(Keys.GroupKey) && self.StartsWith("/series/"))
 {
 <script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { (Lang.T("home", lang), "/"), (Lang.T("series.title", lang), "/series/"), (Document.GetString(Keys.GroupKey), self) }))</script>

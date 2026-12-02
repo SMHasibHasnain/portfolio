@@ -30,6 +30,11 @@ public sealed class SiteLink
     public bool Separator { get; set; }
     /// <summary>Header tabs: other first URL parts that count as this tab (now, uses ...).</summary>
     public List<string> Also { get; set; } = new();
+    /// <summary>
+    /// Show only when the page's language has some of these: "resources" hides a link to
+    /// /resources/ until there is something to download.
+    /// </summary>
+    public string When { get; set; } = "";
     /// <summary>Footer: stands for the research profile links (Scholar, ORCID, Hugging Face) that profile.yml fills in.</summary>
     public bool Research { get; set; }
 
@@ -135,11 +140,14 @@ public sealed class HomeProof
 public sealed class HomeData
 {
     /// <summary>Every part the home page can show. Each one is a case in input/_partials/_Home.cshtml; keep the two in step.</summary>
-    public static readonly IReadOnlyList<string> Parts = new[] { "hello", "doors", "writing", "otherLanguage", "seriesAndNow", "projects" };
+    public static readonly IReadOnlyList<string> Parts = new[] { "hello", "doors", "writing", "otherLanguage", "seriesAndNow", "resources", "projects" };
 
     public List<string> Show { get; set; } = new();
     public Dictionary<string, int> Latest { get; set; } = new();
     public int Series { get; set; } = 3;
+
+    /// <summary>How many resources the home page shows (featured first, then the newest).</summary>
+    public int Resources { get; set; } = 3;
     public SiteLink HireDoor { get; set; } = new();
     public SiteLink ReadDoor { get; set; } = new();
     public HomeProof Proof { get; set; } = new();

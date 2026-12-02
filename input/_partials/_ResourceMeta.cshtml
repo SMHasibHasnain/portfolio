@@ -1,0 +1,14 @@
+@* The facts about a resource's file, in one line: PDF · 120 pages · 2.4 MB · v1.2 *@
+@model Site.ResourceCover
+@{
+    ResourceDoc r = Model.Resource;
+    var facts = new List<string>();
+    if (r.Format.Length > 0) facts.Add(r.Format);
+    if (r.Pages is { } pages) facts.Add(Lang.N("res.pages", pages, r.Lang));
+    if (r.Size is { } size) facts.Add(size);
+    if (r.Version is { } version) facts.Add(version);
+}
+@if (facts.Count > 0)
+{
+  <p class="rmeta">@for (int i = 0; i < facts.Count; i++) {@if (i > 0) {<span aria-hidden="true">·</span>}<span>@facts[i]</span>}</p>
+}

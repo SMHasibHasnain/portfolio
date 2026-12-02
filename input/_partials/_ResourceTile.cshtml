@@ -1,0 +1,25 @@
+@* One resource as a card: its cover on the left; name, summary, facts and download beside it. The whole card links to its page. Used by /resources/ and the home page. *@
+@model Site.ResourceDoc
+@{
+    ResourceDoc r = Model;
+    string lang = r.Lang;
+}
+<li class="book">
+  <span class="book-cover">
+    @await Html.PartialAsync("/_partials/_ResourceCover.cshtml", new ResourceCover(r))
+  </span>
+  <div class="book-body">
+    <p class="book-kind"><svg class="i" aria-hidden="true"><use href="#d-book"/></svg>@r.TypeLabel@if (r.Draft) {<span class="pill pill--draft">@Lang.T("list.draft", lang)</span>}</p>
+    <h2 class="book-title"><a href="@r.Link">@r.Title</a></h2>
+    @if (!string.IsNullOrEmpty(r.Summary)) { <p class="book-sum">@r.Summary</p> }
+    <div class="book-foot">
+    @await Html.PartialAsync("/_partials/_ResourceMeta.cshtml", new ResourceCover(r))
+    <p class="book-actions">
+      @if (r.File is { } file)
+      {
+        <a class="rget" href="@file" @(r.IsLocal ? "download" : null) aria-label="@Lang.T("res.download", lang): @r.Title"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>@Lang.T("res.download", lang)</a>
+      }
+    </p>
+    </div>
+  </div>
+</li>

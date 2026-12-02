@@ -1,0 +1,66 @@
+@* A resource's own page (input/resources/<slug>.md): the cover, the file and what is inside. *@
+@{
+    Layout = "/_layout.cshtml";
+    ResourceDoc r = Resources.From(Document);
+    string lang = r.Lang;
+    // Read online: its own Read link, else the file itself when a browser can show it.
+    string read = r.Read ?? (r.Format == "PDF" ? r.File : null);
+}
+<article class="sheet post res">
+  <aside class="sheet-margin">
+    <a class="back" href="@(Writing.Prefix(lang))/resources/"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("res.back", lang)</a>
+  </aside>
+  <div class="sheet-main">
+    <header class="post-head res-head">
+      @await Html.PartialAsync("/_partials/_ResourceCover.cshtml", new ResourceCover(r, Large: true))
+        <p class="kicker">
+          <span class="hand">@Lang.T("res.free", lang)</span>
+          <span class="cat res-type"><svg class="i" aria-hidden="true"><use href="#d-book"/></svg>@r.TypeLabel</span>
+          @if (r.Draft)
+          {
+            <span class="pill pill--draft">@Lang.T("post.draft", lang)</span>
+          }
+        </p>
+        <h1>@r.Title</h1>
+        <p class="post-desc">@r.Summary</p>
+        @await Html.PartialAsync("/_partials/_ResourceMeta.cshtml", new ResourceCover(r))
+        <div class="case-links">
+          @if (r.File is { } file)
+          {
+            <a class="btn btn--ink" href="@file" @(r.IsLocal ? "download" : null)><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>@Lang.T("res.download", lang)</a>
+          }
+          @if (read != null)
+          {
+            <a class="btn btn--ghost" href="@read" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>@Lang.T("res.read", lang)</a>
+          }
+        </div>
+        <dl class="res-facts">
+          <div><dt>@Lang.T("res.language", lang)</dt><dd>@r.LanguageLabel</dd></div>
+          @if ((r.Updated ?? r.Published) is { } date)
+          {
+            <div><dt>@Lang.T(r.Updated is null ? "res.published" : "res.updated", lang)</dt><dd><time datetime="@Lang.Iso(date)">@Lang.Date(date, lang)</time></dd></div>
+          }
+          @if (r.License is { } license)
+          {
+            <div><dt>@Lang.T("res.license", lang)</dt><dd>@license</dd></div>
+          }
+        </dl>
+    </header>
+
+    <div class="prose">
+      @RenderBody()
+    </div>
+
+    @if (r.Tags.Count > 0)
+    {
+      <div class="case-facts">
+        @foreach (var t in r.Tags)
+        {
+          <span class="chip">@t</span>
+        }
+      </div>
+    }
+
+    @await Html.PartialAsync("/_partials/_Share.cshtml", new ShareModel(r.Link, r.Title, lang, Lang.T("res.share", lang)))
+  </div>
+</article>

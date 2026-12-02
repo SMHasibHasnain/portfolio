@@ -9,6 +9,7 @@
 #   only     en or bn: show the link on pages in that language only
 #   icon     a sprite id (shown in columns with icons: true)
 #   rel      for example "me" on your own profiles
+#   when     resources: show the link only when that language has something in /resources/
 # {github}, {linkedin}, {email} and any other profile.yml field can go in a link; a link
 # whose field is empty is left out. research: true stands for the research profiles
 # (Google Scholar, ORCID, Hugging Face) that profile.yml fills in.
@@ -18,6 +19,7 @@ columns:
       - { label: sec.tech, link: /tech/ }
       - { label: sec.life, link: /life/ }
       - { label: series.title, link: /series/, shared: true }
+      - { label: resources, link: /resources/, when: resources }
       - { label: f.all, link: /writing/, only: en }
       - { label: f.feeds, link: /feeds, bn: /bn/feed.xml }
   - heading: f.me

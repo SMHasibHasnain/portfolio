@@ -77,6 +77,13 @@ public sealed class OgPipeline : Pipeline
             yield return (p.Link, new OgCard(p.Name, p.Summary, "en", "project", Lang.T("og.project", "en", ("type", p.Type.Label.ToLowerInvariant())), Og.Accent("project-" + p.Type.Key), p.Type.Icon, p.Context, photo));
         }
 
+        foreach (ResourceDoc r in Resources.All(content))
+        {
+            string? photo = r.CoverFile;
+            string meta = string.Join(" · ", new[] { r.Format, r.Pages is { } n ? Lang.N("res.pages", n, r.Lang) : null, r.Size }.Where(x => !string.IsNullOrEmpty(x)));
+            yield return (r.Link, new OgCard(r.Title, r.Summary, r.Lang, "page", Lang.T("og.resource", r.Lang, ("type", r.TypeLabel.ToLowerInvariant())), Og.Accent("pen"), "#d-book", meta, photo));
+        }
+
         // Topic, tag and series pages come from the Archives pipeline.
         foreach (IDocument page in content.Concat(archives).Where(Og.IsPage))
         {
@@ -103,7 +110,7 @@ public static class Og
     /// </summary>
     public static string ImageFor(IDocument doc) =>
         doc.GetString(SiteKeys.Image)
-        ?? (IsWriting(doc) || IsProject(doc) || IsPage(doc) ? PathFor(Seo.Link(doc)) : Fallback);
+        ?? (IsWriting(doc) || IsProject(doc) || IsResource(doc) || IsPage(doc) ? PathFor(Seo.Link(doc)) : Fallback);
 
     public static string MediaType(string image) => System.IO.Path.GetExtension(image).ToLowerInvariant() switch
     {
@@ -118,11 +125,14 @@ public static class Og
     private static bool IsProject(IDocument doc) =>
         doc.Source.Extension == ".md" && doc.GetString(SiteKeys.Kind) == "project";
 
+    private static bool IsResource(IDocument doc) =>
+        doc.Source.Extension == ".md" && doc.GetString(SiteKeys.Kind) == "resource";
+
     /// <summary>Every other HTML page that search engines may list: home, sections, topics, tags, about…</summary>
     public static bool IsPage(IDocument doc) =>
         doc.Destination.Extension == ".html"
         && doc.Source.Extension is ".md" or ".cshtml"
-        && !IsWriting(doc) && !IsProject(doc)
+        && !IsWriting(doc) && !IsProject(doc) && !IsResource(doc)
         && !doc.ContainsKey(SiteKeys.Image)
         && !doc.GetBool("NoIndex")
         && doc.Destination.FileNameWithoutExtension.ToString() != "404";
@@ -191,6 +201,7 @@ public static class Og
                 "uses" => (Lang.T("og.uses", lang), "#i-box"),
                 "feeds" => (Lang.T("og.feeds", lang), "#i-rss"),
                 "writing" => (Lang.T("og.writing", lang), "#d-book"),
+                "resources" => (Lang.T("og.resources", lang), "#d-book"),
                 _ => ("", "#d-pencil"),
             };
             label = doc.GetString("Kicker") ?? label;

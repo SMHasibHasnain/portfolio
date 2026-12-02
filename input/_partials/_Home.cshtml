@@ -26,6 +26,7 @@
         .Select(s => Count(mine.Count(p => p.Section == s), "count." + s))
         .Where(x => x != null));
     string projectsText = Lang.N("door.projects", projects.Count, lang);
+    var books = Resources.In(content, lang).OrderByDescending(r => r.Featured).Take(home.Resources).ToList();
 }
 <div class="wrap">
 @* The parts and their order come from data/home.yml; HomeData.Parts lists the same names. *@
@@ -149,6 +150,24 @@
           <p class="now-stamp">@Lang.T("now.updated", lang) @Lang.Date(now.Updated, lang) · <a href="@pre/now">/now</a></p>
         </aside>
       </div>
+      break;
+    case "resources":
+      @* Nothing at all until this language has something to download. *@
+      if (books.Count > 0)
+      {
+        <section class="sec home-res">
+          <div class="sec-head">
+            <div><span class="hand">@Lang.T("res.hand", lang)</span><h2>@Lang.T("res.title", lang)</h2></div>
+            <a class="more" href="@pre/resources/">@Lang.T("res.all", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+          <ul class="shelf">
+          @foreach (var r in books)
+          {
+            @await Html.PartialAsync("/_partials/_ResourceTile.cshtml", r)
+          }
+          </ul>
+        </section>
+      }
       break;
     case "projects":
       <section class="sec">

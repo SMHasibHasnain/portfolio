@@ -239,6 +239,44 @@ public static class Seo
         return Serialize(node);
     }
 
+    /// <summary>
+    /// A resource page: a Book for a book, a DigitalDocument for anything else, with the file
+    /// as its download.
+    /// </summary>
+    public static string Resource(ResourceDoc r, string? image)
+    {
+        var node = new JsonObject
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = r.Type == "book" ? "Book" : "DigitalDocument",
+            ["@id"] = Absolute(r.Link) + "#resource",
+            ["name"] = r.Title,
+            ["headline"] = r.Title,
+            ["description"] = r.Summary,
+            ["url"] = Absolute(r.Link),
+            ["mainEntityOfPage"] = Absolute(r.Link),
+            ["inLanguage"] = r.Language,
+            ["author"] = Person(),
+            ["isAccessibleForFree"] = true,
+            ["image"] = Absolute(image ?? SiteData.Profile.PhotoJpg),
+        };
+        if (r.Published is { } published) node["datePublished"] = Lang.Iso(published);
+        if (r.Updated is { } updated) node["dateModified"] = Lang.Iso(updated);
+        if (r.Pages is { } pages && r.Type == "book") node["numberOfPages"] = pages;
+        if (r.Version is { } version) node[r.Type == "book" ? "bookEdition" : "version"] = version;
+        if (r.License is { } license) node["license"] = license;
+        if (r.Tags.Count > 0) node["keywords"] = string.Join(", ", r.Tags);
+        if (r.File is { } file)
+        {
+            var download = new JsonObject { ["@type"] = "DataDownload", ["contentUrl"] = Absolute(file) };
+            if (r.Format.Length > 0) download["encodingFormat"] = r.Format == "PDF" ? "application/pdf" : r.Format;
+            if (r.Bytes is { } bytes) download["contentSize"] = Site.Resources.Size(bytes);
+            node["encoding"] = download;
+            if (r.Type == "book") node["bookFormat"] = "https://schema.org/EBook";
+        }
+        return Serialize(node);
+    }
+
     /// <summary>Where a page sits: Home › Section › Page, for the path Google shows in results.</summary>
     public static string Breadcrumbs(IEnumerable<(string Name, string Link)> trail) => Serialize(new JsonObject
     {
