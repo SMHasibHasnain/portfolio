@@ -24,7 +24,7 @@ photoJpg: /assets/hasib.jpg
 university: Daffodil International University
 languages: [Bangla, English]
 
-headline: I build backends in C# and .NET, and I test them against a real database
+headline: I build .NET backends that real people use
 
 intro: >-
   I'm in my last semester of Software Engineering at Daffodil International University.
@@ -33,58 +33,76 @@ intro: >-
   beside me and xUnit keeping us both honest.
 
 workSummary: >-
-  Final-year Software Engineering student at Daffodil International University
-  (CGPA 3.85), looking for an entry-level backend role in .NET and ASP.NET Core.
-  I build ASP.NET Core Web APIs with EF Core and PostgreSQL, back them with xUnit
-  integration tests, and use AI coding tools to ship complete products fast.
+  Right now I'm building ==ServiceHub BD==, a booking app for local businesses in
+  Bangladesh, with **ASP.NET Core**, **EF Core** and **PostgreSQL**. Before .NET, I built
+  50+ WordPress sites for clients, so I'm used to shipping things people depend on.
 
 stack: [C#, ASP.NET Core, EF Core, PostgreSQL]
 
 # The "Hasib.cs" card on /work.
 stats:
-  - { key: Tests, value: "\"56/56 passing\"" }
+# Keep each line short (about 40 characters) so the card needs no scrollbar.
+# City and availability already show beside it, so they're not here.
+  - { key: University, value: "\"Daffodil Intl. University\"" }
   - { key: Cgpa, value: "3.85" }
+  - { key: Languages, value: "\"Bangla, English\"" }
   - { key: Hackathon, value: "\"4th of 120 teams\"" }
   - { key: Clients, value: "\"50+ WordPress sites\"" }
   - { key: Articles, value: "\"200+ in Bangla\"" }
 
+# Text here (and in workSummary and lookingFor) can use **bold** and ==highlight==.
 beyond:
-  - 200+ Bangla tech articles for bloggers and clients from 2019 to 2023, and a tech blog of my own that I grew and later sold
-  - 50+ WordPress sites (blogs, forums and WooCommerce stores) for local clients from 2021 to 2023, from requirements to setup and handover
-  - Founding Vice President of DIU's Software Quality Assurance and Testing Club (2026); set up its first committee, ran testing workshops and mentored junior members
-  - 4th place out of 120 teams at the Standup Hackathon, Software Engineering Club, DIU (2024)
-  - Directed and edited a community short film that won the Community Based Best Story Telling Award, CDSTF, Journalism Dept., DIU (2025)
+  - ==**200+**== Bangla tech articles for bloggers and clients from 2019 to 2023, and a tech blog of my own that I grew and **later sold**
+  - ==**50+**== WordPress sites (blogs, forums and WooCommerce stores) for local clients from 2021 to 2023, from requirements to setup and handover
+  - "**Founding Vice President** of DIU's Software Quality Assurance and Testing Club (2026); set up its first committee, ran testing workshops and mentored junior members"
+  - ==**4th place**== out of 120 teams at the Standup Hackathon, Software Engineering Club, DIU (2024)
+  - Directed and edited a community short film that won the **Community Based Best Story Telling Award**, CDSTF, Journalism Dept., DIU (2025)
+# One sticker per "beyond" row above, in the same order. Each one can be:
+#   a key from data/icons.yml   wordpress, csharp, git ...
+#   a file in input/assets/icons  wordpress.svg
+#   a sprite icon from _partials/_Icons.cshtml, with or without "#i-"  film, #i-film, #d-pencil
+# Rows past the end of this list get a check mark.
+beyondIcons: [paper, wordpress, flask, star, film]
 
-howIWork:
-  - { job: design, text: I design the product and its screens myself }
-  - { job: build, text: "Claude Code writes much of the code; I decide what it should do" }
-  - { job: test, text: xUnit runs the whole API against a throwaway PostgreSQL }
-  - { job: ship, text: "Every change goes through Git and GitHub; Chatrabash is live" }
+# "What I'm looking for" on /work: a short label, the line, and a sticker icon
+# (icon names from _Icons.cshtml, without "i-"; left out, a check mark). The Bangla rows reuse these.
+lookingFor:
+  - { job: role, text: "An entry-level backend role in .NET and ASP.NET Core", icon: box }
+  - { job: stack, text: "C#, ASP.NET Core, EF Core and PostgreSQL, and happy to learn whatever the team runs on", icon: layers }
+  - { job: work, text: "Real products with real users, not only internal demos", icon: plug }
+  - { job: team, text: "A team that reviews code and writes tests", icon: eye }
+  - { job: mentor, text: "A senior I can learn from, and room to grow", icon: up }
+  - { job: where, text: "In Dhaka or Rajshahi on-site, hybrid or remote", icon: pin }
+  - { job: when, text: "Full-time, right after my final semester", icon: cycle }
+  - { job: talk, text: "Bangla and English, in writing and in meetings", icon: chat }
 
 # Bangla versions of the text above, for the /bn pages. Leave a field out to fall back to English.
 bn:
   shortName: হাসিব
   role: জুনিয়র ব্যাকএন্ড ডেভেলপার
   city: ঢাকা
-  headline: আমি C# আর .NET দিয়ে ব্যাকএন্ড বানাই, আর সেগুলো আসল ডেটাবেসের সাথে টেস্ট করি
+  headline: আমি .NET-এ ব্যাকএন্ড বানাই, যেগুলো মানুষ সত্যিই ব্যবহার করে
   intro: >-
     ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটিতে সফটওয়্যার ইঞ্জিনিয়ারিংয়ের শেষ সেমিস্টারে আছি।
     কোড লেখার আগে কোড নিয়ে লিখতাম: বাংলায় দুইশোর বেশি টেক আর্টিকেল। এখন আমার বেশিরভাগ দিন
     কাটে ASP.NET Core, EF Core আর PostgreSQL নিয়ে; পাশে থাকে Claude Code, আর আমাদের দুজনকেই
     সৎ রাখে xUnit।
   workSummary: >-
-    ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটিতে সফটওয়্যার ইঞ্জিনিয়ারিংয়ের শেষ বর্ষের ছাত্র (CGPA ৩.৮৫),
-    .NET আর ASP.NET Core-এ এন্ট্রি-লেভেল ব্যাকএন্ড কাজ খুঁজছি। EF Core আর PostgreSQL দিয়ে ASP.NET Core
-    Web API বানাই, xUnit ইন্টিগ্রেশন টেস্ট দিয়ে সেগুলো যাচাই করি, আর AI কোডিং টুল দিয়ে দ্রুত পুরো
-    প্রোডাক্ট দাঁড় করাই।
+    এখন বানাচ্ছি ==ServiceHub BD==, বাংলাদেশের লোকাল ব্যবসার জন্য একটা বুকিং অ্যাপ,
+    **ASP.NET Core**, **EF Core** আর **PostgreSQL** দিয়ে। .NET-এর আগে ক্লায়েন্টদের জন্য ৫০+
+    ওয়ার্ডপ্রেস সাইট বানিয়েছি, তাই মানুষ যেটার ওপর ভরসা করে, সেটা ডেলিভার করতে আমি অভ্যস্ত।
   beyond:
-    - ২০১৯ থেকে ২০২৩ সালে ব্লগার আর ক্লায়েন্টদের জন্য ২০০+ বাংলা টেক আর্টিকেল, আর নিজের একটা টেক ব্লগ, যেটা দাঁড় করিয়ে পরে বিক্রি করেছি
-    - ২০২১ থেকে ২০২৩ সালে লোকাল ক্লায়েন্টদের জন্য ৫০+ ওয়ার্ডপ্রেস সাইট (ব্লগ, ফোরাম আর WooCommerce স্টোর), চাহিদা বোঝা থেকে হ্যান্ডওভার পর্যন্ত
-    - DIU-র সফটওয়্যার কোয়ালিটি অ্যাসিউরেন্স অ্যান্ড টেস্টিং ক্লাবের প্রতিষ্ঠাতা ভাইস প্রেসিডেন্ট (২০২৬); প্রথম কমিটি গঠন, টেস্টিং ওয়ার্কশপ আয়োজন আর জুনিয়রদের মেন্টরিং
-    - DIU সফটওয়্যার ইঞ্জিনিয়ারিং ক্লাবের Standup Hackathon-এ ১২০টা টিমের মধ্যে চতুর্থ (২০২৪)
-    - কমিউনিটি নিয়ে একটা শর্ট ফিল্ম পরিচালনা আর এডিট করেছি, যেটা DIU সাংবাদিকতা বিভাগের CDSTF-এর Community Based Best Story Telling Award পেয়েছে (২০২৫)
-  howIWork:
-    - { job: design, text: প্রোডাক্ট আর প্রতিটা স্ক্রিন আমি নিজে ডিজাইন করি }
-    - { job: build, text: "কোডের অনেকটা Claude Code লেখে; কী করবে সেটা আমি ঠিক করি" }
-    - { job: test, text: xUnit পুরো API-কে একটা অস্থায়ী PostgreSQL-এর সাথে চালায় }
-    - { job: ship, text: "প্রতিটা পরিবর্তন Git আর GitHub দিয়ে যায়; Chatrabash লাইভ" }
+    - ২০১৯ থেকে ২০২৩ সালে ব্লগার আর ক্লায়েন্টদের জন্য ==**২০০+**== বাংলা টেক আর্টিকেল, আর নিজের একটা টেক ব্লগ, যেটা দাঁড় করিয়ে **পরে বিক্রি করেছি**
+    - ২০২১ থেকে ২০২৩ সালে লোকাল ক্লায়েন্টদের জন্য ==**৫০+**== ওয়ার্ডপ্রেস সাইট (ব্লগ, ফোরাম আর WooCommerce স্টোর), চাহিদা বোঝা থেকে হ্যান্ডওভার পর্যন্ত
+    - DIU-র সফটওয়্যার কোয়ালিটি অ্যাসিউরেন্স অ্যান্ড টেস্টিং ক্লাবের **প্রতিষ্ঠাতা ভাইস প্রেসিডেন্ট** (২০২৬); প্রথম কমিটি গঠন, টেস্টিং ওয়ার্কশপ আয়োজন আর জুনিয়রদের মেন্টরিং
+    - DIU সফটওয়্যার ইঞ্জিনিয়ারিং ক্লাবের Standup Hackathon-এ ১২০টা টিমের মধ্যে ==**চতুর্থ**== (২০২৪)
+    - কমিউনিটি নিয়ে একটা শর্ট ফিল্ম পরিচালনা আর এডিট করেছি, যেটা DIU সাংবাদিকতা বিভাগের CDSTF-এর **Community Based Best Story Telling Award** পেয়েছে (২০২৫)
+  lookingFor:
+    - { job: role, text: ".NET আর ASP.NET Core-এ এন্ট্রি-লেভেল ব্যাকএন্ড রোল" }
+    - { job: stack, text: "C#, ASP.NET Core, EF Core আর PostgreSQL; টিম যা ব্যবহার করে, সেটাও শিখে নিতে রাজি" }
+    - { job: work, text: "আসল ইউজারসহ আসল প্রোডাক্ট, শুধু ইন্টারনাল ডেমো না" }
+    - { job: team, text: "এমন টিম, যেখানে কোড রিভিউ হয় আর টেস্ট লেখা হয়" }
+    - { job: mentor, text: "এমন একজন সিনিয়র, যার কাছ থেকে শেখা যায়, আর বেড়ে ওঠার সুযোগ" }
+    - { job: where, text: "ঢাকা বা রাজশাহীতে অফিসে, হাইব্রিড বা রিমোট" }
+    - { job: when, text: "ফুল-টাইম, শেষ সেমিস্টারের ঠিক পরেই" }
+    - { job: talk, text: "বাংলা আর ইংরেজি, লেখায় আর মিটিংয়ে" }

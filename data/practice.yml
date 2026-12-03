@@ -1,43 +1,49 @@
 # "Practice and learning" repos on /work.
-- name: Bus Ticket Reservation System in C
-  nameBn: "C-তে বাস টিকেট রিজার্ভেশন সিস্টেম"
-  description: A console app with customer, executive and admin roles, seat booking, invoices and file-based storage
-  descriptionBn: "কাস্টমার, এক্সিকিউটিভ আর অ্যাডমিন রোল, সিট বুকিং, ইনভয়েস আর ফাইলে ডেটা রাখার কনসোল অ্যাপ"
-  tag: C
-  url: https://github.com/SMHasibHasnain
-- name: Console projects in C#
-  nameBn: "C#-এ কনসোল প্রজেক্ট"
-  descriptionBn: "এক্সপেন্স ট্র্যাকার, API লগ অ্যানালাইজার আর GitHub প্রোফাইল অ্যানালাইজার"
-  description: An expense tracker, an API log analyzer and a GitHub profile analyzer
-  tag: "C#"
-  url: https://github.com/SMHasibHasnain/console-projects-using-csharp
-- name: Advanced C#
-  nameBn: "অ্যাডভান্সড C#"
-  descriptionBn: "স্ট্র্যাটেজি আর ডেকোরেটর প্যাটার্ন, স্ট্রিম, CSV, জেনেরিকস, ডেলিগেট, রিফ্লেকশন আর রেকর্ড"
-  description: Strategy and decorator patterns, streams, CSV, generics, delegates, reflection and records
-  tag: "C#"
-  url: https://github.com/SMHasibHasnain/c-sharp-advance-concept-practice
-- name: DotNetPlayground
-  nameBn: "DotNetPlayground"
-  descriptionBn: "ডিপেন্ডেন্সি ইনজেকশন, EF Core, মিডলওয়্যার, মিনিমাল API আর MVC-র ছোট ছোট ডেমো"
-  description: Small demos of dependency injection, EF Core, middleware, minimal APIs and MVC
-  tag: ASP.NET Core
-  url: https://github.com/SMHasibHasnain/DotNetPlayground
-- name: First Web APIs
-  nameBn: "প্রথম Web API"
-  descriptionBn: "কন্ট্রোলার, মডেল বাইন্ডিং আর রাউটিং; মিনিমাল আর স্ট্যান্ডার্ড Web API পাশাপাশি"
-  description: Controllers, model binding and routing, with a minimal and a standard Web API side by side
-  tag: ASP.NET Core
-  url: https://github.com/SMHasibHasnain/dotnet-first-web-api
-- name: ASP.NET by projects
-  nameBn: "প্রজেক্ট দিয়ে ASP.NET"
-  descriptionBn: "ছোট অ্যাপ বানিয়ে ডিপেন্ডেন্সি ইনজেকশন আর EF Core-এর বেসিক শেখা"
-  description: Dependency injection and EF Core basics, learned by building small apps
-  tag: ASP.NET Core
-  url: https://github.com/SMHasibHasnain/learn-aspnet-concepts-by-projects
-- name: Problem solving
-  nameBn: "প্রবলেম সলভিং"
-  descriptionBn: "LeetCode, Codeforces আর GeeksforGeeks-এর সমাধান"
-  description: LeetCode, Codeforces and GeeksforGeeks solutions
-  tag: C#, Java, JavaScript
-  url: https://github.com/SMHasibHasnain/Problem-Solving
+#
+#   show    true puts the "Practice and learning" list (and its GitHub link) on /work;
+#           false hides it. It is also hidden when repos is empty.
+#   repos   the list, in order
+show: false
+repos:
+  - name: Bus Ticket Reservation System in C
+    nameBn: "C-তে বাস টিকেট রিজার্ভেশন সিস্টেম"
+    description: A console app with customer, executive and admin roles, seat booking, invoices and file-based storage
+    descriptionBn: "কাস্টমার, এক্সিকিউটিভ আর অ্যাডমিন রোল, সিট বুকিং, ইনভয়েস আর ফাইলে ডেটা রাখার কনসোল অ্যাপ"
+    tag: C
+    url: https://github.com/SMHasibHasnain
+  - name: Console projects in C#
+    nameBn: "C#-এ কনসোল প্রজেক্ট"
+    descriptionBn: "এক্সপেন্স ট্র্যাকার, API লগ অ্যানালাইজার আর GitHub প্রোফাইল অ্যানালাইজার"
+    description: An expense tracker, an API log analyzer and a GitHub profile analyzer
+    tag: "C#"
+    url: https://github.com/SMHasibHasnain/console-projects-using-csharp
+  - name: Advanced C#
+    nameBn: "অ্যাডভান্সড C#"
+    descriptionBn: "স্ট্র্যাটেজি আর ডেকোরেটর প্যাটার্ন, স্ট্রিম, CSV, জেনেরিকস, ডেলিগেট, রিফ্লেকশন আর রেকর্ড"
+    description: Strategy and decorator patterns, streams, CSV, generics, delegates, reflection and records
+    tag: "C#"
+    url: https://github.com/SMHasibHasnain/c-sharp-advance-concept-practice
+  - name: DotNetPlayground
+    nameBn: "DotNetPlayground"
+    descriptionBn: "ডিপেন্ডেন্সি ইনজেকশন, EF Core, মিডলওয়্যার, মিনিমাল API আর MVC-র ছোট ছোট ডেমো"
+    description: Small demos of dependency injection, EF Core, middleware, minimal APIs and MVC
+    tag: ASP.NET Core
+    url: https://github.com/SMHasibHasnain/DotNetPlayground
+  - name: First Web APIs
+    nameBn: "প্রথম Web API"
+    descriptionBn: "কন্ট্রোলার, মডেল বাইন্ডিং আর রাউটিং; মিনিমাল আর স্ট্যান্ডার্ড Web API পাশাপাশি"
+    description: Controllers, model binding and routing, with a minimal and a standard Web API side by side
+    tag: ASP.NET Core
+    url: https://github.com/SMHasibHasnain/dotnet-first-web-api
+  - name: ASP.NET by projects
+    nameBn: "প্রজেক্ট দিয়ে ASP.NET"
+    descriptionBn: "ছোট অ্যাপ বানিয়ে ডিপেন্ডেন্সি ইনজেকশন আর EF Core-এর বেসিক শেখা"
+    description: Dependency injection and EF Core basics, learned by building small apps
+    tag: ASP.NET Core
+    url: https://github.com/SMHasibHasnain/learn-aspnet-concepts-by-projects
+  - name: Problem solving
+    nameBn: "প্রবলেম সলভিং"
+    descriptionBn: "LeetCode, Codeforces আর GeeksforGeeks-এর সমাধান"
+    description: LeetCode, Codeforces and GeeksforGeeks solutions
+    tag: C#, Java, JavaScript
+    url: https://github.com/SMHasibHasnain/Problem-Solving

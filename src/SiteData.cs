@@ -28,7 +28,7 @@ public static class SiteData
 
     public static Profile Profile => Load<Profile>("profile.yml");
     public static List<SkillGroup> Skills => Load<List<SkillGroup>>("skills.yml");
-    public static List<PracticeRepo> Practice => Load<List<PracticeRepo>>("practice.yml");
+    public static PracticeData Practice => Load<PracticeData>("practice.yml");
     public static NowPage Now => Load<NowPage>("now.yml");
     public static Dictionary<string, List<Topic>> Topics => Load<Dictionary<string, List<Topic>>>("topics.yml");
     public static Dictionary<string, string> TagIcons => Load<Dictionary<string, string>>("icons.yml");
@@ -117,7 +117,32 @@ public sealed class Profile
     public List<string> Languages { get; set; } = new();
     public List<Stat> Stats { get; set; } = new();
     public List<string> Beyond { get; set; } = new();
-    public List<Step> HowIWork { get; set; } = new();
+    /// <summary>Sticker icons for the "Beyond the code" rows, in the same order. See <see cref="BeyondIcon"/>.</summary>
+    public List<string> BeyondIcons { get; set; } = new();
+
+    /// <summary>
+    /// The sticker for "Beyond the code" row <paramref name="n"/>. An entry can be a key from
+    /// data/icons.yml (wordpress), a file in input/assets/icons (git.svg), a sprite id (#i-film)
+    /// or a bare sprite name (film, read as #i-film). Rows past the end get a check mark.
+    /// </summary>
+    public PostIcon BeyondIcon(int n)
+    {
+        string name = n < BeyondIcons.Count ? BeyondIcons[n].Trim() : "";
+        if (name.Length == 0)
+        {
+            return new PostIcon("#i-check");
+        }
+
+        if (name.StartsWith('#') || name.Contains('.'))
+        {
+            return new PostIcon(name);
+        }
+
+        return SiteData.TagIcons.TryGetValue(name.ToLowerInvariant(), out string? icon)
+            ? new PostIcon(icon)
+            : new PostIcon("#i-" + name);
+    }
+    public List<Step> LookingFor { get; set; } = new();
 
     /// <summary>
     /// The research profiles that are filled in (Google Scholar, ORCID, Hugging Face), in that
@@ -145,7 +170,7 @@ public sealed class Profile
         var en = new ProfileText
         {
             ShortName = ShortName, Role = Role, City = City, Headline = Headline, Intro = Intro,
-            WorkSummary = WorkSummary, Beyond = Beyond, HowIWork = HowIWork,
+            WorkSummary = WorkSummary, Beyond = Beyond, LookingFor = LookingFor,
         };
         if (lang != "bn")
         {
@@ -162,7 +187,7 @@ public sealed class Profile
             Intro = Or(Bn.Intro, en.Intro),
             WorkSummary = Or(Bn.WorkSummary, en.WorkSummary),
             Beyond = Bn.Beyond.Count > 0 ? Bn.Beyond : en.Beyond,
-            HowIWork = Bn.HowIWork.Count > 0 ? Bn.HowIWork : en.HowIWork,
+            LookingFor = Bn.LookingFor.Count > 0 ? Bn.LookingFor : en.LookingFor,
         };
     }
 }
@@ -176,7 +201,7 @@ public sealed class ProfileText
     public string Intro { get; set; } = "";
     public string WorkSummary { get; set; } = "";
     public List<string> Beyond { get; set; } = new();
-    public List<Step> HowIWork { get; set; } = new();
+    public List<Step> LookingFor { get; set; } = new();
 }
 
 public sealed class Stat
@@ -189,6 +214,8 @@ public sealed class Step
 {
     public string Job { get; set; } = "";
     public string Text { get; set; } = "";
+    /// <summary>Sticker icon (sprite name, no "i-"); empty gives a check mark.</summary>
+    public string Icon { get; set; } = "";
 }
 
 public sealed class SkillGroup
@@ -210,6 +237,27 @@ public sealed class Skill
 
     /// <summary>Set for single-colour logos that should follow the text colour in dark mode.</summary>
     public bool Mono { get; set; }
+
+    /// <summary>Part of the main stack: the tile is drawn brighter.</summary>
+    public bool Core { get; set; }
+
+    /// <summary>
+    /// Where it was used, shown when the tile is hovered or focused. A project slug
+    /// (input/work/&lt;slug&gt;.md) becomes a link to that project; anything else is shown as written.
+    /// </summary>
+    public List<string> UsedIn { get; set; } = new();
+
+    /// <summary>Bangla for the free-text entries of UsedIn, in the same order (project slugs need none).</summary>
+    public List<string> UsedInBn { get; set; } = new();
+}
+
+/// <summary>data/practice.yml: the "Practice and learning" list on /work.</summary>
+public sealed class PracticeData
+{
+    /// <summary>False hides the list on /work.</summary>
+    public bool Show { get; set; } = true;
+    public List<PracticeRepo> Repos { get; set; } = new();
+    public bool Visible => Show && Repos.Count > 0;
 }
 
 public sealed class PracticeRepo

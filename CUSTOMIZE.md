@@ -26,7 +26,7 @@ A longer guide in Bangla, with examples for every post type, photo layout and bl
 | Project types, their icons and looks | `data/project-types.yml` |
 | Books, notes and other files to download | `input/resources/` (see below) |
 | Topics, series descriptions, tag icons | `data/topics.yml`, `data/series.yml`, `data/icons.yml` |
-| /now, skills, practice repos | `data/now.yml`, `data/skills.yml`, `data/practice.yml` |
+| /now, skills, practice repos (`show: false` hides them on /work) | `data/now.yml`, `data/skills.yml`, `data/practice.yml` |
 | Fonts the site downloads | `fonts.download` and `fonts.version` in `data/theme.yml`, then `python3 tools/fetch-fonts.py` |
 
 ## Rules the build enforces

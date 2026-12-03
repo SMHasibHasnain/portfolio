@@ -5,46 +5,59 @@
     bool bn = lang == "bn";
     Profile me = SiteData.Profile;
     var my = me.In(lang);
+    var projectBySlug = Projects.All(Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content)))
+        .ToDictionary(p => p.Slug);
 }
 <div class="wrap work-top">
   <div class="work-intro">
     <header class="page-head">
+      @if (me.Available)
+      {
+        <span class="avail avail--top">@Lang.T("w.avail", lang)</span>
+      }
       <span class="hand">@Lang.T("w.hand", lang)</span>
       <h1>@my.Headline</h1>
-      <p>@my.WorkSummary</p>
-      <div class="actions">
-        @if (me.Available)
-        {
-          <span class="avail">@Lang.T("w.avail", lang) @my.City</span>
-        }
-      </div>
+      <p>@Inline.Render(my.WorkSummary)</p>
       <div class="actions">
         <a class="btn btn--ink" href="@me.Cv" download><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>@Lang.T("w.cv", lang)</a>
         <a class="btn btn--ghost" href="mailto:@me.Email"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>@me.Email</a>
+        @if (!string.IsNullOrEmpty(me.Github))
+        {
+          <a class="btn btn--ghost btn--icon" href="@me.Github" aria-label="GitHub" title="GitHub"><svg class="m" aria-hidden="true"><use href="#b-github"/></svg></a>
+        }
+        @if (!string.IsNullOrEmpty(me.Linkedin))
+        {
+          <a class="btn btn--ghost btn--icon" href="@me.Linkedin" aria-label="LinkedIn" title="LinkedIn"><svg class="m" aria-hidden="true"><use href="#b-linkedin"/></svg></a>
+        }
       </div>
     </header>
     <figure class="file" aria-label="@Lang.T("w.file.aria", lang)">
       <div class="file-head"><b>@(me.ShortName).cs</b><span>C#</span></div>
       <div class="src"><span class="l"><span class="k">var</span> <span class="p">@me.ShortName.ToLowerInvariant()</span> = <span class="k">new</span> <span class="t">@Lang.T("w.file.class", lang)</span></span><span class="l">{</span><span class="l">    Stack = [@Html.Raw(string.Join(", ", me.Stack.Take(3).Select(s => $"<span class=\"s\">\"{s}\"</span>")))],</span>@foreach (var stat in me.Stats)
-{<span class="l">    @stat.Key = @if (stat.Value.StartsWith('"')) {<span class="s">@stat.Value</span>} else {<span class="t">@stat.Value</span>},</span>}<span class="l">};</span><span class="l"><span class="c">@Lang.T("w.file.comment", lang)</span></span></div>
+{<span class="l">    @stat.Key = @if (stat.Value.StartsWith('"')) {<span class="s">@stat.Value</span>} else {<span class="t">@stat.Value</span>},</span>}<span class="l">};</span><span class="l"><span class="c">@Lang.T("w.file.comment", lang)</span><span class="caret" aria-hidden="true"></span></span></div>
+      <div class="file-foot"><span class="file-ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>@Lang.T("w.file.build", lang)</span><span>@Lang.T("w.file.counts", lang)</span></div>
     </figure>
   </div>
 
   <section class="sec" id="projects">
     <div class="sec-head"><div><span class="hand">@Lang.T("w.proof", lang)</span><h2>@Lang.T("w.projects", lang)</h2></div></div>
     @await Html.PartialAsync("/_partials/_Projects.cshtml", new ProjectList(false, lang))
+    @if (SiteData.Practice.Visible)
+    {
     <h3 class="sub practice-title">@Lang.T("w.practice", lang)</h3>
     <ul class="practice">
-    @foreach (var r in SiteData.Practice)
+    @foreach (var r in SiteData.Practice.Repos)
     {
       <li><a href="@r.Url"><strong>@r.NameIn(lang)</strong><span>@r.DescriptionIn(lang)</span><span class="chip">@r.Tag</span></a></li>
     }
     </ul>
     <p class="practice-more"><a class="more" href="@me.Github">@Lang.T("w.github", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
+    }
   </section>
 
   <section class="sec" id="skills">
     <div class="sec-head"><div><span class="hand">@Lang.T("w.toolbox", lang)</span><h2>@Lang.T("w.skills", lang)</h2></div></div>
+    <p class="skills-note"><span class="tile-key" aria-hidden="true"></span>@Lang.T("w.skills.note", lang)</p>
     <div class="skills">
     @foreach (var g in SiteData.Skills)
     {
@@ -53,7 +66,8 @@
         <ul class="tiles">
         @foreach (var s in g.Items)
         {
-          <li>
+          bool hasUses = s.UsedIn.Count > 0;
+          <li class="@(s.Core ? "core" : null)" tabindex="@(hasUses ? "0" : null)">
             @if (s.Icon.StartsWith('#'))
             {
               <svg class="@(s.Icon.StartsWith("#b-") ? "m" : "i")" aria-hidden="true"><use href="@s.Icon"/></svg>
@@ -63,6 +77,35 @@
               <img class="@(s.Mono ? "mono" : "")" src="/assets/icons/@s.Icon" alt="" width="22" height="22" loading="lazy">
             }
             @s.NameIn(lang)
+            @if (hasUses)
+            {
+              int free = 0;
+              <span class="tip"><span class="tip-label">@Lang.T("w.skills.used", lang)</span>
+              @for (var u = 0; u < s.UsedIn.Count; u++)
+              {
+                string use = s.UsedIn[u].Trim();
+                if (projectBySlug.TryGetValue(use, out var proj))
+                {
+                  var shot = proj.Images.FirstOrDefault();
+                  string? thumb = shot?.Srcset?.Split(' ')[0] ?? shot?.Src;
+                  <a class="tip-row" href="@proj.Link">@if (thumb != null)
+                  {<img class="tip-pic" src="@thumb" alt="" width="56" height="36" loading="lazy">}
+                  else
+                  {<span class="tip-pic"><svg class="i" aria-hidden="true"><use href="@proj.Type.Icon"/></svg></span>}<span>@proj.Name</span></a>
+                }
+                else if (System.Text.RegularExpressions.Regex.Match(use, @"^\[(.+)\]\((\S+)\)$") is var m && m.Success)
+                {
+                  bool gh = m.Groups[2].Value.Contains("github.com");
+                  <a class="tip-row" href="@m.Groups[2].Value"><span class="tip-pic"><svg class="@(gh ? "m" : "i")" aria-hidden="true"><use href="@(gh ? "#b-github" : "#i-link")"/></svg></span><span>@m.Groups[1].Value</span></a>
+                }
+                else
+                {
+                  <span class="tip-row"><span class="tip-pic"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>@(bn && free < s.UsedInBn.Count ? s.UsedInBn[free] : use)</span></span>
+                  free++;
+                }
+              }
+              </span>
+            }
           </li>
         }
         </ul>
@@ -74,21 +117,23 @@
   <div class="sec duo">
     <section>
       <div class="sec-head"><div><span class="hand">@Lang.T("w.also", lang)</span><h2>@Lang.T("w.beyond", lang)</h2></div></div>
-      <ul class="checks">
-      @foreach (var b in my.Beyond)
+      <ul class="flow flow--stickers">
+      @for (var n = 0; n < my.Beyond.Count; n++)
       {
-        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>@b</span></li>
+        <li>@await Html.PartialAsync("/_partials/_Sticker.cshtml", me.BeyondIcon(n))<p>@Inline.Render(my.Beyond[n])</p></li>
       }
       </ul>
     </section>
     <section>
-      <div class="sec-head"><div><span class="hand">@Lang.T("w.how.hand", lang)</span><h2>@Lang.T("w.how", lang)</h2></div></div>
-      <ol class="flow">
-      @foreach (var step in my.HowIWork)
+      <div class="sec-head"><div><span class="hand">@Lang.T("w.seek.hand", lang)</span><h2>@Lang.T("w.seek", lang)</h2></div></div>
+      <ul class="flow flow--stickers">
+      @for (var n = 0; n < my.LookingFor.Count; n++)
       {
-        <li><b>@step.Job</b><p>@step.Text</p></li>
+        var item = my.LookingFor[n];
+        var icon = item.Icon.Length > 0 ? item.Icon : n < me.LookingFor.Count && me.LookingFor[n].Icon.Length > 0 ? me.LookingFor[n].Icon : "check";
+        <li><span class="sticker" aria-hidden="true"><svg class="i"><use href="#i-@icon"/></svg></span><div><b>@item.Job</b><p>@Inline.Render(item.Text)</p></div></li>
       }
-      </ol>
+      </ul>
     </section>
   </div>
 

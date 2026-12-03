@@ -117,6 +117,8 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 .btn:hover { transform: translateY(-1px); }
 .btn--ink { background: var(--ink); color: var(--paper); }
 .btn--ghost:hover { background: var(--ink); color: var(--paper); }
+.btn--icon { width: 42px; padding: 0; justify-content: center; }
+.btn--icon .m { width: 18px; height: 18px; fill: currentColor; }
 
 .link { color: var(--pen); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .link:hover { text-decoration-thickness: 2px; }
@@ -884,12 +886,21 @@ html[lang="bn"] .polaroid figcaption { font-family: "Hand Name", cursive; }
 .rel:hover .sticker { rotate: 0deg; }
 
 /* ---------- Work ---------- */
-.work-intro { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 56px; align-items: start; }
+.work-intro { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 56px; align-items: center; }
 .work-intro .page-head { padding-top: 0; }
 .work-intro .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .work-top { padding-top: 56px; }
 .avail { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--pass) 12%, transparent); color: var(--pass); font-size: 14px; font-weight: 500; }
+.avail--top { margin-bottom: 18px; }
 .avail::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pass) 25%, transparent); }
+/* the dot breathes, like a status light that's on */
+@media (prefers-reduced-motion: no-preference) {
+  .avail::before { animation: avail-pulse 2.4s ease-in-out infinite; }
+}
+@keyframes avail-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pass) 25%, transparent); }
+  50% { opacity: 0.45; box-shadow: 0 0 0 6px color-mix(in srgb, var(--pass) 0%, transparent); }
+}
 
 .file { overflow: hidden; background: var(--card); border: 1px solid var(--rule-2); border-radius: 10px; box-shadow: var(--shadow); }
 .file-head { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--rule); font: 400 12.5px/1 var(--mono); color: var(--ink-3); }
@@ -904,6 +915,13 @@ html[lang="bn"] .polaroid figcaption { font-family: "Hand Name", cursive; }
 [data-theme="dark"] .file .s { color: #7fd3a1; }
 .file .p { color: var(--ink); }
 .file .c { color: var(--ink-3); font-style: italic; }
+/* a cursor after the last line, and a status bar like an editor's after a clean build */
+.file .caret { display: inline-block; width: 7px; height: 15px; margin-left: 4px; vertical-align: -2px; background: var(--pen); }
+@media (prefers-reduced-motion: no-preference) { .file .caret { animation: caret 1.1s steps(1) infinite; } }
+@keyframes caret { 50% { opacity: 0; } }
+.file-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding: 0 16px; border-top: 1px solid var(--rule); background: color-mix(in srgb, var(--pass) 7%, var(--card)); font: 400 12px/1 var(--mono); color: var(--ink-3); }
+.file-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--pass); }
+.file-ok .i { width: 14px; height: 14px; stroke-width: 2.4; }
 
 .skills { display: grid; }
 .sgroup { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px 24px; padding: 22px 0; border-top: 1px solid var(--rule); }
@@ -915,6 +933,30 @@ html[lang="bn"] .polaroid figcaption { font-family: "Hand Name", cursive; }
 .tiles img, .tiles svg { width: 22px; height: 22px; }
 .tiles svg.i { stroke: var(--ink-2); }
 [data-theme="dark"] .tiles img.mono { filter: grayscale(1) brightness(0) invert(0.88); }
+/* The main stack: a warmer border and a little dot, no ratings */
+.tiles li.core { border-color: color-mix(in srgb, var(--pen) 55%, var(--rule)); background: color-mix(in srgb, var(--pen) 8%, var(--card)); color: var(--ink); font-weight: 500; }
+.tiles li.core::after, .tile-key { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--pen); flex: none; }
+.skills-note { display: flex; align-items: center; gap: 8px; margin: -14px 0 18px; font-size: 14px; font-style: italic; color: var(--ink-3); }
+/* "Used in": a card above the tile on hover or keyboard focus */
+.tiles li[tabindex] { position: relative; cursor: default; }
+.tiles li[tabindex]:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.tip {
+  position: absolute; left: 0; bottom: 100%; z-index: 5;
+  display: none; flex-direction: column; gap: 6px; width: max-content; min-width: 200px; max-width: 280px;
+  margin-bottom: 8px; padding: 10px 12px; text-align: left;
+  background: var(--card); border: 1px solid var(--rule-2); border-radius: 8px; box-shadow: var(--shadow-lift);
+  font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--ink-2);
+}
+.tip::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 10px; } /* keeps the hover while the cursor crosses the gap */
+.tip-label { font: 400 12px/1.4 var(--mono); color: var(--margin); }
+.tip-row { display: flex; align-items: center; gap: 10px; padding: 4px; margin: 0 -4px; border-radius: 6px; color: var(--ink); }
+a.tip-row:hover { background: color-mix(in srgb, var(--pen) 10%, transparent); color: var(--pen); }
+.tip-pic { display: grid; place-items: center; flex: none; width: 56px; height: 36px; object-fit: cover; object-position: top; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper-2); }
+.tip-pic .i { width: 16px; height: 16px; color: var(--pass); }
+.tip-pic .m { width: 16px; height: 16px; color: var(--ink); }
+a.tip-row .tip-pic .i { color: var(--ink-2); }
+.tiles li:hover .tip, .tiles li:focus-within .tip { display: flex; }
+.tiles li:hover:has(.tip) { transform: none; rotate: 0deg; }
 
 .practice { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
 .practice a { display: flex; flex-direction: column; height: 100%; padding: 18px 20px; border: 1px dashed var(--rule-2); border-radius: 8px; transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease); }
@@ -928,10 +970,32 @@ html[lang="bn"] .polaroid figcaption { font-family: "Hand Name", cursive; }
 .checks { list-style: none; display: grid; gap: 14px; }
 .checks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; color: var(--ink-2); }
 .checks .i { margin-top: 5px; color: var(--pass); stroke-width: 2.2; }
+.checks strong, .flow strong, .work-intro p strong { color: var(--ink); font-weight: 600; }
 .flow { list-style: none; display: grid; gap: 0; }
 .flow li { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-bottom: 1px dashed var(--rule-2); }
 .flow b { font: 400 13px/1.9 var(--mono); color: var(--margin); font-weight: 400; }
 .flow p { color: var(--ink-2); }
+/* "What I'm looking for": round dot stickers, each row its own colour */
+.flow--stickers li { grid-template-columns: 40px minmax(0, 1fr); align-items: center; --dot: var(--pen); }
+.flow--stickers b { display: block; line-height: 1.5; }
+.flow--stickers .sticker {
+  width: 40px; height: 40px; border-radius: 50%; rotate: 0deg;
+  background: color-mix(in srgb, var(--dot) 14%, var(--card));
+  border: 1.5px dashed color-mix(in srgb, var(--dot) 55%, transparent);
+  box-shadow: 0 0 0 3px var(--card), 0 3px 8px -4px rgb(35 32 27 / 0.35);
+}
+.flow--stickers .sticker .i { width: 19px; height: 19px; margin: 0; color: var(--dot); stroke-width: 1.9; }
+.flow--stickers .sticker img { width: 20px; height: 20px; }
+.flow--stickers .sticker .m { width: 18px; height: 18px; color: var(--dot); }
+.flow--stickers li:nth-child(8n+1) { --dot: var(--pen); }
+.flow--stickers li:nth-child(8n+2) { --dot: var(--project-webapp); }
+.flow--stickers li:nth-child(8n+3) { --dot: var(--project-client); }
+.flow--stickers li:nth-child(8n+4) { --dot: var(--pass); }
+.flow--stickers li:nth-child(8n+5) { --dot: var(--project-creative); }
+.flow--stickers li:nth-child(8n+6) { --dot: var(--margin); }
+.flow--stickers li:nth-child(8n+7) { --dot: var(--life); }
+.flow--stickers li:nth-child(8n+8) { --dot: var(--project-lab); }
+.flow--stickers li:hover .sticker { transform: scale(1.08) rotate(-8deg); }
 
 .contact-list { list-style: none; display: grid; gap: 12px; font-size: 18px; }
 .contact-list a { display: inline-flex; align-items: center; gap: 12px; }

@@ -1,39 +1,45 @@
 # Skill groups on /work. icon: a file in input/assets/icons, or "#id" from the sprite in _partials/_Icons.cshtml.
 # mono: true for one-colour logos that should follow the text colour in dark mode.
+# core: true for the main stack; the tile is drawn brighter, with a dot.
+# usedIn: where it was used, shown on hover. A project slug (input/work/<slug>.md) becomes a
+#   link to that project; "[Name](https://github.com/...)" becomes a link to a repo or any page
+#   (a GitHub link gets the GitHub logo); anything else is shown as written.
+#   usedInBn: Bangla for the free-text entries (not slugs or links), in the same order.
+#   e.g. usedIn: [servicehub-bd, "[DotNetPlayground](https://github.com/SMHasibHasnain/DotNetPlayground)"]
 - name: Backend
   nameBn: ব্যাকএন্ড
   items:
-    - { name: "C#", icon: csharp.svg }
-    - { name: ASP.NET Core Web API, icon: dotnetcore.svg }
-    - { name: ASP.NET Core MVC, icon: dot-net.svg }
-    - { name: Entity Framework Core, icon: entityframeworkcore.svg }
-    - { name: LINQ, icon: "#i-linq" }
-    - { name: REST APIs, nameBn: REST API, icon: "#i-rest" }
-    - { name: JWT auth, nameBn: JWT অথ, icon: "#b-jwt", mono: true }
+    - { name: "C#", icon: csharp.svg, core: true, usedIn: [servicehub-bd, chatrabash] }
+    - { name: ASP.NET Core Web API, icon: dotnetcore.svg, core: true, usedIn: [servicehub-bd, chatrabash] }
+    - { name: ASP.NET Core MVC, icon: dot-net.svg, usedIn: ["[DotNetPlayground](https://github.com/SMHasibHasnain/DotNetPlayground)"] }
+    - { name: Entity Framework Core, icon: entityframeworkcore.svg, core: true, usedIn: [servicehub-bd, chatrabash] }
+    - { name: LINQ, icon: "#i-linq", usedIn: [servicehub-bd, chatrabash] }
+    - { name: REST APIs, nameBn: REST API, icon: "#i-rest", usedIn: [servicehub-bd, chatrabash] }
+    - { name: JWT auth, nameBn: JWT অথ, icon: "#b-jwt", mono: true, usedIn: [servicehub-bd, chatrabash] }
 
 - name: Databases
   nameBn: ডেটাবেস
   items:
-    - { name: PostgreSQL, icon: postgresql.svg }
+    - { name: PostgreSQL, icon: postgresql.svg, core: true, usedIn: [servicehub-bd] }
     - { name: MySQL, icon: mysql.svg, mono: true }
-    - { name: SQLite, icon: sqlite.svg }
+    - { name: SQLite, icon: sqlite.svg, usedIn: [chatrabash] }
 
 - name: Testing
   nameBn: টেস্টিং
   items:
-    - { name: xUnit, icon: "#i-flask" }
+    - { name: xUnit, icon: "#i-flask", core: true, usedIn: [servicehub-bd, "56 integration tests"], usedInBn: ["৫৬টা ইন্টিগ্রেশন টেস্ট"] }
     - { name: Postman, icon: postman.svg }
     - { name: JMeter, icon: jmeter.svg }
 
 - name: Tools
   nameBn: টুলস
   items:
-    - { name: Git, icon: git.svg }
-    - { name: GitHub, icon: "#b-github", mono: true }
+    - { name: Git, icon: git.svg, usedIn: [servicehub-bd, chatrabash] }
+    - { name: GitHub, icon: "#b-github", mono: true, usedIn: [servicehub-bd, chatrabash] }
     - { name: Visual Studio, icon: visualstudio.svg }
     - { name: VS Code, icon: vscode.svg }
     - { name: Linux (Fedora), icon: fedora.svg }
-    - { name: Claude Code, icon: claude.svg }
+    - { name: Claude Code, icon: claude.svg, usedIn: [servicehub-bd] }
 
 - name: Other languages and web
   nameBn: অন্যান্য ভাষা ও ওয়েব
@@ -45,13 +51,13 @@
     - { name: CSS, icon: css3.svg }
     - { name: Bootstrap, icon: bootstrap.svg }
     - { name: Tailwind CSS, icon: tailwindcss.svg }
-    - { name: WordPress, icon: wordpress.svg, mono: true }
+    - { name: WordPress, icon: wordpress.svg, mono: true, usedIn: ["50+ client sites, 2021 to 2023"], usedInBn: ["৫০+ ক্লায়েন্ট সাইট, ২০২১ থেকে ২০২৩"] }
 
 - name: Concepts
   nameBn: কনসেপ্ট
   items:
     - { name: OOP, icon: "#i-box" }
     - { name: SOLID, icon: "#i-layers" }
-    - { name: Dependency injection, nameBn: ডিপেন্ডেন্সি ইনজেকশন, icon: "#i-plug" }
+    - { name: Dependency injection, nameBn: ডিপেন্ডেন্সি ইনজেকশন, icon: "#i-plug", usedIn: [servicehub-bd, chatrabash, "[DotNetPlayground](https://github.com/SMHasibHasnain/DotNetPlayground)"] }
     - { name: Data structures and algorithms, nameBn: ডেটা স্ট্রাকচার ও অ্যালগরিদম, icon: "#i-tree" }
     - { name: Agile and Scrum, nameBn: Agile আর Scrum, icon: "#i-cycle" }
