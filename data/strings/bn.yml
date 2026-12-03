@@ -224,10 +224,10 @@ w.api: "অথবা API-কে জিজ্ঞেস করুন"
 w.api.text: "এই ফাইলটা এই পাতার একই ডেটা থেকে, সাইট বিল্ডের একটা ছোট C# পাইপলাইন দিয়ে তৈরি। আমার লেখাগুলোর জন্যও একটা আছে:"
 w.file.aria: "C#-এ লেখা আমার সংক্ষিপ্ত পরিচয়"
 w.file.class: "Developer"
-w.file.comment: "// first .NET role, after my final semester"
+w.file.comment: "// ready for a first .NET role"
 w.file.build: "Build succeeded"
 w.file.counts: "0 warnings · 0 errors"
-w.seek.hand: "সোজা কথায়"
+w.seek.hand: "looking-for.yml"
 
 # ---- now page: /now and /bn/now.
 nowpage.hand: "একটা /now পাতা"
