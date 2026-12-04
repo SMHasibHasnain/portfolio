@@ -1,7 +1,7 @@
 ---
 Title: "প্রতিটা পাতার জন্য একটা করে সোশ্যাল কার্ড"
 Description: "আমার সাইট কীভাবে বিল্ডের সময় SkiaSharp দিয়ে নিজের লিংক প্রিভিউয়ের ছবি নিজেই আঁকে: লেআউট, বাংলা লেখা, ক্যাশ, আর পথে পাওয়া বাগগুলো।"
-Published: "2026-12-05"
+Published: "2026-12-04"
 Topic: "dotnet"
 Tags: [csharp, skiasharp, seo, statiq]
 Translation: social-cards
