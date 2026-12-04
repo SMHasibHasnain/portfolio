@@ -4,6 +4,7 @@ Description: "How my site draws its own link preview images at build time with S
 Published: "2026-12-04"
 Topic: "dotnet"
 Tags: [csharp, skiasharp, seo, statiq]
+Translation: social-cards
 
 ---
 When you paste a link into WhatsApp, Facebook or LinkedIn, you get a little preview: a picture, a title and a line of text. That picture is called a social card, or an og:image. For a long time, every page on my site shared the same one. A post about databases and a photo story from Sylhet looked exactly the same in a chat.
