@@ -124,7 +124,7 @@
     case "seriesAndNow":
       <div class="sec now-row">
         <section>
-          <div class="sec-head"><div><span class="hand">@Lang.T("series.hand", lang)</span><h2>@Lang.T("series.title", lang)</h2></div><a class="more" href="/series/">@Lang.T("series.all", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+          <div class="sec-head"><div><h2>@Lang.T("series.title", lang)</h2></div><a class="more" href="/series/">@Lang.T("series.all", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
           @if (series.Count == 0)
           {
             <p class="empty">@Lang.T("series.empty", lang)</p>
@@ -157,7 +157,7 @@
       {
         <section class="sec home-res">
           <div class="sec-head">
-            <div><span class="hand">@Lang.T("res.hand", lang)</span><h2>@Lang.T("res.title", lang)</h2></div>
+            <div><h2>@Lang.T("res.title", lang)</h2></div>
             <a class="more" href="@pre/resources/">@Lang.T("res.all", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           </div>
           <ul class="shelf">
@@ -172,7 +172,7 @@
     case "projects":
       <section class="sec">
         <div class="sec-head">
-          <div><span class="hand">@Lang.T("work.hand", lang)</span><h2>@Lang.T("work.selected", lang)</h2></div>
+          <div><span class="hand">@projectsText</span><h2>@Lang.T("work.selected", lang)</h2></div>
           <a class="more" href="@pre/work/">@Lang.T("work.all", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
         @await Html.PartialAsync("/_partials/_Projects.cshtml", new ProjectList(true, lang))

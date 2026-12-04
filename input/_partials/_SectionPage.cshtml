@@ -10,13 +10,18 @@
     var topics = SiteData.TopicsOf(sec).Select(t => (Topic: t, Count: all.Count(p => p.TopicKey == t.Key))).Where(x => x.Count > 0).ToList();
     var tags = posts.SelectMany(p => p.Tags).GroupBy(t => t, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Take(24).ToList();
 
-    string hand = Lang.T($"sec.{sec}.hand", lang);
+    // "writing since March 2024": when the oldest post here went up. Nothing while the section is empty.
+    string hand = topic != null ? Lang.T("topic.hand", lang, ("section", Lang.T("sec." + sec, lang).ToLowerInvariant()))
+        : all.Count > 0 ? Lang.T("sec.since", lang, ("date", Lang.Date(all.Min(p => p.Published), lang))) : "";
     string lede = topic != null ? topic.About : Lang.T($"sec.{sec}.lede", lang);
     string feed = Writing.Prefix(lang) + (lang == "bn" ? "/feed.xml" : $"/{sec}/feed.xml");
 }
 <div class="wrap section-page section-page--@sec">
   <header class="page-head">
-    <span class="hand">@(topic != null ? Lang.T("topic.hand", lang, ("section", Lang.T("sec." + sec, lang).ToLowerInvariant())) : hand)</span>
+    @if (hand.Length > 0)
+    {
+      <span class="hand">@hand</span>
+    }
     <h1>@if (topic != null) {<svg class="i topic-icon" aria-hidden="true"><use href="@(topic.Icon.StartsWith("#") ? topic.Icon : "#d-terminal")"/></svg>}@(topic?.NameIn(lang) ?? Lang.T("sec." + sec, lang))</h1>
     <p>@lede</p>
   </header>

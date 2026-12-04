@@ -7,10 +7,12 @@
 }
 @foreach (string sec in Writing.Sections)
 {
-  var posts = Writing.In(content, lang, sec).Take(SiteData.Home.LatestIn(sec)).ToList();
+  var inSection = Writing.In(content, lang, sec);
+  int total = inSection.Count;
+  var posts = inSection.Take(SiteData.Home.LatestIn(sec)).ToList();
 <section class="sec home-sec home-sec--@sec">
   <div class="sec-head">
-    <div><span class="hand">@Lang.T($"latest.{sec}.hand", lang)</span><h2>@Lang.T($"latest.{sec}", lang)</h2></div>
+    <div>@if (posts.Count > 0) {<span class="hand">@Lang.T("latest.hand", lang, ("count", Lang.N($"count.{sec}", total, lang)), ("date", Lang.Date(posts[0].Published, lang)))</span>}<h2>@Lang.T($"latest.{sec}", lang)</h2></div>
     <a class="more" href="@Writing.SectionLink(sec, lang)">@Lang.T($"all.{sec}", lang) <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
   </div>
   @await Html.PartialAsync("/_partials/_PostList.cshtml", new PostList(posts, Lang: lang, ByYear: false, Empty: Lang.T($"latest.{sec}.empty", lang)))

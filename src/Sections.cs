@@ -123,7 +123,7 @@ public static class SiteConfig
     /// <summary>The interface text keys each section needs, "{0}" being the section's key.</summary>
     public static readonly IReadOnlyList<string> SectionKeys = new[]
     {
-        "sec.{0}", "sec.{0}.hand", "sec.{0}.lede", "latest.{0}", "latest.{0}.hand", "latest.{0}.empty",
+        "sec.{0}", "sec.{0}.lede", "latest.{0}", "latest.{0}.empty",
         "all.{0}", "count.{0}", "feed.link.{0}", "feeds.{0}", "feeds.{0}.about",
     };
 

@@ -40,7 +40,7 @@
   </div>
 
   <section class="sec" id="projects">
-    <div class="sec-head"><div><span class="hand">@Lang.T("w.proof", lang)</span><h2>@Lang.T("w.projects", lang)</h2></div></div>
+    <div class="sec-head"><div><h2>@Lang.T("w.projects", lang)</h2></div></div>
     @await Html.PartialAsync("/_partials/_Projects.cshtml", new ProjectList(false, lang))
     @if (SiteData.Practice.Visible)
     {
@@ -56,7 +56,7 @@
   </section>
 
   <section class="sec" id="skills">
-    <div class="sec-head"><div><span class="hand">@Lang.T("w.toolbox", lang)</span><h2>@Lang.T("w.skills", lang)</h2></div></div>
+    <div class="sec-head"><div><h2>@Lang.T("w.skills", lang)</h2></div></div>
     <p class="skills-note"><span class="tile-key" aria-hidden="true"></span>@Lang.T("w.skills.note", lang)</p>
     <div class="skills">
     @foreach (var g in SiteData.Skills)
@@ -116,7 +116,7 @@
 
   <div class="sec duo">
     <section>
-      <div class="sec-head"><div><span class="hand">@Lang.T("w.also", lang)</span><h2>@Lang.T("w.beyond", lang)</h2></div></div>
+      <div class="sec-head"><div><h2>@Lang.T("w.beyond", lang)</h2></div></div>
       <ul class="flow flow--stickers">
       @for (var n = 0; n < my.Beyond.Count; n++)
       {
@@ -125,7 +125,7 @@
       </ul>
     </section>
     <section>
-      <div class="sec-head"><div><span class="hand">@Lang.T("w.seek.hand", lang)</span><h2>@Lang.T("w.seek", lang)</h2></div></div>
+      <div class="sec-head"><div><h2>@Lang.T("w.seek", lang)</h2></div></div>
       <ul class="flow flow--stickers">
       @for (var n = 0; n < my.LookingFor.Count; n++)
       {
@@ -137,24 +137,54 @@
     </section>
   </div>
 
-  <div class="sec duo" id="contact">
-    <section>
-      <div class="sec-head"><div><span class="hand">@Lang.T("w.hello", lang)</span><h2>@Lang.T("w.contact", lang)</h2></div></div>
-      <ul class="contact-list">
-        <li><a href="mailto:@me.Email"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>@me.Email</a></li>
-        <li><a href="tel:@me.Phone.Replace(" ", "").Replace("-", "")"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>@me.Phone</a></li>
-        <li><a href="@me.Linkedin"><svg class="m" aria-hidden="true"><use href="#b-linkedin"/></svg>LinkedIn</a></li>
-        <li><a href="@me.Github"><svg class="m" aria-hidden="true"><use href="#b-github"/></svg>github.com/@me.GithubHandle</a></li>
-        @foreach (var r in me.ResearchLinks)
+  <section class="sec" id="contact">
+    <div class="sec-head"><div><h2>@Lang.T("w.contact", lang)</h2></div></div>
+    <div class="contact-desk">
+      @* A letter on a ruled notebook page: the fields are lines to write on.
+         With a Web3Forms key it sends in place; without one, Send opens the visitor's email app. *@
+      @{ bool formService = !string.IsNullOrEmpty(me.ContactFormKey); }
+      <form class="msg-form msg-sheet" action="@(formService ? "https://api.web3forms.com/submit" : "mailto:" + me.Email)" method="post" enctype="@(formService ? null : "text/plain")" data-msg-form data-mailto="@(formService ? null : me.Email)">
+        @if (formService)
         {
-          <li><a href="@r.Url"><svg class="m" aria-hidden="true"><use href="@r.Icon"/></svg>@r.Label</a></li>
+          <input type="hidden" name="access_key" value="@me.ContactFormKey">
+          <input type="hidden" name="from_name" value="@(Seo.Host)">
+          <input type="checkbox" name="botcheck" class="msg-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
         }
-      </ul>
-    </section>
-    <section>
-      <div class="sec-head"><div><span class="hand">@Lang.T("w.machines", lang)</span><h2>@Lang.T("w.api", lang)</h2></div></div>
-      <a class="curl" href="/api/me.json">$ curl @(Seo.Host)/api/me.json</a>
-      <p class="api-note">@Lang.T("w.api.text", lang) <a class="link" href="/api/posts.json">/api/posts.json</a></p>
-    </section>
-  </div>
+        <input type="hidden" name="subject" value="@Lang.T("w.form.subject", "en")">
+        <p class="msg-lead">@Lang.T("w.form.lead", lang)</p>
+        <fieldset class="msg-type">
+          <legend>@Lang.T("w.form.type", lang)</legend>
+          <label><input type="radio" name="type" value="Job opportunity" checked><span>@Lang.T("w.form.type.job", lang)</span></label>
+          <label><input type="radio" name="type" value="Question"><span>@Lang.T("w.form.type.question", lang)</span></label>
+          <label><input type="radio" name="type" value="Feedback"><span>@Lang.T("w.form.type.feedback", lang)</span></label>
+        </fieldset>
+        <div class="msg-row">
+          <label class="msg-field"><span>@Lang.T("w.form.name", lang)</span><input type="text" name="name" required maxlength="100" autocomplete="name"></label>
+          <label class="msg-field"><span>@Lang.T("w.form.email", lang)</span><input type="email" name="email" required maxlength="200" autocomplete="email"></label>
+        </div>
+        <label class="msg-field"><span>@Lang.T("w.form.message", lang)</span><textarea name="message" required rows="5" maxlength="5000"></textarea></label>
+        <div class="msg-foot">
+          <button class="btn btn--ink" type="submit"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>@Lang.T("w.form.send", lang)</button>
+          <p class="msg-status" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+      @* The direct lines, on an index card taped beside the letter. *@
+      <aside class="contact-card taped" aria-label="@Lang.T("w.contact", lang)">
+        <ul class="contact-list">
+          <li><a href="mailto:@me.Email"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>@me.Email</a></li>
+          <li><a href="tel:@me.Phone.Replace(" ", "").Replace("-", "")"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>@me.Phone</a></li>
+          <li><a href="@me.Linkedin"><svg class="m" aria-hidden="true"><use href="#b-linkedin"/></svg>LinkedIn</a></li>
+          <li><a href="@me.Github"><svg class="m" aria-hidden="true"><use href="#b-github"/></svg>github.com/@me.GithubHandle</a></li>
+          @foreach (var s in me.SocialLinks)
+          {
+            <li><a href="@s.Url" rel="me noopener" target="_blank"><svg class="m" aria-hidden="true"><use href="@s.Icon"/></svg>@s.Label</a></li>
+          }
+          @foreach (var r in me.ResearchLinks)
+          {
+            <li><a href="@r.Url"><svg class="m" aria-hidden="true"><use href="@r.Icon"/></svg>@r.Label</a></li>
+          }
+        </ul>
+      </aside>
+    </div>
+  </section>
 </div>

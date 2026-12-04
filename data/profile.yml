@@ -13,12 +13,18 @@ email: hasibhasnain01@gmail.com
 phone: "+880 1640-660622"
 github: https://github.com/SMHasibHasnain
 linkedin: https://www.linkedin.com/in/hasibhasnain
+# On the /work contact card. Leave one empty and it stays off the site.
+whatsapp: "+880 1640-660622"
+facebook: https://www.facebook.com/hasibhasnain01
 # Research profiles. Leave one empty and it stays off the site (footer, /work, JSON-LD, /api/me.json).
 # orcid takes the bare iD (0000-0002-1825-0097) or the full link.
 scholar: ""
 orcid: ""
 huggingface: ""
 cv: /assets/S_M_Hasib_Hasnain_CV.pdf
+# Web3Forms access key for the message form on /work (get one free at web3forms.com).
+# It is public by design: it only lets people send mail to you. Leave empty and the form opens the visitor's email app instead.
+contactFormKey: "350bdc2b-cd5d-4493-9158-232a845277e7"
 photo: /assets/hasib-cutout.webp
 photoJpg: /assets/hasib.jpg
 university: Daffodil International University

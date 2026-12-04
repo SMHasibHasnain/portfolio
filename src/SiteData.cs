@@ -103,10 +103,19 @@ public sealed class Profile
     public string Phone { get; set; } = "";
     public string Github { get; set; } = "";
     public string Linkedin { get; set; } = "";
+
+    /// <summary>A Facebook profile link. Empty leaves it off the site.</summary>
+    public string Facebook { get; set; } = "";
+
+    /// <summary>A WhatsApp number, written any way ("+880 1640-660622"). Empty leaves it off.</summary>
+    public string Whatsapp { get; set; } = "";
     public string Scholar { get; set; } = "";
     public string Orcid { get; set; } = "";
     public string Huggingface { get; set; } = "";
     public string Cv { get; set; } = "";
+
+    /// <summary>Web3Forms access key for the /work message form. Empty: the form hands the message to the visitor's email app.</summary>
+    public string ContactFormKey { get; set; } = "";
     public string Photo { get; set; } = "";
     public string PhotoJpg { get; set; } = "";
     public string University { get; set; } = "";
@@ -149,6 +158,16 @@ public sealed class Profile
     /// order. Empty ones are left out, so the footer and /work only grow as the profiles exist.
     /// ORCID takes a bare iD (0000-0002-1825-0097) or the full link.
     /// </summary>
+    /// <summary>The other places to reach me, in the order the contact card shows them; empty ones are skipped.</summary>
+    public IReadOnlyList<ProfileLink> SocialLinks =>
+        new[]
+        {
+            new ProfileLink("WhatsApp", Whatsapp.Length > 0 ? "https://wa.me/" + new string(Whatsapp.Where(char.IsDigit).ToArray()) : "", "#b-whatsapp"),
+            new ProfileLink(Facebook.Replace("https://", "").Replace("www.", "").TrimEnd('/'), Facebook, "#b-facebook"),
+        }
+        .Where(l => !string.IsNullOrWhiteSpace(l.Url))
+        .ToList();
+
     public IReadOnlyList<ProfileLink> ResearchLinks =>
         new[]
         {

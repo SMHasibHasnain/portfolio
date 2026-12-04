@@ -19,7 +19,7 @@ IncludeInSitemap: => GetString("GroupKey") != null
 }
 <div class="wrap">
   <header class="page-head">
-    <span class="hand">@Lang.T("series.hand", "en")</span>
+    <span class="hand">@(key is null ? Lang.N("series.count", Document.GetChildren().Select(d => d.GetString("GroupKey")).Distinct().Count(), "en") : Lang.N("og.parts", Document.GetChildren().Count, "en"))</span>
     <h1>@(key ?? Lang.T("series.title", "en"))</h1>
     <p>@(key is null ? Lang.T("series.lede.short", "en") : Site.SiteData.FindSeries(key)?.AboutIn("en") ?? Lang.T("series.readInOrder", "en"))</p>
   </header>

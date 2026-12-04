@@ -9,7 +9,7 @@
 }
 <div class="wrap section-page">
   <header class="page-head">
-    <span class="hand">@Lang.T("tags.hand", lang)</span>
+    <span class="hand">@(key == null ? Lang.N("tags.count", tags.Count, lang) : Lang.N("og.posts", tags.FirstOrDefault(g => string.Equals(g.Key, key, StringComparison.OrdinalIgnoreCase))?.Count() ?? 0, lang))</span>
     <h1>@(key == null ? Lang.T("tags.title", lang) : "#" + key)</h1>
   </header>
   <nav class="filters"><a href="@(Writing.Prefix(lang))/tags/">@Lang.T("tags.all", lang)</a><a href="@(bn ? "/bn/" : "/writing/")">@Lang.T("tags.allWriting", lang)</a></nav>

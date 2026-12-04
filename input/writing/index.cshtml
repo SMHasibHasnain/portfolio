@@ -9,7 +9,10 @@ Kind: page
 }
 <div class="wrap section-page">
   <header class="page-head">
-    <span class="hand">@Lang.T("writing.hand", "en")</span>
+    @if (posts.Count > 0)
+    {
+      <span class="hand">@Lang.N("writing.hand", posts.Count, "en", ("year", posts.Min(p => p.Published).Year))</span>
+    }
     <h1>@Lang.T("writing.title", "en")</h1>
     <p>@Document.GetString(WebKeys.Description) @Lang.T("writing.forBangla", "en") <a class="link" href="/bn/" lang="bn">@Lang.T("writing.bangla", "en")</a>.</p>
   </header>

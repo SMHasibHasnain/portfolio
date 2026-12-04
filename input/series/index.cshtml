@@ -10,7 +10,10 @@ Kind: page
 }
 <div class="wrap section-page">
   <header class="page-head">
-    <span class="hand">@Lang.T("series.hand", "en")</span>
+    @if (series.Count > 0)
+    {
+      <span class="hand">@Lang.N("series.count", series.Count, "en")</span>
+    }
     <h1>@Lang.T("series.title", "en")</h1>
     <p>@Lang.T("series.lede", "en")</p>
   </header>

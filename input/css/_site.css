@@ -117,8 +117,8 @@ a.cat:hover { text-decoration: underline; text-underline-offset: 3px; }
 .btn:hover { transform: translateY(-1px); }
 .btn--ink { background: var(--ink); color: var(--paper); }
 .btn--ghost:hover { background: var(--ink); color: var(--paper); }
-.btn--icon { width: 42px; padding: 0; justify-content: center; }
-.btn--icon .m { width: 18px; height: 18px; fill: currentColor; }
+.btn.btn--icon { width: 42px; padding: 0; justify-content: center; }
+.btn--icon .m { width: 20px; height: 20px; fill: currentColor; }
 
 .link { color: var(--pen); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .link:hover { text-decoration-thickness: 2px; }
@@ -997,7 +997,82 @@ a.tip-row .tip-pic .i { color: var(--ink-2); }
 .flow--stickers li:nth-child(8n+8) { --dot: var(--project-lab); }
 .flow--stickers li:hover .sticker { transform: scale(1.08) rotate(-8deg); }
 
-.contact-list { list-style: none; display: grid; gap: 12px; font-size: 18px; }
+/* Contact: a letter written on a ruled notebook page, and an index card taped beside it */
+.contact-desk { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 48px; }
+.contact-desk > :only-child { grid-column: 1 / -1; max-width: 420px; }
+
+.msg-form { display: grid; gap: 22px; }
+.msg-sheet {
+  position: relative; padding: 30px 36px 30px 72px; color: var(--ink);
+  background-color: var(--card);
+  background-image:
+    radial-gradient(circle at 24px 50%, var(--paper) 7px, var(--rule-2) 7.5px, transparent 8.5px),
+    linear-gradient(90deg, transparent 48px, var(--margin) 48px 49.5px, transparent 49.5px);
+  background-size: 48px 72px, 100% 100%;
+  background-repeat: repeat-y, no-repeat;
+  background-position: 0 20px, 0 0;
+  border-radius: 3px;
+  box-shadow: 5px 5px 0 -1px var(--card), 5px 5px 0 0 var(--rule-2), var(--shadow);
+}
+.msg-lead { font: 500 19px/1.45 var(--display); color: var(--ink); max-width: 46ch; }
+.msg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 28px; }
+.msg-field { display: grid; gap: 2px; font-size: 13px; color: var(--ink-3); }
+/* the fields are lines on the page, not boxes */
+.msg-field input, .msg-field textarea {
+  width: 100%; padding: 6px 0; border: 0; border-bottom: 1.5px solid var(--rule-2); border-radius: 0;
+  background: transparent; color: var(--ink); font: inherit; font-size: 17px; line-height: 32px;
+  transition: border-color 0.15s var(--ease);
+}
+.msg-field textarea {
+  resize: vertical; min-height: 168px; padding: 0; border-bottom: 0;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule-2) 31px 32px);
+  background-attachment: local;
+}
+.msg-field input:focus-visible { outline: none; border-bottom-color: var(--pen); }
+.msg-field textarea:focus-visible { outline: none; background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--pen) 55%, var(--rule-2)) 31px 32px); }
+.msg-field:focus-within > span { color: var(--pen); }
+
+/* what the message is about: three tabs to tick */
+.msg-type { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; }
+.msg-type legend { float: left; width: 100%; margin-bottom: 8px; font-size: 13px; color: var(--ink-3); }
+.msg-type label { position: relative; cursor: pointer; }
+.msg-type input { position: absolute; inset: 0; margin: 0; opacity: 0; appearance: none; cursor: pointer; }
+.msg-type span { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 999px; font-size: 14px; color: var(--ink-2); transition: all 0.15s var(--ease); }
+.msg-type label:hover span { border-color: var(--ink-3); color: var(--ink); }
+.msg-type input:checked + span { background: var(--marker); border-color: transparent; color: var(--ink); }
+.msg-type input:focus-visible + span { outline: 2px solid var(--pen); outline-offset: 2px; }
+
+.msg-trap { position: absolute; left: -9999px; }
+.msg-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-top: 4px; }
+.msg-foot .btn { cursor: pointer; }
+.msg-foot .btn:disabled { opacity: 0.6; cursor: default; transform: none; }
+.msg-status { font-size: 15px; color: var(--ink-2); }
+.msg-status.is-ok { color: var(--pass); }
+.msg-status.is-bad { color: var(--pen); }
+
+/* the index card: a red header rule and blue lines, held on with tape */
+.contact-card {
+  position: relative; margin-top: 18px; padding: 30px 26px 12px;
+  background-color: var(--card);
+  background-image:
+    linear-gradient(to bottom, transparent 22px, var(--margin) 22px 23.5px, transparent 23.5px),
+    repeating-linear-gradient(to bottom, transparent 0 47px, var(--card-rule) 47px 48px);
+  background-position: 0 0, 0 30px;
+  background-repeat: no-repeat, repeat;
+  border-radius: 3px; box-shadow: var(--shadow); rotate: -1.2deg;
+}
+@media (max-width: 960px) {
+  .contact-desk { grid-template-columns: 1fr; gap: 40px; }
+  .contact-card { max-width: 420px; }
+}
+@media (max-width: 640px) {
+  .msg-row { grid-template-columns: 1fr; }
+  .msg-sheet { padding: 24px 18px 24px 44px; background-size: 30px 72px, 100% 100%; background-image: radial-gradient(circle at 14px 50%, var(--paper) 5px, var(--rule-2) 5.5px, transparent 6.5px), linear-gradient(90deg, transparent 30px, var(--margin) 30px 31.5px, transparent 31.5px); }
+  .msg-lead { font-size: 17px; }
+  .contact-card { margin-inline: 8px; rotate: -0.6deg; }
+}
+.contact-list { list-style: none; display: grid; font-size: 16px; }
+.contact-list li { display: flex; align-items: center; min-height: 48px; }
 .contact-list a { display: inline-flex; align-items: center; gap: 12px; }
 .contact-list a:hover { color: var(--pen); }
 .contact-list .i, .contact-list .m { width: 20px; height: 20px; color: var(--ink-3); }
@@ -1728,7 +1803,10 @@ html[data-section="resources"], .shelf { --sc: var(--pen); }
   /* work and projects */
   .work-top { padding-top: 32px; }
   .work-intro { gap: 32px; }
-  .work-intro .actions { gap: 10px; }
+  /* CV and the icon buttons share the first row, the email takes the second */
+  .work-intro .actions { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; }
+  .work-intro .actions .btn { justify-content: center; min-width: 0; }
+  .work-intro .actions a[href^="mailto:"] { grid-column: 1 / -1; grid-row: 2; }
   .btn { height: 42px; padding: 0 16px; font-size: 14.5px; }
   .file .src { font-size: 12px; line-height: 21px; }
   .file .l::before { width: 30px; padding-right: 10px; }
@@ -1740,7 +1818,6 @@ html[data-section="resources"], .shelf { --sc: var(--pen); }
   .tiles { gap: 8px; }
   .tiles li { height: 36px; padding: 0 12px 0 8px; font-size: 14px; }
   .duo { gap: 40px; }
-  .contact-list { font-size: 16px; }
   .curl { font-size: 12.5px; word-break: break-all; line-height: 1.5; }
   .case-links { gap: 10px; }
   .facts > div { padding: 8px 0; }

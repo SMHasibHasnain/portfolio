@@ -105,6 +105,45 @@
     });
   });
 
+  /* ---- The message form on /work: send in place with fetch; without JS it posts normally ---- */
+  var msgForm = document.querySelector('[data-msg-form]');
+  if (msgForm) {
+    var msgText = {};
+    try { msgText = JSON.parse(document.getElementById('ui-text').textContent); } catch (e) {}
+    var msgStatus = msgForm.querySelector('.msg-status');
+    var msgBtn = msgForm.querySelector('button[type="submit"]');
+    var say = function (key, cls) {
+      msgStatus.textContent = msgText[key] || '';
+      msgStatus.className = 'msg-status' + (cls ? ' ' + cls : '');
+    };
+    msgForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      // No form service set up: hand the message to the visitor's email app instead.
+      if (msgForm.dataset.mailto) {
+        var f = new FormData(msgForm);
+        var body = f.get('message') + '\n\n' + f.get('name') + ' <' + f.get('email') + '>';
+        window.location.href = 'mailto:' + msgForm.dataset.mailto +
+          '?subject=' + encodeURIComponent(f.get('subject') + ': ' + f.get('type')) +
+          '&body=' + encodeURIComponent(body);
+        say('form.mail', 'is-ok');
+        return;
+      }
+      msgBtn.disabled = true;
+      say('form.sending');
+      fetch(msgForm.action, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        body: new FormData(msgForm)
+      }).then(function (r) { return r.json().then(function (d) { return r.ok && d.success; }); })
+        .catch(function () { return false; })
+        .then(function (ok) {
+          msgBtn.disabled = false;
+          if (ok) { msgForm.reset(); say('form.ok', 'is-ok'); }
+          else say('form.fail', 'is-bad');
+        });
+    });
+  }
+
   var prose = document.querySelector('.prose');
   if (!prose) return;
 

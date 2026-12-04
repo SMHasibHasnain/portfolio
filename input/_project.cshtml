@@ -96,7 +96,7 @@
         string bibtex = p.Paper!.Bibtex!;
         @* Inside .prose so site.js gives it the same tab and copy button as any code block. *@
         <section class="case-cite" id="cite">
-          <h2 class="case-h"><span class="hand">@Lang.T("project.cite.hand", lang)</span>@Lang.T("project.cite.title", lang)</h2>
+          <h2 class="case-h">@Lang.T("project.cite.title", lang)</h2>
           <pre title="BibTeX"><code class="language-plaintext">@bibtex</code></pre>
         </section>
       }
@@ -105,7 +105,7 @@
     @if (log.Count > 0)
     {
       <section class="buildlog" id="build-log">
-        <h2 class="case-h"><span class="hand">@Lang.T("project.log.hand", lang)</span>@Lang.T("project.log.title", lang)</h2>
+        <h2 class="case-h">@Lang.T("project.log.title", lang)</h2>
         <ol>
         @foreach (var entry in log.AsEnumerable().Reverse())
         {
