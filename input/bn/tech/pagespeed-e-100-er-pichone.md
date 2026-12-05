@@ -1,7 +1,7 @@
 ---
 Title: "PageSpeed-এ ১০০-র পেছনে"
 Description: "আটটা ছোট-বড় পরিবর্তন, যাতে আমার পোর্টফোলিও আরও দ্রুত খোলে: ফন্ট, CSS, একটা ছবি আর কয়েকটা ছোটখাটো জিনিস। কী কাজ করল, কী করল না, আর সংখ্যাগুলো।"
-Published: "2026-12-05"
+Published: "2026-12-04"
 Topic: "tools"
 Tags: [performance, css, fonts, statiq]
 Translation: pagespeed-100
