@@ -44,12 +44,14 @@ interface Settings {
   writingToolbar: boolean;
   /** A pasted link or terminal output becomes its block (yt, spotify, linkcard, terminal…). */
   smartPaste: boolean;
+  /** "/" at the start of a line lists every block to insert. */
+  slashMenu: boolean;
 }
 
 const DEFAULTS: Settings = {
   siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85,
   pullOnOpen: true, pushAfterPublish: true, githubRepo: "", githubToken: "",
-  tidyFiles: true, writingToolbar: true, smartPaste: true,
+  tidyFiles: true, writingToolbar: true, smartPaste: true, slashMenu: true,
 };
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 
@@ -1441,6 +1443,8 @@ class SiteSettings extends PluginSettingTab {
       .addToggle(t => t.setValue(s.tidyFiles).onChange(v => { s.tidyFiles = v; save(); this.plugin.tidy(); }));
     new Setting(el).setName("Smart paste").setDesc("In a post, a pasted YouTube, Spotify, Maps, CodePen or Figma link becomes its block, any other lone link becomes a link card, a link pasted over words links the words, and terminal output or a stack trace becomes a terminal/error block.")
       .addToggle(t => t.setValue(s.smartPaste).onChange(v => { s.smartPaste = v; save(); }));
+    new Setting(el).setName("Slash menu").setDesc("In a post, typing / at the start of a line (or after a space) lists every block, photo layout and moment to insert, filtered as you type.")
+      .addToggle(t => t.setValue(s.slashMenu).onChange(v => { s.slashMenu = v; save(); }));
     new Setting(el).setName("Writing toolbar").setDesc("On the phone, a bar at the bottom of a post: heading, bold, link, quote, list, divider, block and photos as taps.")
       .addToggle(t => t.setValue(s.writingToolbar).onChange(v => { s.writingToolbar = v; save(); this.plugin.refreshChrome(); }));
 

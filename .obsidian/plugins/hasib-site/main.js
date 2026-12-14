@@ -5656,6 +5656,14 @@ function template(kind2, lang) {
 // src/suggest.ts
 var import_obsidian7 = require("obsidian");
 var PHOTO_ROWS = ["pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story"];
+function slashQuery(line) {
+  const m = /(?:^|\s)\/([A-Za-z-]*)$/.exec(line);
+  if (!m) return null;
+  const before = line.slice(0, line.length - m[1].length - 1);
+  if (before.includes("<?!")) return null;
+  if ((before.match(/`/g) ?? []).length % 2 === 1) return null;
+  return m[1];
+}
 var ShortcodeSuggest = class extends import_obsidian7.EditorSuggest {
   constructor(plugin) {
     super(plugin.app);
@@ -5676,6 +5684,9 @@ var ShortcodeSuggest = class extends import_obsidian7.EditorSuggest {
     if (m = /<\?!\s*(photo|wide)\s+([\w.-]*)$/.exec(line)) return at(m[2], "photo", m[1]);
     if (m = /<\?!\s*divider\s+([a-z]*)$/.exec(line)) return at(m[1], "divider");
     if (m = /<\?!\s*([a-z-]*)$/.exec(line)) return at(m[0], "name");
+    if (this.plugin.settings.slashMenu && slashQuery(line) !== null && !this.inFenceOrFrontMatter(editor, cursor.line) && !this.insideShortcode(editor, cursor)) {
+      return at(line.slice(line.lastIndexOf("/")), "slash");
+    }
     if ((m = /^(@ )?([\w.-]+)$/.exec(line)) && this.insideRows(editor, cursor.line)) return at(m[2], "row");
     return null;
   }
@@ -5689,15 +5700,56 @@ var ShortcodeSuggest = class extends import_obsidian7.EditorSuggest {
     }
     return false;
   }
+  /** Front matter (--- … --- at the top) or a ``` / ~~~ code fence above this line. */
+  inFenceOrFrontMatter(editor, lineNo) {
+    if (editor.getLine(0).trim() === "---") {
+      for (let i = 1; i <= lineNo; i++) {
+        if (/^(---|\.\.\.)\s*$/.test(editor.getLine(i))) break;
+        if (i === lineNo) return true;
+      }
+      if (lineNo === 0) return true;
+    }
+    let fence = "";
+    for (let i = 0; i < lineNo; i++) {
+      const m = /^\s*(```+|~~~+)/.exec(editor.getLine(i));
+      if (!m) continue;
+      if (!fence) fence = m[1][0];
+      else if (m[1][0] === fence) fence = "";
+    }
+    return fence !== "";
+  }
+  /** Inside an open <?! … ?> … <?!/ … ?> block (or its tag), where a block can't nest. */
+  insideShortcode(editor, cursor) {
+    const text2 = editor.getValue().slice(0, editor.posToOffset(cursor));
+    if (/<\?![^?]*$/.test(text2.slice(text2.lastIndexOf("\n") + 1))) return true;
+    let depth = 0;
+    for (const m of text2.matchAll(/<\?!(\/?)\s*([a-z-]+)([^>]*?)(\/?)\?>/g)) {
+      if (m[1]) depth = Math.max(0, depth - 1);
+      else if (!m[4]) depth++;
+    }
+    return depth > 0;
+  }
   photos() {
     const post = this.plugin.post();
     if (!post) return [];
     return this.plugin.photosIn(post).map((f) => ({ label: f.name, hint: "", insert: f.name, thumb: this.app.vault.getResourcePath(f) }));
   }
   getSuggestions(ctx) {
-    const q3 = ctx.query.toLowerCase().replace(/^<\?!\s*/, "");
+    const q3 = ctx.query.toLowerCase().replace(/^<\?!\s*/, "").replace(/^\//, "");
     let items = [];
     switch (this.kind) {
+      case "slash":
+        items = [
+          ...LAYOUTS.map((l) => ({ label: l.id, hint: l.name.split(": ")[1] ?? "", insert: "", run: (e) => this.plugin.photosFor(e, l.id) })),
+          { label: "moment", hint: "a stop on a trip", insert: "", run: (e) => this.plugin.addMoment(e) },
+          // All 60 blocks (divider among them), in the picker's group order.
+          ...BLOCK_GROUPS.flatMap((g) => g.ids).map((id) => ({
+            label: id,
+            hint: BLOCK_HELP[id]?.about ?? "",
+            insert: blockText(id)
+          }))
+        ];
+        break;
       case "name":
         items = [
           ...LAYOUTS.map((l) => ({ label: l.id, hint: l.name.split(": ")[1] ?? "", insert: "", run: (e) => this.plugin.photosFor(e, l.id) })),
@@ -5734,7 +5786,12 @@ var ShortcodeSuggest = class extends import_obsidian7.EditorSuggest {
         items = this.photos().map((p) => ({ ...p, insert: p.insert + " | " + CURSOR }));
         break;
     }
-    return items.filter((i) => i.label.toLowerCase().includes(q3) || i.hint.toLowerCase().includes(q3)).slice(0, 60);
+    const hits = items.filter((i) => i.label.toLowerCase().includes(q3) || i.hint.toLowerCase().includes(q3));
+    if (this.kind === "slash") {
+      hits.sort((a, b) => Number(b.label.startsWith(q3)) - Number(a.label.startsWith(q3)));
+      return hits.slice(0, 30);
+    }
+    return hits.slice(0, 60);
   }
   renderSuggestion(item, el) {
     el.addClass("hs-suggest");
@@ -6328,7 +6385,8 @@ var DEFAULTS = {
   githubToken: "",
   tidyFiles: true,
   writingToolbar: true,
-  smartPaste: true
+  smartPaste: true,
+  slashMenu: true
 };
 var IMAGE3 = /\.(jpe?g|png|webp|gif)$/i;
 var q2 = (s) => `"${s.replace(/"/g, "\u201D")}"`;
@@ -7734,6 +7792,10 @@ var SiteSettings = class extends import_obsidian11.PluginSettingTab {
     }));
     new import_obsidian11.Setting(el).setName("Smart paste").setDesc("In a post, a pasted YouTube, Spotify, Maps, CodePen or Figma link becomes its block, any other lone link becomes a link card, a link pasted over words links the words, and terminal output or a stack trace becomes a terminal/error block.").addToggle((t) => t.setValue(s.smartPaste).onChange((v) => {
       s.smartPaste = v;
+      save();
+    }));
+    new import_obsidian11.Setting(el).setName("Slash menu").setDesc("In a post, typing / at the start of a line (or after a space) lists every block, photo layout and moment to insert, filtered as you type.").addToggle((t) => t.setValue(s.slashMenu).onChange((v) => {
+      s.slashMenu = v;
       save();
     }));
     new import_obsidian11.Setting(el).setName("Writing toolbar").setDesc("On the phone, a bar at the bottom of a post: heading, bold, link, quote, list, divider, block and photos as taps.").addToggle((t) => t.setValue(s.writingToolbar).onChange((v) => {

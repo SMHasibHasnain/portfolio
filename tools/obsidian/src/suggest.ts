@@ -1,7 +1,8 @@
-// Suggestions while typing a shortcode: its name after "<?!", then the values its options take
+// Suggestions while typing: "/" at the start of a line (or after a space) lists every block,
+// "<?!" lists shortcodes, and inside a tag the values its options take
 // (frame="…", look="…", a photo from the post's folder).
 import { Editor, EditorPosition, EditorSuggest, EditorSuggestContext, EditorSuggestTriggerInfo, TFile } from "obsidian";
-import { BLOCKS, CURSOR, DIVIDERS, FRAMES, LAYOUTS, MOMENT_LOOKS } from "./catalog";
+import { BLOCK_GROUPS, BLOCK_HELP, BLOCKS, blockText, CURSOR, DIVIDERS, FRAMES, LAYOUTS, MOMENT_LOOKS } from "./catalog";
 import { MOMENT_FRAMES } from "./render";
 import type SitePlugin from "./main";
 
@@ -16,6 +17,21 @@ interface Item {
 }
 
 const PHOTO_ROWS = ["pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story"];
+
+/**
+ * The slash-menu query in the text before the cursor on one line, or null.
+ * The "/" must start the line or follow whitespace, and the query is letters
+ * and hyphens only — so a/b, 12/12 and https:// never trigger. A "<?!" or an
+ * unclosed backtick before it means the slash is inside a tag or inline code.
+ */
+export function slashQuery(line: string): string | null {
+  const m = /(?:^|\s)\/([A-Za-z-]*)$/.exec(line);
+  if (!m) return null;
+  const before = line.slice(0, line.length - m[1].length - 1);
+  if (before.includes("<?!")) return null;
+  if ((before.match(/`/g) ?? []).length % 2 === 1) return null;
+  return m[1];
+}
 
 export class ShortcodeSuggest extends EditorSuggest<Item> {
   private kind = "";
@@ -40,6 +56,11 @@ export class ShortcodeSuggest extends EditorSuggest<Item> {
     if ((m = /<\?!\s*divider\s+([a-z]*)$/.exec(line))) return at(m[1], "divider");
     // The name, right after "<?!".
     if ((m = /<\?!\s*([a-z-]*)$/.exec(line))) return at(m[0], "name");
+    // The slash menu: "/" at the start of a line or after a space.
+    if (this.plugin.settings.slashMenu && slashQuery(line) !== null && !this.inFenceOrFrontMatter(editor, cursor.line)
+      && !this.insideShortcode(editor, cursor)) {
+      return at(line.slice(line.lastIndexOf("/")), "slash");
+    }
     // A photo line inside pair, grid … ("file | alt").
     if ((m = /^(@ )?([\w.-]+)$/.exec(line)) && this.insideRows(editor, cursor.line)) return at(m[2], "row");
     return null;
@@ -56,6 +77,37 @@ export class ShortcodeSuggest extends EditorSuggest<Item> {
     return false;
   }
 
+  /** Front matter (--- … --- at the top) or a ``` / ~~~ code fence above this line. */
+  private inFenceOrFrontMatter(editor: Editor, lineNo: number) {
+    if (editor.getLine(0).trim() === "---") {
+      for (let i = 1; i <= lineNo; i++) {
+        if (/^(---|\.\.\.)\s*$/.test(editor.getLine(i))) break;
+        if (i === lineNo) return true;
+      }
+      if (lineNo === 0) return true;
+    }
+    let fence = "";
+    for (let i = 0; i < lineNo; i++) {
+      const m = /^\s*(```+|~~~+)/.exec(editor.getLine(i));
+      if (!m) continue;
+      if (!fence) fence = m[1][0];
+      else if (m[1][0] === fence) fence = "";
+    }
+    return fence !== "";
+  }
+
+  /** Inside an open <?! … ?> … <?!/ … ?> block (or its tag), where a block can't nest. */
+  private insideShortcode(editor: Editor, cursor: EditorPosition) {
+    const text = editor.getValue().slice(0, editor.posToOffset(cursor));
+    if (/<\?![^?]*$/.test(text.slice(text.lastIndexOf("\n") + 1))) return true;
+    let depth = 0;
+    for (const m of text.matchAll(/<\?!(\/?)\s*([a-z-]+)([^>]*?)(\/?)\?>/g)) {
+      if (m[1]) depth = Math.max(0, depth - 1);
+      else if (!m[4]) depth++;
+    }
+    return depth > 0;
+  }
+
   private photos(): Item[] {
     const post = this.plugin.post();
     if (!post) return [];
@@ -63,9 +115,19 @@ export class ShortcodeSuggest extends EditorSuggest<Item> {
   }
 
   getSuggestions(ctx: EditorSuggestContext): Item[] {
-    const q = ctx.query.toLowerCase().replace(/^<\?!\s*/, "");
+    const q = ctx.query.toLowerCase().replace(/^<\?!\s*/, "").replace(/^\//, "");
     let items: Item[] = [];
     switch (this.kind) {
+      case "slash":
+        items = [
+          ...LAYOUTS.map(l => ({ label: l.id, hint: l.name.split(": ")[1] ?? "", insert: "", run: (e: Editor) => this.plugin.photosFor(e, l.id) })),
+          { label: "moment", hint: "a stop on a trip", insert: "", run: (e: Editor) => this.plugin.addMoment(e) },
+          // All 60 blocks (divider among them), in the picker's group order.
+          ...BLOCK_GROUPS.flatMap(g => g.ids).map(id => ({
+            label: id, hint: BLOCK_HELP[id]?.about ?? "", insert: blockText(id),
+          })),
+        ];
+        break;
       case "name":
         items = [
           ...LAYOUTS.map(l => ({ label: l.id, hint: l.name.split(": ")[1] ?? "", insert: "", run: (e: Editor) => this.plugin.photosFor(e, l.id) })),
@@ -102,7 +164,13 @@ export class ShortcodeSuggest extends EditorSuggest<Item> {
         items = this.photos().map(p => ({ ...p, insert: p.insert + " | " + CURSOR }));
         break;
     }
-    return items.filter(i => i.label.toLowerCase().includes(q) || i.hint.toLowerCase().includes(q)).slice(0, 60);
+    const hits = items.filter(i => i.label.toLowerCase().includes(q) || i.hint.toLowerCase().includes(q));
+    if (this.kind === "slash") {
+      // Names starting with the query first (/tick → ticket), then the rest in group order.
+      hits.sort((a, b) => Number(b.label.startsWith(q)) - Number(a.label.startsWith(q)));
+      return hits.slice(0, 30);
+    }
+    return hits.slice(0, 60);
   }
 
   renderSuggestion(item: Item, el: HTMLElement) {

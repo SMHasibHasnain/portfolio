@@ -36,7 +36,7 @@ At the top of a post there are three buttons: **Add photos**, **Site preview** a
 
 In the editor, every `<?! … ?>` tag is shown as a coloured chip: green for photos, orange for moments, blue for dividers and purple for blocks. Each photo name gets a thumbnail beside it.
 
-Typing `<?!` lists every shortcode. Picking a photo layout or moment opens its form; picking a block puts in its template. Inside a tag, `frame="`, `look="`, `size="`, `side="` and `photo="` list the values they take, and a photo line inside pair, grid and the rest lists the post's photos.
+Typing `/` at the start of a line (or after a space) lists every block, photo layout and moment — keep typing to filter (`/tick` finds ticket), tap to put it in; it stays quiet inside words, links, dates, code fences, front matter and other blocks, and can be turned off in the settings ("Slash menu"). Typing `<?!` lists every shortcode. Picking a photo layout or moment opens its form; picking a block puts in its template. Inside a tag, `frame="`, `look="`, `size="`, `side="` and `photo="` list the values they take, and a photo line inside pair, grid and the rest lists the post's photos.
 
 ### The preview
 
