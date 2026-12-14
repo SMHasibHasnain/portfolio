@@ -7793,9 +7793,9 @@ var BLOCK_HELP = {
     options: [
       opt("title", "\u09A6\u09C7\u09AC\u09A4\u09BE \u09AA\u09BE\u09B9\u09BE\u09A1\u09BC", "the heading above the profile", 0),
       opt("unit", "ft", "ft or m \u2014 the heights' unit (ft if left out)"),
-      opt("note", "\u09AC\u09C3\u09B7\u09CD\u099F\u09BF \u09B9\u09B2\u09C7 \u098F\u0987 \u09A8\u09BE\u09AE\u09BE \u09AA\u09CD\u09B0\u09BE\u09A3\u0998\u09BE\u09A4\u09C0\u0964 \u09A6\u09A1\u09BC\u09BF \u09A7\u09B0\u09C7 \u09A8\u09BE\u09AE\u09A4\u09C7 \u09B9\u09AF\u09BC\u0964", "your own words about the climb, in a margin note on the right \u2014 nothing is written for you")
+      opt("note", "\u09AA\u09CD\u09B0\u09BE\u09AF\u09BC \u0996\u09BE\u09A1\u09BC\u09BE \u09A8\u09BE\u09AE\u09BE \u2193", "your own short words, small in red beside the steep segment \u2014 nothing is written for you")
     ],
-    inside: "One place per line: place | height, or place | height | km-from-start on every line to space places by distance (steep drops then look steep, angle in red). The highest point is labelled in floors, a 45-floor building stands beside it at the same scale, and note= sits on the right, never over the hill.",
+    inside: "One place per line: place | height, or place | height | km-from-start on every line to space places by distance (steep drops then look steep). The highest point is labelled in floors, a 45-floor building stands beside it at the same scale, the steepest segment is red, and a short note= sits small beside it inside the graph.",
     example: "\u09A5\u09C1\u0987\u09B8\u09BE \u09AA\u09BE\u09A1\u09BC\u09BE | 1200 | 0\n\u099A\u09C2\u09A1\u09BC\u09BE | 1900 | 1.2\n\u09AD\u09C7\u09B2\u09BE\u0996\u09C1\u09AE | 700 | 1.5\n\u0986\u09AE\u09BF\u09AF\u09BC\u09BE\u0996\u09C1\u09AE | 650 | 2.2"
   },
   receipt: {
@@ -11164,6 +11164,28 @@ function elevationShape(points, unit) {
 var esc2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var n2 = (v) => String(Number(v.toFixed(2)));
 var grouped = (v, digits2 = (s) => s) => digits2(Math.round(v).toLocaleString("en-US"));
+var noteWidth = (s) => [...s].reduce((w, ch) => w + (/\p{M}/u.test(ch) ? 0 : ch === " " ? 4 : ch.charCodeAt(0) < 128 ? 7.5 : 9.5), 0);
+function noteLines(note2, maxW) {
+  const words2 = note2.trim().split(/\s+/).filter(Boolean);
+  const lines3 = [];
+  let cur = "";
+  for (const word of words2) {
+    const next = cur ? `${cur} ${word}` : word;
+    if (cur && noteWidth(next) > maxW && lines3.length < 1) {
+      lines3.push(cur);
+      cur = word;
+    } else cur = next;
+  }
+  if (cur) lines3.push(cur);
+  const widest = Math.max(...lines3.map(noteWidth), 1);
+  const size = widest > maxW ? Math.max(11, Math.floor(14 * maxW / widest)) : 14;
+  if (lines3.length && noteWidth(lines3[lines3.length - 1]) * size / 14 > maxW) {
+    let last = lines3[lines3.length - 1];
+    while (last && noteWidth(last + "\u2026") * size / 14 > maxW) last = last.slice(0, -1).trimEnd();
+    lines3[lines3.length - 1] = last + "\u2026";
+  }
+  return { lines: lines3, size };
+}
 function elevationSvg(points, unit, labels) {
   const { pts, peak, buildingTop } = elevationShape(points, unit);
   const line = pts.map((p) => `${n2(p.x)},${n2(p.y)}`).join(" ");
@@ -11181,7 +11203,14 @@ function elevationSvg(points, unit, labels) {
   const steep = steepestSegment(points, unit);
   const sa = pts[steep.index], sb = pts[steep.index + 1];
   const mx = (sa.x + sb.x) / 2, my = (sa.y + sb.y) / 2;
-  const steepSvg = `<line class="elev-steep" x1="${n2(sa.x)}" y1="${n2(sa.y)}" x2="${n2(sb.x)}" y2="${n2(sb.y)}"/>` + (labels.steep ? `<text class="elev-steep-label" x="${n2(Math.min(Math.max(mx + 30, 170), 480))}" y="${n2(my + 22)}" text-anchor="middle">${esc2(labels.steep)}</text>` : "");
+  let noteSvg = "";
+  if (labels.note?.trim()) {
+    const nx = Math.min(mx + 18, ELEV.w - 108);
+    const { lines: lines3, size } = noteLines(labels.note, ELEV.w - 8 - nx);
+    const y0 = lines3.length > 1 ? my - 2 : my + 5;
+    noteSvg = `<text class="elev-note" x="${n2(nx)}" y="${n2(y0)}" font-size="${size}">` + lines3.map((l, i) => i === 0 ? esc2(l) : `<tspan x="${n2(nx)}" dy="17">${esc2(l)}</tspan>`).join("") + `</text>`;
+  }
+  const steepSvg = `<line class="elev-steep" x1="${n2(sa.x)}" y1="${n2(sa.y)}" x2="${n2(sb.x)}" y2="${n2(sb.y)}"/>` + noteSvg;
   return `<svg class="elev-svg" viewBox="0 0 ${ELEV.w} ${ELEV.h}" role="img" aria-label="${esc2(labels.height)} \u2014 ${esc2(labels.floors)}"><rect class="elev-building" x="${ELEV.bx}" y="${n2(buildingTop)}" width="${ELEV.bw}" height="${n2(ELEV.ground - buildingTop)}"/>${windows}<text class="elev-building-label" x="${ELEV.bx + ELEV.bw / 2}" y="${n2(buildingTop - 8)}" text-anchor="middle">${esc2(labels.building)}</text><polygon class="elev-area" points="${area}"/><polyline class="elev-line" points="${line}"/>${steepSvg}${dots}<line class="elev-ground" x1="8" y1="${ELEV.ground}" x2="632" y2="${ELEV.ground}"/><circle class="elev-peak" cx="${n2(pk.x)}" cy="${n2(pk.y)}" r="5"/><text class="elev-height" x="${n2(lx)}" y="${n2(pk.y - 4)}" text-anchor="${anchor}">${esc2(labels.height)}</text><text class="elev-floors" x="${n2(lx)}" y="${n2(pk.y + 16)}" text-anchor="${anchor}">${esc2(labels.floors)}</text>` + places + `</svg>`;
 }
 
@@ -11489,17 +11518,14 @@ var Renderer = class {
         if ("error" in parsed2) return `<div class="hs-missing">${esc3(parsed2.error)}</div>`;
         const peak = Math.max(...parsed2.points.map((p) => p.value));
         const dig = (s2) => this.input.lang === "bn" ? s2.replace(/\d/g, (d) => "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF"[+d]) : s2;
-        const steep = steepestSegment(parsed2.points, unit);
-        const steepLabel = steep.angle !== null ? `${dig(String(Math.round(steep.angle)))}\xB0` : void 0;
         const svg = elevationSvg(parsed2.points, unit, {
           height: `${grouped(peak, dig)} ${T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m")}`,
           floors: T("block.elevation-floors").replace("{floors}", dig(String(floorsFor(peak, unit)))),
           building: T("block.elevation-building").replace("{floors}", dig(String(BUILDING_FLOORS))),
-          steep: steepLabel
+          note: get(a, "note") ?? void 0
         });
         const title = get(a, "title", 0);
-        const note2 = get(a, "note");
-        return `<div class="blk blk-elevation${note2 ? " has-note" : ""}">${title ? `<p class="elev-title">${esc3(title)}</p>` : ""}<div class="elev-body">${svg}${note2 ? `<aside class="elev-note">${esc3(note2)}</aside>` : ""}</div></div>`;
+        return `<div class="blk blk-elevation">${title ? `<p class="elev-title">${esc3(title)}</p>` : ""}${svg}</div>`;
       }
       case "stats":
         return `<dl class="blk blk-stats">` + lines(c).map((l) => {

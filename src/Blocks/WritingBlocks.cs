@@ -85,14 +85,14 @@ public sealed class StatsShortcode : Block
 /// <summary>
 /// A hill profile, measured in building floors. One "place | height" a line,
 /// or "place | height | km-from-start" on every line to scale x by distance
-/// (then the steepest segment is drawn red with its real angle);
+/// (then the steepest segment is the truly steepest, drawn red);
 /// unit="ft" (default) or "m". The peak is labelled with its height and how
 /// many floors that is (10 ft / 3 m a floor), and a 45-floor building stands
 /// beside the profile at the same scale, so the hill towers over it honestly.
-/// note="..." is the writer's own words about the climb, set in a margin
-/// note on the right of the graph (under it when narrow), never over the
-/// hill; no steepness words are generated.
-/// &lt;?! elevation title="দেবতা পাহাড়" unit="ft" note="বৃষ্টি হলে এই নামা প্রাণঘাতী।" ?&gt;
+/// note="..." is the writer's own short words about the climb, set small
+/// in margin red inside the graph, immediately right of the steepest
+/// segment; no angle, no steepness words are generated.
+/// &lt;?! elevation title="দেবতা পাহাড়" unit="ft" note="প্রায় খাড়া নামা ↓" ?&gt;
 /// থুইসা পাড়া | 1200 | 0
 /// চূড়া | 1900 | 1.2
 /// ভেলাখুম | 700 | 1.5
@@ -164,17 +164,10 @@ public sealed class ElevationShortcode : Block
             if (byKm ? angle > steepAngle : share > steepShare)
             { steepAt = i; steepAngle = angle; steepShare = share; }
         }
-        // Only the bare angle rides on the red segment; words about how
-        // risky it felt are the writer's own note="...".
-        string? steepLabel = byKm
-            ? Site.Lang.Digits(((int)Math.Round(steepAngle)).ToString(), lang) + "°"
-            : null;
-
         string line = string.Join(" ", points.Select((p, i) => $"{Kit.Num(X(i))},{Kit.Num(Y(p.Value))}"));
         string? note = a.Get("note");
-        var sb = new StringBuilder(note is null ? "<div class=\"blk blk-elevation\">" : "<div class=\"blk blk-elevation has-note\">");
+        var sb = new StringBuilder("<div class=\"blk blk-elevation\">");
         if (a.Get("title", 0) is { } title) sb.Append($"<p class=\"elev-title\">{Kit.Esc(title)}</p>");
-        sb.Append("<div class=\"elev-body\">");
         sb.Append($"<svg class=\"elev-svg\" viewBox=\"0 0 640 300\" role=\"img\" aria-label=\"{Kit.Esc(height)} — {Kit.Esc(floors)}\">");
         double bTop = Y(building);
         sb.Append($"<rect class=\"elev-building\" x=\"{Kit.Num(bx)}\" y=\"{Kit.Num(bTop)}\" width=\"{Kit.Num(bw)}\" height=\"{Kit.Num(ground - bTop)}\"/>");
@@ -186,8 +179,42 @@ public sealed class ElevationShortcode : Block
         sb.Append($"<polyline class=\"elev-line\" points=\"{line}\"/>");
         double smx = (X(steepAt) + X(steepAt + 1)) / 2, smy = (Y(points[steepAt].Value) + Y(points[steepAt + 1].Value)) / 2;
         sb.Append($"<line class=\"elev-steep\" x1=\"{Kit.Num(X(steepAt))}\" y1=\"{Kit.Num(Y(points[steepAt].Value))}\" x2=\"{Kit.Num(X(steepAt + 1))}\" y2=\"{Kit.Num(Y(points[steepAt + 1].Value))}\"/>");
-        if (steepLabel is not null)
-            sb.Append($"<text class=\"elev-steep-label\" x=\"{Kit.Num(Math.Min(Math.Max(smx + 30, 170), 480))}\" y=\"{Kit.Num(smy + 22)}\" text-anchor=\"middle\">{Kit.Esc(steepLabel)}</text>");
+        // The writer's short note, small inside the graph immediately right
+        // of the steep segment's midpoint, clamped inside the card, wrapped
+        // to at most two lines. Mirrors noteLines in elevation.ts.
+        if (!string.IsNullOrWhiteSpace(note))
+        {
+            static double NoteWidth(string s) => s.Sum(ch =>
+                System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch)
+                    == System.Globalization.UnicodeCategory.NonSpacingMark ? 0
+                : ch == ' ' ? 4 : ch < 128 ? 7.5 : 9.5);
+            double nx = Math.Min(smx + 18, 640 - 108);
+            double maxW = 640 - 8 - nx;
+            var lines = new List<string>();
+            string cur = "";
+            foreach (string word in note.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string next = cur.Length == 0 ? word : cur + " " + word;
+                if (cur.Length > 0 && NoteWidth(next) > maxW && lines.Count < 1) { lines.Add(cur); cur = word; }
+                else cur = next;
+            }
+            if (cur.Length > 0) lines.Add(cur);
+            double widest = Math.Max(lines.Max(NoteWidth), 1);
+            int size = widest > maxW ? Math.Max(11, (int)Math.Floor(14 * maxW / widest)) : 14;
+            if (lines.Count > 0 && NoteWidth(lines[^1]) * size / 14 > maxW)
+            {
+                string last = lines[^1];
+                while (last.Length > 0 && NoteWidth(last + "…") * size / 14 > maxW)
+                    last = last[..^1].TrimEnd();
+                lines[^1] = last + "…";
+            }
+            double y0 = lines.Count > 1 ? smy - 2 : smy + 5;
+            sb.Append($"<text class=\"elev-note\" x=\"{Kit.Num(nx)}\" y=\"{Kit.Num(y0)}\" font-size=\"{size}\">");
+            for (int i = 0; i < lines.Count; i++)
+                sb.Append(i == 0 ? Kit.Esc(lines[i])
+                    : $"<tspan x=\"{Kit.Num(nx)}\" dy=\"17\">{Kit.Esc(lines[i])}</tspan>");
+            sb.Append("</text>");
+        }
         for (int i = 0; i < points.Count; i++)
             if (i != peakAt) sb.Append($"<circle class=\"elev-dot\" cx=\"{Kit.Num(X(i))}\" cy=\"{Kit.Num(Y(points[i].Value))}\" r=\"3\"/>");
         sb.Append($"<line class=\"elev-ground\" x1=\"8\" y1=\"{Kit.Num(ground)}\" x2=\"632\" y2=\"{Kit.Num(ground)}\"/>");
@@ -201,8 +228,7 @@ public sealed class ElevationShortcode : Block
         for (int i = 0; i < points.Count; i++)
             sb.Append($"<text class=\"elev-place\" x=\"{Kit.Num(Math.Min(Math.Max(X(i), 70), 610))}\" y=\"{Kit.Num(ground + 22)}\" text-anchor=\"middle\">{Kit.Esc(points[i].Name)}</text>");
         sb.Append("</svg>");
-        if (note is not null) sb.Append($"<aside class=\"elev-note\">{Kit.Esc(note)}</aside>");
-        return sb.Append("</div></div>").ToString();
+        return sb.Append("</div>").ToString();
     }
 }
 

@@ -433,9 +433,9 @@ export const BLOCK_HELP: Record<string, BlockHelp> = {
     options: [
       opt("title", "দেবতা পাহাড়", "the heading above the profile", 0),
       opt("unit", "ft", "ft or m — the heights' unit (ft if left out)"),
-      opt("note", "বৃষ্টি হলে এই নামা প্রাণঘাতী। দড়ি ধরে নামতে হয়।", "your own words about the climb, in a margin note on the right — nothing is written for you"),
+      opt("note", "প্রায় খাড়া নামা ↓", "your own short words, small in red beside the steep segment — nothing is written for you"),
     ],
-    inside: "One place per line: place | height, or place | height | km-from-start on every line to space places by distance (steep drops then look steep, angle in red). The highest point is labelled in floors, a 45-floor building stands beside it at the same scale, and note= sits on the right, never over the hill.",
+    inside: "One place per line: place | height, or place | height | km-from-start on every line to space places by distance (steep drops then look steep). The highest point is labelled in floors, a 45-floor building stands beside it at the same scale, the steepest segment is red, and a short note= sits small beside it inside the graph.",
     example: "থুইসা পাড়া | 1200 | 0\nচূড়া | 1900 | 1.2\nভেলাখুম | 700 | 1.5\nআমিয়াখুম | 650 | 2.2",
   },
   receipt: {

@@ -126,9 +126,39 @@ export interface ElevLabels {
   building: string;
   /** Height with unit, e.g. "1,900 ft" / "১,৯০০ ফুট". */
   height: string;
-  /** Beside the steepest segment: just the angle, e.g. "51°". */
-  steep?: string;
+  /** The writer's short note, set small inside the graph immediately
+   *  right of the steepest segment, e.g. "প্রায় খাড়া নামা ↓". */
+  note?: string;
   digits?: (s: string) => string;
+}
+
+/** Rough text width at the note's 14px, for wrapping inside the graph.
+ *  Combining marks (Bangla vowel signs) add no width. Mirrored in C#. */
+const noteWidth = (s: string) => [...s].reduce((w, ch) =>
+  w + (/\p{M}/u.test(ch) ? 0 : ch === " " ? 4 : ch.charCodeAt(0) < 128 ? 7.5 : 9.5), 0);
+
+/** Wrap the writer's note to at most two small lines fitting maxW px;
+ *  anything longer is cut with an ellipsis. Returns lines + font size. */
+export function noteLines(note: string, maxW: number): { lines: string[]; size: number } {
+  const words = note.trim().split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = "";
+  for (const word of words) {
+    const next = cur ? `${cur} ${word}` : word;
+    if (cur && noteWidth(next) > maxW && lines.length < 1) { lines.push(cur); cur = word; }
+    else cur = next;
+  }
+  if (cur) lines.push(cur);
+  // Still too wide on a line (one long word, or the overflow line):
+  // shrink the font a little rather than spill out of the card.
+  const widest = Math.max(...lines.map(noteWidth), 1);
+  const size = widest > maxW ? Math.max(11, Math.floor(14 * maxW / widest)) : 14;
+  if (lines.length && noteWidth(lines[lines.length - 1]) * size / 14 > maxW) {
+    let last = lines[lines.length - 1];
+    while (last && noteWidth(last + "…") * size / 14 > maxW) last = last.slice(0, -1).trimEnd();
+    lines[lines.length - 1] = last + "…";
+  }
+  return { lines, size };
 }
 
 /** The SVG alone. Colours come from CSS vars (blocks.css), so dark mode flips. */
@@ -150,13 +180,22 @@ export function elevationSvg(points: ElevPoint[], unit: ElevUnit, labels: ElevLa
     `<text class="elev-place" x="${n2(Math.min(Math.max(p.x, 70), 610))}" y="${ELEV.ground + 22}" text-anchor="middle">${esc(p.name)}</text>`).join("");
   const dots = pts.map((p, i) => i === peak ? "" :
     `<circle class="elev-dot" cx="${n2(p.x)}" cy="${n2(p.y)}" r="3"/>`).join("");
-  // The steepest segment, redrawn thick in margin red with its label beside
-  // the midpoint (to the side with room), so the drop reads at a glance.
+  // The steepest segment, redrawn thick in margin red. The writer's short
+  // note sits small inside the graph, immediately right of its midpoint —
+  // no angle number, no column, nothing generated.
   const steep = steepestSegment(points, unit);
   const sa = pts[steep.index], sb = pts[steep.index + 1];
   const mx = (sa.x + sb.x) / 2, my = (sa.y + sb.y) / 2;
-  const steepSvg = `<line class="elev-steep" x1="${n2(sa.x)}" y1="${n2(sa.y)}" x2="${n2(sb.x)}" y2="${n2(sb.y)}"/>`
-    + (labels.steep ? `<text class="elev-steep-label" x="${n2(Math.min(Math.max(mx + 30, 170), 480))}" y="${n2(my + 22)}" text-anchor="middle">${esc(labels.steep)}</text>` : "");
+  let noteSvg = "";
+  if (labels.note?.trim()) {
+    const nx = Math.min(mx + 18, ELEV.w - 108); // clamp inside the card
+    const { lines, size } = noteLines(labels.note, ELEV.w - 8 - nx);
+    const y0 = lines.length > 1 ? my - 2 : my + 5;
+    noteSvg = `<text class="elev-note" x="${n2(nx)}" y="${n2(y0)}" font-size="${size}">`
+      + lines.map((l, i) => i === 0 ? esc(l) : `<tspan x="${n2(nx)}" dy="17">${esc(l)}</tspan>`).join("")
+      + `</text>`;
+  }
+  const steepSvg = `<line class="elev-steep" x1="${n2(sa.x)}" y1="${n2(sa.y)}" x2="${n2(sb.x)}" y2="${n2(sb.y)}"/>` + noteSvg;
   return `<svg class="elev-svg" viewBox="0 0 ${ELEV.w} ${ELEV.h}" role="img" aria-label="${esc(labels.height)} — ${esc(labels.floors)}">`
     + `<rect class="elev-building" x="${ELEV.bx}" y="${n2(buildingTop)}" width="${ELEV.bw}" height="${n2(ELEV.ground - buildingTop)}"/>${windows}`
     + `<text class="elev-building-label" x="${ELEV.bx + ELEV.bw / 2}" y="${n2(buildingTop - 8)}" text-anchor="middle">${esc(labels.building)}</text>`

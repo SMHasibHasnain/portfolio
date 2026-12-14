@@ -58,10 +58,25 @@ assert("error" in parseElevation("a | 100 | far\nb | 200 | 2"));    // not a num
 const nodist = steepestSegment(ok.points, "ft");
 assert.equal(nodist.angle, null); assert.equal(nodist.index, 1);
 assert(Math.abs(nodist.share - 1200 / 1900) < 1e-9);
-// Metres angle maths; the red segment carries only the bare angle —
-// steepness words are the writer's manual note=, never generated.
+// Metres angle maths (internal: picks the steepest segment; no angle shown).
 assert(Math.abs(steepestSegment([{name:"a",value:100,km:0},{name:"b",value:110,km:2}], "m").angle - Math.atan(10/2000)*180/Math.PI) < 1e-9);
-const svg2 = elevationSvg(debota.points, "ft", { height: "1,900 ft", floors: "≈ 190 floors up", building: "45 floors", steep: "51°" });
-assert(svg2.includes('class="elev-steep"') && svg2.includes(">51°<"));
+// The writer's short note sits small inside the graph, right of the steep
+// segment's midpoint; no angle number, no column.
+const svg2 = elevationSvg(debota.points, "ft", { height: "1,900 ft", floors: "≈ 190 floors up", building: "45 floors", note: "প্রায় খাড়া নামা ↓" });
+assert(svg2.includes('class="elev-steep"') && svg2.includes('class="elev-note"') && svg2.includes("প্রায় খাড়া নামা ↓"));
+assert(!svg2.includes("51°") && !svg2.includes("elev-body") && !svg2.includes("<aside"));
+const noteX = Number(svg2.match(/class="elev-note" x="([\d.]+)"/)[1]);
+const midX = (dshape.pts[1].x + dshape.pts[2].x) / 2;
+assert(noteX > midX && noteX < 640, "note immediately right of the steep midpoint, inside the card");
+// No note: nothing there.
+assert(!elevationSvg(debota.points, "ft", { height: "h", floors: "f", building: "b" }).includes("elev-note"));
+// A long note wraps to at most two lines and stays inside the card.
+const long = elevationSvg(debota.points, "ft", { height: "h", floors: "f", building: "b",
+  note: "বৃষ্টি হলে এই নামা সত্যিই প্রাণঘাতী হয়ে যায়, দড়ি ধরে খুব সাবধানে নামতে হয় সবাইকে" });
+assert((long.match(/<tspan/g) ?? []).length <= 1, "note wraps to max two lines");
+// Steep ascent: note beside that segment too.
+const up = elevationSvg([{name:"a",value:100,km:0},{name:"b",value:900,km:0.2},{name:"c",value:950,km:2}],
+  "ft", { height: "h", floors: "f", building: "b", note: "খাড়া ওঠা ↑" });
+assert(up.includes('class="elev-note"') && up.includes("খাড়া ওঠা ↑"));
 
 console.log("elevation: ok");

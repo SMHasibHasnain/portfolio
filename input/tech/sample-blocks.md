@@ -240,7 +240,7 @@ Every one against a real PostgreSQL.
 11 | controllers
 <?!/ stats ?>
 
-<?! elevation title="দেবতা পাহাড়" unit="ft" note="বৃষ্টি হলে এই নামা প্রাণঘাতী। দড়ি ধরে নামতে হয়।" ?>
+<?! elevation title="দেবতা পাহাড়" unit="ft" note="প্রায় খাড়া নামা ↓" ?>
 থুইসা পাড়া | 1200 | 0
 চূড়া | 1900 | 1.2
 ভেলাখুম | 700 | 1.5
