@@ -7,6 +7,7 @@
     var groups = Model.ByYear
         ? posts.GroupBy(p => p.Year).Select(g => (Label: Lang.Digits(g.Key, lang), Items: g.ToList())).ToList()
         : new List<(string Label, List<Post> Items)> { ("", posts) };
+    bool anyPile = false;
 }
 @if (posts.Count == 0)
 {
@@ -26,8 +27,11 @@ else
       @foreach (var p in group.Items)
       {
         var topic = p.Topic;
-        var cover = p.Cover;
-        <li class="entry entry--@p.Section@(cover != null ? " entry--photo" : "")" lang="@p.Lang">
+        string html = await p.Document.GetContentStringAsync();
+        var pile = Site.Photos.Pile.For(p, html);
+        int moments = Site.Photos.Moments.In(html).Count;
+        anyPile |= pile.Count > 0;
+        <li class="entry entry--@p.Section@(pile.Count > 0 ? " entry--photo" : "")" lang="@p.Lang">
           @await Html.PartialAsync("/_partials/_Sticker.cshtml", p.Icon)
           <div class="entry-main">
             <a class="entry-title" href="@p.Link">@p.Title</a>
@@ -40,6 +44,10 @@ else
               @if (topic != null)
               {
                 <a class="entry-topic" href="@Writing.TopicLink(p.Section, topic.Key, lang)">@topic.NameIn(lang)</a>
+              }
+              @if (moments > 0)
+              {
+                <span class="entry-moments">@Lang.N("moments.count", moments, lang)</span>
               }
               @if (p.Series != null)
               {
@@ -56,9 +64,10 @@ else
               }
             </p>
           </div>
-          @if (cover != null)
+          @if (pile.Count > 0)
           {
-            <a class="entry-thumb" href="@p.Link" tabindex="-1" aria-hidden="true" style="--ph:@cover.Color"><img src="@cover.Url(cover.Widths[0])" width="@cover.Widths[0]" height="@cover.HeightAt(cover.Widths[0])" alt="" loading="lazy" decoding="async"></a>
+            @* Up to three of the post's photos, dropped in a small pile (src/Photos/Moments.cs, "Pile"). *@
+            <a class="entry-thumb" href="@p.Link" tabindex="-1" aria-hidden="true">@Html.Raw(Site.Photos.Pile.Html(pile, p.Link, "s"))</a>
           }
           @if (!Model.Compact && p.Tags.Count > 0)
           {
@@ -75,4 +84,8 @@ else
     </section>
   }
   </div>
+  @if (anyPile)
+  {
+    @await Html.PartialAsync("/_partials/_PileToss.cshtml")
+  }
 }

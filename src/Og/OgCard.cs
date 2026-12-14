@@ -20,13 +20,16 @@ public sealed record OgCard(
     string Icon,         // a PostIcon value: "postgresql.svg" or "#d-coffee"
     string Meta,         // "29 November 2026 · 8 min read"
     string? Photo = null,     // a picture file: drawn as a taped polaroid instead of the sticker
-    string? Caption = null)   // handwritten under the polaroid
+    string? Caption = null,   // handwritten under the polaroid
+    IReadOnlyList<string>? Pile = null) // two or three picture files: drawn as a pile of polaroids, the first on top
 {
     /// <summary>Changes whenever anything drawn on the card changes; used as the cache key.</summary>
     public string Hash()
     {
-        string photo = Photo is not null && File.Exists(Photo) ? $"{Photo}|{File.GetLastWriteTimeUtc(Photo).Ticks}" : "";
-        string key = string.Join("\u001f", OgRenderer.Version, SiteData.Profile.Brand, Seo.Host, SiteData.Theme.SocialSignature(), Title, Description, Lang, Variant, Label, Accent, Icon, Meta, photo, Caption ?? "");
+        static string Stamp(string? file) => file is not null && File.Exists(file) ? $"{file}|{File.GetLastWriteTimeUtc(file).Ticks}" : "";
+        string photo = Stamp(Photo);
+        string pile = string.Join("|", (Pile ?? Array.Empty<string>()).Select(Stamp));
+        string key = string.Join("\u001f", OgRenderer.Version, SiteData.Profile.Brand, Seo.Host, SiteData.Theme.SocialSignature(), Title, Description, Lang, Variant, Label, Accent, Icon, Meta, photo, Caption ?? "", pile);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16].ToLowerInvariant();
     }
 }
@@ -38,7 +41,7 @@ public sealed record OgCard(
 /// </summary>
 public sealed class OgRenderer : IDisposable
 {
-    public const string Version = "8";
+    public const string Version = "10";
     private const int W = 1200, H = 630;
     private const float Left = 150, StickerSize = 170;
     private const float BrandGap = 14; // space between the wordmark and the domain
@@ -84,11 +87,17 @@ public sealed class OgRenderer : IDisposable
 
         DrawPaper(c, card.Variant);
 
-        // The right-hand side holds either a sticker with an icon or a polaroid of a photo;
-        // the text column stops short of whichever it is.
-        using SKBitmap? photo = card.Photo is not null && File.Exists(card.Photo) ? SKBitmap.Decode(card.Photo) : null;
-        Polaroid? polaroid = photo is null ? null : Polaroid.For(photo);
-        float textRight = polaroid?.X - 56 ?? W - StickerSize - 120;
+        // The right-hand side holds a sticker with an icon, a polaroid of a photo, or a pile of
+        // two or three polaroids; the text column stops short of whichever it is.
+        var pileBitmaps = (card.Pile ?? Array.Empty<string>()).Where(File.Exists).Take(3)
+            .Select(f => SKBitmap.Decode(f)).Where(b => b is not null).ToList();
+        try
+        {
+        var pile = pileBitmaps.Count >= 2 ? LayPile(pileBitmaps, card.Title) : null;
+        using SKBitmap? photo = pile is null && card.Photo is not null && File.Exists(card.Photo) ? SKBitmap.Decode(card.Photo) : null;
+        Polaroid? polaroid = pile is not null ? pile[0].P : photo is null ? null : Polaroid.For(photo);
+        float textRight = pile is not null ? Math.Max(560, pile.Min(x => x.P.X) - 44)
+            : polaroid?.X - 56 ?? W - StickerSize - 120;
 
         // Label, in handwriting (Caveat has no Bangla, so Bangla labels use Hind Siliguri).
         float y = 128;
@@ -151,7 +160,15 @@ public sealed class OgRenderer : IDisposable
             }
         }
 
-        if (photo is not null && polaroid is not null)
+        if (pile is not null)
+        {
+            // The bottom of the pile first; the first photo goes on top, taped and captioned.
+            for (int i = pile.Count - 1; i >= 0; i--)
+            {
+                DrawPolaroid(c, pileBitmaps[i], pile[i].P, i == 0 ? card.Caption : null, card.Variant, pile[i].Angle, tape: i == 0);
+            }
+        }
+        else if (photo is not null && polaroid is not null)
         {
             DrawPolaroid(c, photo, polaroid, card.Caption, card.Variant);
         }
@@ -164,6 +181,43 @@ public sealed class OgRenderer : IDisposable
         using SKImage image = surface.Snapshot();
         using SKData data = image.Encode(SKEncodedImageFormat.Png, 90);
         return data.ToArray();
+        }
+        finally
+        {
+            foreach (SKBitmap b in pileBitmaps) b.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Where each print of a pile lands: the top one nearly straight, the ones under it tilted
+    /// further and pushed out to either side. Seeded by the title, so each post's pile falls
+    /// its own way, and the same way every build (the card is cached).
+    /// </summary>
+    private static List<(Polaroid P, float Angle)> LayPile(List<SKBitmap> photos, string seed)
+    {
+        const float scale = 0.84f, cx = 900, cy = 292;
+        var rnd = new Site.Photos.Seeded(seed);
+        var laid = new List<(Polaroid, float)>();
+        for (int i = 0; i < photos.Count; i++)
+        {
+            Polaroid one = Polaroid.For(photos[i]);
+            float imageW = one.ImageW * scale, imageH = one.ImageH * scale, width = imageW + Polaroid.Pad * 2;
+            float angle, dx, dy;
+            if (i == 0)
+            {
+                (angle, dx, dy) = ((float)rnd.Between(-2.5, 2.5), (float)rnd.Between(-6, 6), (float)rnd.Between(-4, 4));
+            }
+            else
+            {
+                float side = (i % 2 == 1 ? -1 : 1) * (rnd.Next() < 0.5 ? -1 : 1);
+                (angle, dx, dy) = (side * (float)rnd.Between(4, 7), side * (float)rnd.Between(16, 28), (float)rnd.Between(-10, 8));
+            }
+            float height = Polaroid.Pad + imageH + Polaroid.Bottom;
+            float x = Math.Min(cx + dx - width / 2, W - width - 40);
+            float y = Math.Clamp(cy + dy - height / 2, 40, H - 118 - height);
+            laid.Add((new Polaroid(x, y, width, imageW, imageH), angle));
+        }
+        return laid;
     }
 
     // ---------- pieces ----------
@@ -230,10 +284,10 @@ public sealed class OgRenderer : IDisposable
         }
     }
 
-    private void DrawPolaroid(SKCanvas c, SKBitmap photo, Polaroid p, string? caption, string variant)
+    private void DrawPolaroid(SKCanvas c, SKBitmap photo, Polaroid p, string? caption, string variant, float angle = 3.5f, bool tape = true)
     {
         c.Save();
-        c.RotateDegrees(3.5f, p.X + p.Width / 2, p.Y + p.Height / 2);
+        c.RotateDegrees(angle, p.X + p.Width / 2, p.Y + p.Height / 2);
 
         using (var shadow = Fill(new SKColor(0, 0, 0, 40)))
         {
@@ -272,15 +326,16 @@ public sealed class OgRenderer : IDisposable
         }
 
         // two pieces of washi tape holding it to the page
-        using (var tape = Fill(variant == Site.Pipelines.Og.WarmVariant ? _margin.WithAlpha(70) : _pen.WithAlpha(50)))
+        if (tape)
+        using (var tapePaint = Fill(variant == Site.Pipelines.Og.WarmVariant ? _margin.WithAlpha(70) : _pen.WithAlpha(50)))
         {
             c.Save();
             c.RotateDegrees(-32, p.X + 8, p.Y + 6);
-            c.DrawRect(p.X - 44, p.Y - 8, 108, 30, tape);
+            c.DrawRect(p.X - 44, p.Y - 8, 108, 30, tapePaint);
             c.Restore();
             c.Save();
             c.RotateDegrees(30, p.X + p.Width - 8, p.Y + 6);
-            c.DrawRect(p.X + p.Width - 64, p.Y - 8, 108, 30, tape);
+            c.DrawRect(p.X + p.Width - 64, p.Y - 8, 108, 30, tapePaint);
             c.Restore();
         }
 

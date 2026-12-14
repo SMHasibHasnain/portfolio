@@ -272,6 +272,10 @@ html[lang="bn"] .polaroid figcaption { font-family: "Hand Name", cursive; }
 .kicker { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .post-head h1 { font-size: clamp(32px, 4.4vw, 46px); letter-spacing: -0.028em; line-height: 1.1; font-variation-settings: "SOFT" 60, "opsz" 120; }
 .post--essay .post-head h1 { font-style: italic; font-weight: 480; font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; }
+.post-date { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 12px; font: 500 23px/1.2 var(--hand); color: var(--margin); rotate: -1deg; transform-origin: left center; }
+.post-updated { color: var(--ink-3); font-size: 0.85em; }
+.post-updated::before { content: "~"; margin-right: 8px; }
+:lang(bn) .post-date { font: 600 17px/1.4 var(--hand); }
 .post-desc { margin-top: 16px; font-size: 20px; line-height: 1.55; color: var(--ink-2); }
 .post-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 18px; font-size: 14px; color: var(--ink-3); }
 .post-meta > * + *::before { content: "·"; margin-right: 12px; }
@@ -750,14 +754,7 @@ html[lang="bn"] .polaroid figcaption { font-family: "Hand Name", cursive; }
   .prose :is(h2, h3, h4, hr, pre, blockquote, .code, .ph:not(.ph-side)) { clear: both; }
 }
 
-/* the cover of a photo story, under its title */
-.post-cover { margin: -8px 0 40px; }
-.post-cover .ph-zoom { border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-lift); }
-.post-cover img { width: 100%; height: auto; max-height: 78svh; object-fit: cover; }
-@media (min-width: 1180px) { .post-cover { margin-right: -200px; } }
 @media (max-width: 640px) {
-  .post-cover { margin-inline: -16px; }
-  .post-cover .ph-zoom { border-radius: 0; }
   .ph-row { gap: 5px; }
   .ph--scatter .ph-row > .ph-item { margin: -3px -6px; }
 }
@@ -1845,19 +1842,182 @@ html[data-section="resources"], .shelf { --sc: var(--pen); }
   .top.is-peek .tab .i { width: 14px; height: 14px; }
 }
 
-/* ---------- Photo stories in lists: a small print of the cover ---------- */
+/* ---------- Photo piles: a post's photos dropped on the page (Pile in src/Photos/Moments.cs) ----------
+   In lists, on the pinned shelf. Each print carries --r (degrees), --x and --y (in the pile's
+   unit, --u) and is tossed afresh on every visit by _PileToss.cshtml. The first photo lies on top. */
+.pile { --print: #fffdf8; --u: 1px; --pp: 3px; --pw: 100px; --pih: 74px; --prh: 56px; --pmax: 78%; position: relative; display: block; width: var(--pw); height: var(--pih); }
+[data-theme="dark"] .pile { --print: #e4dcc9; }
+.pile--l { --u: 2px; --pp: 6px; --pw: 100%; --pih: 160px; --prh: 124px; --pmax: 76%; }
+.pile-p { position: absolute; left: 50%; top: 50%; box-sizing: border-box; height: var(--prh); width: min(calc((var(--prh) - 2 * var(--pp)) * var(--ar) + 2 * var(--pp)), var(--pmax)); padding: var(--pp); background: var(--print); border-radius: 2px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 6px 14px -6px rgb(0 0 0 / 0.38); translate: calc(-50% + var(--x, 0) * var(--u)) calc(-50% + var(--y, 0) * var(--u)); rotate: calc(var(--r, 0) * 1deg); transition: translate 0.35s var(--ease), rotate 0.35s var(--ease); }
+.pile-p img { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--ph); }
+.pile[data-n="1"] .pile-p { rotate: calc(var(--r, 0) * 0.5deg); }
+/* On hover the pile stays put; only the top print straightens and lifts a little. */
+.entry:hover .pile-p:last-child { rotate: 0deg; translate: -50% calc(-50% - 3px); box-shadow: 0 2px 4px rgb(0 0 0 / 0.16), 0 12px 22px -8px rgb(0 0 0 / 0.42); }
+
 .entry.entry--photo { grid-template-columns: 44px minmax(0, 1fr) auto auto; }
-.years--compact .entry.entry--photo { grid-template-columns: 40px minmax(0, 1fr) 72px; }
-.entry-thumb { display: block; width: 84px; aspect-ratio: 4 / 3; overflow: hidden; border: 3px solid var(--card); border-radius: 4px; background: var(--ph); box-shadow: var(--shadow); rotate: 1.5deg; transition: rotate 0.2s var(--ease); }
-.entry:hover .entry-thumb { rotate: 0deg; }
-.entry-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.years--compact .entry.entry--photo { grid-template-columns: 40px minmax(0, 1fr) 100px; }
+.entry-thumb { display: block; }
+.entry-moments { font-family: var(--hand); font-size: 17px; color: var(--margin); }
 @media (max-width: 720px) {
-  .entry.entry--photo { grid-template-columns: 40px minmax(0, 1fr) 72px; }
-  .entry--photo .entry-thumb { grid-column: 3; grid-row: 1 / span 2; width: 72px; }
+  .entry.entry--photo { grid-template-columns: 40px minmax(0, 1fr) 80px; }
+  .entry--photo .entry-thumb { grid-column: 3; grid-row: 1 / span 2; }
+  .entry-thumb .pile { --u: 0.75px; --pw: 80px; --pih: 64px; --prh: 48px; }
 }
 @media (max-width: 640px) {
-  .entry.entry--photo { grid-template-columns: 38px minmax(0, 1fr) 64px; }
-  .entry--photo .entry-thumb { width: 64px; }
+  .entry.entry--photo { grid-template-columns: 38px minmax(0, 1fr) 72px; }
+  .entry-thumb .pile { --u: 0.6px; --pw: 72px; --pih: 60px; --prh: 44px; --pp: 2.5px; }
+}
+
+/* ---------- Pinned posts: library index cards (_SectionPage.cshtml, _IndexCard.cshtml) ----------
+   A cream card with faint blue rules and a red head rule, the title typed on the first line,
+   when and where below, the photo held on with a paper clip, a punched hole at the foot and
+   the card's number in the corner. "All" opens every card in a dialog. */
+.film { margin: 40px 0 34px; }
+.film-actions { display: flex; align-items: center; gap: 8px; }
+.film-toggle { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 14px; border: 1px solid var(--rule-2); border-radius: 999px; background: transparent; font: 500 13.5px/1 var(--sans); color: var(--ink-3); cursor: pointer; transition: border-color 0.15s var(--ease), color 0.15s var(--ease); }
+.film-toggle:hover { border-color: var(--ink); color: var(--ink); }
+.film-toggle .i { width: 14px; height: 14px; rotate: 90deg; transition: rotate 0.2s var(--ease); }
+.film-toggle[aria-expanded="true"] .i { rotate: -90deg; }
+.film:has(.film-strip[hidden]) .film-top { margin-bottom: 0; }
+.film-top, .film-dialog-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.film-hand { margin: 0; font-size: 25px; rotate: -2deg; }
+.film-more, .film-close { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); font: 500 13.5px/1 var(--sans); color: var(--ink-2); cursor: pointer; transition: border-color 0.15s var(--ease), color 0.15s var(--ease); }
+.film-more:hover, .film-close:hover { border-color: var(--ink); color: var(--ink); }
+.film-strip { overflow-x: auto; scrollbar-width: none; margin: 0 -10px; padding: 10px 10px 14px; }
+.film-strip::-webkit-scrollbar { display: none; }
+.film-row { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(300px, calc((100% - 40px) / 3)); gap: 20px; margin: 0; padding: 0; }
+.film-sheet { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px; margin: 0; padding: 8px 4px 6px; }
+
+.icard { --ic: #fdfaf2; --ic-rule: rgb(70 120 190 / 0.22); --ic-head: color-mix(in srgb, var(--margin) 70%, transparent); --line: 22px;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 0 16px; min-height: 176px; padding: 40px 18px 30px 18px;
+  background: linear-gradient(var(--ic-head), var(--ic-head)) 0 34px / 100% 1.5px no-repeat,
+              repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--ic-rule) calc(var(--line) - 1px) var(--line)) 0 40px / 100% calc(100% - 52px) no-repeat,
+              var(--ic);
+  border-radius: 3px; color: #2c2620; text-decoration: none; box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 10px 22px -14px rgb(0 0 0 / 0.4); transition: translate 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+/* at night the card is dark paper too, so no bright slab sits on the page */
+[data-theme="dark"] .icard { --ic: #2a2621; --ic-rule: rgb(150 175 220 / 0.11); --ic-head: color-mix(in srgb, var(--margin) 55%, transparent); color: #e8e1d4; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.05), 0 10px 22px -14px rgb(0 0 0 / 0.7); }
+[data-theme="dark"] .icard-title { color: #ece5d8; }
+[data-theme="dark"] .icard-meta { color: #a39888; }
+[data-theme="dark"] .icard-no { color: #e08a72; }
+[data-theme="dark"] .icard-shot { background: #d8d1c3; }
+[data-theme="dark"] .icard::after { box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6); }
+.icard-item:nth-child(odd) .icard { rotate: -0.5deg; }
+.icard-item:nth-child(even) .icard { rotate: 0.6deg; }
+.icard:hover { translate: 0 -3px; box-shadow: 0 2px 4px rgb(0 0 0 / 0.12), 0 18px 30px -16px rgb(0 0 0 / 0.45); }
+/* the punched hole at the foot */
+.icard::after { content: ""; position: absolute; left: 50%; bottom: 9px; width: 12px; height: 12px; translate: -50% 0; border-radius: 50%; background: var(--paper); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25); }
+.icard-no { position: absolute; top: 11px; right: 16px; font: 500 11px/1 var(--mono); letter-spacing: 0.08em; color: #a8402f; }
+.icard-text { display: grid; align-content: start; }
+.icard-title { font: 600 15px/var(--line) var(--mono); letter-spacing: -0.01em; color: #2c2620; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; transition: color 0.15s var(--ease); }
+.icard-meta { font: 400 12.5px/var(--line) var(--mono); color: #6b6155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:lang(bn) .icard-title { font-family: var(--sans); font-weight: 600; letter-spacing: 0; }
+:lang(bn) .icard-meta { font-family: var(--sans); font-size: 13px; }
+.icard:hover .icard-title { color: var(--pen); }
+.icard-shot { position: relative; align-self: start; width: 92px; height: 92px; margin-top: 2px; padding: 4px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); rotate: 3deg; }
+.icard-shot img { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--ph); }
+.icard-clip { position: absolute; top: -14px; left: 14px; width: 12px; height: 32px; fill: none; stroke: #8b8f96; stroke-width: 1.6; stroke-linecap: round; rotate: -6deg; filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.15)); }
+
+.film-dialog { width: min(1000px, 100% - 32px); max-height: min(88svh, 900px); padding: 22px 24px 26px; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.45); }
+.film-dialog::backdrop { background: rgb(20 17 14 / 0.45); backdrop-filter: blur(3px); }
+.film-dialog form { margin: 0; }
+@media (max-width: 640px) {
+  .film-row { grid-auto-columns: 86%; gap: 14px; }
+  .film-sheet { grid-template-columns: minmax(0, 1fr); }
+  .icard { grid-template-columns: minmax(0, 1fr) 80px; }
+  .icard-shot { width: 80px; height: 80px; }
+}
+
+/* ---------- A trip in moments (MomentShortcode, Moments.Wrap) ----------
+   Each entry is a section: when, a heading, its photo with the place under it, then what
+   happened (.leg-body). The looks take turns so no two entries in a row look alike:
+   polaroid (centred print), split (photo left, words right), full (the photo across the
+   column, the place over it), taped (words left, a taped print right). */
+.post .prose > .leg { margin-top: 4.2em; }
+.post .prose > .leg:first-of-type { margin-top: 2.6em; }
+.leg { --print: #fffdf8; --print-ink: #4a4238; --tape: color-mix(in srgb, var(--margin) 34%, transparent); }
+[data-theme="dark"] .leg { --print: #e8e0d0; }
+.moment-head { display: grid; gap: 4px; }
+.moment-date { margin: 0; font: 600 21px/1.1 var(--hand); color: var(--margin); }
+.prose .moment-h { margin: 0; font-size: 1.55em; line-height: 1.2; text-wrap: balance; }
+.prose .moment-h::before { content: none; }
+.moment-head .moment-place { margin-top: 2px; }
+.moment-place { display: inline-flex; align-items: center; gap: 6px; font: 400 13px/1.4 var(--mono); color: var(--ink-3); }
+:lang(bn) .moment-place { font-family: var(--sans); font-size: 14px; }
+.moment-place .i { width: 14px; height: 14px; flex: none; }
+/* the site dresses every figure in the text as a taped print; an entry's photo dresses itself */
+.prose .moment-photo { width: min(100%, calc(70svh * var(--ar))); max-width: none; margin: 20px auto 0; padding: 0; background: none; box-shadow: none; rotate: none; }
+.prose .moment-photo::before { content: none; }
+.prose .moment-photo .ph-zoom img { width: 100%; aspect-ratio: var(--ar); object-fit: cover; }
+.prose .moment-photo figcaption { margin-top: 10px; }
+.leg-body { margin-top: 1.2em; }
+.leg-body > * + * { margin-top: 1.1em; }
+.leg-body > :first-child { margin-top: 0; }
+
+/* polaroid: the print centred and slightly tilted, the place handwritten on its bottom strip */
+.leg--polaroid .moment-head { justify-items: center; text-align: center; }
+.prose .leg--polaroid .moment-photo { width: min(90%, calc(62svh * var(--ar) + 28px)); margin-top: 26px; padding: 14px 14px 0; background: var(--print); box-shadow: 0 2px 4px rgb(0 0 0 / 0.12), 0 22px 40px -22px rgb(0 0 0 / 0.55); rotate: -1.3deg; }
+.prose .leg--polaroid .moment-photo figcaption { margin: 0; padding: 12px 4px 16px; text-align: center; }
+.prose .leg--polaroid .moment-photo .moment-place { font: 600 21px/1.2 var(--hand); color: var(--print-ink); }
+.prose .leg--polaroid .moment-photo .moment-place .i { display: none; }
+.leg--polaroid .leg-body { max-width: 34em; margin-inline: auto; margin-top: 1.6em; }
+
+/* full: the photo across the column, the place set over its bottom edge */
+.prose .leg--full .moment-photo { position: relative; width: min(100%, calc(76svh * var(--ar))); margin-top: 22px; border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-lift); }
+.prose .leg--full .moment-photo figcaption { position: absolute; inset: auto 0 0 0; margin: 0; text-align: left; padding: 48px 18px 14px; background: linear-gradient(transparent, rgb(12 10 8 / 0.62)); pointer-events: none; }
+.prose .leg--full .moment-photo .moment-place { color: #f4ede1; font-size: 13.5px; letter-spacing: 0.02em; }
+
+/* split and taped: plain on a phone, side by side on a wider screen */
+.prose .leg--split .moment-photo figcaption { margin: 0; padding: 10px 2px 0; background: none; }
+.prose .leg--split .moment-photo { overflow: visible; }
+.prose .leg--split .moment-photo .ph-zoom { border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-lift); }
+.prose .leg--taped .moment-photo { position: relative; width: min(92%, calc(60svh * var(--ar) + 20px)); padding: 10px; background: var(--print); box-shadow: 0 2px 4px rgb(0 0 0 / 0.12), 0 18px 34px -20px rgb(0 0 0 / 0.5); rotate: 1.4deg; }
+.prose .leg--taped .moment-photo::before, .prose .leg--taped .moment-photo::after { content: ""; position: absolute; top: -11px; width: 86px; height: 24px; background: var(--tape); }
+.prose .leg--taped .moment-photo::before { left: -18px; rotate: -32deg; }
+.prose .leg--taped .moment-photo::after { right: -18px; rotate: 30deg; }
+.prose .leg--taped .moment-photo figcaption { margin: 0; padding: 9px 2px 1px; }
+.prose .leg--taped .moment-photo .moment-place { color: var(--print-ink); }
+@media (min-width: 900px) {
+  .leg--split, .leg--taped { display: grid; grid-template-rows: auto 1fr; column-gap: 34px; align-items: start; }
+  .leg--split > .moment, .leg--taped > .moment { display: contents; }
+  .leg--split { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .prose .leg--split .moment-photo { grid-column: 1; grid-row: 1 / 3; width: 100%; margin: 0; }
+  .leg--split .moment-head, .leg--split .leg-body { grid-column: 2; }
+  .leg--split .moment-head { padding-top: 6px; }
+  .leg--taped { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+  .prose .leg--taped .moment-photo { grid-column: 2; grid-row: 1 / 3; width: auto; margin: 14px 6px 0 0; }
+  .leg--taped .moment-head, .leg--taped .leg-body { grid-column: 1; }
+  .leg--split .leg-body, .leg--taped .leg-body { margin-top: 1em; }
+  /* a photo or block inside the words of a side-by-side entry takes the whole width under them */
+  :is(.leg--split, .leg--taped) .leg-body > :is(.ph, .callout, pre) { margin-inline: 0; }
+}
+@media (min-width: 1180px) { .prose > :is(.leg--split, .leg--taped, .leg--full) { margin-right: -200px; } }
+
+/* every entry at a glance, side by side */
+.entries-nav { margin: 22px 0 0; overflow-x: auto; scrollbar-width: none; }
+.entries-nav::-webkit-scrollbar { display: none; }
+.entries-nav ol { list-style: none; display: flex; gap: 10px; width: max-content; margin: 0; padding: 2px 2px 10px; }
+.entries-nav a { display: flex; align-items: center; gap: 11px; width: max-content; min-width: 200px; max-width: 300px; padding: 7px 12px 7px 7px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--ink-2); text-decoration: none; transition: border-color 0.15s var(--ease), translate 0.2s var(--ease); }
+.entries-nav a:hover { border-color: var(--ink-3); translate: 0 -2px; }
+.entries-nav img { flex: none; width: 58px; height: 44px; border-radius: 7px; object-fit: cover; }
+.en-text { display: grid; gap: 1px; min-width: 0; }
+.en-date { display: block; margin-top: 3px; font: 600 16px/1.1 var(--hand); color: var(--margin); rotate: -1.5deg; transform-origin: left center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:lang(bn) .en-date { font: 600 13.5px/1.3 var(--sans); }
+.en-title { font-size: 14px; line-height: 1.3; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* On a wide screen the entries wait in the margin instead, the one being read marked. */
+.post--moments .toc, .entries-side { display: none; }
+@media (min-width: 1180px) {
+  .post--moments .entries-nav { display: none; }
+  .entries-side { display: block; margin-top: 36px; }
+  .entries-side ol { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }
+  .entries-side a { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 6px; margin-left: -6px; border-radius: 10px; color: var(--ink-3); text-decoration: none; transition: background-color 0.15s var(--ease), color 0.15s var(--ease); }
+  .entries-side a:hover { background: color-mix(in srgb, var(--card) 70%, transparent); color: var(--ink); }
+  .entries-side a.active { background: var(--card); color: var(--ink); box-shadow: inset 2px 0 0 var(--margin); }
+  .entries-side img { flex: none; width: 44px; height: 33px; border-radius: 5px; object-fit: cover; opacity: 0.75; transition: opacity 0.15s var(--ease); }
+  .entries-side a:is(:hover, .active) img { opacity: 1; }
+  .es-text { display: grid; gap: 1px; min-width: 0; }
+  .es-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; font-weight: 500; line-height: 1.35; color: var(--ink-2); }
+  .entries-side a:is(:hover, .active) .es-title { color: var(--ink); }
 }
 
 /* ======================================================================

@@ -357,6 +357,16 @@ block.spec: "SPEC"
 
 # ---- photos: Photo layouts in posts.
 photo.stack.count: "{n}টা ছবি · খুলে দেখুন"
+moments.count: "{n}টি মুহূর্ত"
+moments.count.one: "{n}টি মুহূর্ত"
+moments.aria: "এই গল্পের মুহূর্তগুলো"
+pinned.hand: "মনে রাখার মতো"
+pinned.aria: "পিন করা গল্প"
+pinned.more: "সবগুলো ({n}) →"
+pinned.close: "বন্ধ করুন"
+pinned.show: "দেখুন ({n})"
+pinned.hide: "লুকান"
+pinned.no: "নং {n}"
 
 # ---- photo frames: Words printed on photo frames (boarding pass, newspaper and the rest).
 frame.home: "বাসা"

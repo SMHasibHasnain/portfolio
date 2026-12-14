@@ -5,6 +5,7 @@ Published: 2026-11-29
 Topic: travel
 Tags: [photos]
 Photos: sample-photo-story
+Pinned: true
 Draft: true
 Sample: true
 ---

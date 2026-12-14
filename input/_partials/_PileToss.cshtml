@@ -1,0 +1,22 @@
+@* Tosses every photo pile on the page afresh (see Pile in src/Photos/Moments.cs), so a pile
+   never lands the same way twice. Inline and placed right after the piles, so it runs before
+   they are first painted and nothing visibly jumps. The ranges match Pile.Toss. A pile already
+   tossed is left alone, so the list and the shelf can both include this. *@
+<script>
+(function () {
+  function b(min, max) { return min + Math.random() * (max - min); }
+  document.querySelectorAll('.pile:not([data-tossed])').forEach(function (pile) {
+    pile.setAttribute('data-tossed', '');
+    var prints = pile.children, n = prints.length;
+    for (var k = 0; k < n; k++) {
+      var i = n - 1 - k, s = prints[k].style, r, x, y;
+      if (i === 0) { r = b(-2.5, 2.5); x = b(-2, 2); y = b(-1.5, 1.5); }
+      else {
+        var side = (i % 2 ? -1 : 1) * (Math.random() < 0.5 ? -1 : 1);
+        r = side * b(4, 7); x = side * b(5, 9); y = b(-3, 3);
+      }
+      s.setProperty('--r', r.toFixed(1)); s.setProperty('--x', x.toFixed(1)); s.setProperty('--y', y.toFixed(1));
+    }
+  });
+})();
+</script>

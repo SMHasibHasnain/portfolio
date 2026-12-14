@@ -284,6 +284,32 @@ Open the command palette with <?! keys Ctrl+Shift+P /?> and type the name.
 Program testing can be used to show the presence of bugs, but never to show their absence!
 <?!/ quote ?>
 
+Dividers, one for each look:
+
+<?! divider /?>
+
+<?! divider wave /?>
+
+<?! divider pen /?>
+
+<?! divider stitch /?>
+
+<?! divider scissors /?>
+
+<?! divider holes /?>
+
+<?! divider torn /?>
+
+<?! divider ledger /?>
+
+<?! divider fleuron /?>
+
+<?! divider trail /?>
+
+<?! divider label "The next morning" /?>
+
+<?! divider fade /?>
+
 ## Media cards
 
 <?! movie title="The Night Bus" year=2024 director="A Director" runtime="112 min" genre="Drama" rating="4.5/5" watched="Mar 2026" ?>

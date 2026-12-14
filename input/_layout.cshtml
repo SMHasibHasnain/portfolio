@@ -25,7 +25,11 @@
     bool generatedImage = !Document.ContainsKey(SiteKeys.Image);
     string ogImage = Seo.Absolute(image);
     string ogTitle = Document.GetBool("IsHome") ? pageTitle : title;
-    string imageAlt = cover != null ? post.CoverAlt : Lang.T("page.imageAlt", lang, ("title", title), ("site", siteName));
+    // A cover picked from the post's own photos can leave out CoverAlt: that photo's alt is used.
+    string coverAlt = cover == null ? null
+        : Document.ContainsKey(Site.Photos.PhotoHtml.CoverAltKey) ? post.CoverAlt
+        : Site.Photos.PagePhotos.In(await Document.GetContentStringAsync()).FirstOrDefault(p => p.Url == cover.Url(cover.Largest))?.Alt ?? post.CoverAlt;
+    string imageAlt = cover != null ? coverAlt : Lang.T("page.imageAlt", lang, ("title", title), ("site", siteName));
     string imageType = Site.Pipelines.Og.MediaType(image);
     bool noIndex = Document.GetBool("NoIndex") || (post?.Draft ?? false);
 
@@ -152,7 +156,13 @@
 else if (post != null)
 {
 var photos = Site.Photos.PagePhotos.In(await Document.GetContentStringAsync());
-if (cover != null) { photos = photos.Prepend(new Site.Photos.PagePhoto(cover.Url(cover.Largest), post.CoverAlt)).ToList(); }
+if (cover != null)
+{
+    // The cover is one of the post's own photos, or one only listings and cards show: first either way, once.
+    string coverUrl = cover.Url(cover.Largest);
+    var inBody = photos.FirstOrDefault(p => p.Url == coverUrl);
+    photos = photos.Where(p => p.Url != coverUrl).Prepend(inBody ?? new Site.Photos.PagePhoto(coverUrl, coverAlt, null)).ToList();
+}
 <script type="application/ld+json">@Html.Raw(Seo.Article(post, translations, image, photos))</script>
 <script type="application/ld+json">@Html.Raw(Seo.Breadcrumbs(new[] { (Lang.T("home", lang), lang == "bn" ? "/bn/" : "/"), (Lang.T("sec." + post.Section, lang), Writing.SectionLink(post.Section, lang)), (post.Title, post.Link) }))</script>
 }

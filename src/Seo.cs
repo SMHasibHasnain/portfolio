@@ -190,7 +190,13 @@ public static class Seo
             ["creditText"] = SiteData.Profile.Name,
             ["copyrightNotice"] = $"© {post.Published.Year} {SiteData.Profile.Name}",
         };
-        if (post.Place is { Length: > 0 } place)
+        // A photo under a moment with its own place is placed there. (Not "inside" the post's
+        // place: the night bus out of Dhaka is part of a Bandarban trip but not in Bandarban.)
+        if (photo.Place is { Length: > 0 } spot)
+        {
+            node["contentLocation"] = new JsonObject { ["@type"] = "Place", ["name"] = spot };
+        }
+        else if (post.Place is { Length: > 0 } place)
         {
             node["contentLocation"] = new JsonObject { ["@type"] = "Place", ["name"] = place };
         }

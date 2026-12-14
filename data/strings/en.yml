@@ -357,6 +357,16 @@ block.spec: "SPEC"
 
 # ---- photos: Photo layouts in posts.
 photo.stack.count: "{n} photos · open to see them all"
+moments.count: "{n} moments"
+moments.count.one: "{n} moment"
+moments.aria: "Moments in this story"
+pinned.hand: "worth keeping"
+pinned.aria: "Pinned stories"
+pinned.more: "All {n} →"
+pinned.close: "Close"
+pinned.show: "Show {n}"
+pinned.hide: "Hide"
+pinned.no: "No. {n}"
 
 # ---- photo frames: Words printed on photo frames (boarding pass, newspaper and the rest).
 frame.home: "Home"

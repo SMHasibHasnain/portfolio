@@ -316,7 +316,7 @@
   });
 
   /* ---- Table of contents: mark the section being read ---- */
-  var links = document.querySelectorAll('.toc a');
+  var links = document.querySelectorAll('.toc a, .entries-side a');
   if (links.length && 'IntersectionObserver' in window) {
     var byId = {};
     links.forEach(function (a) { byId[decodeURIComponent(a.hash.slice(1))] = a; });

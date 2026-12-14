@@ -194,6 +194,11 @@ Leave out real names and numbers unless you have permission.
 
 **quote** — a big pull quote. Options: `by`, `source`, `link`.
 
+**divider** — a line between parts of a post: `<?! divider wave /?>`. Looks: `stars` (the
+default), `wave`, `pen`, `stitch`, `scissors`, `holes`, `torn`, `ledger`, `fleuron`, `trail`
+(a dotted path to a pin), `fade`, and `label`, which writes a few words in the middle:
+`<?! divider label "পরের দিন" /?>`. A plain `---` in Markdown is still the stars.
+
 ---
 
 ## Media cards

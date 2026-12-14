@@ -9,6 +9,7 @@ CoverPhoto: hills-at-sunrise.jpg
 CoverAlt: "Orange sky over a line of blue hills just after sunrise"
 Place: "Bandarban, Bangladesh"
 When: "12–15 August 2026"
+Pinned: true
 Draft: true
 Sample: true
 ---

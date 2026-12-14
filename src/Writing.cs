@@ -40,6 +40,9 @@ public sealed record Post(
     public string? When => Document.GetString("When");
     public Site.Photos.Photo? Cover => Site.Photos.PhotoHtml.Cover(Document);
 
+    /// <summary>"Pinned: true" puts the post on the shelf at the top of its section's page.</summary>
+    public bool Pinned => Document.GetBool("Pinned");
+
     /// <summary>The paper this post is about, when the front matter names one (PaperTitle).</summary>
     public PaperRef? Paper => PaperRef.From(Document);
 

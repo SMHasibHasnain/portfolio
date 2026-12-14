@@ -1,0 +1,26 @@
+@* A pinned post as a library index card: a number in the corner, the title typed on the
+   first ruled line, when and where under it, its photo held on with a paper clip, and the
+   punched hole at the foot. Used on the section page and in the "All" dialog. *@
+@model Site.Photos.PinCard
+@{
+    Post p = Model.Post;
+    string lang = p.Lang;
+    var shot = Model.Photo;
+}
+<li class="icard-item">
+  <a class="icard" href="@p.Link">
+    <span class="icard-no">@Lang.T("pinned.no", lang, ("n", Lang.Digits(Model.No.ToString("00"), lang)))</span>
+    <span class="icard-text">
+      <span class="icard-title">@p.Title</span>
+      <span class="icard-meta">@(p.When ?? Lang.Date(p.Published, lang))</span>
+      @if (!string.IsNullOrWhiteSpace(p.Place))
+      {
+        <span class="icard-meta icard-place">@p.Place</span>
+      }
+    </span>
+    <span class="icard-shot" style="--ph:@shot.Color">
+      <img src="@shot.Url(shot.Widths[0])" alt="" width="240" height="240" loading="lazy" decoding="async">
+      <svg class="icard-clip" viewBox="0 0 16 40" aria-hidden="true"><path d="M5 30V8a3 3 0 0 1 6 0v24a5 5 0 0 1-10 0V6a7 7 0 0 1 14 0v22"/></svg>
+    </span>
+  </a>
+</li>

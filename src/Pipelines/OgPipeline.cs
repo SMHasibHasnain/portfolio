@@ -19,10 +19,18 @@ public sealed class OgPipeline : Pipeline
 
         ProcessModules = new ModuleList
         {
-            new ExecuteConfig(Config.FromContext(context =>
+            new ExecuteConfig(Config.FromContext(async context =>
             {
                 var content = context.Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Content));
                 var archives = context.Outputs.FromPipeline(nameof(Statiq.Web.Pipelines.Archives));
+
+                // Each post's pile of photos (cover first), as files to draw from.
+                var piles = new Dictionary<string, IReadOnlyList<string>>();
+                foreach (Post post in Writing.All(content))
+                {
+                    var pile = Site.Photos.Pile.For(post, await post.Document.GetContentStringAsync());
+                    piles[post.Link] = pile.Select(p => Site.Photos.PhotoLibrary.CachedFile(p, p.Widths.FirstOrDefault(w => w >= 960, p.Largest))).ToList();
+                }
                 string root = Directory.GetCurrentDirectory();
                 string cacheDir = Path.Combine(root, ".og-cache");
                 Directory.CreateDirectory(cacheDir);
@@ -33,7 +41,7 @@ public sealed class OgPipeline : Pipeline
                     Path.Combine(root, "input", "_partials", "_Icons.cshtml"),
                     SiteData.Theme);
 
-                var cards = Cards(content, archives).DistinctBy(c => c.Link).ToList();
+                var cards = Cards(content, archives, piles).DistinctBy(c => c.Link).ToList();
                 var documents = new List<IDocument>();
                 foreach (var (link, card) in cards)
                 {
@@ -56,7 +64,7 @@ public sealed class OgPipeline : Pipeline
         OutputModules = new ModuleList { new WriteFiles() };
     }
 
-    private static IEnumerable<(string Link, OgCard Card)> Cards(IEnumerable<IDocument> content, IEnumerable<IDocument> archives)
+    private static IEnumerable<(string Link, OgCard Card)> Cards(IEnumerable<IDocument> content, IEnumerable<IDocument> archives, IReadOnlyDictionary<string, IReadOnlyList<string>> piles)
     {
         string root = Directory.GetCurrentDirectory();
 
@@ -66,9 +74,11 @@ public sealed class OgPipeline : Pipeline
             string label = post.Topic is { } t ? $"{section.ToLowerInvariant()} · {t.NameIn(post.Lang)}" : section.ToLowerInvariant();
             string meta = Lang.Date(post.Published, post.Lang);
 
-            // A photo story shows its cover photo as a polaroid, captioned with the place.
-            string? photo = post.Cover is { } cover ? Site.Photos.PhotoLibrary.CachedFile(cover, cover.Largest) : null;
-            yield return (post.Link, new OgCard(post.Title, post.Description, post.Lang, Og.Variant(post.Section), label, Og.Accent(post.Section), post.Icon.Value, meta, photo, post.Place));
+            // A photo story shows its photos as a pile of polaroids (or its one photo as a single
+            // polaroid), the top one captioned with the place.
+            var pile = piles.TryGetValue(post.Link, out var found) ? found : Array.Empty<string>();
+            string? photo = pile.Count > 0 ? pile[0] : null;
+            yield return (post.Link, new OgCard(post.Title, post.Description, post.Lang, Og.Variant(post.Section), label, Og.Accent(post.Section), post.Icon.Value, meta, photo, post.Place, pile.Count > 1 ? pile : null));
         }
 
         foreach (ProjectDoc p in Projects.All(content))
@@ -87,7 +97,7 @@ public sealed class OgPipeline : Pipeline
         // Topic, tag and series pages come from the Archives pipeline.
         foreach (IDocument page in content.Concat(archives).Where(Og.IsPage))
         {
-            yield return (Seo.Link(page), Og.PageCard(page, content, root));
+            yield return (Seo.Link(page), Og.PageCard(page, content, root, piles));
         }
     }
 }
@@ -137,7 +147,7 @@ public static class Og
         && !doc.GetBool("NoIndex")
         && doc.Destination.FileNameWithoutExtension.ToString() != "404";
 
-    public static OgCard PageCard(IDocument doc, IEnumerable<IDocument> content, string root)
+    public static OgCard PageCard(IDocument doc, IEnumerable<IDocument> content, string root, IReadOnlyDictionary<string, IReadOnlyList<string>>? piles = null)
     {
         Profile me = SiteData.Profile;
         string lang = doc.GetString(SiteKeys.InLanguage, "en");
@@ -161,6 +171,7 @@ public static class Og
 
         string label, icon = "#d-pencil", meta = name;
         string? photo = null, caption = null;
+        IReadOnlyList<string>? pile = null;
 
         if (doc.GetBool("IsHome"))
         {
@@ -180,6 +191,16 @@ public static class Og
             label = Lang.T(topic is null ? "og.section" : "topic.hand", lang, ("section", sec));
             icon = PostIcon.Resolve(null, first, topic?.Key, Array.Empty<string>()).Value;
             meta = Posts(topic is null ? Writing.In(content, lang, first).Count : children);
+
+            // A section's own page with photo stories in it shows a pile of them: one photo
+            // from each pinned post first, then from the newest.
+            if (topic is null && piles is not null)
+            {
+                var from = Writing.In(content, lang, first).OrderByDescending(p => p.Pinned).ThenByDescending(p => p.Published);
+                var picked = from.Select(p => piles.TryGetValue(p.Link, out var f) && f.Count > 0 ? f[0] : null)
+                    .Where(f => f is not null).Select(f => f!).Distinct().Take(3).ToList();
+                if (picked.Count >= 2) pile = picked;
+            }
         }
         else if (first == "tags")
         {
@@ -207,7 +228,7 @@ public static class Og
             label = doc.GetString("Kicker") ?? label;
         }
 
-        return new OgCard(title, description, lang, variant, label, accent, icon, meta, photo, caption);
+        return new OgCard(title, description, lang, variant, label, accent, icon, meta, photo ?? pile?[0], caption, pile);
     }
 
     /// <summary>Cards of a section with warmCard in data/sections.yml get the warm paper and red tape.</summary>

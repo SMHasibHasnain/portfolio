@@ -72,6 +72,24 @@ public static class PhotoLibrary
         return Prepare(folder, path);
     }
 
+    /// <summary>
+    /// The photo a served URL belongs to (/photos/&lt;folder&gt;/&lt;name&gt;-&lt;width&gt;.webp), or null.
+    /// The name is the original's slug, so the original is found by slugging each file.
+    /// </summary>
+    public static Photo? FromUrl(string url)
+    {
+        var m = Regex.Match(url, @"^/photos/([^/]+)/(.+)-\d+\.webp$");
+        if (!m.Success) return null;
+        string folder = m.Groups[1].Value, name = m.Groups[2].Value;
+        string dir = Path.Combine(Root, folder);
+        if (!Directory.Exists(dir)) return null;
+        string? path = Directory.EnumerateFiles(dir)
+            .Where(f => Extensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
+            .OrderBy(f => f, StringComparer.Ordinal)
+            .FirstOrDefault(f => Slug(f) == name);
+        return path is null ? null : Prepare(folder, path);
+    }
+
     public static Photo Prepare(string folder, string path)
     {
         var info = new FileInfo(path);
@@ -230,8 +248,11 @@ public static class PhotoLibrary
     }
 }
 
-/// <summary>A photo as it appears on a rendered page: its largest file and its alt text.</summary>
-public sealed record PagePhoto(string Url, string Alt);
+/// <summary>
+/// A photo as it appears on a rendered page: its largest file, its alt text, and the place of
+/// the moment it sits under, if any (see Moments.cs).
+/// </summary>
+public sealed record PagePhoto(string Url, string Alt, string? Place = null);
 
 public static partial class PagePhotos
 {
@@ -239,8 +260,15 @@ public static partial class PagePhotos
     private static partial Regex Zoom();
 
     /// <summary>Every photo-shortcode picture in some HTML, once each, in page order.</summary>
-    public static IReadOnlyList<PagePhoto> In(string html) => Zoom().Matches(html)
-        .Select(m => new PagePhoto(m.Groups[1].Value, System.Net.WebUtility.HtmlDecode(m.Groups[2].Value)))
-        .DistinctBy(p => p.Url)
-        .ToList();
+    public static IReadOnlyList<PagePhoto> In(string html)
+    {
+        var places = Moments.Places(html);
+        return Zoom().Matches(html)
+            .Select(m => new PagePhoto(
+                m.Groups[1].Value,
+                System.Net.WebUtility.HtmlDecode(m.Groups[2].Value),
+                places.LastOrDefault(p => p.At < m.Index).Place))
+            .DistinctBy(p => p.Url)
+            .ToList();
+    }
 }

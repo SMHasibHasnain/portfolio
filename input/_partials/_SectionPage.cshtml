@@ -15,6 +15,9 @@
         : all.Count > 0 ? Lang.T("sec.since", lang, ("date", Lang.Date(all.Min(p => p.Published), lang))) : "";
     string lede = topic != null ? topic.About : Lang.T($"sec.{sec}.lede", lang);
     string feed = Writing.Prefix(lang) + (lang == "bn" ? "/feed.xml" : $"/{sec}/feed.xml");
+
+    // The film strip: posts marked "Pinned: true", newest first, on the section's own page only.
+    var pinned = topic == null ? all.Where(p => p.Pinned).Take(24).ToList() : new List<Post>();
 }
 <div class="wrap section-page section-page--@sec">
   <header class="page-head">
@@ -25,6 +28,77 @@
     <h1>@if (topic != null) {<svg class="i topic-icon" aria-hidden="true"><use href="@(topic.Icon.StartsWith("#") ? topic.Icon : "#d-terminal")"/></svg>}@(topic?.NameIn(lang) ?? Lang.T("sec." + sec, lang))</h1>
     <p>@lede</p>
   </header>
+  @if (pinned.Count > 0)
+  {
+    @* Pinned posts as library index cards (_IndexCard.cshtml): the first three on the page,
+       every one of them in a dialog that opens from "more". The cover, or else the first photo. *@
+    var frames = new List<(Post Post, Site.Photos.Photo Photo)>();
+    foreach (var p in pinned)
+    {
+        var shot = Site.Photos.Pile.For(p, await p.Document.GetContentStringAsync()).FirstOrDefault();
+        if (shot != null) frames.Add((p, shot));
+    }
+    if (frames.Count > 0)
+    {
+      const int onStrip = 3;
+      @* Folded away until the reader opens it; the choice is remembered (localStorage "pinned"). *@
+      <section class="film" aria-label="@Lang.T("pinned.aria", lang)">
+        <div class="film-top">
+          <p class="film-hand hand">@Lang.T("pinned.hand", lang)</p>
+          <div class="film-actions">
+            @if (frames.Count > onStrip)
+            {
+              <button class="film-more" type="button" data-film-open hidden>@Lang.T("pinned.more", lang, ("n", frames.Count))</button>
+            }
+            <button class="film-toggle" type="button" aria-expanded="false" aria-controls="film-body" data-show="@Lang.T("pinned.show", lang, ("n", Lang.Digits(frames.Count, lang)))" data-hide="@Lang.T("pinned.hide", lang)"><span>@Lang.T("pinned.show", lang, ("n", Lang.Digits(frames.Count, lang)))</span><svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+        </div>
+        <div class="film-strip" id="film-body" hidden>
+          <ol class="film-row">
+          @for (int i = 0; i < Math.Min(onStrip, frames.Count); i++)
+          {
+            @await Html.PartialAsync("/_partials/_IndexCard.cshtml", new Site.Photos.PinCard(frames[i].Post, frames[i].Photo, i + 1))
+          }
+          </ol>
+        </div>
+        @if (frames.Count > onStrip)
+        {
+          <dialog class="film-dialog" aria-label="@Lang.T("pinned.aria", lang)">
+            <div class="film-dialog-top">
+              <p class="film-hand hand">@Lang.T("pinned.hand", lang)</p>
+              <form method="dialog"><button class="film-close" type="submit">@Lang.T("pinned.close", lang) <span aria-hidden="true">✕</span></button></form>
+            </div>
+            <ol class="film-sheet">
+            @for (int i = 0; i < frames.Count; i++)
+            {
+              @await Html.PartialAsync("/_partials/_IndexCard.cshtml", new Site.Photos.PinCard(frames[i].Post, frames[i].Photo, i + 1))
+            }
+            </ol>
+          </dialog>
+        }
+        <script>
+        (function () {
+          var film = document.currentScript.closest('.film'), body = film.querySelector('.film-strip'),
+              toggle = film.querySelector('.film-toggle'), more = film.querySelector('[data-film-open]'),
+              dialog = film.querySelector('.film-dialog');
+          function set(open, save) {
+            body.hidden = !open;
+            if (more) more.hidden = !open;
+            toggle.setAttribute('aria-expanded', open);
+            toggle.firstChild.textContent = open ? toggle.dataset.hide : toggle.dataset.show;
+            if (save) try { localStorage.setItem('pinned', open ? 'open' : 'closed'); } catch (e) {}
+          }
+          try { if (localStorage.getItem('pinned') === 'open') set(true); } catch (e) {}
+          toggle.addEventListener('click', function () { set(body.hidden, true); });
+          if (more && dialog) {
+            more.addEventListener('click', function () { dialog.showModal(); });
+            dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+          }
+        })();
+        </script>
+      </section>
+    }
+  }
   <nav class="filters topics" aria-label="@Lang.T("topics", lang)">
     <a href="@Writing.SectionLink(sec, lang)" aria-current="@(topic == null ? "page" : "false")">@Lang.T("everything", lang) <sup>@Lang.Digits(all.Count, lang)</sup></a>
     @foreach (var t in topics)

@@ -201,3 +201,33 @@ public sealed class QuoteShortcode : Block
             + "</div>";
     }
 }
+
+/// <summary>
+/// A line between parts of a post, in one of several looks:
+/// &lt;?! divider wave /?&gt;, &lt;?! divider label "The next day" /?&gt;. Without a look it is "stars".
+/// Looks: stars, wave, pen, stitch, scissors, holes, torn, ledger, fleuron, trail, label, fade.
+/// </summary>
+public sealed class DividerShortcode : Block
+{
+    public static readonly string[] Looks = { "stars", "wave", "pen", "stitch", "scissors", "holes", "torn", "ledger", "fleuron", "trail", "label", "fade" };
+
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        string look = (a.Get("look", 0) ?? "stars").ToLowerInvariant();
+        if (!Looks.Contains(look)) look = "stars";
+        string? text = a.Get("text", 1) ?? (content.Trim().Length > 0 ? content.Trim() : null);
+        if (look == "label" && text is null) look = "fade";
+
+        string mark = look switch
+        {
+            "stars" => "<span class=\"rule-mark\" aria-hidden=\"true\">✻ ✻ ✻</span>",
+            "fleuron" => "<span class=\"rule-mark\" aria-hidden=\"true\">❦</span>",
+            "scissors" => "<span class=\"rule-mark\" aria-hidden=\"true\">✂</span>",
+            "trail" => $"<span class=\"rule-mark\">{Kit.Icon("i-pin")}</span>",
+            "label" => $"<span class=\"rule-mark\">{Kit.Inline(text!)}</span>",
+            _ => "",
+        };
+        string label = look == "label" ? "" : text is null ? "" : $" aria-label=\"{Kit.Esc(text)}\"";
+        return $"<div class=\"blk blk-rule rule--{look}\" role=\"separator\"{label}>{mark}</div>";
+    }
+}

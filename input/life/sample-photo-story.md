@@ -8,6 +8,7 @@ CoverPhoto: boat-on-the-river.jpg
 CoverAlt: "A wooden boat crossing a wide, still river under a pale blue sky"
 Place: "Bandarban, Bangladesh"
 When: "August 2026"
+Pinned: true
 Draft: true
 Sample: true
 ---

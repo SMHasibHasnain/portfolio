@@ -133,10 +133,41 @@ paragraphs and the text runs round it; it is `s` unless `size` says otherwise. H
 rules and full photos start below it. Not for `boarding-pass` or `postcard`, which are
 too wide. On a phone it sits on its own line.
 
-**A post as a photo story**: front matter `CoverPhoto: <file>` and `CoverAlt: "..."` put a
-large cover under the title, put it on the share card (og:image) as a taped polaroid
-captioned with `Place`, and show a small print of it in lists. `Place:` and `When:` show
+**A post as a photo story**: front matter `CoverPhoto: <file>` picks the post's cover, any
+photo in its folder, usually one of those in the text. The post page doesn't show it on top;
+lists, the share card and Google use it. `CoverAlt: "..."` describes it, and can be left out
+when the cover is also in the text (that photo's alt is used). `Place:` and `When:` show
 under the title; `Place` is also given to Google as each photo's location.
+
+**Photo piles**: a post with photos shows up to three of them dropped in a small pile, in
+every list and on its share card (og:image), the top one captioned with `Place`. They are
+the cover and then the photos in page order, or the ones named in
+`PilePhotos: [a.jpg, b.jpg, c.jpg]` (the first lies on top). On the site each pile is tossed
+afresh on every visit; the share card's pile falls its own way for each post and stays put.
+A section's share card piles up one photo from each pinned post, then from the newest.
+
+**A trip in moments**: tell a tour as dated entries, one photo and a few lines each, and add
+a new one at the end whenever there is more to tell. Leave a blank line after each one:
+
+```markdown
+<?! moment "Night bus" date="12 Aug 2026" place="Sayedabad, Dhaka" photo="night-bus.jpg" alt="..." /?>
+
+What happened, in a few lines.
+```
+
+Each entry is a section: the date (and `time="..."` if given), the heading, the photo with
+the place printed under it, then the text. The entries take turns between four looks
+(`polaroid`, `split`, `full`, `taped`) so no two in a row look alike; `look="..."` picks one.
+On a wide screen every entry is listed in the margin (photo and heading); on a phone
+they sit in a row of small cards under the description. Each links to its entry. Each entry gets a link of its own (`#night-bus`; `id="..."` sets another). The place
+becomes the Google location of the photos in that entry. Lists show "5 moments" for the post,
+which doesn't number its other headings.
+`input/life/sample-tour-bandarban.md` (and its Bangla version) shows it all.
+
+**Pinned**: `Pinned: true` puts a post on an index card at the top of its section's page
+("worth keeping"), newest first: a number, its title, `When` and `Place`, and its cover (or
+first photo) clipped on. The section starts folded, with a "Show N" button; the reader's choice is
+remembered. Open, the first three are shown; with more, "All N →" opens every card.
 
 - The build makes 480/960/1600/2400px WebP copies (long edge at most 2400px), turns
   phone photos the right way up and drops all EXIF, including GPS. Results are cached

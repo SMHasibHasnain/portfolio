@@ -18,11 +18,36 @@
     int logIndex = log.ToList().FindIndex(e => e.Link == post.Link);
     // h2 and h3 get numbers (1, 1.1, 2 ...) in the text and the table of contents: on in the
     // sections that ask for it (data/sections.yml) unless the post says "Numbered: false".
-    bool numbered = (SiteData.Sections.Find(post.Section)?.Numbered ?? false) && Document.GetBool("Numbered", true);
+    // A trip story told in moments (src/Photos/Moments.cs) doesn't number its headings.
+    var moments = Site.Photos.Moments.In(body);
+    bool numbered = moments.Count == 0 && (SiteData.Sections.Find(post.Section)?.Numbered ?? false) && Document.GetBool("Numbered", true);
 }
-<article class="sheet post post--@post.Kind post--@post.Category@(numbered ? " numbered" : "")" lang="@lang">
+<article class="sheet post post--@post.Kind post--@post.Category@(numbered ? " numbered" : "")@(moments.Count > 0 ? " post--moments" : "")" lang="@lang">
   <aside class="sheet-margin">
     <a class="back" href="@backHref"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("sec." + post.Section, lang)</a>
+    @if (moments.Count > 1)
+    {
+      @* On a wide screen every entry waits in the margin, the one being read marked (site.js). *@
+      <nav class="entries-side" aria-label="@Lang.T("moments.aria", lang)">
+        <p class="toc-title">@Lang.T("moments.aria", lang)</p>
+        <ol>
+        @foreach (var m in moments)
+        {
+          <li>
+            <a href="#@m.Id">
+              @if (m.Thumb != null)
+              {
+                <img src="@m.Thumb" alt="" width="48" height="36" loading="lazy" decoding="async">
+              }
+              <span class="es-text">
+                <span class="es-title">@m.Title</span>
+              </span>
+            </a>
+          </li>
+        }
+        </ol>
+      </nav>
+    }
     @if (headings != null && headings.Count > 1)
     {
       <nav class="toc" aria-label="@Lang.T("contents", lang)">
@@ -52,13 +77,49 @@
         }
       </p>
       <h1>@post.Title</h1>
+      @* When it was written, and last changed if later, in the hand: right under the title. *@
+      <p class="post-date">
+        <time datetime="@Lang.Iso(post.Published)">@Lang.FullDate(post.Published, lang)</time>
+        @if (post.Updated is { } updated && updated.Date > post.Published.Date)
+        {
+          <span class="post-updated">@Lang.T("updated", lang) <time datetime="@Lang.Iso(updated)">@Lang.FullDate(updated, lang)</time></span>
+        }
+      </p>
       @if (!string.IsNullOrWhiteSpace(post.Description))
       {
         <p class="post-desc">@post.Description</p>
       }
+      @if (moments.Count > 1)
+      {
+        @* Every entry at a glance, side by side: its photo, when, and its heading. On a wide screen the margin has them instead. *@
+        <nav class="entries-nav" aria-label="@Lang.T("moments.aria", lang)">
+          <ol>
+          @foreach (var m in moments)
+          {
+            <li>
+              <a href="#@m.Id">
+                @if (m.Thumb != null)
+                {
+                  <img src="@m.Thumb" alt="" width="96" height="72" loading="lazy" decoding="async">
+                }
+                <span class="en-text">
+                  <span class="en-title">@m.Title</span>
+                  @if (m.Date != null) {<span class="en-date">@m.Date</span>}
+                </span>
+              </a>
+            </li>
+          }
+          </ol>
+        </nav>
+      }
+      @if (moments.Count == 0 || !string.IsNullOrWhiteSpace(post.Place) || !string.IsNullOrWhiteSpace(post.When))
+      {
       <p class="post-meta">
-        <time datetime="@Lang.Iso(post.Published)">@Lang.FullDate(post.Published, lang)</time>
-        <span>@Lang.Digits(minutes, lang) @Lang.T("min", lang)</span>
+        @* A trip told in moments is looked at, not timed: no reading time. *@
+        @if (moments.Count == 0)
+        {
+          <span>@Lang.Digits(minutes, lang) @Lang.T("min", lang)</span>
+        }
         @if (!string.IsNullOrWhiteSpace(post.Place))
         {
           <span class="post-place"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>@post.Place</span>
@@ -67,11 +128,8 @@
         {
           <span>@post.When</span>
         }
-        @if (post.Updated is { } updated && updated.Date > post.Published.Date)
-        {
-          <span>@Lang.T("updated", lang) <time datetime="@Lang.Iso(updated)">@Lang.FullDate(updated, lang)</time></span>
-        }
       </p>
+      }
 
       @if (original != null)
       {
@@ -145,16 +203,17 @@
       }
     </header>
 
-    @if (post.Cover is { } cover)
-    {
-      @* The cover is the page's largest picture, so it loads first and at once. *@
-      <figure class="post-cover" style="@Site.Photos.PhotoHtml.Style(cover)">
-        <a class="ph-zoom" href="@cover.Url(cover.Largest)" data-w="@cover.Width" data-h="@cover.Height">@Html.Raw(Site.Photos.PhotoHtml.Img(cover, post.CoverAlt, "(min-width: 1180px) 880px, 100vw", true, 1600))</a>
-      </figure>
-    }
-
     <div class="prose">
-      @RenderBody()
+      @if (moments.Count > 0)
+      {
+        @* Each moment and what follows it becomes its own section, in its own look (src/Photos/Moments.cs, Wrap). *@
+        IgnoreBody();
+        @Html.Raw(Site.Photos.Moments.Wrap(body))
+      }
+      else
+      {
+        @RenderBody()
+      }
     </div>
 
     <footer class="post-foot">
