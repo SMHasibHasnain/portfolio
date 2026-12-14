@@ -29,6 +29,7 @@ import { attachToolbar, detachToolbar } from "./toolbar";
 import { hiddenFolders, hidingCss } from "./explorer";
 import { EditorView } from "@codemirror/view";
 import { takenAt } from "./exif";
+import { assemble, parseStructure, Segment, SegmentKind } from "./structure";
 import { goodName, isPhotoFile, pickFiles, processPhoto, slugify } from "./images";
 
 interface Settings {
@@ -308,6 +309,7 @@ export default class SitePlugin extends Plugin {
       { id: "check", group: "Publish", name: "Check the post (photos, alt text, links)", icon: "list-checks", editor: true, run: () => this.checkPost(false) },
       { id: "github-publish", group: "Publish", name: "Publish with GitHub (no GitSync needed)", icon: "github", editor: true, run: () => this.publishGithub() },
       { id: "details", group: "This post", name: "Post details (title, description, tags …)", icon: "list", editor: true, top: true, run: () => this.postDetails() },
+      { id: "structure", group: "This post", name: "Post structure (drag pieces into order)", icon: "list-tree", editor: true, run: e => this.postStructure(e) },
       { id: "cover", group: "This post", name: "Choose the cover photo", icon: "image", editor: true, run: () => this.chooseCover() },
       { id: "series", group: "This post", name: "Series: add to one or change the part", icon: "list-ordered", editor: true, run: () => this.series() },
       { id: "translate", group: "This post", name: "Translation (বাংলা ⇄ English)", icon: "languages", editor: true, run: () => this.translation() },
@@ -684,6 +686,15 @@ export default class SitePlugin extends Plugin {
       photos: this.photosIn(post).map(f => f.name),
     };
     new DetailsModal(this.app, post, fm, options, collectTags(this.app, this.path("input") + "/"), focus, extras).open();
+  }
+
+  /** The whole post as cards — heading, paragraph, photo, block, moment — to drag into a new order. */
+  postStructure(editor: Editor) {
+    const post = this.needPost();
+    if (!post) return;
+    const structure = parseStructure(editor.getValue());
+    if (structure.segments.length < 2) return new Notice("This post has only one piece — nothing to reorder yet.");
+    new StructureModal(this, editor, post, structure).open();
   }
 
   /** From the checklist: jump to an issue in the post, opening its ✎ form when it has one. */
@@ -1126,6 +1137,155 @@ function insert(editor: Editor, text: string, range?: Range) {
 }
 
 // ==================================================================== modals
+
+const SEGMENT_ICONS: Record<SegmentKind, string> = {
+  heading: "heading", paragraph: "pilcrow", list: "list", code: "code", table: "table",
+  quote: "quote", divider: "minus", photo: "image", block: "blocks", moment: "map-pin", html: "code-xml",
+};
+
+/** Post structure: every top-level piece as a card, dragged (or nudged with
+ *  ↑ ↓) into a new order. Save rewrites the body in one editor transaction,
+ *  so one undo puts it back; the front matter never moves. A moment card
+ *  carries everything written under it, as the site draws it. */
+class StructureModal extends Modal {
+  private order: number[];
+  private original: string;
+  private listEl!: HTMLElement;
+  private noteEl!: HTMLElement;
+  private filtering = false;
+
+  constructor(private plugin: SitePlugin, private editor: Editor, private post: Post,
+    private structure: ReturnType<typeof parseStructure>) {
+    super(plugin.app);
+    this.order = structure.segments.map(s => s.id);
+    this.original = editor.getValue();
+  }
+
+  onOpen() {
+    this.setTitle("Post structure");
+    this.modalEl.addClass("hs-modal", "hs-structure");
+    const el = this.contentEl;
+    el.createDiv({ cls: "hs-hint", text: "Drag a card by its handle to move that piece. A moment takes everything written under it. Nothing changes until Save." });
+    const search = el.createEl("input", {
+      cls: "hs-block-search", attr: { type: "search", placeholder: "Find a piece…" },
+    });
+    this.noteEl = el.createDiv("hs-hint");
+    this.listEl = el.createDiv("hs-structure-list");
+    this.draw();
+    search.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      this.filtering = !!q;
+      this.noteEl.setText(q ? "Showing matches only — clear the search to drag pieces." : "");
+      for (const card of Array.from(this.listEl.children) as HTMLElement[]) {
+        const seg = this.structure.segments[Number(card.dataset.id)];
+        card.toggleClass("is-hidden", !!q && !`${seg.kind} ${seg.label} ${seg.snippet}`.toLowerCase().includes(q));
+      }
+    });
+    new Setting(el)
+      .addButton(b => b.setButtonText("Cancel").onClick(() => this.close()))
+      .addButton(b => b.setButtonText("Save order").setCta().onClick(() => this.save()));
+  }
+
+  private draw() {
+    this.listEl.empty();
+    for (const id of this.order) this.listEl.appendChild(this.card(this.structure.segments[id]));
+  }
+
+  private card(seg: Segment): HTMLElement {
+    const card = createDiv("hs-structure-card");
+    card.dataset.id = String(seg.id);
+    const handle = card.createSpan("hs-structure-handle");
+    setIcon(handle, "grip-vertical");
+    handle.setAttribute("aria-label", `Drag to move: ${seg.label}`);
+    const thumb = seg.photo ? this.plugin.photoUrl(this.post.file, seg.photo) : null;
+    if (thumb) card.createEl("img", { cls: "hs-structure-thumb", attr: { src: thumb, alt: "" } });
+    const main = card.createDiv("hs-structure-main");
+    const head = main.createDiv("hs-structure-head");
+    setIcon(head.createSpan("hs-structure-icon"), SEGMENT_ICONS[seg.kind]);
+    head.createSpan({ cls: "hs-structure-label", text: seg.label });
+    head.createSpan({ cls: "hs-structure-kind", text: seg.kind });
+    if (seg.snippet && seg.snippet !== seg.label) main.createDiv({ cls: "hs-structure-snippet", text: seg.snippet });
+    const moves = card.createDiv("hs-structure-moves");
+    for (const [icon, by, label] of [["chevron-up", -1, "Move up"], ["chevron-down", 1, "Move down"]] as const) {
+      const btn = moves.createEl("button", { cls: "hs-structure-move", attr: { type: "button", "aria-label": label } });
+      setIcon(btn, icon);
+      btn.onclick = () => this.nudge(seg.id, by);
+    }
+    handle.addEventListener("pointerdown", e => this.drag(e, card, handle));
+    return card;
+  }
+
+  private nudge(id: number, by: number) {
+    if (this.filtering) return;
+    const at = this.order.indexOf(id);
+    const to = at + by;
+    if (to < 0 || to >= this.order.length) return;
+    [this.order[at], this.order[to]] = [this.order[to], this.order[at]];
+    this.draw();
+    this.listEl.children[to]?.scrollIntoView({ block: "nearest" });
+  }
+
+  /** Pointer drag on the handle: the card follows the finger, neighbours
+   *  make room live, and the list auto-scrolls near its edges. */
+  private drag(e: PointerEvent, card: HTMLElement, handle: HTMLElement) {
+    if (this.filtering) return;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    const list = this.listEl;
+    const grab = e.clientY - card.getBoundingClientRect().top; // where in the card the finger took hold
+    let translate = 0;
+    let scrollBy = 0;
+    card.addClass("is-dragging");
+    const timer = window.setInterval(() => { if (scrollBy) list.scrollTop += scrollBy; }, 16);
+
+    const move = (ev: PointerEvent) => {
+      const rect = card.getBoundingClientRect();
+      const mid = ev.clientY - grab + rect.height / 2;
+      // Swap with a neighbour once the dragged card's middle passes theirs.
+      const cards = Array.from(list.children) as HTMLElement[];
+      const at = cards.indexOf(card);
+      const prev = cards[at - 1], next = cards[at + 1];
+      if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) list.insertBefore(card, prev);
+      else if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) list.insertBefore(next, card);
+      // Keep the card under the finger: layout top is the painted top minus
+      // the transform already applied.
+      const layoutTop = card.getBoundingClientRect().top - translate;
+      translate = ev.clientY - grab - layoutTop;
+      card.style.transform = `translateY(${translate}px)`;
+      const box = list.getBoundingClientRect();
+      scrollBy = ev.clientY < box.top + 48 ? -8 : ev.clientY > box.bottom - 48 ? 8 : 0;
+    };
+    const up = () => {
+      window.clearInterval(timer);
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+      card.removeClass("is-dragging");
+      card.style.transform = "";
+      this.order = (Array.from(list.children) as HTMLElement[]).map(c => Number(c.dataset.id));
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  }
+
+  private save() {
+    if (this.editor.getValue() !== this.original) {
+      this.noteEl.setText("The post changed while this was open, so nothing was saved. Close this and open Post structure again.");
+      this.noteEl.addClass("is-warn");
+      return;
+    }
+    const text = assemble(this.structure, this.order);
+    this.close();
+    if (text === this.original) return;
+    const end = this.editor.offsetToPos(this.original.length);
+    this.editor.transaction({ changes: [{ from: { line: 0, ch: 0 }, to: end, text }] });
+    this.editor.focus();
+    new Notice("Post reordered. Undo puts it back.");
+  }
+
+  onClose() { this.contentEl.empty(); }
+}
 
 class ActionModal extends FuzzySuggestModal<Action> {
   constructor(app: App, private actions: Action[], private pick: (a: Action) => void) {

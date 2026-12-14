@@ -8447,8 +8447,8 @@ function cleanUrl(href) {
   }
   return href;
 }
-function splitCells(tableRow, count2) {
-  const row = tableRow.replace(other.findPipe, (match, offset, str2) => {
+function splitCells(tableRow2, count2) {
+  const row = tableRow2.replace(other.findPipe, (match, offset, str2) => {
     let escaped = false;
     let curr = offset;
     while (--curr >= 0 && str2[curr] === "\\") escaped = !escaped;
@@ -14992,9 +14992,9 @@ function smartPaste(pasted, selection = "") {
   if (!pasted.trim() || pasted.includes("<?!")) return null;
   const u = oneUrl(pasted);
   if (u) {
-    const words = selection.trim();
-    if (words && !words.includes("\n")) {
-      return { text: `[${words.replace(/([[\]])/g, "\\$1")}](${u.href})`, inline: true };
+    const words2 = selection.trim();
+    if (words2 && !words2.includes("\n")) {
+      return { text: `[${words2.replace(/([[\]])/g, "\\$1")}](${u.href})`, inline: true };
     }
     if (selection) return null;
     return youtube(u) ?? spotify(u) ?? maps(u) ?? codepen(u) ?? figma(u) ?? linkcard(u);
@@ -15294,6 +15294,254 @@ function fromTiff2(v, tiff) {
   return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
 }
 
+// src/structure.ts
+var PHOTO_LAYOUTS3 = /* @__PURE__ */ new Set(["photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story"]);
+function linesOf(body) {
+  const out = [];
+  let pos2 = 0;
+  for (const part of body.split("\n")) {
+    const to = Math.min(body.length, pos2 + part.length + 1);
+    out.push({ text: part, from: pos2, to });
+    pos2 = to;
+  }
+  if (body.endsWith("\n") || body === "") out.pop();
+  return out;
+}
+var blank = (l) => !l.text.trim();
+var fenceStart = (l) => /^\s{0,3}(```+|~~~+)/.exec(l.text);
+var heading3 = (l) => /^\s{0,3}(#{1,6})\s+(.*)$/.exec(l.text);
+var divider = (l) => /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(l.text);
+var listItem = (l) => /^\s*(?:[-*+]|\d{1,9}[.)])\s+/.test(l.text);
+var quoteLine = (l) => /^\s{0,3}>/.test(l.text);
+var tableRow = (l) => /^\s*\|.*\|\s*$/.test(l.text) || /^\s*[^|]+\|[^|]+\s*$/.test(l.text);
+var tableSep = (l) => /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(l.text) && l.text.includes("-");
+var htmlStart = (l) => /^\s{0,3}<\/?[A-Za-z][^>]*>?/.test(l.text) && !/^\s{0,3}<\?!/.test(l.text);
+var indented = (l) => /^(?: {4}|\t)/.test(l.text);
+function tagAt(l) {
+  const m = /^\s{0,3}<\?!(\/?)\s*([a-z][a-z-]*)/.exec(l.text);
+  return m ? { name: m[2], close: !!m[1] } : null;
+}
+function shortcodeEnd(lines3, i) {
+  const first = lines3[i].text;
+  const open = /<\?!/.exec(first);
+  if (!open || first.slice(0, open.index).trim()) return -1;
+  const name = tagAt(lines3[i]).name;
+  let depth = 0;
+  for (let j = i; j < lines3.length; j++) {
+    const tags = [...lines3[j].text.matchAll(/<\?!(\/?)\s*([a-z][a-z-]*)((?:"[^"]*"|[^"?]|\?(?!>))*)\?>/g)];
+    for (const t of tags) {
+      if (t[2] !== name) continue;
+      const self2 = /\/\s*$/.test(t[3]);
+      if (t[1]) depth--;
+      else if (!self2) depth++;
+      if (depth <= 0) {
+        const after = lines3[j].text.slice((t.index ?? 0) + t[0].length);
+        return after.trim() ? -1 : j + 1;
+      }
+    }
+    if (j === i && !tags.length) {
+      continue;
+    }
+  }
+  return lines3.length;
+}
+function words(s, max = 80) {
+  const t = s.replace(/<\?![\s\S]*?\?>/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#>*`_~|-]/g, " ").replace(/\s+/g, " ").trim();
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + "\u2026" : t;
+}
+function argOf(text2, key) {
+  const open = /<\?![^>]*?\?>/.exec(text2)?.[0] ?? "";
+  const m = new RegExp(`\\b${key}="([^"]*)"`).exec(open) ?? new RegExp(`\\b${key}=(\\S+)`).exec(open);
+  return m?.[1];
+}
+function titleOf(text2) {
+  const open = /<\?!\s*[a-z-]+\s+"([^"]+)"/.exec(text2);
+  return open?.[1];
+}
+function photoOf(text2) {
+  const named = argOf(text2, "photo");
+  if (named) return named;
+  const line = text2.split("\n").map((l) => l.trim()).find((l) => /\.(jpe?g|png|webp|gif|avif)\b/i.test(l) && !l.startsWith("<?!"));
+  if (line) return line.split("|")[0].replace(/^@\s*/, "").trim().split(/\s+/)[0];
+  const pos2 = /<\?!\s*[a-z-]+\s+([\w./-]+\.(?:jpe?g|png|webp|gif|avif))\b/i.exec(text2);
+  return pos2?.[1];
+}
+function describe(kind3, text2) {
+  const body = text2.replace(/\n+$/, "");
+  switch (kind3) {
+    case "heading": {
+      const m = /^\s{0,3}#{1,6}\s+(.*)$/m.exec(body) ?? /^(.*)\n[=-]+\s*$/.exec(body);
+      return { label: words(m?.[1] ?? body) || "Heading", snippet: "" };
+    }
+    case "moment": {
+      const title = titleOf(body) ?? "Moment";
+      const date2 = argOf(body, "date");
+      const rest = body.slice(body.indexOf("?>") + 2);
+      return {
+        label: date2 ? `${title} \xB7 ${date2}` : title,
+        snippet: words(rest),
+        photo: photoOf(body)
+      };
+    }
+    case "photo":
+      return { label: "Photo", snippet: words(argOf(body, "alt") ?? body), photo: photoOf(body) };
+    case "block": {
+      const name = /<\?!\s*([a-z][a-z-]*)/.exec(body)?.[1] ?? "block";
+      const title = titleOf(body) ?? argOf(body, "title");
+      return { label: title ? `${name} \u2014 ${words(title, 50)}` : name, snippet: words(body), photo: photoOf(body) };
+    }
+    case "code": {
+      const lang = /^\s{0,3}(?:```+|~~~+)\s*(\S*)/.exec(body)?.[1];
+      return { label: lang ? `Code (${lang})` : "Code", snippet: words(body.split("\n").slice(1).join(" ")) };
+    }
+    case "list":
+      return { label: "List", snippet: words(body) };
+    case "table":
+      return { label: "Table", snippet: words(body.split("\n")[0] ?? "") };
+    case "quote":
+      return { label: "Quote", snippet: words(body) };
+    case "divider":
+      return { label: "Divider", snippet: "" };
+    case "html":
+      return { label: "HTML", snippet: words(body) };
+    default:
+      return { label: words(body, 60) || "Paragraph", snippet: words(body) };
+  }
+}
+function parseStructure(text2) {
+  const fm = /^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/.exec(text2);
+  let head = fm ? fm[0] : "";
+  const body = text2.slice(head.length);
+  const lines3 = linesOf(body);
+  let start = 0;
+  while (start < lines3.length && blank(lines3[start])) start++;
+  if (start) head += body.slice(0, lines3[start].from);
+  const raw = [];
+  let i = start;
+  const push = (kind3, fromLine, toLine) => {
+    let end = toLine;
+    while (end < lines3.length && blank(lines3[end])) end++;
+    raw.push({ kind: kind3, from: lines3[fromLine].from, to: end < lines3.length ? lines3[end].from : body.length });
+    return end;
+  };
+  while (i < lines3.length) {
+    const l = lines3[i];
+    const tag2 = tagAt(l);
+    if (tag2 && !tag2.close) {
+      const end = shortcodeEnd(lines3, i);
+      if (end > i) {
+        if (tag2.name === "moment") {
+          let j2 = end;
+          while (j2 < lines3.length) {
+            const t = tagAt(lines3[j2]);
+            if (t && !t.close && t.name === "moment" && shortcodeEnd(lines3, j2) > j2) break;
+            const f = fenceStart(lines3[j2]);
+            if (f) {
+              j2++;
+              while (j2 < lines3.length && !(fenceStart(lines3[j2])?.[1][0] === f[1][0])) j2++;
+            }
+            j2++;
+          }
+          i = push("moment", i, j2);
+        } else {
+          i = push(PHOTO_LAYOUTS3.has(tag2.name) ? "photo" : tag2.name === "divider" ? "divider" : "block", i, end);
+        }
+        continue;
+      }
+    }
+    const fence = fenceStart(l);
+    if (fence) {
+      let j2 = i + 1;
+      while (j2 < lines3.length && fenceStart(lines3[j2])?.[1][0] !== fence[1][0]) j2++;
+      i = push("code", i, Math.min(j2 + 1, lines3.length));
+      continue;
+    }
+    if (heading3(l)) {
+      i = push("heading", i, i + 1);
+      continue;
+    }
+    if (divider(l)) {
+      i = push("divider", i, i + 1);
+      continue;
+    }
+    if (i + 1 < lines3.length && tableRow(l) && tableSep(lines3[i + 1])) {
+      let j2 = i + 2;
+      while (j2 < lines3.length && tableRow(lines3[j2]) && !blank(lines3[j2])) j2++;
+      i = push("table", i, j2);
+      continue;
+    }
+    if (listItem(l)) {
+      let j2 = i + 1;
+      const cont = (l2) => /^(?: {2,}|\t)/.test(l2.text);
+      while (j2 < lines3.length) {
+        if (listItem(lines3[j2]) || cont(lines3[j2])) {
+          j2++;
+          continue;
+        }
+        if (blank(lines3[j2])) {
+          let k = j2;
+          while (k < lines3.length && blank(lines3[k])) k++;
+          if (k < lines3.length && (listItem(lines3[k]) || cont(lines3[k]))) {
+            j2 = k;
+            continue;
+          }
+        }
+        break;
+      }
+      i = push("list", i, j2);
+      continue;
+    }
+    if (quoteLine(l)) {
+      let j2 = i + 1;
+      while (j2 < lines3.length && (quoteLine(lines3[j2]) || !blank(lines3[j2]) && !heading3(lines3[j2]) && !fenceStart(lines3[j2]))) j2++;
+      i = push("quote", i, j2);
+      continue;
+    }
+    if (htmlStart(l)) {
+      let j2 = i + 1;
+      while (j2 < lines3.length && !blank(lines3[j2])) j2++;
+      i = push("html", i, j2);
+      continue;
+    }
+    if (indented(l)) {
+      let j2 = i + 1;
+      while (j2 < lines3.length && (indented(lines3[j2]) || blank(lines3[j2]))) j2++;
+      i = push("code", i, j2);
+      continue;
+    }
+    let j = i + 1;
+    let kind3 = "paragraph";
+    while (j < lines3.length && !blank(lines3[j])) {
+      if (/^\s{0,3}(=+|-+)\s*$/.test(lines3[j].text) && j === i + 1) {
+        kind3 = "heading";
+        j++;
+        break;
+      }
+      if (heading3(lines3[j]) || fenceStart(lines3[j]) || divider(lines3[j]) || listItem(lines3[j]) || quoteLine(lines3[j])) break;
+      const t = tagAt(lines3[j]);
+      if (t && !t.close && shortcodeEnd(lines3, j) > j) break;
+      if (j + 1 < lines3.length && tableRow(lines3[j]) && tableSep(lines3[j + 1])) break;
+      j++;
+    }
+    i = push(kind3, i, j);
+  }
+  const segments = raw.map((r, id) => {
+    const segText = body.slice(r.from, r.to);
+    return { id, kind: r.kind, ...describe(r.kind, segText), text: segText };
+  });
+  return { head, segments };
+}
+function assemble(structure, order) {
+  const byId = new Map(structure.segments.map((s) => [s.id, s]));
+  const picked = order.map((id) => byId.get(id)).filter((s) => !!s);
+  const original = structure.segments.every((s, n) => order[n] === s.id) && order.length === structure.segments.length;
+  if (original) return structure.head + picked.map((s) => s.text).join("");
+  const last = structure.segments[structure.segments.length - 1];
+  const finalNewline = !last || /\n$/.test(last.text) ? "\n" : "";
+  const cores = picked.map((s) => s.text.replace(/\s+$/, ""));
+  return structure.head + cores.join("\n\n") + (cores.length ? finalNewline : "");
+}
+
 // src/main.ts
 var DEFAULTS = {
   siteRoot: "",
@@ -15563,6 +15811,7 @@ var SitePlugin = class extends import_obsidian14.Plugin {
       { id: "check", group: "Publish", name: "Check the post (photos, alt text, links)", icon: "list-checks", editor: true, run: () => this.checkPost(false) },
       { id: "github-publish", group: "Publish", name: "Publish with GitHub (no GitSync needed)", icon: "github", editor: true, run: () => this.publishGithub() },
       { id: "details", group: "This post", name: "Post details (title, description, tags \u2026)", icon: "list", editor: true, top: true, run: () => this.postDetails() },
+      { id: "structure", group: "This post", name: "Post structure (drag pieces into order)", icon: "list-tree", editor: true, run: (e) => this.postStructure(e) },
       { id: "cover", group: "This post", name: "Choose the cover photo", icon: "image", editor: true, run: () => this.chooseCover() },
       { id: "series", group: "This post", name: "Series: add to one or change the part", icon: "list-ordered", editor: true, run: () => this.series() },
       { id: "translate", group: "This post", name: "Translation (\u09AC\u09BE\u0982\u09B2\u09BE \u21C4 English)", icon: "languages", editor: true, run: () => this.translation() },
@@ -15916,6 +16165,14 @@ ${failed.join("\n")}`, 0);
       photos: this.photosIn(post).map((f) => f.name)
     };
     new DetailsModal(this.app, post, fm, options2, collectTags(this.app, this.path("input") + "/"), focus, extras).open();
+  }
+  /** The whole post as cards — heading, paragraph, photo, block, moment — to drag into a new order. */
+  postStructure(editor) {
+    const post = this.needPost();
+    if (!post) return;
+    const structure = parseStructure(editor.getValue());
+    if (structure.segments.length < 2) return new import_obsidian14.Notice("This post has only one piece \u2014 nothing to reorder yet.");
+    new StructureModal(this, editor, post, structure).open();
   }
   /** From the checklist: jump to an issue in the post, opening its ✎ form when it has one. */
   async openIssue(post, issue, addPhotos = false) {
@@ -16331,6 +16588,148 @@ function insert(editor, text2, range) {
   editor.setCursor(editor.offsetToPos(editor.posToOffset(cur) + target));
   editor.focus();
 }
+var SEGMENT_ICONS = {
+  heading: "heading",
+  paragraph: "pilcrow",
+  list: "list",
+  code: "code",
+  table: "table",
+  quote: "quote",
+  divider: "minus",
+  photo: "image",
+  block: "blocks",
+  moment: "map-pin",
+  html: "code-xml"
+};
+var StructureModal = class extends import_obsidian14.Modal {
+  constructor(plugin, editor, post, structure) {
+    super(plugin.app);
+    this.plugin = plugin;
+    this.editor = editor;
+    this.post = post;
+    this.structure = structure;
+    this.filtering = false;
+    this.order = structure.segments.map((s) => s.id);
+    this.original = editor.getValue();
+  }
+  onOpen() {
+    this.setTitle("Post structure");
+    this.modalEl.addClass("hs-modal", "hs-structure");
+    const el = this.contentEl;
+    el.createDiv({ cls: "hs-hint", text: "Drag a card by its handle to move that piece. A moment takes everything written under it. Nothing changes until Save." });
+    const search = el.createEl("input", {
+      cls: "hs-block-search",
+      attr: { type: "search", placeholder: "Find a piece\u2026" }
+    });
+    this.noteEl = el.createDiv("hs-hint");
+    this.listEl = el.createDiv("hs-structure-list");
+    this.draw();
+    search.addEventListener("input", () => {
+      const q3 = search.value.trim().toLowerCase();
+      this.filtering = !!q3;
+      this.noteEl.setText(q3 ? "Showing matches only \u2014 clear the search to drag pieces." : "");
+      for (const card of Array.from(this.listEl.children)) {
+        const seg = this.structure.segments[Number(card.dataset.id)];
+        card.toggleClass("is-hidden", !!q3 && !`${seg.kind} ${seg.label} ${seg.snippet}`.toLowerCase().includes(q3));
+      }
+    });
+    new import_obsidian14.Setting(el).addButton((b) => b.setButtonText("Cancel").onClick(() => this.close())).addButton((b) => b.setButtonText("Save order").setCta().onClick(() => this.save()));
+  }
+  draw() {
+    this.listEl.empty();
+    for (const id of this.order) this.listEl.appendChild(this.card(this.structure.segments[id]));
+  }
+  card(seg) {
+    const card = createDiv("hs-structure-card");
+    card.dataset.id = String(seg.id);
+    const handle = card.createSpan("hs-structure-handle");
+    (0, import_obsidian14.setIcon)(handle, "grip-vertical");
+    handle.setAttribute("aria-label", `Drag to move: ${seg.label}`);
+    const thumb = seg.photo ? this.plugin.photoUrl(this.post.file, seg.photo) : null;
+    if (thumb) card.createEl("img", { cls: "hs-structure-thumb", attr: { src: thumb, alt: "" } });
+    const main = card.createDiv("hs-structure-main");
+    const head = main.createDiv("hs-structure-head");
+    (0, import_obsidian14.setIcon)(head.createSpan("hs-structure-icon"), SEGMENT_ICONS[seg.kind]);
+    head.createSpan({ cls: "hs-structure-label", text: seg.label });
+    head.createSpan({ cls: "hs-structure-kind", text: seg.kind });
+    if (seg.snippet && seg.snippet !== seg.label) main.createDiv({ cls: "hs-structure-snippet", text: seg.snippet });
+    const moves = card.createDiv("hs-structure-moves");
+    for (const [icon3, by, label] of [["chevron-up", -1, "Move up"], ["chevron-down", 1, "Move down"]]) {
+      const btn = moves.createEl("button", { cls: "hs-structure-move", attr: { type: "button", "aria-label": label } });
+      (0, import_obsidian14.setIcon)(btn, icon3);
+      btn.onclick = () => this.nudge(seg.id, by);
+    }
+    handle.addEventListener("pointerdown", (e) => this.drag(e, card, handle));
+    return card;
+  }
+  nudge(id, by) {
+    if (this.filtering) return;
+    const at = this.order.indexOf(id);
+    const to = at + by;
+    if (to < 0 || to >= this.order.length) return;
+    [this.order[at], this.order[to]] = [this.order[to], this.order[at]];
+    this.draw();
+    this.listEl.children[to]?.scrollIntoView({ block: "nearest" });
+  }
+  /** Pointer drag on the handle: the card follows the finger, neighbours
+   *  make room live, and the list auto-scrolls near its edges. */
+  drag(e, card, handle) {
+    if (this.filtering) return;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    const list4 = this.listEl;
+    const grab = e.clientY - card.getBoundingClientRect().top;
+    let translate = 0;
+    let scrollBy = 0;
+    card.addClass("is-dragging");
+    const timer = window.setInterval(() => {
+      if (scrollBy) list4.scrollTop += scrollBy;
+    }, 16);
+    const move = (ev) => {
+      const rect = card.getBoundingClientRect();
+      const mid = ev.clientY - grab + rect.height / 2;
+      const cards = Array.from(list4.children);
+      const at = cards.indexOf(card);
+      const prev = cards[at - 1], next = cards[at + 1];
+      if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) list4.insertBefore(card, prev);
+      else if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) list4.insertBefore(next, card);
+      const layoutTop = card.getBoundingClientRect().top - translate;
+      translate = ev.clientY - grab - layoutTop;
+      card.style.transform = `translateY(${translate}px)`;
+      const box = list4.getBoundingClientRect();
+      scrollBy = ev.clientY < box.top + 48 ? -8 : ev.clientY > box.bottom - 48 ? 8 : 0;
+    };
+    const up = () => {
+      window.clearInterval(timer);
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+      card.removeClass("is-dragging");
+      card.style.transform = "";
+      this.order = Array.from(list4.children).map((c) => Number(c.dataset.id));
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  }
+  save() {
+    if (this.editor.getValue() !== this.original) {
+      this.noteEl.setText("The post changed while this was open, so nothing was saved. Close this and open Post structure again.");
+      this.noteEl.addClass("is-warn");
+      return;
+    }
+    const text2 = assemble(this.structure, this.order);
+    this.close();
+    if (text2 === this.original) return;
+    const end = this.editor.offsetToPos(this.original.length);
+    this.editor.transaction({ changes: [{ from: { line: 0, ch: 0 }, to: end, text: text2 }] });
+    this.editor.focus();
+    new import_obsidian14.Notice("Post reordered. Undo puts it back.");
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
 var ActionModal = class extends import_obsidian14.FuzzySuggestModal {
   constructor(app, actions, pick) {
     super(app);
