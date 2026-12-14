@@ -89,7 +89,10 @@ public sealed class StatsShortcode : Block
 /// unit="ft" (default) or "m". The peak is labelled with its height and how
 /// many floors that is (10 ft / 3 m a floor), and a 45-floor building stands
 /// beside the profile at the same scale, so the hill towers over it honestly.
-/// &lt;?! elevation title="দেবতা পাহাড়" unit="ft" ?&gt;
+/// note="..." is the writer's own words about the climb, set in a margin
+/// note on the right of the graph (under it when narrow), never over the
+/// hill; no steepness words are generated.
+/// &lt;?! elevation title="দেবতা পাহাড়" unit="ft" note="বৃষ্টি হলে এই নামা প্রাণঘাতী।" ?&gt;
 /// থুইসা পাড়া | 1200 | 0
 /// চূড়া | 1900 | 1.2
 /// ভেলাখুম | 700 | 1.5
@@ -152,33 +155,26 @@ public sealed class ElevationShortcode : Block
         // Steepest segment: by real angle with distances, else biggest change
         // as a share of the peak. Mirrors steepestSegment in elevation.ts.
         double perKm = unit == "ft" ? 3280.84 : 1000;
-        int steepAt = 0; double steepAngle = -1, steepShare = -1, steepChange = 0;
+        int steepAt = 0; double steepAngle = -1, steepShare = -1;
         for (int i = 0; i + 1 < points.Count; i++)
         {
             double change = points[i + 1].Value - points[i].Value;
             double share = Math.Abs(change) / peak;
             double angle = byKm ? Math.Atan(Math.Abs(change) / ((points[i + 1].Km!.Value - points[i].Km!.Value) * perKm)) * 180 / Math.PI : -1;
             if (byKm ? angle > steepAngle : share > steepShare)
-            { steepAt = i; steepAngle = angle; steepShare = share; steepChange = change; }
+            { steepAt = i; steepAngle = angle; steepShare = share; }
         }
-        string tier = Kit.T(doc, "block.elevation-tier-" + (byKm
-            ? (steepAngle >= 45 ? "near" : steepAngle >= 25 ? "very" : steepAngle >= 12 ? "steep" : "gentle")
-            : (steepShare >= 0.6 ? "near" : steepShare >= 0.4 ? "very" : steepShare >= 0.2 ? "steep" : "gentle")));
-        bool down = steepChange < 0;
-        string steepLabel = byKm
-            ? Kit.T(doc, down ? "block.elevation-steep-descent" : "block.elevation-steep-ascent",
-                ("tier", tier), ("angle", (int)Math.Round(steepAngle)))
-            : Kit.T(doc, down ? "block.elevation-drop" : "block.elevation-rise",
-                ("tier", tier),
-                ("drop", Site.Lang.Digits(((long)Math.Round(Math.Abs(steepChange))).ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture), lang)),
-                ("unit", Kit.T(doc, unit == "ft" ? "block.elevation-ft" : "block.elevation-m")));
-        string comment = Kit.T(doc, down ? "block.elevation-comment-descent" : "block.elevation-comment-ascent",
-            ("from", points[steepAt].Name), ("to", points[steepAt + 1].Name), ("tier", tier));
+        // Only the bare angle rides on the red segment; words about how
+        // risky it felt are the writer's own note="...".
+        string? steepLabel = byKm
+            ? Site.Lang.Digits(((int)Math.Round(steepAngle)).ToString(), lang) + "°"
+            : null;
 
         string line = string.Join(" ", points.Select((p, i) => $"{Kit.Num(X(i))},{Kit.Num(Y(p.Value))}"));
-        var sb = new StringBuilder("<div class=\"blk blk-elevation\">");
+        string? note = a.Get("note");
+        var sb = new StringBuilder(note is null ? "<div class=\"blk blk-elevation\">" : "<div class=\"blk blk-elevation has-note\">");
         if (a.Get("title", 0) is { } title) sb.Append($"<p class=\"elev-title\">{Kit.Esc(title)}</p>");
-        sb.Append($"<p class=\"elev-comment\">{Kit.Esc(comment)}</p>");
+        sb.Append("<div class=\"elev-body\">");
         sb.Append($"<svg class=\"elev-svg\" viewBox=\"0 0 640 300\" role=\"img\" aria-label=\"{Kit.Esc(height)} — {Kit.Esc(floors)}\">");
         double bTop = Y(building);
         sb.Append($"<rect class=\"elev-building\" x=\"{Kit.Num(bx)}\" y=\"{Kit.Num(bTop)}\" width=\"{Kit.Num(bw)}\" height=\"{Kit.Num(ground - bTop)}\"/>");
@@ -190,7 +186,8 @@ public sealed class ElevationShortcode : Block
         sb.Append($"<polyline class=\"elev-line\" points=\"{line}\"/>");
         double smx = (X(steepAt) + X(steepAt + 1)) / 2, smy = (Y(points[steepAt].Value) + Y(points[steepAt + 1].Value)) / 2;
         sb.Append($"<line class=\"elev-steep\" x1=\"{Kit.Num(X(steepAt))}\" y1=\"{Kit.Num(Y(points[steepAt].Value))}\" x2=\"{Kit.Num(X(steepAt + 1))}\" y2=\"{Kit.Num(Y(points[steepAt + 1].Value))}\"/>");
-        sb.Append($"<text class=\"elev-steep-label\" x=\"{Kit.Num(Math.Min(Math.Max(smx + 30, 170), 480))}\" y=\"{Kit.Num(smy + 22)}\" text-anchor=\"middle\">{Kit.Esc(steepLabel)}</text>");
+        if (steepLabel is not null)
+            sb.Append($"<text class=\"elev-steep-label\" x=\"{Kit.Num(Math.Min(Math.Max(smx + 30, 170), 480))}\" y=\"{Kit.Num(smy + 22)}\" text-anchor=\"middle\">{Kit.Esc(steepLabel)}</text>");
         for (int i = 0; i < points.Count; i++)
             if (i != peakAt) sb.Append($"<circle class=\"elev-dot\" cx=\"{Kit.Num(X(i))}\" cy=\"{Kit.Num(Y(points[i].Value))}\" r=\"3\"/>");
         sb.Append($"<line class=\"elev-ground\" x1=\"8\" y1=\"{Kit.Num(ground)}\" x2=\"632\" y2=\"{Kit.Num(ground)}\"/>");
@@ -203,7 +200,9 @@ public sealed class ElevationShortcode : Block
         sb.Append($"<text class=\"elev-floors\" x=\"{Kit.Num(lx)}\" y=\"{Kit.Num(py + 16)}\" text-anchor=\"{anchor}\">{Kit.Esc(floors)}</text>");
         for (int i = 0; i < points.Count; i++)
             sb.Append($"<text class=\"elev-place\" x=\"{Kit.Num(Math.Min(Math.Max(X(i), 70), 610))}\" y=\"{Kit.Num(ground + 22)}\" text-anchor=\"middle\">{Kit.Esc(points[i].Name)}</text>");
-        return sb.Append("</svg></div>").ToString();
+        sb.Append("</svg>");
+        if (note is not null) sb.Append($"<aside class=\"elev-note\">{Kit.Esc(note)}</aside>");
+        return sb.Append("</div></div>").ToString();
     }
 }
 

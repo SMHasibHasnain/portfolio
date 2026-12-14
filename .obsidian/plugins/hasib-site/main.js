@@ -7792,9 +7792,10 @@ var BLOCK_HELP = {
     about: "a hill profile, measured in building floors",
     options: [
       opt("title", "\u09A6\u09C7\u09AC\u09A4\u09BE \u09AA\u09BE\u09B9\u09BE\u09A1\u09BC", "the heading above the profile", 0),
-      opt("unit", "ft", "ft or m \u2014 the heights' unit (ft if left out)")
+      opt("unit", "ft", "ft or m \u2014 the heights' unit (ft if left out)"),
+      opt("note", "\u09AC\u09C3\u09B7\u09CD\u099F\u09BF \u09B9\u09B2\u09C7 \u098F\u0987 \u09A8\u09BE\u09AE\u09BE \u09AA\u09CD\u09B0\u09BE\u09A3\u0998\u09BE\u09A4\u09C0\u0964 \u09A6\u09A1\u09BC\u09BF \u09A7\u09B0\u09C7 \u09A8\u09BE\u09AE\u09A4\u09C7 \u09B9\u09AF\u09BC\u0964", "your own words about the climb, in a margin note on the right \u2014 nothing is written for you")
     ],
-    inside: "One place per line: place | height, or place | height | km-from-start on every line to space places by distance (steep drops then look steep, with the angle in red). The highest point is labelled in floors, and a 45-floor building stands beside it at the same scale.",
+    inside: "One place per line: place | height, or place | height | km-from-start on every line to space places by distance (steep drops then look steep, angle in red). The highest point is labelled in floors, a 45-floor building stands beside it at the same scale, and note= sits on the right, never over the hill.",
     example: "\u09A5\u09C1\u0987\u09B8\u09BE \u09AA\u09BE\u09A1\u09BC\u09BE | 1200 | 0\n\u099A\u09C2\u09A1\u09BC\u09BE | 1900 | 1.2\n\u09AD\u09C7\u09B2\u09BE\u0996\u09C1\u09AE | 700 | 1.5\n\u0986\u09AE\u09BF\u09AF\u09BC\u09BE\u0996\u09C1\u09AE | 650 | 2.2"
   },
   receipt: {
@@ -11137,8 +11138,7 @@ function steepestSegment(points, unit) {
     const runKm = points[i].km !== void 0 ? points[i + 1].km - points[i].km : null;
     const angle = runKm !== null && runKm > 0 ? Math.atan(Math.abs(change) / (runKm * perKm)) * 180 / Math.PI : null;
     const share = Math.abs(change) / peak;
-    const tier = angle !== null ? angle >= 45 ? "near" : angle >= 25 ? "very" : angle >= 12 ? "steep" : "gentle" : share >= 0.6 ? "near" : share >= 0.4 ? "very" : share >= 0.2 ? "steep" : "gentle";
-    const seg = { index: i, from: points[i].name, to: points[i + 1].name, change, angle, share, tier };
+    const seg = { index: i, from: points[i].name, to: points[i + 1].name, change, angle, share };
     if (!best || (angle !== null && best.angle !== null ? angle > best.angle : share > best.share)) best = seg;
   }
   return best;
@@ -11490,10 +11490,7 @@ var Renderer = class {
         const peak = Math.max(...parsed2.points.map((p) => p.value));
         const dig = (s2) => this.input.lang === "bn" ? s2.replace(/\d/g, (d) => "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF"[+d]) : s2;
         const steep = steepestSegment(parsed2.points, unit);
-        const tier = T(`block.elevation-tier-${steep.tier}`);
-        const down = steep.change < 0;
-        const steepLabel = steep.angle !== null ? T(down ? "block.elevation-steep-descent" : "block.elevation-steep-ascent").replace("{tier}", tier).replace("{angle}", dig(String(Math.round(steep.angle)))) : T(down ? "block.elevation-drop" : "block.elevation-rise").replace("{tier}", tier).replace("{drop}", grouped(Math.abs(steep.change), dig)).replace("{unit}", T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m"));
-        const comment = T(down ? "block.elevation-comment-descent" : "block.elevation-comment-ascent").replace("{from}", steep.from).replace("{to}", steep.to).replace("{tier}", tier);
+        const steepLabel = steep.angle !== null ? `${dig(String(Math.round(steep.angle)))}\xB0` : void 0;
         const svg = elevationSvg(parsed2.points, unit, {
           height: `${grouped(peak, dig)} ${T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m")}`,
           floors: T("block.elevation-floors").replace("{floors}", dig(String(floorsFor(peak, unit)))),
@@ -11501,7 +11498,8 @@ var Renderer = class {
           steep: steepLabel
         });
         const title = get(a, "title", 0);
-        return `<div class="blk blk-elevation">${title ? `<p class="elev-title">${esc3(title)}</p>` : ""}<p class="elev-comment">${esc3(comment)}</p>${svg}</div>`;
+        const note2 = get(a, "note");
+        return `<div class="blk blk-elevation${note2 ? " has-note" : ""}">${title ? `<p class="elev-title">${esc3(title)}</p>` : ""}<div class="elev-body">${svg}${note2 ? `<aside class="elev-note">${esc3(note2)}</aside>` : ""}</div></div>`;
       }
       case "stats":
         return `<dl class="blk blk-stats">` + lines(c).map((l) => {

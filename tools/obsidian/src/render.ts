@@ -345,16 +345,9 @@ export class Renderer {
         const peak = Math.max(...parsed.points.map(p => p.value));
         const dig = (s: string) => this.input.lang === "bn" ? s.replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[+d]) : s;
         const steep = steepestSegment(parsed.points, unit);
-        const tier = T(`block.elevation-tier-${steep.tier}`);
-        const down = steep.change < 0;
-        const steepLabel = steep.angle !== null
-          ? T(down ? "block.elevation-steep-descent" : "block.elevation-steep-ascent")
-              .replace("{tier}", tier).replace("{angle}", dig(String(Math.round(steep.angle))))
-          : T(down ? "block.elevation-drop" : "block.elevation-rise")
-              .replace("{tier}", tier).replace("{drop}", grouped(Math.abs(steep.change), dig))
-              .replace("{unit}", T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m"));
-        const comment = T(down ? "block.elevation-comment-descent" : "block.elevation-comment-ascent")
-          .replace("{from}", steep.from).replace("{to}", steep.to).replace("{tier}", tier);
+        // Only the bare angle rides on the red segment; any words about how
+        // risky it felt are the writer's own, in note="...".
+        const steepLabel = steep.angle !== null ? `${dig(String(Math.round(steep.angle)))}°` : undefined;
         const svg = elevationSvg(parsed.points, unit, {
           height: `${grouped(peak, dig)} ${T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m")}`,
           floors: T("block.elevation-floors").replace("{floors}", dig(String(floorsFor(peak, unit)))),
@@ -362,7 +355,8 @@ export class Renderer {
           steep: steepLabel,
         });
         const title = get(a, "title", 0);
-        return `<div class="blk blk-elevation">${title ? `<p class="elev-title">${esc(title)}</p>` : ""}<p class="elev-comment">${esc(comment)}</p>${svg}</div>`;
+        const note = get(a, "note");
+        return `<div class="blk blk-elevation${note ? " has-note" : ""}">${title ? `<p class="elev-title">${esc(title)}</p>` : ""}<div class="elev-body">${svg}${note ? `<aside class="elev-note">${esc(note)}</aside>` : ""}</div></div>`;
       }
       case "stats":
         return `<dl class="blk blk-stats">` + lines(c).map(l => {

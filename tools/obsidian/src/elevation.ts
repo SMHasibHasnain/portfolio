@@ -49,7 +49,6 @@ export function parseElevation(content: string): { points: ElevPoint[] } | { err
   return { points };
 }
 
-export type ElevTier = "gentle" | "steep" | "very" | "near";
 
 export interface ElevSteep {
   /** Segment points[index] -> points[index + 1]. */
@@ -61,11 +60,11 @@ export interface ElevSteep {
   angle: number | null;
   /** |change| as a share of the peak height. */
   share: number;
-  tier: ElevTier;
 }
 
 /** The steepest segment: by angle when km distances are given, else by the
- *  biggest rise/drop as a share of the peak. Tiers by angle, else share. */
+ *  biggest rise/drop as a share of the peak. No words are generated for it —
+ *  how risky it felt is the writer's note="...", not the block's guess. */
 export function steepestSegment(points: ElevPoint[], unit: ElevUnit): ElevSteep {
   const peak = Math.max(...points.map(p => p.value));
   const perKm = unit === "ft" ? 3280.84 : 1000;
@@ -76,10 +75,7 @@ export function steepestSegment(points: ElevPoint[], unit: ElevUnit): ElevSteep 
     const angle = runKm !== null && runKm > 0
       ? Math.atan(Math.abs(change) / (runKm * perKm)) * 180 / Math.PI : null;
     const share = Math.abs(change) / peak;
-    const tier: ElevTier = angle !== null
-      ? (angle >= 45 ? "near" : angle >= 25 ? "very" : angle >= 12 ? "steep" : "gentle")
-      : (share >= 0.6 ? "near" : share >= 0.4 ? "very" : share >= 0.2 ? "steep" : "gentle");
-    const seg: ElevSteep = { index: i, from: points[i].name, to: points[i + 1].name, change, angle, share, tier };
+    const seg: ElevSteep = { index: i, from: points[i].name, to: points[i + 1].name, change, angle, share };
     if (!best || (angle !== null && best.angle !== null ? angle > best.angle : share > best.share)) best = seg;
   }
   return best!;
@@ -130,7 +126,7 @@ export interface ElevLabels {
   building: string;
   /** Height with unit, e.g. "1,900 ft" / "১,৯০০ ফুট". */
   height: string;
-  /** Beside the steepest segment, e.g. "near-vertical · 68° descent". */
+  /** Beside the steepest segment: just the angle, e.g. "51°". */
   steep?: string;
   digits?: (s: string) => string;
 }

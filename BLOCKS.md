@@ -184,17 +184,19 @@ Options: `verdict` (right, wrong, mixed), `date`.
 or `place | height | km-from-start` on every line (all-or-none) to space the places by
 distance — then a short, big drop looks truly steep. The highest point is labelled with
 its height and how many floors that is (10 ft / 3 m a floor), a 45-floor building stands
-beside the profile at the same scale, and the steepest segment is drawn red with its
-angle (or, without distances, its drop) and a one-line comment under the title.
+beside the profile at the same scale, and the steepest segment is drawn red with just
+its angle. Words about how steep or risky it felt are yours to write: `note="..."`
+sits in a margin note on the right of the graph (under it on narrow screens), never
+over the hill, and nothing is generated for you.
 ```
-<?! elevation title="দেবতা পাহাড়" unit="ft" ?>
+<?! elevation title="দেবতা পাহাড়" unit="ft" note="বৃষ্টি হলে এই নামা প্রাণঘাতী। দড়ি ধরে নামতে হয়।" ?>
 থুইসা পাড়া | 1200 | 0
 চূড়া | 1900 | 1.2
 ভেলাখুম | 700 | 1.5
 আমিয়াখুম | 650 | 2.2
 <?!/ elevation ?>
 ```
-Options: `title`, `unit` (ft or m; ft if left out).
+Options: `title`, `unit` (ft or m; ft if left out), `note` (your own words, right side).
 
 **receipt** — a till receipt. Lines: `Item: amount`; a `Total:` line is set apart. Options: `title`, `date`, `footer`.
 

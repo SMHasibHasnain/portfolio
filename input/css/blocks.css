@@ -206,7 +206,17 @@
 .spark-range b { color: var(--pen); }
 
 /* ---------- elevation: a hill profile, measured in building floors ---------- */
-.blk-elevation { padding: 16px 18px 8px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
+.blk-elevation { padding: 16px 18px 8px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); container-type: inline-size; }
+/* Graph left, the writer's own note right — side by side, never overlaid.
+   On a narrow card they stack, note under the graph. */
+.elev-body { display: grid; grid-template-columns: minmax(0, 1fr); }
+.blk-elevation.has-note .elev-body { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); gap: 6px 18px; align-items: center; }
+.elev-note { align-self: center; margin: 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--margin); font: 600 20px/1.35 var(--hand); color: var(--ink-2); rotate: -1deg; }
+:lang(bn) .elev-note { font-size: 16.5px; line-height: 1.55; }
+@container (max-width: 560px) {
+  .blk-elevation.has-note .elev-body { grid-template-columns: minmax(0, 1fr); }
+  .elev-note { align-self: start; margin: 0 2px 10px; }
+}
 .elev-title { margin-bottom: 4px; font: 560 21px/1.2 var(--display); letter-spacing: -0.015em; font-variation-settings: "SOFT" 50; color: var(--ink); }
 .elev-svg { width: 100%; height: auto; display: block; }
 .elev-area { fill: color-mix(in srgb, var(--pen) 14%, transparent); }
@@ -217,7 +227,6 @@
 .elev-height { font: 560 19px var(--display); fill: var(--ink); }
 .elev-floors { font: 600 14.5px var(--sans); fill: var(--margin); }
 .elev-place { font: 13.5px var(--sans); fill: var(--ink-2); }
-.elev-comment { margin: 2px 0 4px; font: 14px/1.45 var(--sans); color: var(--ink-2); }
 .elev-steep { stroke: var(--margin); stroke-width: 5; stroke-linecap: round; }
 .elev-steep-label { font: 600 14px var(--sans); fill: var(--margin); paint-order: stroke; stroke: var(--card); stroke-width: 4; stroke-linejoin: round; }
 .elev-building { fill: color-mix(in srgb, var(--ink-3) 45%, var(--paper-2)); }

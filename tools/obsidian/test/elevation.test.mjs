@@ -49,7 +49,7 @@ assert(dshape.pts[2].x - dshape.pts[1].x < 80, "0.3 km descent is a short horizo
 const steep = steepestSegment(debota.points, "ft");
 assert.equal(steep.index, 1); assert.equal(steep.from, "চূড়া"); assert.equal(steep.to, "ভেলাখুম");
 assert(Math.abs(steep.angle - Math.atan(1200 / (0.3 * 3280.84)) * 180 / Math.PI) < 1e-9);
-assert(Math.round(steep.angle) === 51 && steep.tier === "near" && steep.change === -1200);
+assert(Math.round(steep.angle) === 51 && steep.change === -1200);
 assert("error" in parseElevation("a | 100 | 0\nb | 200"));          // distances all-or-none
 assert("error" in parseElevation("a | 100 | 1\nb | 200 | 1"));      // must grow
 assert("error" in parseElevation("a | 100 | -1\nb | 200 | 2"));     // not negative
@@ -57,10 +57,11 @@ assert("error" in parseElevation("a | 100 | far\nb | 200 | 2"));    // not a num
 // Without distances: biggest drop as a share of the peak, no fake angle.
 const nodist = steepestSegment(ok.points, "ft");
 assert.equal(nodist.angle, null); assert.equal(nodist.index, 1);
-assert(Math.abs(nodist.share - 1200 / 1900) < 1e-9); assert.equal(nodist.tier, "near");
-// Gentle profile tiers gentle; metres angle maths.
-assert.equal(steepestSegment([{name:"a",value:100,km:0},{name:"b",value:110,km:2}], "m").tier, "gentle");
-const svg2 = elevationSvg(debota.points, "ft", { height: "1,900 ft", floors: "≈ 190 floors up", building: "45 floors", steep: "near-vertical · 51° descent" });
-assert(svg2.includes('class="elev-steep"') && svg2.includes("near-vertical · 51° descent"));
+assert(Math.abs(nodist.share - 1200 / 1900) < 1e-9);
+// Metres angle maths; the red segment carries only the bare angle —
+// steepness words are the writer's manual note=, never generated.
+assert(Math.abs(steepestSegment([{name:"a",value:100,km:0},{name:"b",value:110,km:2}], "m").angle - Math.atan(10/2000)*180/Math.PI) < 1e-9);
+const svg2 = elevationSvg(debota.points, "ft", { height: "1,900 ft", floors: "≈ 190 floors up", building: "45 floors", steep: "51°" });
+assert(svg2.includes('class="elev-steep"') && svg2.includes(">51°<"));
 
 console.log("elevation: ok");
