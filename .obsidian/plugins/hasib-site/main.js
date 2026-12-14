@@ -5752,7 +5752,6 @@ var ShortcodeModal = class extends import_obsidian8.Modal {
     this.ready = null;
     this.strings = null;
     this.previewSoon = (0, import_obsidian8.debounce)(() => this.preview(), 250, true);
-    this.fit = null;
     this.args = s.args.map((a) => ({ ...a }));
     this.content = s.content;
     this.help = BLOCK_HELP[s.name];
@@ -5761,28 +5760,6 @@ var ShortcodeModal = class extends import_obsidian8.Modal {
     this.setTitle(`Change: ${this.s.name}`);
     this.modalEl.addClass("hs-modal");
     this.draw();
-    const vv = window.visualViewport;
-    if (vv) {
-      this.fit = () => {
-        const box = this.modalEl.parentElement;
-        if (box) {
-          box.style.height = `${vv.height}px`;
-          box.style.top = `${vv.offsetTop}px`;
-        }
-        this.modalEl.style.maxHeight = `${Math.max(240, vv.height - 16)}px`;
-        const active = document.activeElement;
-        if (active && this.contentEl.contains(active)) {
-          requestAnimationFrame(() => active.scrollIntoView({ block: "center", behavior: "smooth" }));
-        }
-      };
-      vv.addEventListener("resize", this.fit);
-      vv.addEventListener("scroll", this.fit);
-      this.fit();
-    }
-    this.contentEl.addEventListener("focusin", (e) => {
-      const t = e.target;
-      setTimeout(() => t.scrollIntoView({ block: "center", behavior: "smooth" }), 350);
-    });
   }
   /** The bare values, in order: what the positional options line up with. */
   bare() {
@@ -5816,6 +5793,14 @@ var ShortcodeModal = class extends import_obsidian8.Modal {
   draw(focus) {
     const el = this.contentEl;
     el.empty();
+    const bar = el.createDiv("hs-focus-bar");
+    const back = bar.createEl("button", { text: "\u2190 Back to the form", attr: { type: "button" } });
+    back.onclick = () => {
+      this.modalEl.removeClass("is-focus");
+      document.activeElement?.blur();
+    };
+    const save = bar.createEl("button", { text: "Save", cls: "mod-cta", attr: { type: "button" } });
+    save.onclick = () => this.replace(writeShortcode(this.s.name, this.args, this.content));
     const about = this.help?.about ?? BLOCKS.find((b) => b.id === this.s.name)?.name.split(": ")[1];
     if (about) el.createDiv({ cls: "hs-hint", text: `${this.s.name}: ${about}` });
     if (this.help) this.drawHelp(el, this.help);
@@ -5854,9 +5839,11 @@ var ShortcodeModal = class extends import_obsidian8.Modal {
       this.draw(key);
     }));
     if (this.content !== null) {
-      el.createEl("h4", { text: "Inside it" });
-      if (this.help?.inside) el.createDiv({ cls: "hs-hint", text: this.help.inside });
-      const area = el.createEl("textarea", { cls: "hs-sc-content" });
+      const inside = el.createDiv("hs-inside");
+      inside.createEl("h4", { text: "Inside it" });
+      if (this.help?.inside) inside.createDiv({ cls: "hs-hint", text: this.help.inside });
+      const area = inside.createEl("textarea", { cls: "hs-sc-content" });
+      area.addEventListener("focus", () => this.modalEl.addClass("is-focus"));
       area.value = this.content;
       area.rows = Math.min(18, Math.max(8, this.content.split("\n").length + 1));
       const grow = () => {
@@ -5982,16 +5969,6 @@ var ShortcodeModal = class extends import_obsidian8.Modal {
     this.editor.focus();
   }
   onClose() {
-    const vv = window.visualViewport;
-    if (vv && this.fit) {
-      vv.removeEventListener("resize", this.fit);
-      vv.removeEventListener("scroll", this.fit);
-    }
-    const box = this.modalEl.parentElement;
-    if (box) {
-      box.style.height = "";
-      box.style.top = "";
-    }
     this.contentEl.empty();
   }
 };
