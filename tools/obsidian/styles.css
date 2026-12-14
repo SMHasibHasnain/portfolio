@@ -26,7 +26,8 @@
 }
 
 /* Modals */
-.hs-modal { width: min(640px, 100vw); }
+.hs-modal { width: min(640px, 100vw); max-height: 92dvh; }
+.hs-modal .modal-content { overflow-y: auto; }
 .hs-picks { display: grid; gap: 12px; margin-bottom: 8px; }
 .hs-pick { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: start; }
 .hs-pick > img { width: 84px; height: 84px; object-fit: cover; border-radius: 6px; }
