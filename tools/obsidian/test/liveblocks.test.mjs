@@ -37,6 +37,7 @@ assert.ok(!/(?<![-\w.])body(?![-\w])/.test(scoped.replace(".hs-live-root::before
 assert.ok(scoped.includes(".blk-body") || scoped.includes(".leg-body"), "class names containing body survive");
 assert.ok(!scoped.includes(":host(:host("), "no double-wrapped host");
 assert.ok(scoped.includes(".hs-live-root::before{display:none!important}"), "paper backdrop neutralised");
+assert.ok(scoped.includes("min-height:0!important"), "body's min-height:100vh neutralised, no screen-tall sheet under a block");
 
 // All font families for live blocks (handwriting included), vault addresses.
 const fontsCss = readFileSync(new URL("../../../input/css/fonts.css", import.meta.url), "utf8");

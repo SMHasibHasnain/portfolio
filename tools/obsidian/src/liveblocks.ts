@@ -62,7 +62,9 @@ export const inRanges = (ranges: { from: number; to: number }[], at: number) =>
  * Everything else is already class-scoped by the site, and the shadow root
  * keeps it from touching Obsidian. The overrides at the end undo the page
  * chrome the blocks don't want (the dotted paper backdrop is body::before,
- * position:fixed — inside the editor that would paint over everything).
+ * position:fixed — inside the editor that would paint over everything; and
+ * body is min-height:100vh, a full page — left alone, every block would sit
+ * on a screen-tall sheet of dotted paper).
  */
 export function scopeSiteCss(css: string): string {
   const scoped = css
@@ -71,8 +73,8 @@ export function scopeSiteCss(css: string): string {
     .replace(/(?<!\()\[(data-(?:theme|section)="[^"]*")\]/g, ":host([$1])")
     .replace(/(?<![-\w.])body(?![-\w])/g, ".hs-live-root");
   return scoped + `
-:host{display:block;contain:content}
-.hs-live-root{font:400 17px/1.65 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+:host{display:block;contain:content;height:auto;min-height:0}
+.hs-live-root{font:400 17px/1.65 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;height:auto;min-height:0!important;display:block}
 .hs-live-root::before{display:none!important}
 .hs-live-root .prose{margin:0}
 .hs-live-root img{max-width:100%}

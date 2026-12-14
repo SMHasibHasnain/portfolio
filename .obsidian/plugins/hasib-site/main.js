@@ -4864,8 +4864,8 @@ var inRanges = (ranges, at) => ranges.some((r) => at >= r.from && at < r.to);
 function scopeSiteCss(css) {
   const scoped = css.replace(/:root(?=[\s,{:.[])/g, ":host").replace(/(?<![-\w.])html(\[[^\]]*\])?(?![-\w])/g, (_m, attr3) => attr3 ? `:host(${attr3})` : ":host").replace(/(?<!\()\[(data-(?:theme|section)="[^"]*")\]/g, ":host([$1])").replace(/(?<![-\w.])body(?![-\w])/g, ".hs-live-root");
   return scoped + `
-:host{display:block;contain:content}
-.hs-live-root{font:400 17px/1.65 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+:host{display:block;contain:content;height:auto;min-height:0}
+.hs-live-root{font:400 17px/1.65 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;height:auto;min-height:0!important;display:block}
 .hs-live-root::before{display:none!important}
 .hs-live-root .prose{margin:0}
 .hs-live-root img{max-width:100%}
