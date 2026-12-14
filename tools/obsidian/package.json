@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && node esbuild.config.mjs",
     "install-vault": "node install.mjs",
     "dev": "npm run build && node install.mjs",
-    "test": "node test/smartpaste.test.mjs"
+    "test": "node test/smartpaste.test.mjs && node test/blocks.test.mjs && node test/githubsync.test.mjs"
   },
   "devDependencies": {
     "@codemirror/state": "^6.4.1",

@@ -26,6 +26,8 @@ Open the menu with the **pen** icon in the ribbon (on a phone: the ☰ menu, or 
 | Make or open the translation | Opens the same post in the other language beside this one. If there isn't one yet, it makes it as a draft: the same front matter, the same body to translate, and `Photos:` pointing at this post's folder, so the photos aren't copied. Both get the same `Translation:` key. |
 | How it looks when shared | The post's social card, and how Facebook, WhatsApp and X show the link. It uses the card from the last build (`output/og/…`) when there is one; otherwise a close likeness of it. |
 | Check and publish | The same check, then removes `Draft`, then commits and pushes (turn this off in the settings). Red items have to be fixed first. |
+| Publish with GitHub | Publishes this post and its photo folder straight through the GitHub API — no GitSync, no Obsidian Git. Same red-item check first, then a list of exactly which files go up (new, changed, and photos deleted from the folder) to confirm, then one commit to `master`; `Draft` is removed first. Files that already match GitHub aren't sent again, and if `master` moved in the meantime it refuses instead of overwriting. Needs the GitHub token in the settings (Contents: read and write). Only the post file and `photos/<post>/` are touched — a translation, a series file or an `Image:` under `input/assets` still needs a normal sync. |
+| Pull this post from GitHub | Replaces this post's file with GitHub's copy, after a confirm (local changes that aren't on GitHub are lost). Photos aren't pulled; sync the repo for those. |
 | Pin or unpin, Mark as updated today | Change the front matter. |
 | Commit and push | Runs the Git plugin's commit-and-sync (pull, commit, push), then shows the deploy in the status bar: building, live ✓ (tap to open the post) or failed ✗ (tap to see why on GitHub). |
 | Pull the latest | Runs the Git plugin's pull. It also runs by itself when Obsidian opens (turn this off in the settings). |
@@ -78,7 +80,7 @@ Settings → hasib site:
 - **Writing toolbar** (phone): the small heading/bold/link/… bar at the bottom of a post, shown only while typing.
 - **Smart paste**: a lone link, coordinates, terminal output or stack trace pasted into a post becomes its block.
 - **Slash menu**: typing `/` at a line start lists blocks, photo layouts and moments.
-- **GitHub token**: only needed if the repo is private, to read the deploy's state (fine-grained, Actions: read). It's kept in `.obsidian/plugins/hasib-site/data.json`, which git ignores.
+- **GitHub token**: a fine-grained token allowed this one repository. **Actions: read** shows the deploy's state; add **Contents: read and write** to use **Publish with GitHub** (and Contents: read for Pull this post). Nothing else is needed — no workflow, no administration. It's kept only on the device, in `.obsidian/plugins/hasib-site/data.json`, which git ignores, so it is never committed or synced. Anyone holding the token can write to the repo, so give it an expiry and revoke it if a device is lost.
 
 If a pull or push says there's a conflict, the same lines were changed on both devices. Open the file, keep the right version between the `<<<<<<<` and `>>>>>>>` lines, delete the markers, and run **Commit and push** again.
 
@@ -100,9 +102,38 @@ To write a post on the phone:
 2. When it's ready, use **Publish** (it removes the draft), then sync in GitSync to push it.
 3. The site's GitHub Action builds and deploys it. Watch the status bar; when it says live, tap it to open the post.
 
+**Without GitSync:** put a GitHub token in the settings (Contents: read and write, see
+above) and use **Publish with GitHub** instead of step 2 — it commits the post and its
+photos itself. GitSync is still the way to get other changes (new posts from the laptop,
+plugin updates) onto the phone; **Pull this post from GitHub** only refreshes the one
+post file. If the same post was edited on both devices, pull/sync before publishing,
+or the phone's copy overwrites the other.
+
 ## After changing the code
 
 Run `npm run dev` again and reload Obsidian (or turn the plugin off and on). To get the new version onto the phone, commit `.obsidian/plugins/hasib-site/`.
+
+`npm test` checks smart paste, the GitHub publish planning, and that the plugin's
+block catalog still matches the site (see below). Run it after touching any of those.
+
+## Adding a new block
+
+A block lives in three places, and `npm test` fails until all three agree:
+
+1. **The site**: a `class FooShortcode : Block` in `src/Blocks/` (the shortcode name
+   is the class name lowercased), its styles in `input/css/blocks.css`, and a preview
+   renderer in `src/render.ts` or `src/blocks.ts` here.
+2. **`BLOCKS.md`**: a `**foo** — what it is` entry (or a table row) with its
+   `Options:` listed — the test reads the documented option names from there.
+3. **The catalog** (`src/catalog.ts`): a `BLOCK_HELP` entry with every option, an
+   example value and a hint for each, and the block's id in exactly one
+   `BLOCK_GROUPS` group. A hand-written `BLOCKS` template is optional; without one
+   the picker inserts the example.
+
+The test compares block names across `BLOCKS.md`, `src/Blocks/*.cs`, `BLOCK_HELP`
+and `BLOCK_GROUPS`, and checks every option `BLOCKS.md` documents is offered in
+`BLOCK_HELP`. Options only shown inside an example shortcode in `BLOCKS.md` aren't
+checked, and neither is the preview renderer's HTML — eyeball that in the preview.
 
 ## Files
 
@@ -124,6 +155,8 @@ Run `npm run dev` again and reload Obsidian (or turn the plugin off and on). To 
 - `src/templates.ts`: what each kind of new post starts with.
 - `src/dashboard.ts`: the All posts pane.
 - `src/sync.ts`: pull, push and the deploy in the status bar.
+- `src/github.ts`: Publish with GitHub / Pull this post, through the GitHub API. `src/githubsync.ts` is the planning maths under it (`npm test` checks it).
+- `test/blocks.test.mjs`: the drift guard — `BLOCKS.md`, `src/Blocks/*.cs` and the catalog must agree on every block and documented option.
 - `src/library.ts`: the All photos pane.
 - `src/series.ts`: series.
 - `src/sharecard.ts`: the share card preview. It copies `src/Og/OgCard.cs` roughly.

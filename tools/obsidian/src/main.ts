@@ -12,6 +12,7 @@ import { shortcodeHighlighter } from "./editor";
 import { photosNamed, PREVIEW, PreviewView } from "./preview";
 import { DASHBOARD, DashboardView } from "./dashboard";
 import { DeployWatch, repoFromGit, runGit } from "./sync";
+import { publishWithGithub, pullPostFromGithub } from "./github";
 import { Card, sharePage } from "./sharecard";
 import { KINDS, template } from "./templates";
 import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
@@ -38,7 +39,7 @@ interface Settings {
   pushAfterPublish: boolean;
   /** owner/name on GitHub; empty: read from .git/config. */
   githubRepo: string;
-  /** Only needed if the repo is private (read-only Actions access is enough). */
+  /** Fine-grained token: Actions: read for the deploy, Contents: read/write to publish with GitHub. */
   githubToken: string;
   /** Show only the folders for writing in the file list. */
   tidyFiles: boolean;
@@ -144,6 +145,7 @@ export default class SitePlugin extends Plugin {
       { id: "share", group: "See", name: "How it looks when shared (Facebook, WhatsApp)", icon: "share-2", editor: true, run: () => this.shareCard() },
       { id: "publish", group: "Publish", name: "Check and publish", icon: "send", editor: true, top: true, run: () => this.checkPost(true) },
       { id: "check", group: "Publish", name: "Check the post (photos, alt text, links)", icon: "list-checks", editor: true, run: () => this.checkPost(false) },
+      { id: "github-publish", group: "Publish", name: "Publish with GitHub (no GitSync needed)", icon: "github", editor: true, run: () => this.publishGithub() },
       { id: "details", group: "This post", name: "Post details (title, description, tags …)", icon: "list", editor: true, top: true, run: () => this.postDetails() },
       { id: "cover", group: "This post", name: "Choose the cover photo", icon: "image", editor: true, run: () => this.chooseCover() },
       { id: "series", group: "This post", name: "Series: add to one or change the part", icon: "list-ordered", editor: true, run: () => this.series() },
@@ -155,6 +157,7 @@ export default class SitePlugin extends Plugin {
       { id: "library", group: "Site", name: "All photos", icon: "images", run: () => LibraryView.open(this) },
       { id: "push", group: "Git", name: "Commit and push", icon: "upload-cloud", run: () => this.push() },
       { id: "pull", group: "Git", name: "Pull the latest", icon: "download-cloud", run: () => runGit(this.app, "pull") },
+      { id: "github-pull", group: "Git", name: "Pull this post from GitHub", icon: "download", editor: true, run: () => this.pullGithub() },
       { id: "deploy", group: "Git", name: "Check the deploy on GitHub", icon: "activity", run: () => this.deploy?.watch(0) },
     ];
 
@@ -591,6 +594,71 @@ export default class SitePlugin extends Plugin {
     new Notice("Draft removed. Pushing it to the site…");
     // Let the file save before the Git plugin looks at it.
     window.setTimeout(() => this.push(this.postUrl(post)), 1500);
+  }
+
+  /** A vault path as the repo knows it (the siteRoot prefix taken off). */
+  repoPath(vaultPath: string) {
+    const root = this.settings.siteRoot;
+    return root && vaultPath.startsWith(root + "/") ? vaultPath.slice(root.length + 1) : vaultPath;
+  }
+
+  /**
+   * Publish this post and its photos straight through the GitHub API, so the
+   * phone needs neither GitSync nor Obsidian Git. Same red-item check first.
+   */
+  async publishGithub() {
+    const post = this.needPost();
+    if (!post) return;
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (view?.file === post.file) await view.save(); // the publish reads from disk
+    const text = view?.file === post.file ? view.editor.getValue() : await this.app.vault.read(post.file);
+    const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
+    let fm: Record<string, unknown> = {};
+    try { fm = m ? parseYaml(m[1]) ?? {} : {}; } catch { return new Notice("The front matter (between the --- lines) has a mistake in it."); }
+    const body = m ? text.slice(m[0].length) : text;
+    const errors = check(fm, body, this.photosIn(post).map(f => f.name), await this.knownShortcodes(),
+      ["tech", "life"].includes(post.section), this.links()).filter(i => i.level === "error");
+    if (errors.length) {
+      return new Notice(`Fix these first (Check the post shows them): ${errors.map(i => i.text).join(" ")}`, 10000);
+    }
+    // The post file plus everything directly in its photo folder.
+    const prefix = this.photoFolder(post) + "/";
+    const photos = this.app.vault.getFiles()
+      .filter(f => f.path.startsWith(prefix) && !f.path.slice(prefix.length).includes("/"))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const since = Date.now();
+    await publishWithGithub({
+      app: this.app,
+      repo: await this.repo(),
+      token: this.settings.githubToken,
+      title: String(fm.Title ?? post.file.basename),
+      postPath: this.repoPath(post.file.path),
+      files: [post.file, ...photos].map(f => ({
+        path: this.repoPath(f.path),
+        read: () => this.app.vault.readBinary(f),
+      })),
+      photoDir: this.repoPath(this.photoFolder(post)),
+      draft: !!fm.Draft,
+      removeDraft: async () => {
+        await this.app.fileManager.processFrontMatter(post.file, f => { delete f.Draft; });
+      },
+      onPublished: () => void this.deploy?.watch(since, this.postUrl(post)),
+    });
+  }
+
+  /** Replace this post's file with GitHub's copy (photos aren't pulled). */
+  async pullGithub() {
+    const post = this.needPost();
+    if (!post) return;
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (view?.file === post.file) await view.save(); // so a pending autosave can't overwrite the pull
+    await pullPostFromGithub({
+      app: this.app,
+      repo: await this.repo(),
+      token: this.settings.githubToken,
+      postPath: this.repoPath(post.file.path),
+      apply: async text => { await this.app.vault.modify(post.file, text); },
+    });
   }
 
   newPost() { new NewPostModal(this).open(); }
@@ -1529,7 +1597,7 @@ class SiteSettings extends PluginSettingTab {
       .addToggle(t => t.setValue(s.pushAfterPublish).onChange(v => { s.pushAfterPublish = v; save(); }));
     new Setting(el).setName("GitHub repo").setDesc("owner/name. Empty: read from the vault's .git/config.")
       .addText(t => t.setPlaceholder("SMHasibHasnain/portfolio").setValue(s.githubRepo).onChange(v => { s.githubRepo = v.trim(); save(); }));
-    new Setting(el).setName("GitHub token").setDesc("Only if the repo is private: a fine-grained token with Actions: read. Kept on this device (data.json is not committed).")
+    new Setting(el).setName("GitHub token").setDesc("A fine-grained token for this repo: Actions: read shows the deploy; add Contents: read and write to Publish with GitHub (no GitSync needed). Kept on this device only (data.json is gitignored, never committed).")
       .addText(t => { t.inputEl.type = "password"; t.setValue(s.githubToken).onChange(v => { s.githubToken = v.trim(); save(); }); });
   }
 }

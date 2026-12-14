@@ -1,0 +1,254 @@
+// Publishing one post straight through the GitHub API (Git Data API), so the
+// phone needs neither GitSync nor Obsidian Git: compare the post file and its
+// photo folder with master, show what would change, then one commit.
+// The planning maths is in githubsync.ts, where `npm test` can check it.
+import { App, arrayBufferToBase64, Modal, Notice, requestUrl, Setting } from "obsidian";
+import { blobSha, parseRepo, planPublish, PublishPlan, RemoteEntry } from "./githubsync";
+
+const BRANCH = "master";
+
+export interface PublishFile {
+  /** Path in the repo, e.g. "input/tech/my-post.md". */
+  path: string;
+  read: () => Promise<ArrayBuffer>;
+}
+
+export interface PublishOptions {
+  app: App;
+  repo: string | null;
+  token: string;
+  /** The post's title, for the modal and the commit message. */
+  title: string;
+  /** Repo path of the post file itself (one of `files`). */
+  postPath: string;
+  /** The post file and everything in its photo folder. */
+  files: PublishFile[];
+  /** Repo path of the photo folder, e.g. "photos/my-post". */
+  photoDir: string;
+  /** The post still has Draft: true; publishing removes it first. */
+  draft: boolean;
+  removeDraft: () => Promise<void>;
+  /** After the commit lands (watch the deploy). */
+  onPublished: () => void;
+}
+
+class GithubError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+/** One GitHub API call; turns the failures worth explaining into plain words. */
+async function api<T>(token: string, method: string, path: string, body?: unknown): Promise<T> {
+  let res;
+  try {
+    res = await requestUrl({
+      url: `https://api.github.com${path}`,
+      method,
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      throw: false,
+    });
+  } catch {
+    throw new GithubError(0, "Can't reach GitHub. Check the connection and try again.");
+  }
+  if (res.status >= 200 && res.status < 300) return res.json as T;
+  const said = (res.json as { message?: string } | null)?.message ?? "";
+  if (res.status === 401) throw new GithubError(401, "GitHub rejected the token. Make a new fine-grained token and put it in Settings → hasib site → GitHub token.");
+  if (res.status === 403 && /rate limit/i.test(said)) throw new GithubError(403, "GitHub's rate limit is used up for now. Try again in a while.");
+  if (res.status === 403) throw new GithubError(403, "The token can't write to this repo. It needs Contents: read and write on this repository (Settings → hasib site → GitHub token).");
+  if (res.status === 404) throw new GithubError(404, "GitHub can't see the repo with this token. Check the repo name in the settings, and that the token is allowed this repository.");
+  throw new GithubError(res.status, `GitHub said ${res.status}${said ? `: ${said}` : ""}.`);
+}
+
+const encodePath = (p: string) => p.split("/").map(encodeURIComponent).join("/");
+
+/** What master looks like now: the head commit, its tree, and every file in it. */
+async function remoteState(repo: string, token: string) {
+  const ref = await api<{ object: { sha: string } }>(token, "GET", `/repos/${repo}/git/ref/heads/${BRANCH}`);
+  const commit = await api<{ tree: { sha: string } }>(token, "GET", `/repos/${repo}/git/commits/${ref.object.sha}`);
+  const tree = await api<{ tree: RemoteEntry[]; truncated?: boolean }>(
+    token, "GET", `/repos/${repo}/git/trees/${commit.tree.sha}?recursive=1`);
+  if (tree.truncated) throw new GithubError(0, "The repo's file list is too long to compare safely. Sync with GitSync instead.");
+  return { head: ref.object.sha, baseTree: commit.tree.sha, entries: tree.tree };
+}
+
+/**
+ * Publish the post with the GitHub API. Shows a confirm modal listing exactly
+ * which files go up (and which photos are deleted) before committing anything.
+ */
+export async function publishWithGithub(o: PublishOptions): Promise<void> {
+  const repo = o.repo && parseRepo(o.repo) ? o.repo.trim().replace(/\.git$/, "") : null;
+  if (!repo) return void new Notice("Set the GitHub repo (owner/name) in Settings → hasib site first.");
+  if (!o.token) return void new Notice("Publishing with GitHub needs a token: a fine-grained token with Contents: read and write on this repo, in Settings → hasib site → GitHub token.", 10000);
+
+  const notice = new Notice("Comparing with GitHub…", 0);
+  try {
+    const remote = await remoteState(repo, o.token);
+    const local = await Promise.all(o.files.map(async f => ({ path: f.path, sha: await blobSha(await f.read()) })));
+    const plan = planPublish(local, remote.entries, o.photoDir);
+    // Removing Draft changes the post file even when it already matches GitHub.
+    if (o.draft && plan.unchanged.includes(o.postPath)) {
+      plan.unchanged = plan.unchanged.filter(p => p !== o.postPath);
+      plan.upload.unshift({ path: o.postPath, sha: "" });
+    }
+    notice.hide();
+    if (!plan.upload.length && !plan.remove.length) {
+      return void new Notice("Nothing to publish: GitHub already has this post and its photos, exactly as they are here.");
+    }
+    const remotePaths = new Set(remote.entries.filter(e => e.type === "blob").map(e => e.path));
+    new ConfirmPublishModal(o, repo, remote.head, remote.baseTree, plan, remotePaths).open();
+  } catch (e) {
+    notice.hide();
+    new Notice((e as Error).message, 10000);
+  }
+}
+
+class ConfirmPublishModal extends Modal {
+  private busy = false;
+
+  constructor(
+    private o: PublishOptions, private repo: string,
+    private head: string, private baseTree: string,
+    private plan: PublishPlan, private remotePaths: Set<string>,
+  ) { super(o.app); }
+
+  onOpen() {
+    this.modalEl.addClass("hs-modal");
+    const el = this.contentEl;
+    this.setTitle("Publish with GitHub");
+    el.createDiv({
+      cls: "hs-hint",
+      text: `One commit to ${this.repo} (${BRANCH}): “${this.o.title}” and its photos. Nothing else in the repo is touched.`,
+    });
+    if (this.o.draft) el.createDiv({ cls: "hs-hint", text: "Draft is removed first, so the post goes live when the site builds." });
+    const list = el.createEl("ul", { cls: "hs-issues" });
+    for (const f of this.plan.upload) {
+      const li = list.createEl("li", { cls: "hs-issue" });
+      li.createSpan({ text: `${this.remotePaths.has(f.path) ? "Changed" : "New"}: ` });
+      li.createSpan({ cls: "hs-file", text: f.path });
+    }
+    for (const path of this.plan.remove) {
+      const li = list.createEl("li", { cls: "hs-issue is-warn" });
+      li.createSpan({ text: "Deleted on GitHub (gone from the photo folder here): " });
+      li.createSpan({ cls: "hs-file", text: path });
+    }
+    if (this.plan.unchanged.length) {
+      el.createDiv({ cls: "hs-hint", text: `${this.plan.unchanged.length} file(s) already match GitHub and aren't sent again.` });
+    }
+    el.createDiv({
+      cls: "hs-hint",
+      text: "If the same post was changed on another device and not pulled here, those changes are overwritten. Pull or sync first if in doubt.",
+    });
+    const status = el.createDiv({ cls: "hs-hint" });
+    const actions = new Setting(el);
+    actions.addButton(b => b.setButtonText("Publish").setCta().onClick(() => void this.publish(b, status)));
+    actions.addButton(b => b.setButtonText("Cancel").onClick(() => { if (!this.busy) this.close(); }));
+  }
+
+  private async publish(button: { setButtonText(t: string): void; setDisabled(d: boolean): void }, status: HTMLElement) {
+    if (this.busy) return;
+    this.busy = true;
+    button.setDisabled(true);
+    try {
+      if (this.o.draft) {
+        status.setText("Removing Draft…");
+        await this.o.removeDraft();
+      }
+      // Read again after the draft removal; upload exactly the confirmed paths.
+      const byPath = new Map(this.o.files.map(f => [f.path, f]));
+      const entries: { path: string; mode: string; type: string; sha: string | null }[] = [];
+      for (const [i, f] of this.plan.upload.entries()) {
+        status.setText(`Uploading ${f.path} (${i + 1} of ${this.plan.upload.length})…`);
+        const blob = await api<{ sha: string }>(this.o.token, "POST", `/repos/${this.repo}/git/blobs`, {
+          content: arrayBufferToBase64(await byPath.get(f.path)!.read()),
+          encoding: "base64",
+        });
+        entries.push({ path: f.path, mode: "100644", type: "blob", sha: blob.sha });
+      }
+      for (const path of this.plan.remove) entries.push({ path, mode: "100644", type: "blob", sha: null });
+      status.setText("Committing…");
+      const tree = await api<{ sha: string }>(this.o.token, "POST", `/repos/${this.repo}/git/trees`,
+        { base_tree: this.baseTree, tree: entries });
+      const commit = await api<{ sha: string }>(this.o.token, "POST", `/repos/${this.repo}/git/commits`, {
+        message: `${this.o.draft ? "Publish" : "Update"} post: ${this.o.title}`,
+        tree: tree.sha,
+        parents: [this.head],
+      });
+      try {
+        await api(this.o.token, "PATCH", `/repos/${this.repo}/git/refs/heads/${BRANCH}`,
+          { sha: commit.sha, force: false });
+      } catch (e) {
+        // The branch moved after we compared: never force over someone else's commit.
+        if (e instanceof GithubError && e.status === 422) {
+          throw new GithubError(422, "GitHub's master moved while publishing, so nothing was overwritten. Pull or sync first, then publish again.");
+        }
+        throw e;
+      }
+      this.close();
+      new Notice("Published to GitHub. The site is building…");
+      this.o.onPublished();
+    } catch (e) {
+      status.setText((e as Error).message);
+      status.addClass("is-warn");
+      button.setButtonText("Try again");
+      button.setDisabled(false);
+      this.busy = false;
+    }
+  }
+
+  onClose() { this.contentEl.empty(); }
+}
+
+/**
+ * Pull just this post's file from GitHub, overwriting the local copy after a
+ * confirm. Photos aren't pulled — for those, sync the whole repo.
+ */
+export async function pullPostFromGithub(o: {
+  app: App; repo: string | null; token: string; postPath: string;
+  apply: (text: string) => Promise<void>;
+}): Promise<void> {
+  const repo = o.repo && parseRepo(o.repo) ? o.repo.trim().replace(/\.git$/, "") : null;
+  if (!repo) return void new Notice("Set the GitHub repo (owner/name) in Settings → hasib site first.");
+  if (!o.token) return void new Notice("Pulling from GitHub needs a token in Settings → hasib site → GitHub token (Contents: read is enough for pulling).", 10000);
+  let text: string;
+  try {
+    const res = await requestUrl({
+      url: `https://api.github.com/repos/${repo}/contents/${encodePath(o.postPath)}?ref=${BRANCH}`,
+      headers: { Accept: "application/vnd.github.raw+json", Authorization: `Bearer ${o.token}` },
+      throw: false,
+    });
+    if (res.status === 404) return void new Notice("This post isn't on GitHub yet, so there's nothing to pull.");
+    if (res.status === 401 || res.status === 403) return void new Notice("GitHub rejected the token. Check Settings → hasib site → GitHub token.", 10000);
+    if (res.status !== 200) return void new Notice(`GitHub said ${res.status}.`);
+    text = res.text;
+  } catch {
+    return void new Notice("Can't reach GitHub. Check the connection and try again.");
+  }
+  new ConfirmPullModal(o.app, o.postPath, async () => {
+    await o.apply(text);
+    new Notice("Pulled from GitHub. Photos weren't pulled — sync the repo for those.");
+  }).open();
+}
+
+class ConfirmPullModal extends Modal {
+  constructor(app: App, private path: string, private apply: () => Promise<void>) { super(app); }
+  onOpen() {
+    this.modalEl.addClass("hs-modal");
+    this.setTitle("Pull this post from GitHub?");
+    this.contentEl.createDiv({
+      cls: "hs-hint",
+      text: `The copy of ${this.path} on GitHub replaces the one here. Any changes on this device that aren't on GitHub yet are lost. Photos aren't pulled.`,
+    });
+    const actions = new Setting(this.contentEl);
+    actions.addButton(b => b.setButtonText("Replace with GitHub's copy").setWarning().onClick(async () => {
+      this.close();
+      await this.apply();
+    }));
+    actions.addButton(b => b.setButtonText("Cancel").onClick(() => this.close()));
+  }
+  onClose() { this.contentEl.empty(); }
+}
