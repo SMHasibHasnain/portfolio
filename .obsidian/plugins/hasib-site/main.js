@@ -5739,6 +5739,7 @@ function exampleShortcode(name, help) {
   const args = help.options.map((o) => ({ key: o.positional ? "" : o.name, value: o.example }));
   return writeShortcode(name, args, help.example === void 0 ? "\u2026" : help.example);
 }
+var shellCache = /* @__PURE__ */ new Map();
 var ShortcodeModal = class extends import_obsidian8.Modal {
   constructor(app, editor, s, plugin = null, lang = "en") {
     super(app);
@@ -5751,7 +5752,7 @@ var ShortcodeModal = class extends import_obsidian8.Modal {
     this.frame = null;
     this.ready = null;
     this.strings = null;
-    this.previewSoon = (0, import_obsidian8.debounce)(() => this.preview(), 250, true);
+    this.previewSoon = (0, import_obsidian8.debounce)(() => this.preview(), 450, true);
     this.args = s.args.map((a) => ({ ...a }));
     this.content = s.content;
     this.help = BLOCK_HELP[s.name];
@@ -5911,17 +5912,35 @@ var ShortcodeModal = class extends import_obsidian8.Modal {
   /** The shell: the site's CSS (fonts pointing into the vault) and icons, as in the preview pane. */
   async loadShell() {
     const plugin = this.plugin;
-    const site = await this.read(plugin.path("output/css/site.css")) ?? await this.read(`${plugin.manifest.dir}/site.css`) ?? "";
-    const fonts = await plugin.siteFonts();
-    const blocks = await this.read(plugin.path("input/css/blocks.css")) ?? "";
-    const icons = await plugin.siteIcons();
-    let strings = {};
-    try {
-      strings = (0, import_obsidian8.parseYaml)(await this.read(plugin.path(`data/strings/${this.lang}.yml`)) ?? "") ?? {};
-    } catch {
+    const files = [
+      plugin.path("output/css/site.css"),
+      `${plugin.manifest.dir}/site.css`,
+      plugin.path("input/css/blocks.css"),
+      plugin.path("input/css/fonts.css"),
+      plugin.path("input/_partials/_Icons.cshtml"),
+      plugin.path(`data/strings/${this.lang}.yml`)
+    ];
+    const stamps = await Promise.all(files.map(async (f) => {
+      const st = await this.app.vault.adapter.stat((0, import_obsidian8.normalizePath)(f)).catch(() => null);
+      return st ? `${st.mtime}:${st.size}` : "-";
+    }));
+    const key = stamps.join("|");
+    let cached = shellCache.get(this.lang);
+    if (!cached || cached.key !== key) {
+      const site = await this.read(files[0]) ?? await this.read(files[1]) ?? "";
+      const fonts = await plugin.siteFonts();
+      const blocks = await this.read(files[2]) ?? "";
+      const icons = await plugin.siteIcons();
+      let strings = {};
+      try {
+        strings = (0, import_obsidian8.parseYaml)(await this.read(files[5]) ?? "") ?? {};
+      } catch {
+      }
+      cached = { key, strings, html: shell(fonts + "\n" + site + "\n" + blocks + "\n" + styleText(strings), icons) };
+      shellCache.set(this.lang, cached);
     }
-    this.strings = strings;
-    const html2 = shell(fonts + "\n" + site + "\n" + blocks + "\n" + styleText(strings), icons);
+    this.strings = cached.strings;
+    const html2 = cached.html;
     await new Promise((done) => {
       this.frame.onload = () => done();
       this.frame.srcdoc = html2;
