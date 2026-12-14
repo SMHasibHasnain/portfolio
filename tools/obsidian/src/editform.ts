@@ -5,7 +5,9 @@
 import { App, Editor, Modal, Notice, Setting } from "obsidian";
 import { BLOCK_HELP, BLOCKS, BlockHelp, BlockOption, exampleShortcode, writeShortcode } from "./catalog";
 import { LivePreview, renderShortcode } from "./livepreview";
-import { Arg, Shortcode } from "./shortcodes";
+import { Arg, get, Shortcode } from "./shortcodes";
+import { tidySpan } from "./deletion";
+import { ConfirmDeleteModal } from "./deleteform";
 import type SitePlugin from "./main";
 
 const ORDINAL = ["First value", "Second value", "Third value", "Fourth value", "Fifth value"];
@@ -129,10 +131,10 @@ export class ShortcodeModal extends Modal {
     }
 
     new Setting(el)
-      .addButton(b => b.setButtonText("Delete").setWarning().onClick(() => {
-        if (!confirm(`Delete this ${this.s.name} from the post?`)) return;
-        this.replace("");
-      }))
+      .setName(`Delete this ${this.s.name}`)
+      .setDesc("Out of the post. You'll be asked first.")
+      .addButton(b => b.setButtonText("Delete").setWarning().onClick(() => this.askDelete()));
+    new Setting(el)
       .addButton(b => b.setButtonText("Save").setCta().onClick(() => this.replace(writeShortcode(this.s.name, this.args, this.content))));
 
     if (focus) {
@@ -168,10 +170,31 @@ export class ShortcodeModal extends Modal {
 
   private drawPreview(el: HTMLElement) { this.live?.mount(el); }
 
+  /** The note may have changed while the form was open. */
+  private stillThere = (text: string) =>
+    new RegExp(`^<\\?!\\s*${this.s.name}(?![\\w-])`).test(text.slice(this.s.from, this.s.from + this.s.name.length + 10));
+
+  private askDelete() {
+    const name = this.s.name;
+    const title = get(this.s.args, "title") ?? get(this.s.args, "", 0);
+    const inside = (this.s.content ?? "").replace(/\s+/g, " ").trim();
+    const lines = [
+      title ? `The ${name} “${title.length > 60 ? title.slice(0, 59) + "…" : title}” goes out of the post.` : `This ${name} goes out of the post.`,
+    ];
+    if (this.s.content !== null && inside)
+      lines.push(`What's inside it goes too: “${inside.length > 80 ? inside.slice(0, 79) + "…" : inside}”`);
+    new ConfirmDeleteModal(this.app, this.editor, {
+      title: `Delete this ${name}?`,
+      lines,
+      options: [{ label: `Delete the ${name}`, warning: true, span: tidySpan(this.editor.getValue(), this.s) }],
+      stillThere: this.stillThere,
+      done: `Deleted the ${name}.`,
+      closeForm: () => this.close(),
+    }).open();
+  }
+
   private replace(text: string) {
-    // The note may have changed while the form was open.
-    const at = this.editor.getValue().slice(this.s.from, this.s.from + this.s.name.length + 10);
-    if (!new RegExp(`^<\\?!\\s*${this.s.name}(?![\\w-])`).test(at)) {
+    if (!this.stillThere(this.editor.getValue())) {
       new Notice("The note changed while the form was open: tap ✎ again.");
       return this.close();
     }

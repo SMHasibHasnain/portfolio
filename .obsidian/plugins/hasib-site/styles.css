@@ -161,6 +161,9 @@ body.hs-site-theme ::selection { background: var(--hs-marker-strong); color: var
   box-shadow: 0 0 0 1px var(--background-modifier-border);
 }
 .hs-moment-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
+/* The delete confirm: each choice a full-width button, safer one first */
+.hs-delete-option { margin: 10px 0; }
+.hs-delete-option button { width: 100%; padding: 10px; font-size: 1em; }
 .hs-choose { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .hs-choose-cell { position: relative; cursor: pointer; border-radius: 8px; overflow: hidden; outline: 2px solid transparent; }
 .hs-choose-cell.is-on { outline-color: var(--interactive-accent); }

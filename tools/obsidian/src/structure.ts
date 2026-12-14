@@ -303,3 +303,33 @@ export function assemble(structure: Structure, order: number[]): string {
   const cores = picked.map(s => s.text.replace(/\s+$/, ""));
   return structure.head + cores.join("\n\n") + (cores.length ? finalNewline : "");
 }
+
+export interface MomentSpans {
+  /** Just the moment shortcode itself (heading, date, photo), raw. */
+  heading: { from: number; to: number };
+  /** The moment segment: it and everything under it, up to the next moment. */
+  whole: { from: number; to: number };
+  /** Words written under the moment (0 when there are none). */
+  bodyWords: number;
+}
+
+/** The two ways a moment can be deleted, by the site's model above: the
+ *  heading alone (the words under it stay), or the whole segment. A moment
+ *  that isn't a segment (inline, or inside something) has no body to take:
+ *  both spans agree. Spans are raw; deletion.ts tidies them to whole lines. */
+export function momentSpans(text: string, from: number, to: number): MomentSpans {
+  const structure = parseStructure(text);
+  let at = structure.head.length;
+  for (const seg of structure.segments) {
+    const segFrom = at;
+    at += seg.text.length;
+    if (seg.kind !== "moment" || from < segFrom || from >= at) continue;
+    const body = text.slice(to, at).replace(/<\?![\s\S]*?\?>/g, " ");
+    return {
+      heading: { from, to },
+      whole: { from: segFrom, to: at },
+      bodyWords: body.split(/\s+/).filter(Boolean).length,
+    };
+  }
+  return { heading: { from, to }, whole: { from, to }, bodyWords: 0 };
+}

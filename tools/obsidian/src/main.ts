@@ -29,7 +29,9 @@ import { attachToolbar, detachToolbar } from "./toolbar";
 import { hiddenFolders, hidingCss } from "./explorer";
 import { EditorView } from "@codemirror/view";
 import { takenAt } from "./exif";
-import { assemble, parseStructure, Segment, SegmentKind } from "./structure";
+import { assemble, momentSpans, parseStructure, Segment, SegmentKind } from "./structure";
+import { referencedOutside, Span, tidySpan } from "./deletion";
+import { ConfirmDeleteModal, DeleteFile } from "./deleteform";
 import { goodName, isPhotoFile, pickFiles, processPhoto, slugify } from "./images";
 
 interface Settings {
@@ -496,6 +498,46 @@ export default class SitePlugin extends Plugin {
     const prefix = this.photoFolder(post) + "/";
     return this.app.vault.getFiles().filter(f => f.path.startsWith(prefix) && !f.path.slice(prefix.length).includes("/") && IMAGE.test(f.name))
       .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /**
+   * Which of these photo files may go to the trash with a deletion, and
+   * which must stay. A file stays when anything outside the span being
+   * deleted still names it: this post (front matter included — the cover
+   * counts), or another post sharing the photo folder (the translation).
+   * Files not in the folder aren't offered at all.
+   */
+  async photoFileChoices(post: Post, names: string[], text: string, span: Span): Promise<DeleteFile[]> {
+    const folder = this.photoFolder(post);
+    const out: DeleteFile[] = [];
+    for (const name of [...new Set(names)]) {
+      if (!name || !(this.app.vault.getAbstractFileByPath(`${folder}/${name}`) instanceof TFile)) continue;
+      if (referencedOutside(text, name, span)) {
+        out.push({ name, blocked: "it's still used elsewhere in this post" });
+        continue;
+      }
+      let blocked: string | undefined;
+      const input = this.path("input") + "/";
+      for (const f of this.app.vault.getMarkdownFiles()) {
+        if (f === post.file || !f.path.startsWith(input)) continue;
+        const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
+        if (String(fm?.Photos ?? f.basename) !== post.folder) continue;
+        if ((await this.app.vault.cachedRead(f)).includes(name)) {
+          blocked = `it's still used in ${f.basename}, which shares this photo folder`;
+          break;
+        }
+      }
+      out.push(blocked ? { name, blocked } : { name });
+    }
+    return out;
+  }
+
+  /** Photo files to the trash (recoverable there, unlike the text cut). */
+  async trashPhotos(post: Post, names: string[]): Promise<void> {
+    for (const name of names) {
+      const f = this.app.vault.getAbstractFileByPath(`${this.photoFolder(post)}/${name}`);
+      if (f) await this.app.fileManager.trashFile(f);
+    }
   }
 
   async ensureFolder(path: string) {
@@ -1305,10 +1347,24 @@ class ActionModal extends FuzzySuggestModal<Action> {
 
 class DividerModal extends FuzzySuggestModal<[string, string]> {
   constructor(app: App, private editor: Editor, private range?: Range) { super(app); this.setPlaceholder("Which line?"); }
-  getItems() { return DIVIDERS; }
-  getItemText([id, look]: [string, string]) { return `${id}: ${look}`; }
+  getItems() {
+    // Changing one that's in the post: deleting it is one of the choices.
+    return this.range ? [...DIVIDERS, ["__delete__", "delete this divider"] as [string, string]] : DIVIDERS;
+  }
+  getItemText([id, look]: [string, string]) { return id === "__delete__" ? "Delete: take this divider out of the post" : `${id}: ${look}`; }
   onChooseItem([id]: [string, string]) {
-    if (id === "label") new TextModal(this.app, "Words in the middle of the line", "পরের দিন", t => insert(this.editor, `<?! divider label ${q(t)} /?>`, this.range)).open();
+    if (id === "__delete__" && this.range) {
+      const range = this.range;
+      new ConfirmDeleteModal(this.app, this.editor, {
+        title: "Delete this divider?",
+        lines: ["The divider line goes out of the post."],
+        options: [{ label: "Delete the divider", warning: true, span: tidySpan(this.editor.getValue(), range) }],
+        stillThere: t => /^<\?!\s*divider(?![\w-])/.test(t.slice(range.from, range.from + 20)),
+        done: "Deleted the divider.",
+        closeForm: () => {},
+      }).open();
+    }
+    else if (id === "label") new TextModal(this.app, "Words in the middle of the line", "পরের দিন", t => insert(this.editor, `<?! divider label ${q(t)} /?>`, this.range)).open();
     else insert(this.editor, id === "stars" ? "<?! divider /?>" : `<?! divider ${id} /?>`, this.range);
   }
 }
@@ -1489,7 +1545,32 @@ class PhotoModal extends Modal {
     this.options = contentEl.createDiv();
     this.draw();
 
+    // Changing one that's in the post: it can also come out of the post.
+    // (Not when adding: there's nothing in the post to delete yet.)
+    if (this.opts.args && this.opts.range) new Setting(contentEl)
+      .setName(this.picks.length > 1 ? "Delete these photos" : "Delete this photo")
+      .setDesc("Out of the post. You'll be asked first; the files stay unless you say so.")
+      .addButton(b => b.setButtonText("Delete").setWarning().onClick(() => void this.askDelete()));
     new Setting(contentEl).addButton(b => b.setButtonText(this.opts.args ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
+  }
+
+  private async askDelete() {
+    const range = this.opts.range!;
+    const layout = this.opts.layout ?? this.layout; // as written, even if the form changed it
+    const text = this.editor.getValue();
+    const span = tidySpan(text, range);
+    const names = this.picks.map(p => p.name);
+    const many = names.length > 1;
+    new ConfirmDeleteModal(this.app, this.editor, {
+      title: many ? "Delete these photos?" : "Delete this photo?",
+      lines: [`The ${layout} with ${names.join(", ")} goes out of the post.`],
+      options: [{ label: many ? "Delete the photos" : "Delete the photo", warning: true, span }],
+      files: await this.plugin.photoFileChoices(this.post, names, text, span),
+      trash: files => this.plugin.trashPhotos(this.post, files),
+      stillThere: t => new RegExp(`^<\\?!\\s*${layout}(?![\\w-])`).test(t.slice(range.from, range.from + layout.length + 10)),
+      done: many ? "Deleted the photos." : "Deleted the photo.",
+      closeForm: () => this.close(),
+    }).open();
   }
 
   private draw() {
@@ -1594,6 +1675,8 @@ class MomentModal extends Modal {
   private time: string;
   private place: string;
   private photo: Pick | null = null;
+  /** The photo file the moment names in the post now (for Delete), even if the form picks another. */
+  private originalPhoto = "";
   private alt = "";
   private look = "";
   private frame = "";
@@ -1610,7 +1693,10 @@ class MomentModal extends Modal {
       this.time = get(args, "time", 2) ?? "";
       this.place = get(args, "place", 3) ?? "";
       const file = get(args, "photo", 4);
-      if (file) this.photo = { name: file, thumb: plugin.photoUrl(post.file, file) ?? "", alt: "", note: "" };
+      if (file) {
+        this.originalPhoto = file;
+        this.photo = { name: file, thumb: plugin.photoUrl(post.file, file) ?? "", alt: "", note: "" };
+      }
       this.alt = get(args, "alt", 5) ?? "";
       this.look = get(args, "look", 6) ?? "";
       const f = get(args, "frame", 8)?.toLowerCase() ?? "";
@@ -1680,7 +1766,50 @@ class MomentModal extends Modal {
       }
     }
     this.live.mount(el);
+    // Changing one that's in the post: it can also come out of the post.
+    if (this.range) new Setting(el)
+      .setName("Delete this moment")
+      .setDesc("Out of the post. You'll be asked whether its words stay or go too.")
+      .addButton(b => b.setButtonText("Delete").setWarning().onClick(() => void this.askDelete()));
     new Setting(el).addButton(b => b.setButtonText(this.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
+  }
+
+  private async askDelete() {
+    const range = this.range!;
+    const text = this.editor.getValue();
+    const raw = momentSpans(text, range.from, range.to);
+    const spans = { heading: tidySpan(text, raw.heading), whole: tidySpan(text, raw.whole), bodyWords: raw.bodyWords };
+    const title = this.title.trim();
+    const named = title ? `“${title.length > 60 ? title.slice(0, 59) + "…" : title}”` : "this moment";
+    // The file switch is judged against the heading-only cut, the safer
+    // choice: a photo used in the words under the moment stays, even if
+    // the whole moment goes (Check the post can delete it later).
+    const files = this.originalPhoto
+      ? await this.plugin.photoFileChoices(this.post, [this.originalPhoto], text, spans.heading)
+      : [];
+    new ConfirmDeleteModal(this.app, this.editor, {
+      title: "Delete this moment?",
+      lines: spans.bodyWords
+        ? [`The moment ${named} — its heading${this.originalPhoto ? ", date and photo" : " and date"} — and the ${spans.bodyWords} word${spans.bodyWords === 1 ? "" : "s"} written under it, up to the next moment. Choose how much goes:`]
+        : [`The moment ${named} goes out of the post. Nothing is written under it.`],
+      options: spans.bodyWords
+        ? [
+            {
+              label: "Delete heading and photo only", cta: true, span: spans.heading,
+              desc: "The words under it stay, as ordinary text.",
+            },
+            {
+              label: "Delete the moment and all its text", warning: true, span: spans.whole,
+              desc: `Everything under it goes too, up to the next moment (${spans.bodyWords} words).`,
+            },
+          ]
+        : [{ label: "Delete the moment", warning: true, span: spans.heading }],
+      files,
+      trash: names => this.plugin.trashPhotos(this.post, names),
+      stillThere: t => /^<\?!\s*moment(?![\w-])/.test(t.slice(range.from, range.from + 20)),
+      done: "Deleted the moment.",
+      closeForm: () => this.close(),
+    }).open();
   }
 
   /** The shortcode as it will be written; the preview reads this same code back. */
