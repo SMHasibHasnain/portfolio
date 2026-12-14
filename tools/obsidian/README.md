@@ -31,7 +31,7 @@ Open the menu with the **pen** icon in the ribbon (on a phone: the ☰ menu, or 
 | Pull the latest | Runs the Git plugin's pull. It also runs by itself when Obsidian opens (turn this off in the settings). |
 | Check the deploy on GitHub | Shows the last deploy's state in the status bar. |
 
-On the phone, a **writing toolbar** sits at the bottom of a post — heading, bold, italic, link, quote, list, divider, block and photos as taps, so Markdown symbols don't have to be typed. Bold/italic wrap the selection (tap again to unwrap); heading cycles ## → ### → none. Turn it off in Settings → hasib site → Writing toolbar.
+On the phone, a small **writing toolbar** appears at the bottom of a post while you type — heading, bold, italic, link, quote, list, divider, block and photos as taps, so Markdown symbols don't have to be typed — and hides again when the keyboard closes or you tap away. Swiping it sideways scrolls it without tapping anything. Bold/italic wrap the selection (tap again to unwrap); heading cycles ## → ### → none. Turn it off in Settings → hasib site → Writing toolbar.
 
 At the top of a post there are three buttons: **Add photos**, **Site preview** and **Post tools** (every command, grouped). A long press in the post shows the ones used most.
 
@@ -75,7 +75,7 @@ Settings → hasib site:
 - **Pull when Obsidian opens**: gets what you wrote on the other device first. Do this before writing, so the two devices don't clash. (On the phone, leave this and Push after Publish off and sync with GitSync instead — see "Set up on the phone".)
 - **Push after Publish**: Publish also commits and pushes.
 - **GitHub repo**: read from `.git/config`; set it if that doesn't work.
-- **Writing toolbar** (phone): the heading/bold/link/… bar at the bottom of a post.
+- **Writing toolbar** (phone): the small heading/bold/link/… bar at the bottom of a post, shown only while typing.
 - **Smart paste**: a lone link, coordinates, terminal output or stack trace pasted into a post becomes its block.
 - **Slash menu**: typing `/` at a line start lists blocks, photo layouts and moments.
 - **GitHub token**: only needed if the repo is private, to read the deploy's state (fine-grained, Actions: read). It's kept in `.obsidian/plugins/hasib-site/data.json`, which git ignores.

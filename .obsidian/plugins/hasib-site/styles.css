@@ -233,21 +233,26 @@
 .hs-toolbar {
   position: absolute; left: 0; right: 0; z-index: 20;
   bottom: env(keyboard-inset-height, 0px);
-  display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none;
-  padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+  display: flex; gap: 0; overflow-x: auto; scrollbar-width: none;
+  touch-action: pan-x; /* a swipe scrolls the bar; it must not tap a button */
+  padding: 2px 4px calc(2px + env(safe-area-inset-bottom, 0px));
   background: var(--background-secondary);
   border-top: 1px solid var(--background-modifier-border);
+  transition: transform 0.18s ease, opacity 0.15s ease;
 }
+/* Only while typing: slid away and untappable the rest of the time. */
+.hs-toolbar.is-hidden { opacity: 0; pointer-events: none; }
 .hs-toolbar::-webkit-scrollbar { display: none; }
 .hs-toolbar-btn {
-  flex: 1 0 auto; min-width: 44px; min-height: 44px; height: 44px;
-  display: grid; place-items: center; border-radius: 10px; cursor: pointer;
+  flex: 1 0 auto; min-width: 38px; min-height: 36px; height: 36px;
+  display: grid; place-items: center; border-radius: 8px; cursor: pointer;
+  touch-action: pan-x;
   background: transparent; border: 0; color: var(--text-normal); box-shadow: none;
 }
-.hs-toolbar-btn:active { background: var(--background-modifier-hover); color: var(--interactive-accent); }
-.hs-toolbar-btn svg { width: 22px; height: 22px; }
+.hs-toolbar-btn.is-down { background: var(--background-modifier-hover); color: var(--interactive-accent); }
+.hs-toolbar-btn svg { width: 18px; height: 18px; }
 /* Room to scroll the last lines clear of the toolbar. */
-.hs-has-toolbar .cm-scroller, .hs-has-toolbar .markdown-preview-view { padding-bottom: 64px; }
+.hs-has-toolbar .cm-scroller, .hs-has-toolbar .markdown-preview-view { padding-bottom: 48px; }
 
 /* The Post details form */
 .hs-desc-input { width: 100%; }

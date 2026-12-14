@@ -1519,7 +1519,7 @@ class SiteSettings extends PluginSettingTab {
       .addToggle(t => t.setValue(s.smartPaste).onChange(v => { s.smartPaste = v; save(); }));
     new Setting(el).setName("Slash menu").setDesc("In a post, typing / at the start of a line (or after a space) lists every block, photo layout and moment to insert, filtered as you type.")
       .addToggle(t => t.setValue(s.slashMenu).onChange(v => { s.slashMenu = v; save(); }));
-    new Setting(el).setName("Writing toolbar").setDesc("On the phone, a bar at the bottom of a post: heading, bold, link, quote, list, divider, block and photos as taps.")
+    new Setting(el).setName("Writing toolbar").setDesc("On the phone, a small bar at the bottom of a post while you type: heading, bold, link, quote, list, divider, block and photos as taps. It hides when the keyboard closes.")
       .addToggle(t => t.setValue(s.writingToolbar).onChange(v => { s.writingToolbar = v; save(); this.plugin.refreshChrome(); }));
 
     new Setting(el).setName("Git and the deploy").setHeading();

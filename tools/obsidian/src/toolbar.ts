@@ -1,9 +1,11 @@
 // A writing toolbar at the bottom of a post on the phone: heading, bold, link and
-// friends as taps, so Markdown symbols don't have to be typed. It sits at the bottom
-// of the editor pane; where the keyboard reports its height (visualViewport, or the
-// CSS keyboard inset) it rides up above the keyboard, and where it doesn't — some
-// Android WebViews overlay the keyboard without resizing anything — it stays at the
-// pane's bottom and the keyboard may cover it while typing.
+// friends as taps, so Markdown symbols don't have to be typed. It only shows while
+// typing — editor focused, or the keyboard up where the WebView reports it — and
+// hides again when focus leaves or the keyboard closes, so reading a post is clean.
+// Where the keyboard reports its height (visualViewport, or the CSS keyboard inset)
+// it rides up above the keyboard, and where it doesn't — some Android WebViews
+// overlay the keyboard without resizing anything — it stays at the pane's bottom
+// and the keyboard may cover it while typing.
 import { Editor, MarkdownView, setIcon } from "obsidian";
 
 export interface ToolbarActions {
@@ -87,26 +89,84 @@ const BUTTONS: { icon: string; label: string; run: (e: Editor, a: ToolbarActions
 
 /** Attach the toolbar to a post's view; returns the element (remove it to detach). */
 export function attachToolbar(view: MarkdownView, actions: ToolbarActions): HTMLElement {
-  const bar = view.containerEl.createDiv("hs-toolbar");
+  const bar = view.containerEl.createDiv("hs-toolbar is-hidden");
+  // Shown only while typing. Signals, weakest to strongest: editor focus, a tap
+  // in the editor (focus may already be there after the keyboard was dismissed),
+  // and the visualViewport shrinking under the keyboard where that is reported.
+  let typing = false, covered = 0, keyboardUp = false;
+  const paint = () => {
+    bar.toggleClass("is-hidden", !typing);
+    bar.style.transform = `translateY(calc(${typing ? "0%" : "110%"} - ${covered}px))`;
+  };
+  const setTyping = (on: boolean) => { if (typing !== on) { typing = on; paint(); } };
+
   for (const b of BUTTONS) {
     const btn = bar.createEl("button", { cls: "hs-toolbar-btn", attr: { type: "button", "aria-label": b.label, title: b.label } });
     setIcon(btn, b.icon);
-    // Keep the editor's focus and selection (and the keyboard up): act on pointerdown.
-    btn.addEventListener("pointerdown", e => { e.preventDefault(); b.run(view.editor, actions); });
+    // A tap fires; a swipe scrolls the bar. Act on pointerup, only if the finger
+    // stayed put — and preventDefault on pointerdown so the editor keeps its
+    // focus and selection (touch-action: pan-x in the CSS lets the bar scroll).
+    let down: { id: number; x: number; y: number } | null = null;
+    btn.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      btn.addClass("is-down");
+    });
+    btn.addEventListener("pointermove", e => {
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { down = null; btn.removeClass("is-down"); }
+    });
+    const end = (fire: boolean) => (e: PointerEvent) => {
+      const tap = fire && down?.id === e.pointerId;
+      down = null;
+      btn.removeClass("is-down");
+      if (tap) b.run(view.editor, actions);
+    };
+    btn.addEventListener("pointerup", end(true));
+    btn.addEventListener("pointercancel", end(false));
+    btn.addEventListener("click", e => e.preventDefault());
   }
   view.contentEl.addClass("hs-has-toolbar");
-  // Ride above the keyboard when the WebView reports it shrinking the visible area.
+
+  const onFocusIn = () => setTyping(true);
+  const onFocusOut = (e: FocusEvent) => {
+    const to = e.relatedTarget as Node | null;
+    if (!to || (!view.contentEl.contains(to) && !bar.contains(to))) setTyping(false);
+  };
+  // A tap (not a scroll swipe) in the editor means typing, even when the editor
+  // never lost focus — e.g. the keyboard was dismissed with the back button.
+  let tapAt: { x: number; y: number } | null = null;
+  const onDown = (e: PointerEvent) => { tapAt = { x: e.clientX, y: e.clientY }; };
+  const onUp = (e: PointerEvent) => {
+    if (tapAt && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) <= 10) setTyping(true);
+    tapAt = null;
+  };
+  view.contentEl.addEventListener("focusin", onFocusIn);
+  view.contentEl.addEventListener("focusout", onFocusOut);
+  view.contentEl.addEventListener("pointerdown", onDown);
+  view.contentEl.addEventListener("pointerup", onUp);
+  if (view.contentEl.contains(document.activeElement)) setTyping(true);
+
+  // Ride above the keyboard when the WebView reports it shrinking the visible
+  // area; the shrink coming and going is also the keyboard opening and closing.
   const vv = window.visualViewport;
   const lift = () => {
     if (!vv) return;
-    const covered = window.innerHeight - vv.height - vv.offsetTop;
-    bar.style.transform = covered > 40 ? `translateY(${-covered}px)` : "";
+    const now = window.innerHeight - vv.height - vv.offsetTop;
+    covered = now > 40 ? now : 0;
+    if (covered && view.contentEl.contains(document.activeElement)) { keyboardUp = true; typing = true; }
+    else if (!covered && keyboardUp) { keyboardUp = false; typing = false; }
+    paint();
   };
   vv?.addEventListener("resize", lift);
   vv?.addEventListener("scroll", lift);
+  paint();
   (bar as HTMLElement & { hsCleanup?: () => void }).hsCleanup = () => {
     vv?.removeEventListener("resize", lift);
     vv?.removeEventListener("scroll", lift);
+    view.contentEl.removeEventListener("focusin", onFocusIn);
+    view.contentEl.removeEventListener("focusout", onFocusOut);
+    view.contentEl.removeEventListener("pointerdown", onDown);
+    view.contentEl.removeEventListener("pointerup", onUp);
     view.contentEl.removeClass("hs-has-toolbar");
   };
   return bar;

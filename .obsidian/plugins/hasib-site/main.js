@@ -6671,27 +6671,86 @@ var BUTTONS = [
   { icon: "image-plus", label: "Add photos", run: (e, a) => a.photo(e) }
 ];
 function attachToolbar(view, actions) {
-  const bar = view.containerEl.createDiv("hs-toolbar");
+  const bar = view.containerEl.createDiv("hs-toolbar is-hidden");
+  let typing = false, covered = 0, keyboardUp = false;
+  const paint = () => {
+    bar.toggleClass("is-hidden", !typing);
+    bar.style.transform = `translateY(calc(${typing ? "0%" : "110%"} - ${covered}px))`;
+  };
+  const setTyping = (on) => {
+    if (typing !== on) {
+      typing = on;
+      paint();
+    }
+  };
   for (const b of BUTTONS) {
     const btn = bar.createEl("button", { cls: "hs-toolbar-btn", attr: { type: "button", "aria-label": b.label, title: b.label } });
     (0, import_obsidian11.setIcon)(btn, b.icon);
+    let down = null;
     btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      b.run(view.editor, actions);
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      btn.addClass("is-down");
     });
+    btn.addEventListener("pointermove", (e) => {
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) {
+        down = null;
+        btn.removeClass("is-down");
+      }
+    });
+    const end = (fire) => (e) => {
+      const tap = fire && down?.id === e.pointerId;
+      down = null;
+      btn.removeClass("is-down");
+      if (tap) b.run(view.editor, actions);
+    };
+    btn.addEventListener("pointerup", end(true));
+    btn.addEventListener("pointercancel", end(false));
+    btn.addEventListener("click", (e) => e.preventDefault());
   }
   view.contentEl.addClass("hs-has-toolbar");
+  const onFocusIn = () => setTyping(true);
+  const onFocusOut = (e) => {
+    const to = e.relatedTarget;
+    if (!to || !view.contentEl.contains(to) && !bar.contains(to)) setTyping(false);
+  };
+  let tapAt = null;
+  const onDown = (e) => {
+    tapAt = { x: e.clientX, y: e.clientY };
+  };
+  const onUp = (e) => {
+    if (tapAt && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) <= 10) setTyping(true);
+    tapAt = null;
+  };
+  view.contentEl.addEventListener("focusin", onFocusIn);
+  view.contentEl.addEventListener("focusout", onFocusOut);
+  view.contentEl.addEventListener("pointerdown", onDown);
+  view.contentEl.addEventListener("pointerup", onUp);
+  if (view.contentEl.contains(document.activeElement)) setTyping(true);
   const vv = window.visualViewport;
   const lift = () => {
     if (!vv) return;
-    const covered = window.innerHeight - vv.height - vv.offsetTop;
-    bar.style.transform = covered > 40 ? `translateY(${-covered}px)` : "";
+    const now = window.innerHeight - vv.height - vv.offsetTop;
+    covered = now > 40 ? now : 0;
+    if (covered && view.contentEl.contains(document.activeElement)) {
+      keyboardUp = true;
+      typing = true;
+    } else if (!covered && keyboardUp) {
+      keyboardUp = false;
+      typing = false;
+    }
+    paint();
   };
   vv?.addEventListener("resize", lift);
   vv?.addEventListener("scroll", lift);
+  paint();
   bar.hsCleanup = () => {
     vv?.removeEventListener("resize", lift);
     vv?.removeEventListener("scroll", lift);
+    view.contentEl.removeEventListener("focusin", onFocusIn);
+    view.contentEl.removeEventListener("focusout", onFocusOut);
+    view.contentEl.removeEventListener("pointerdown", onDown);
+    view.contentEl.removeEventListener("pointerup", onUp);
     view.contentEl.removeClass("hs-has-toolbar");
   };
   return bar;
@@ -8348,7 +8407,7 @@ var SiteSettings = class extends import_obsidian13.PluginSettingTab {
       s.slashMenu = v;
       save();
     }));
-    new import_obsidian13.Setting(el).setName("Writing toolbar").setDesc("On the phone, a bar at the bottom of a post: heading, bold, link, quote, list, divider, block and photos as taps.").addToggle((t) => t.setValue(s.writingToolbar).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Writing toolbar").setDesc("On the phone, a small bar at the bottom of a post while you type: heading, bold, link, quote, list, divider, block and photos as taps. It hides when the keyboard closes.").addToggle((t) => t.setValue(s.writingToolbar).onChange((v) => {
       s.writingToolbar = v;
       save();
       this.plugin.refreshChrome();
