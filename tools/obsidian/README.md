@@ -29,6 +29,8 @@ Open the menu with the **pen** icon in the ribbon (on a phone: the ☰ menu, or 
 | Pull the latest | Runs the Git plugin's pull. It also runs by itself when Obsidian opens (turn this off in the settings). |
 | Check the deploy on GitHub | Shows the last deploy's state in the status bar. |
 
+On the phone, a **writing toolbar** sits at the bottom of a post — heading, bold, italic, link, quote, list, divider, block and photos as taps, so Markdown symbols don't have to be typed. Bold/italic wrap the selection (tap again to unwrap); heading cycles ## → ### → none. Turn it off in Settings → hasib site → Writing toolbar.
+
 At the top of a post there are three buttons: **Add photos**, **Site preview** and **Post tools** (every command, grouped). A long press in the post shows the ones used most.
 
 In the editor, every `<?! … ?>` tag is shown as a coloured chip: green for photos, orange for moments, blue for dividers and purple for blocks. Each photo name gets a thumbnail beside it.
@@ -98,6 +100,7 @@ Run `npm run dev` again and reload Obsidian (or turn the plugin off and on). To 
 
 - `src/main.ts`: the commands, modals and settings.
 - `src/catalog.ts`: the layouts, frames, moods, moment looks, dividers, block templates, and every block's options with examples (`BLOCK_HELP`, for the ✎ form). Keep it in step with `src/Photos/Frames.cs` and `BLOCKS.md`.
+- `src/toolbar.ts`: the writing toolbar at the bottom of a post on the phone.
 - `src/editform.ts`: the ✎ form for a block: its fields, the options it takes as tappable chips, an example shortcode, and a live preview.
 - `src/images.ts`: picking, rotating, shrinking and re-encoding photos.
 - `src/exif.ts`: reads when a photo was taken.

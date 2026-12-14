@@ -1,6 +1,6 @@
 import {
   App, arrayBufferToBase64, debounce, Editor, editorInfoField, FuzzySuggestModal, MarkdownView, Menu, Modal, normalizePath, Notice,
-  FuzzyMatch, parseYaml, Plugin, PluginSettingTab, requestUrl, setIcon, Setting, TFile,
+  FuzzyMatch, parseYaml, Platform, Plugin, PluginSettingTab, requestUrl, setIcon, Setting, TFile,
 } from "obsidian";
 import { BLOCK_GROUPS, BLOCK_HELP, blockText, CURSOR, DIVIDERS, exampleShortcode, FRAMES, frameName, LAYOUTS, MOMENT_LOOKS } from "./catalog";
 import { MOMENT_FRAMES, MOMENT_WIDE } from "./render";
@@ -17,6 +17,7 @@ import { KINDS, template } from "./templates";
 import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
 import { ShortcodeSuggest } from "./suggest";
 import { ShortcodeModal } from "./editform";
+import { attachToolbar, detachToolbar } from "./toolbar";
 import { hiddenFolders, hidingCss } from "./explorer";
 import { EditorView } from "@codemirror/view";
 import { takenAt } from "./exif";
@@ -38,12 +39,14 @@ interface Settings {
   githubToken: string;
   /** Show only the folders for writing in the file list. */
   tidyFiles: boolean;
+  /** The writing toolbar at the bottom of a post (phone only). */
+  writingToolbar: boolean;
 }
 
 const DEFAULTS: Settings = {
   siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85,
   pullOnOpen: true, pushAfterPublish: true, githubRepo: "", githubToken: "",
-  tidyFiles: true,
+  tidyFiles: true, writingToolbar: true,
 };
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 
@@ -79,6 +82,8 @@ export default class SitePlugin extends Plugin {
   deploy!: DeployWatch;
   /** Redraws which folders the file list hides. */
   tidy: () => void = () => {};
+  /** Re-attach the top buttons and writing toolbar (after a settings change). */
+  refreshChrome: () => void = () => {};
 
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
@@ -170,6 +175,8 @@ export default class SitePlugin extends Plugin {
     const buttons = () => {
       try { this.buttons(actions); } catch (e) { console.error("hasib site: buttons", e); }
     };
+    this.refreshChrome = buttons;
+    this.registerEvent(this.app.workspace.on("active-leaf-change", buttons));
     step("buttons at the top of a post", () => {
     this.app.workspace.onLayoutReady(buttons);
     this.registerEvent(this.app.workspace.on("file-open", buttons));
@@ -179,6 +186,8 @@ export default class SitePlugin extends Plugin {
         const view = v as MarkdownView & { hsButtons?: HTMLElement[] };
         view.hsButtons?.forEach(b => b.remove());
         delete view.hsButtons;
+        const tb = view as MarkdownView & { hsToolbar?: HTMLElement };
+        if (tb.hsToolbar) { detachToolbar(tb.hsToolbar); delete tb.hsToolbar; }
       }
     });
     });
@@ -214,7 +223,18 @@ export default class SitePlugin extends Plugin {
   /** The buttons at the top of each open post (and none on other notes). */
   private buttons(actions: Action[]) {
     for (const v of this.views()) {
-      const view = v as MarkdownView & { hsButtons?: HTMLElement[] };
+      const view = v as MarkdownView & { hsButtons?: HTMLElement[]; hsToolbar?: HTMLElement };
+      const wantToolbar = Platform.isMobile && this.settings.writingToolbar && view.getMode() === "source" && !!this.post(view.file);
+      if (wantToolbar && !view.hsToolbar) {
+        view.hsToolbar = attachToolbar(view, {
+          photo: e => this.addPhotosAny(e),
+          block: e => new BlockModal(this.app, e).open(),
+          divider: e => new DividerModal(this.app, e).open(),
+        });
+      } else if (!wantToolbar && view.hsToolbar) {
+        detachToolbar(view.hsToolbar);
+        delete view.hsToolbar;
+      }
       const isPost = !!this.post(view.file);
       if (isPost && !view.hsButtons) {
         view.hsButtons = [
@@ -1392,6 +1412,8 @@ class SiteSettings extends PluginSettingTab {
 
     new Setting(el).setName("Only the folders for writing").setDesc("The file list shows input/, photos/ and the guidebook, and only the folders in them with posts, pages, photos or PDFs. The site's code and build stay on disk, just out of sight.")
       .addToggle(t => t.setValue(s.tidyFiles).onChange(v => { s.tidyFiles = v; save(); this.plugin.tidy(); }));
+    new Setting(el).setName("Writing toolbar").setDesc("On the phone, a bar at the bottom of a post: heading, bold, link, quote, list, divider, block and photos as taps.")
+      .addToggle(t => t.setValue(s.writingToolbar).onChange(v => { s.writingToolbar = v; save(); this.plugin.refreshChrome(); }));
 
     new Setting(el).setName("Git and the deploy").setHeading();
     new Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.")
