@@ -37,7 +37,7 @@
             <a href="#@m.Id">
               @if (m.Thumb != null)
               {
-                <img src="@m.Thumb" alt="" width="48" height="36" loading="lazy" decoding="async">
+                <img src="@m.Thumb" alt="" width="48" height="36" loading="lazy" decoding="async" style="@(m.Focus != null ? $"object-position:{m.Focus}" : null)">
               }
               <span class="es-text">
                 <span class="es-title">@m.Title</span>
@@ -100,7 +100,7 @@
               <a href="#@m.Id">
                 @if (m.Thumb != null)
                 {
-                  <img src="@m.Thumb" alt="" width="96" height="72" loading="lazy" decoding="async">
+                  <img src="@m.Thumb" alt="" width="96" height="72" loading="lazy" decoding="async" style="@(m.Focus != null ? $"object-position:{m.Focus}" : null)">
                 }
                 <span class="en-text">
                   <span class="en-title">@m.Title</span>

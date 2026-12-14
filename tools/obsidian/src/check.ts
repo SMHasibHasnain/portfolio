@@ -3,6 +3,7 @@
 import { FRAMES, LAYOUTS, MOMENT_LOOKS } from "./catalog";
 import { MOMENT_FRAMES, MOMENT_WIDE } from "./render";
 import { findAll, get, photoLines, storySteps } from "./shortcodes";
+import { parseFocus } from "./focuscrop";
 
 export interface Issue {
   /** error stops the build; warn is worth fixing. */
@@ -60,6 +61,9 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
     if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file, missingPhoto: true, ...more });
   };
   const alt = (a: string | undefined, file: string, where: string, more: Partial<Issue> = {}) => { if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file, ...more }); };
+  const focus = (raw: string | undefined, where: string, spot: Partial<Issue>) => {
+    if (raw !== undefined && !parseFocus(raw)) err(`${where}: focus="${raw}" should be two percentages, like focus="30% 20%".`, spot);
+  };
 
   for (const s of findAll(body)) {
     const where = `<?! ${s.name} ?>`;
@@ -75,12 +79,15 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
       if (side && !["left", "right"].includes(side)) err(`${where}: side="${side}" should be left or right.`, spot);
       const size = get(s.args, "size");
       if (size && !["s", "m", "l", "small", "medium", "large"].includes(size)) err(`${where}: size="${size}" should be s, m or l.`, spot);
+      focus(get(s.args, "focus"), where, spot);
       if (s.name === "wide" && (size || side)) err(`${where}: wide is always full width; size= and side= are for photo.`, spot);
       if (side && ["boarding-pass", "postcard", "travel", "arrival"].includes(get(s.args, "frame") ?? "")) err(`${where}: a ${get(s.args, "frame")} is too wide to sit beside the text.`, spot);
     } else if (s.name === "moment") {
       if (!get(s.args, "title", 0)) err(`${where}: a moment needs a heading.`, spot);
       const file = get(s.args, "photo", 4);
       if (file) { need(file, where, spot); alt(get(s.args, "alt", 5), file, where, spot); }
+      focus(get(s.args, "focus", 9), where, spot);
+      if (get(s.args, "focus", 9) && !file) err(`${where}: focus= but no photo.`, spot);
       const look = get(s.args, "look", 6);
       if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`, spot);
       const asked = get(s.args, "frame", 8);
@@ -93,11 +100,16 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
     } else if (s.name === "story") {
       const steps = storySteps(s.content);
       if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`, spot);
+      if (get(s.args, "focus")) err(`${where}: each step carries its own focus: "@ file | alt | focus 30% 20%".`, spot);
       for (const st of steps) { need(st.file, where, spot); alt(st.alt, st.file, where, spot); }
     } else if (layout) {
       const lines = photoLines(s.content);
       if (!lines.length) err(`${where}: no photos. One "file | alt" a line.`, spot);
-      for (const l of lines) { need(l.file, where, spot); alt(l.alt, l.file, where, spot); }
+      if (get(s.args, "focus")) err(`${where}: each line carries its own focus: "file | alt | note | focus 30% 20%".`, spot);
+      for (const l of lines) {
+        need(l.file, where, spot); alt(l.alt, l.file, where, spot);
+        if (/\|\s*focus\b/i.test(l.note)) err(`${where}: the line for "${l.file}" has a fourth field that isn't a focus. Write it like "| focus 30% 20%".`, spot);
+      }
       const [min, max] = COUNTS[s.name] ?? [1, 99];
       if (lines.length && (lines.length < min || lines.length > max)) err(`${where}: takes ${min}${max < 99 ? ` to ${max}` : " or more"} photos, not ${lines.length}.`);
     }

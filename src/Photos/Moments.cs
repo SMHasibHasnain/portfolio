@@ -17,7 +17,8 @@ namespace Site.Photos;
 /// start alike), id="..." (the link is made from the heading).
 /// frame="..." puts the photo in one of a few frames instead of the look's own print; the
 /// look then only places it. The place is also given to Google as the location of the photos
-/// in that entry.
+/// in that entry. focus="30% 20%" is the part of the photo a crop must keep (see
+/// PhotoHtml.FocusStyle); it also steers the small thumb in the entries list.
 /// </summary>
 public sealed class MomentShortcode : SyncShortcode
 {
@@ -34,7 +35,7 @@ public sealed class MomentShortcode : SyncShortcode
 
     public override ShortcodeResult Execute(KeyValuePair<string, string>[] args, string content, IDocument document, IExecutionContext context)
     {
-        IMetadata a = args.ToDictionary("Title", "Date", "Time", "Place", "Photo", "Alt", "Look", "Id", "Frame");
+        IMetadata a = args.ToDictionary("Title", "Date", "Time", "Place", "Photo", "Alt", "Look", "Id", "Frame", "Focus");
         string title = a.GetString("Title")?.Trim() is { Length: > 0 } t
             ? t
             : throw new InvalidOperationException($"{document.Source}: a moment needs a heading, as in <?! moment \"Night bus\" date=\"12 Aug 2026\" photo=\"bus.jpg\" alt=\"...\" /?>");
@@ -56,6 +57,11 @@ public sealed class MomentShortcode : SyncShortcode
         {
             throw new InvalidOperationException($"{document.Source}: moment \"{title}\" has frame=\"{frame}\" but no photo.");
         }
+        string focus = PhotoHtml.FocusStyle(a.GetString("Focus"), document, $"moment \"{title}\"");
+        if (focus.Length > 0 && Clean(a.GetString("Photo")) is null)
+        {
+            throw new InvalidOperationException($"{document.Source}: moment \"{title}\" has focus= but no photo.");
+        }
         bool wide = frame is not null && Wide.Contains(frame);
         if (wide && look is "split" or "taped")
         {
@@ -74,6 +80,7 @@ public sealed class MomentShortcode : SyncShortcode
           .Append(place is null ? "" : $" data-place=\"{PhotoHtml.Attr(place)}\"")
           .Append(when.Length == 0 ? "" : $" data-date=\"{PhotoHtml.Attr(when)}\"")
           .Append(photo is null ? "" : $" data-thumb=\"{photo.Url(photo.Widths[0])}\"")
+          .Append(focus.Length == 0 ? "" : $" data-focus=\"{focus[";--focus:".Length..]}\"")
           .Append($">{PhotoHtml.Text(title)}</h2>");
         // A framed photo carries the place only if its frame prints it (the route on a pass, the postmark).
         if ((photo is null || (frame is not null && !wide)) && place is not null) sb.Append(Place(place));
@@ -84,13 +91,13 @@ public sealed class MomentShortcode : SyncShortcode
             string lang = document.GetString(SiteKeys.InLanguage, "en");
             string zoom = PhotoHtml.Zoom(photo, alt!, "(min-width: 1180px) 780px, (min-width: 760px) 620px, 100vw", PhotoHtml.IsFirst(document));
             string inside = Frames.Inside(frame, photo, zoom, null, wide ? place : null, wide ? date : null, null, lang);
-            sb.Append($"<figure class=\"moment-frame ph ph--photo f-{frame} ph-m\" style=\"{PhotoHtml.Style(photo)}{Frames.Style(frame, photo)}\">")
+            sb.Append($"<figure class=\"moment-frame ph ph--photo f-{frame} ph-m\" style=\"{PhotoHtml.Style(photo)}{Frames.Style(frame, photo)}{focus}\">")
               .Append(inside)
               .Append("</figure>");
         }
         else if (photo is not null)
         {
-            sb.Append($"<figure class=\"moment-photo\" style=\"{PhotoHtml.Style(photo)}\">")
+            sb.Append($"<figure class=\"moment-photo\" style=\"{PhotoHtml.Style(photo)}{focus}\">")
               .Append(PhotoHtml.Zoom(photo, alt!, "(min-width: 1180px) 780px, (min-width: 760px) 620px, 100vw", PhotoHtml.IsFirst(document)))
               .Append(place is null ? "" : $"<figcaption>{Place(place)}</figcaption>")
               .Append("</figure>");
@@ -105,11 +112,11 @@ public sealed class MomentShortcode : SyncShortcode
 }
 
 /// <summary>A moment as found in a rendered page.</summary>
-public sealed record Moment(string Id, string Title, string? Place, string? Date, string? Thumb);
+public sealed record Moment(string Id, string Title, string? Place, string? Date, string? Thumb, string? Focus = null);
 
 public static partial class Moments
 {
-    [GeneratedRegex(@"<h2 class=""moment-h"" id=""([^""]+)""(?: data-place=""([^""]*)"")?(?: data-date=""([^""]*)"")?(?: data-thumb=""([^""]*)"")?>(.*?)</h2>", RegexOptions.Singleline)]
+    [GeneratedRegex(@"<h2 class=""moment-h"" id=""([^""]+)""(?: data-place=""([^""]*)"")?(?: data-date=""([^""]*)"")?(?: data-thumb=""([^""]*)"")?(?: data-focus=""([^""]*)"")?>(.*?)</h2>", RegexOptions.Singleline)]
     private static partial Regex Heading();
 
     /// <summary>"Night bus" → "night-bus"; Bangla headings keep their letters.</summary>
@@ -119,7 +126,7 @@ public static partial class Moments
 
     /// <summary>Every moment in some HTML, in page order.</summary>
     public static IReadOnlyList<Moment> In(string html) => Heading().Matches(html)
-        .Select(m => new Moment(m.Groups[1].Value, Group(m, 5)!, Group(m, 2), Group(m, 3), Group(m, 4)))
+        .Select(m => new Moment(m.Groups[1].Value, Group(m, 6)!, Group(m, 2), Group(m, 3), Group(m, 4), Group(m, 5)))
         .ToList();
 
     [GeneratedRegex(@"<div class=""moment""(?: data-look=""([a-z]+)"")?( data-wide)?>")]

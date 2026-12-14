@@ -5,6 +5,7 @@
 import { marked } from "marked";
 import { renderBlock } from "./blocks";
 import { Arg, findAll, get, photoLines, sections, Shortcode, splitPipe, storySteps } from "./shortcodes";
+import { formatFocus, parseFocus, parseFocusField } from "./focuscrop";
 
 export interface PhotoInfo { src: string; aspect: number; color: string }
 
@@ -120,6 +121,12 @@ export class Renderer {
 
   private style(p: PhotoInfo) { return `--ar:${num(p.aspect, 4)};--ph:${p.color}`; }
 
+  /** focus="30% 20%" (or a photo line's focus field) as --focus, like the site. */
+  private focus(raw: string | undefined) {
+    const f = formatFocus(parseFocus(raw) ?? parseFocusField(raw));
+    return f ? `;--focus:${f}` : "";
+  }
+
   private zoom(p: PhotoInfo, alt: string) {
     return `<a class="ph-zoom" href="${p.src}"><img src="${p.src}" alt="${attr(alt)}" decoding="async"></a>`;
   }
@@ -232,7 +239,7 @@ export class Renderer {
     }
     const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : frame === "newspaper" ? ";" + tornEdge(this.input.folder + "/" + file + "/np", 4) : "";
     const inside = this.inside(frame, p, file, this.zoom(p, alt), get(a, "caption", 2), get(a, "place"), get(a, "date"), get(a, "label"));
-    return `<figure class="ph ph--${layout} f-${frame}${classes}" style="${this.style(p)}${extra}">${inside}</figure>`;
+    return `<figure class="ph ph--${layout} f-${frame}${classes}" style="${this.style(p)}${extra}${this.focus(get(a, "focus"))}">${inside}</figure>`;
   }
 
   private row(layout: string, a: Arg[], content: string | null, fallback: string, extra?: (i: number, n: number) => string, notes = true, after = "") {
@@ -245,7 +252,7 @@ export class Renderer {
     let html = `<figure class="ph ph--${layout} f-${frame} ph-${size}"><div class="ph-row" style="--sum:${num(sum, 3)}">`;
     items.forEach((it, i) => {
       const p = photos[i];
-      html += p ? this.item(p, it.alt, notes ? it.note : null, extra?.(i, items.length) ?? "") : this.missing(it.file);
+      html += p ? this.item(p, it.alt, notes ? it.note : null, (extra?.(i, items.length) ?? "") + this.focus(it.focus)) : this.missing(it.file);
     });
     return html + after + "</div>" + this.caption(get(a, "caption", 0), get(a, "place"), get(a, "date")) + "</figure>";
   }
@@ -255,7 +262,7 @@ export class Renderer {
     let html = `<div class="ph ph--story f-${frame}">`;
     for (const s of storySteps(content)) {
       const p = this.input.photo(s.file);
-      html += `<section class="st-step"><div class="st-media ph-item" style="${p ? this.style(p) : ""}">${p ? this.zoom(p, s.alt) : this.missing(s.file)}</div><div class="st-text">${md(s.text)}</div></section>`;
+      html += `<section class="st-step"><div class="st-media ph-item" style="${p ? this.style(p) + this.focus(s.focus) : ""}">${p ? this.zoom(p, s.alt) : this.missing(s.file)}</div><div class="st-text">${md(s.text)}</div></section>`;
     }
     return html + "</div>";
   }
@@ -269,7 +276,7 @@ export class Renderer {
       html += `<div class="bt-strip">`;
       for (const it of items.slice(i, i + 4)) {
         const p = this.input.photo(it.file);
-        html += p ? this.item(p, it.alt, null) : this.missing(it.file);
+        html += p ? this.item(p, it.alt, null, this.focus(it.focus)) : this.missing(it.file);
       }
       html += `<span class="bt-foot">${foot}</span></div>`;
     }
@@ -296,10 +303,10 @@ export class Renderer {
       if (!p) return html + `<figure class="moment-frame">${this.missing(file)}</figure></div>`;
       const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : "";
       const inside = this.inside(frame, p, file, this.zoom(p, alt), undefined, wide ? place : undefined, wide ? date : undefined);
-      html += `<figure class="moment-frame ph ph--photo f-${frame} ph-m" style="${this.style(p)}${extra}">${inside}</figure>`;
+      html += `<figure class="moment-frame ph ph--photo f-${frame} ph-m" style="${this.style(p)}${extra}${this.focus(get(a, "focus", 9))}">${inside}</figure>`;
     } else if (file) {
       html += p
-        ? `<figure class="moment-photo" style="${this.style(p)}">${this.zoom(p, alt)}${place ? `<figcaption>${placeSpan(place)}</figcaption>` : ""}</figure>`
+        ? `<figure class="moment-photo" style="${this.style(p)}${this.focus(get(a, "focus", 9))}">${this.zoom(p, alt)}${place ? `<figcaption>${placeSpan(place)}</figcaption>` : ""}</figure>`
         : `<figure class="moment-photo">${this.missing(file)}</figure>`;
     }
     return html + "</div>";

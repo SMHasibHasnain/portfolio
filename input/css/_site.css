@@ -385,6 +385,9 @@ html[lang="bn"] .polaroid figcaption { font-family: "Hand Name", cursive; }
 .prose .ph::before { content: none; }
 .ph-zoom { position: relative; display: block; background: var(--ph, var(--paper-2)); cursor: zoom-in; }
 .ph-zoom img { width: 100%; height: auto; background: var(--ph); }
+/* focus="30% 20%": the part a crop must keep. Only layouts and frames that crop
+   (mosaic, booth, collage, window, magazine) feel it; the rest show the whole photo. */
+.ph .ph-zoom img, .moment-photo .ph-zoom img { object-position: var(--focus, 50% 50%); }
 .ph-zoom:focus-visible { outline: 2px solid var(--pen); outline-offset: 3px; }
 .prose .ph figcaption { display: grid; gap: 4px; justify-items: center; }
 .ph-where { font: 500 11.5px/1.35 var(--mono); letter-spacing: 0.04em; color: var(--ink-3); }

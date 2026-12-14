@@ -32,7 +32,8 @@ import { takenAt } from "./exif";
 import { assemble, momentSpans, parseStructure, Segment, SegmentKind } from "./structure";
 import { referencedOutside, Span, tidySpan } from "./deletion";
 import { ConfirmDeleteModal, DeleteFile } from "./deleteform";
-import { goodName, isPhotoFile, pickFiles, processPhoto, slugify } from "./images";
+import { cropPhoto, goodName, isPhotoFile, pickFiles, processPhoto, slugify } from "./images";
+import { cropName, fitAspect, Focus, focusAt, formatFocus, FULL, Handle, moveRect, parseFocus, Rect, resizeRect } from "./focuscrop";
 
 interface Settings {
   /** Where the site's repo sits inside the vault: "" when the vault is the repo itself. */
@@ -79,6 +80,8 @@ interface Pick {
   thumb: string;
   alt: string;
   note: string;
+  /** The part a crop must keep, "30% 20%"; "" is the centre, the site's default. */
+  focus?: string;
   data?: ArrayBuffer;
   taken?: Date | null;
 }
@@ -557,6 +560,36 @@ export default class SitePlugin extends Plugin {
       p.name = name;
       p.data = undefined;
     }
+  }
+
+  /**
+   * Crop a pick to the rectangle: the result is a NEW file (name-crop.jpg, numbered
+   * if taken) in the post's photo folder and the pick points at it. The original
+   * file is never touched. A pick still only on the phone is cropped in hand and
+   * renamed the same way, so Save writes the crop and the phone keeps the original.
+   * The focus point belonged to the old shape, so it is cleared.
+   */
+  async cropPick(post: Post, pick: Pick, rect: Rect): Promise<string> {
+    const folder = this.photoFolder(post);
+    const taken = new Set(this.photosIn(post).map(f => f.name));
+    if (pick.data) {
+      const cropped = await cropPhoto(pick.data, rect, pick.name);
+      pick.data = cropped.data;
+      pick.thumb = cropped.thumb;
+      pick.name = cropName(pick.name || "photo", n => taken.has(n));
+      pick.focus = "";
+      return `Cropped. It will save as ${pick.name}; the original stays on the phone.`;
+    }
+    const file = this.app.vault.getAbstractFileByPath(`${folder}/${pick.name}`);
+    if (!(file instanceof TFile)) throw new Error(`"${pick.name}" is not in the photo folder, so it can't be cropped.`);
+    const cropped = await cropPhoto(await this.app.vault.readBinary(file), rect, pick.name);
+    await this.ensureFolder(folder);
+    const name = cropName(pick.name, n => taken.has(n));
+    const made = await this.app.vault.createBinary(`${folder}/${name}`, cropped.data);
+    pick.name = name;
+    pick.thumb = this.app.vault.getResourcePath(made);
+    pick.focus = "";
+    return `Cropped to ${name}. The original is untouched.`;
   }
 
   // ------------------------------------------------------------------ actions
@@ -1090,10 +1123,10 @@ export default class SitePlugin extends Plugin {
     if (!layout) return;
     const url = (name: string) => this.photoUrl(post.file, name) ?? "";
     const picks: Pick[] = s.name === "photo" || s.name === "wide"
-      ? [{ name: get(s.args, "src", 0) ?? "", alt: get(s.args, "alt", 1) ?? "", note: "", thumb: "" }]
+      ? [{ name: get(s.args, "src", 0) ?? "", alt: get(s.args, "alt", 1) ?? "", note: "", thumb: "", focus: formatFocus(parseFocus(get(s.args, "focus"))) }]
       : s.name === "story"
-        ? storySteps(s.content).map(st => ({ name: st.file, alt: st.alt, note: st.text.trim(), thumb: "" }))
-        : photoLines(s.content).map(l => ({ name: l.file, alt: l.alt, note: l.note, thumb: "" }));
+        ? storySteps(s.content).map(st => ({ name: st.file, alt: st.alt, note: st.text.trim(), thumb: "", focus: st.focus }))
+        : photoLines(s.content).map(l => ({ name: l.file, alt: l.alt, note: l.note, thumb: "", focus: l.focus }));
     for (const p of picks) p.thumb = url(p.name);
     new PhotoModal(this, editor, post, picks, { layout: s.name, args: s.args, range }).open();
   }
@@ -1517,12 +1550,24 @@ class PhotoModal extends Modal {
   onOpen() {
     this.setTitle(`${this.opts.args ? "Change: " : ""}${this.picks.length} photo${this.picks.length > 1 ? "s" : ""}`);
     this.modalEl.addClass("hs-modal");
-    const { contentEl } = this;
+    this.build();
+  }
 
+  /** The whole form; drawn again after a crop renames a photo. */
+  private build() {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createDiv({ cls: "hs-hint", text: "Focus / crop: tap the part a crop must keep (the file is untouched), or crop a new file out of the photo." });
     const list = contentEl.createDiv("hs-picks");
     this.picks.forEach((p, i) => {
       const row = list.createDiv("hs-pick");
-      row.createEl("img", { attr: { src: p.thumb, alt: "" } });
+      const shot = row.createDiv("hs-pick-shot");
+      const img = shot.createEl("img", { attr: { src: p.thumb, alt: "" } });
+      const at = parseFocus(p.focus);
+      if (at) {
+        img.style.objectPosition = p.focus!;
+        shot.createSpan({ cls: "hs-focus-dot", attr: { style: `left:${at.x}%;top:${at.y}%` } });
+      }
       const fields = row.createDiv("hs-pick-fields");
       if (p.data) {
         const name = fields.createEl("input", { type: "text", attr: { placeholder: "file name in English: bamboo-raft", value: p.name } });
@@ -1534,6 +1579,25 @@ class PhotoModal extends Modal {
       const note = fields.createEl("textarea", { cls: "hs-note", attr: { rows: "1", placeholder: "" } });
       note.value = p.note;
       note.oninput = () => { p.note = note.value; this.live.soon(); };
+      const tools = fields.createDiv("hs-pick-tools");
+      const fc = tools.createEl("button", { text: p.focus ? `Focus ${p.focus} · crop` : "Focus / crop" });
+      fc.onclick = () => new FocusCropModal(this.plugin, p, async result => {
+        if (result.rect) {
+          try { new Notice(await this.plugin.cropPick(this.post, p, result.rect)); }
+          catch (e) { new Notice(`Couldn't crop: ${(e as Error).message}`); }
+          this.build(); // the photo has a new name and shape
+          return;
+        }
+        if (result.focus !== undefined) {
+          p.focus = result.focus;
+          fc.setText(p.focus ? `Focus ${p.focus} · crop` : "Focus / crop");
+          shot.querySelector(".hs-focus-dot")?.remove();
+          const at = parseFocus(p.focus);
+          img.style.objectPosition = p.focus ?? "";
+          if (at) shot.createSpan({ cls: "hs-focus-dot", attr: { style: `left:${at.x}%;top:${at.y}%` } });
+          this.live.soon();
+        }
+      }).open();
       row.dataset.i = String(i);
     });
 
@@ -1643,10 +1707,12 @@ class PhotoModal extends Modal {
     const cap = attr("caption", this.caption);
     if (l === "photo" || l === "wide") {
       const p = this.picks[0];
-      return `<?! ${l} ${p.name}${opts}${attr("alt", p.alt)}${cap} /?>`;
+      return `<?! ${l} ${p.name}${opts}${attr("alt", p.alt)}${cap}${attr("focus", p.focus ?? "")} /?>`;
     }
     const lines = this.picks.map(p => {
-      if (l === "story") return `@ ${p.name} | ${p.alt.trim()}\n${p.note.trim() || "…"}`;
+      const focus = p.focus ? ` | focus ${p.focus}` : "";
+      if (l === "story") return `@ ${p.name} | ${p.alt.trim()}${focus}\n${p.note.trim() || "…"}`;
+      if (p.focus) return `${p.name} | ${p.alt.trim()} | ${l === "scatter" ? p.note.trim() : ""}${focus}`;
       if (l === "scatter" && p.note.trim()) return `${p.name} | ${p.alt.trim()} | ${p.note.trim()}`;
       return `${p.name} | ${p.alt.trim()}`;
     });
@@ -1656,6 +1722,138 @@ class PhotoModal extends Modal {
   private wants(field: string) {
     if (this.layout === "booth" && field !== "label") return true;
     return !!FRAMES.find(x => x.id === this.frame)?.wants.includes(field as "place");
+  }
+
+  onClose() { this.contentEl.empty(); }
+}
+
+/**
+ * Focus and crop for one photo, on the photo itself. Focus: tap the part a
+ * crop must keep — written into the post, the file untouched. Crop: drag a
+ * rectangle (aspect presets optional); Apply hands the rectangle back and the
+ * caller writes a new file beside the original, which stays as it is.
+ */
+class FocusCropModal extends Modal {
+  private mode: "focus" | "crop" = "focus";
+  private focus: Focus;
+  private rect: Rect = { ...FULL };
+  private aspect: number | null = null;
+  private imgW = 0;
+  private imgH = 0;
+  private stage!: HTMLElement;
+  private marker!: HTMLElement;
+  private box!: HTMLElement;
+  private note!: HTMLElement;
+
+  constructor(private plugin: SitePlugin, private pick: Pick,
+    private done: (result: { focus?: string; rect?: Rect }) => void) {
+    super(plugin.app);
+    this.focus = parseFocus(pick.focus) ?? { x: 50, y: 50 };
+  }
+
+  onOpen() {
+    this.setTitle(`Focus / crop: ${this.pick.name}`);
+    this.modalEl.addClass("hs-modal");
+    const el = this.contentEl;
+    const tabs = el.createDiv("hs-fc-tabs");
+    const focusTab = tabs.createEl("button", { text: "Focus point" });
+    const cropTab = tabs.createEl("button", { text: "Crop" });
+    const wrap = el.createDiv("hs-fc-wrap");
+    this.stage = wrap.createDiv("hs-fc-stage");
+    const img = this.stage.createEl("img", { attr: { src: this.pick.thumb, alt: "" } });
+    img.onload = () => { this.imgW = img.naturalWidth; this.imgH = img.naturalHeight; };
+    this.box = this.stage.createDiv("hs-fc-box");
+    for (const h of ["nw", "ne", "sw", "se"] as Handle[])
+      this.box.createSpan({ cls: `hs-fc-handle hs-fc-${h}`, attr: { "data-handle": h } });
+    this.marker = this.stage.createSpan("hs-focus-dot hs-fc-marker");
+    this.note = el.createDiv("hs-hint");
+    const presets = el.createDiv("hs-fc-presets");
+    const presetBtns: HTMLButtonElement[] = [];
+    for (const [label, aspect] of [["Free", null], ["1:1", 1], ["4:5", 4 / 5], ["4:3", 4 / 3], ["16:9", 16 / 9]] as [string, number | null][]) {
+      const b = presets.createEl("button", { text: label });
+      b.onclick = () => {
+        this.aspect = aspect;
+        if (aspect && this.imgW) this.rect = fitAspect(aspect, this.imgW, this.imgH);
+        presetBtns.forEach(x => x.toggleClass("is-on", x === b));
+        this.draw();
+      };
+      presetBtns.push(b);
+    }
+    presetBtns[0].addClass("is-on");
+
+    const show = (mode: "focus" | "crop") => {
+      this.mode = mode;
+      focusTab.toggleClass("is-on", mode === "focus");
+      cropTab.toggleClass("is-on", mode === "crop");
+      presets.toggle(mode === "crop");
+      this.draw();
+    };
+    focusTab.onclick = () => show("focus");
+    cropTab.onclick = () => show("crop");
+
+    this.stage.addEventListener("pointerdown", e => this.drag(e));
+    new Setting(el)
+      .addButton(b => b.setButtonText("Centre").onClick(() => { this.focus = { x: 50, y: 50 }; this.draw(); }))
+      .addButton(b => b.setButtonText("Cancel").onClick(() => this.close()))
+      .addButton(b => b.setButtonText("Done").setCta().onClick(() => {
+        if (this.mode === "crop") {
+          if (this.rect.w >= 0.999 && this.rect.h >= 0.999) return new Notice("Drag a corner of the rectangle first — that is the whole photo.");
+          this.close();
+          this.done({ rect: this.rect });
+        } else {
+          this.close();
+          this.done({ focus: formatFocus(this.focus) });
+        }
+      }));
+    show("focus");
+  }
+
+  private draw() {
+    const pct = (v: number) => `${v * 100}%`;
+    this.marker.toggle(this.mode === "focus");
+    this.marker.style.left = `${this.focus.x}%`;
+    this.marker.style.top = `${this.focus.y}%`;
+    this.box.toggle(this.mode === "crop");
+    this.box.style.left = pct(this.rect.x);
+    this.box.style.top = pct(this.rect.y);
+    this.box.style.width = pct(this.rect.w);
+    this.box.style.height = pct(this.rect.h);
+    this.note.setText(this.mode === "focus"
+      ? `Focus ${this.focus.x}% ${this.focus.y}% — tap the part a crop must keep (a face, the peak). Written into the post; the photo file is untouched.`
+      : "Drag the corners, or drag inside to move. Apply makes a new file (name-crop.jpg) beside the original — the original stays.");
+  }
+
+  private drag(e: PointerEvent) {
+    e.preventDefault();
+    const stage = this.stage.getBoundingClientRect();
+    const handle = (e.target as HTMLElement).dataset?.handle as Handle | undefined;
+    const startX = e.clientX, startY = e.clientY;
+    const startRect = { ...this.rect };
+    const inside = this.mode === "crop" && !handle
+      && (e.clientX - stage.left) / stage.width >= this.rect.x
+      && (e.clientX - stage.left) / stage.width <= this.rect.x + this.rect.w
+      && (e.clientY - stage.top) / stage.height >= this.rect.y
+      && (e.clientY - stage.top) / stage.height <= this.rect.y + this.rect.h;
+    const setFocus = (ev: PointerEvent) => {
+      this.focus = focusAt(ev.clientX - stage.left, ev.clientY - stage.top, stage.width, stage.height);
+      this.draw();
+    };
+    if (this.mode === "focus") setFocus(e);
+    this.stage.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      const dx = (ev.clientX - startX) / stage.width, dy = (ev.clientY - startY) / stage.height;
+      if (this.mode === "focus") setFocus(ev);
+      else if (handle) { this.rect = resizeRect(startRect, handle, dx, dy, this.aspect, this.imgW, this.imgH); this.draw(); }
+      else if (inside) { this.rect = moveRect(startRect, dx, dy); this.draw(); }
+    };
+    const up = () => {
+      this.stage.removeEventListener("pointermove", move);
+      this.stage.removeEventListener("pointerup", up);
+      this.stage.removeEventListener("pointercancel", up);
+    };
+    this.stage.addEventListener("pointermove", move);
+    this.stage.addEventListener("pointerup", up);
+    this.stage.addEventListener("pointercancel", up);
   }
 
   onClose() { this.contentEl.empty(); }
@@ -1680,6 +1878,7 @@ class MomentModal extends Modal {
   private alt = "";
   private look = "";
   private frame = "";
+  private focus = "";
 
   constructor(private plugin: SitePlugin, private editor: Editor, private post: Post, args?: Arg[], private range?: Range) {
     super(plugin.app);
@@ -1701,6 +1900,7 @@ class MomentModal extends Modal {
       this.look = get(args, "look", 6) ?? "";
       const f = get(args, "frame", 8)?.toLowerCase() ?? "";
       this.frame = FRAMES.find(x => x.mood && x.mood === f)?.id ?? f;
+      this.focus = formatFocus(parseFocus(get(args, "focus", 9)));
     }
   }
 
@@ -1725,6 +1925,7 @@ class MomentModal extends Modal {
       const [p] = await this.plugin.importFromPhone(this.post, false);
       if (!p) return;
       this.photo = p;
+      this.focus = "";
       if (p.taken) { this.date = day(p.taken, this.post.lang); this.time = time(p.taken, this.post.lang); }
       this.draw();
     }));
@@ -1732,12 +1933,27 @@ class MomentModal extends Modal {
     if (existing.length) photo.addButton(b => b.setButtonText("From the folder").onClick(() =>
       new PhotoChooser(this.plugin, existing, false, ([f]) => {
         this.photo = { name: f.name, thumb: this.plugin.app.vault.getResourcePath(f), alt: "", note: "" };
+        this.focus = "";
         this.draw();
       }).open()));
     if (this.photo?.data) {
       new Setting(el).setName("File name").setDesc("English, with dashes").addText(t => t.setPlaceholder("bamboo-raft").setValue(this.photo!.name).onChange(v => { this.photo!.name = v; this.live.soon(); }));
     }
     if (this.photo) new Setting(el).setName("Alt text").addTextArea(t => t.setValue(this.alt).onChange(v => { this.alt = v; this.live.soon(); }));
+    if (this.photo) new Setting(el).setName("Focus / crop")
+      .setDesc(this.focus ? `Focus ${this.focus}: a crop keeps that part. The file is untouched.` : "Tap the part a crop must keep, or crop a new file out of the photo. The original stays.")
+      .addButton(b => b.setButtonText("Open").onClick(() => {
+        const pick = this.photo!;
+        pick.focus = this.focus;
+        new FocusCropModal(this.plugin, pick, async result => {
+          if (result.focus !== undefined) this.focus = result.focus;
+          if (result.rect) {
+            try { new Notice(await this.plugin.cropPick(this.post, pick, result.rect)); this.focus = ""; }
+            catch (e) { new Notice(`Couldn't crop: ${(e as Error).message}`); }
+          }
+          this.draw();
+        }).open();
+      }));
 
     new Setting(el).setName("Date").setDesc(this.photo?.taken ? "From the photo" : "").addText(t => t.setValue(this.date).onChange(v => { this.date = v; this.live.soon(); }));
     new Setting(el).setName("Time").addText(t => t.setValue(this.time).onChange(v => { this.time = v; this.live.soon(); }));
@@ -1814,7 +2030,7 @@ class MomentModal extends Modal {
 
   /** The shortcode as it will be written; the preview reads this same code back. */
   private code(): string {
-    const photo = this.photo ? attr("photo", this.photo.name) + attr("alt", this.alt) + attr("look", this.look) + attr("frame", this.frame) : "";
+    const photo = this.photo ? attr("photo", this.photo.name) + attr("alt", this.alt) + attr("look", this.look) + attr("frame", this.frame) + attr("focus", this.focus) : "";
     return `<?! moment ${q(this.title.trim() || "…")}${attr("date", this.date)}${attr("time", this.time)}${attr("place", this.place)}${photo} /?>`;
   }
 

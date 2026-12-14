@@ -1,6 +1,7 @@
 // Reading <?! ... ?> shortcodes out of a post, the way Statiq does:
 //   <?! name positional key="value" /?>             closes itself
 //   <?! name ... ?> content <?!/ name ?>             wraps content
+import { formatFocus, isFocusField, parseFocusField } from "./focuscrop.ts";
 
 export interface Arg { key: string; value: string }
 
@@ -76,11 +77,15 @@ export function get(args: Arg[], key: string, position = -1): string | undefined
   return v && v.trim() ? v.trim() : undefined;
 }
 
-/** "file | alt | note" lines. */
-export function photoLines(content: string | null): { file: string; alt: string; note: string }[] {
+/**
+ * "file | alt | note | focus 30% 20%" lines. The focus field is optional and
+ * comes last; a broken one is kept as written so Check the post can flag it.
+ */
+export function photoLines(content: string | null): { file: string; alt: string; note: string; focus: string }[] {
   return (content ?? "").split("\n").map(l => l.trim()).filter(Boolean).map(l => {
-    const [file, alt = "", note = ""] = splitPipe(l, 3);
-    return { file, alt, note };
+    const [file, alt = "", note = "", field = ""] = splitPipe(l, 4);
+    const focus = isFocusField(field) ? formatFocus(parseFocusField(field)) || field : "";
+    return { file, alt, note: isFocusField(field) ? note : [note, field].filter(Boolean).join(" | "), focus };
   });
 }
 
@@ -91,13 +96,14 @@ export function splitPipe(s: string, max: number): string[] {
   return [...head, ...(rest.length ? [rest.join("|")] : [])].map(p => p.trim());
 }
 
-/** Story steps: "@ file | alt" then the text. */
-export function storySteps(content: string | null): { file: string; alt: string; text: string }[] {
-  const steps: { file: string; alt: string; text: string }[] = [];
+/** Story steps: "@ file | alt | focus 30% 20%" then the text. */
+export function storySteps(content: string | null): { file: string; alt: string; focus: string; text: string }[] {
+  const steps: { file: string; alt: string; focus: string; text: string }[] = [];
   for (const line of (content ?? "").replace(/\r/g, "").split("\n")) {
     if (line.trimStart().startsWith("@")) {
-      const [file, alt = ""] = splitPipe(line.trimStart().slice(1).trim(), 2);
-      steps.push({ file, alt, text: "" });
+      const [file, alt = "", field = ""] = splitPipe(line.trimStart().slice(1).trim(), 3);
+      const focus = isFocusField(field) ? formatFocus(parseFocusField(field)) || field : "";
+      steps.push({ file, alt, focus, text: "" });
     } else if (steps.length) steps[steps.length - 1].text += line + "\n";
   }
   return steps;

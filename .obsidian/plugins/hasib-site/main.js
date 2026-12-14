@@ -7425,15 +7425,15 @@ var FOR_ROWS = [NONE, "deckle", "corners"];
 var FOR_SCATTER = ["deckle", "corners", NONE];
 var FOR_STORY = [NONE, "deckle", "corners", "window"];
 var LAYOUTS = [
-  { id: "photo", name: "photo: one photo", count: [1, 1], frames: FOR_PHOTO, hint: "One photo in the text. Can take any frame, a size and a side." },
+  { id: "photo", name: "photo: one photo", count: [1, 1], frames: FOR_PHOTO, hint: "One photo in the text. Can take any frame, a size, a side and a focus point." },
   { id: "wide", name: "wide: full width", count: [1, 1], frames: FOR_WIDE, hint: "One photo, wider than the text." },
   { id: "pair", name: "pair: two side by side", count: [2, 2], frames: FOR_ROWS, hint: "Two photos next to each other." },
   { id: "grid", name: "grid: an even grid", count: [3, 12], frames: FOR_ROWS, hint: "Three or more, the same size." },
   { id: "scatter", name: "scatter: prints on a table", count: [2, 5], frames: FOR_SCATTER, hint: "Loose prints, each with a handwritten note." },
-  { id: "mosaic", name: "mosaic: a magazine page", count: [3, 6], frames: [NONE], hint: "The first photo big, the rest around it." },
+  { id: "mosaic", name: "mosaic: a magazine page", count: [3, 6], frames: [NONE], hint: "The first photo big, the rest around it. Photos are cropped to their cells; set a focus point on each." },
   { id: "stack", name: "stack: a pile of prints", count: [2, 6], frames: [NONE], hint: "Prints on top of each other; tap to go through." },
-  { id: "booth", name: "booth: photo booth strip", count: [3, 4], frames: [NONE], hint: "A strip of 3 or 4. Takes place and date." },
-  { id: "collage", name: "collage: a scrapbook page", count: [3, 5], frames: [NONE], hint: "Taped onto a page at angles." },
+  { id: "booth", name: "booth: photo booth strip", count: [3, 4], frames: [NONE], hint: "A strip of 3 or 4, cropped square-ish. Takes place, date and a focus point per photo." },
+  { id: "collage", name: "collage: a scrapbook page", count: [3, 5], frames: [NONE], hint: "Taped onto a page at angles, cropped to their spots; set a focus point on each." },
   { id: "story", name: "story: step by step", count: [2, 8], frames: FOR_STORY, hint: "Each photo with a few lines of text; the photo stays while you read." }
 ];
 var FRAMES = [
@@ -10319,6 +10319,96 @@ var parseInline = marked.parseInline;
 var parser = _Parser.parse;
 var lexer = _Lexer.lex;
 
+// src/focuscrop.ts
+function parseFocus(raw) {
+  const m = /^\s*(\d{1,3})%?\s+(\d{1,3})%?\s*$/.exec(raw ?? "");
+  if (!m) return null;
+  const x = Number(m[1]), y = Number(m[2]);
+  return x <= 100 && y <= 100 ? { x, y } : null;
+}
+function formatFocus(f) {
+  if (!f || f.x === 50 && f.y === 50) return "";
+  return `${Math.round(f.x)}% ${Math.round(f.y)}%`;
+}
+function parseFocusField(raw) {
+  const m = /^\s*focus\s+(.+?)\s*$/i.exec(raw ?? "");
+  return m ? parseFocus(m[1]) : null;
+}
+var isFocusField = (raw) => /^\s*focus\s+\d{1,3}%?\s+\d{1,3}%?\s*$/i.test(raw ?? "");
+function focusAt(px, py, width, height) {
+  const pct = (v, total) => Math.min(100, Math.max(0, Math.round(total > 0 ? v / total * 100 : 50)));
+  return { x: pct(px, width), y: pct(py, height) };
+}
+var FULL = { x: 0, y: 0, w: 1, h: 1 };
+var MIN = 0.05;
+var clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function clampRect(r) {
+  const w = clamp(r.w, MIN, 1), h = clamp(r.h, MIN, 1);
+  return { x: clamp(r.x, 0, 1 - w), y: clamp(r.y, 0, 1 - h), w, h };
+}
+function moveRect(r, dx, dy) {
+  return clampRect({ ...r, x: r.x + dx, y: r.y + dy });
+}
+function resizeRect(r, handle, dx, dy, aspect, imgW, imgH) {
+  const east = handle === "ne" || handle === "se";
+  const south = handle === "sw" || handle === "se";
+  const fixedX = east ? r.x : r.x + r.w;
+  const fixedY = south ? r.y : r.y + r.h;
+  let w = clamp(r.w + (east ? dx : -dx), MIN, east ? 1 - fixedX : fixedX);
+  let h = clamp(r.h + (south ? dy : -dy), MIN, south ? 1 - fixedY : fixedY);
+  if (aspect && imgW > 0 && imgH > 0) {
+    const k = aspect * imgH / imgW;
+    if (Math.abs(dx) >= Math.abs(dy)) h = w / k;
+    else w = h * k;
+    const maxW = east ? 1 - fixedX : fixedX, maxH = south ? 1 - fixedY : fixedY;
+    if (w > maxW) {
+      w = maxW;
+      h = w / k;
+    }
+    if (h > maxH) {
+      h = maxH;
+      w = h * k;
+    }
+    if (w < MIN) {
+      w = MIN;
+      h = w / k;
+    }
+    if (h < MIN) {
+      h = MIN;
+      w = h * k;
+    }
+  }
+  return clampRect({
+    x: east ? fixedX : fixedX - w,
+    y: south ? fixedY : fixedY - h,
+    w,
+    h
+  });
+}
+function fitAspect(aspect, imgW, imgH) {
+  if (!(aspect > 0) || imgW <= 0 || imgH <= 0) return { ...FULL };
+  const k = aspect * imgH / imgW;
+  const h = Math.min(1, 1 / k), w = h * k;
+  return { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
+}
+function rectToPixels(r, imgW, imgH) {
+  const c = clampRect(r);
+  const sx = clamp(Math.round(c.x * imgW), 0, Math.max(0, imgW - 1));
+  const sy = clamp(Math.round(c.y * imgH), 0, Math.max(0, imgH - 1));
+  return {
+    sx,
+    sy,
+    sw: clamp(Math.round(c.w * imgW), 1, imgW - sx),
+    sh: clamp(Math.round(c.h * imgH), 1, imgH - sy)
+  };
+}
+function cropName(name, taken) {
+  const base = name.replace(/\.[^.]+$/, "") || "photo";
+  let candidate = `${base}-crop.jpg`;
+  for (let n = 2; taken(candidate); n++) candidate = `${base}-crop-${n}.jpg`;
+  return candidate;
+}
+
 // src/shortcodes.ts
 var TAG = /<\?!(\/?)\s*([a-z][a-z-]*)((?:"[^"]*"|[^"?]|\?(?!>))*)\?>/g;
 var ARG = /\s*(?:([A-Za-z][\w-]*)=)?(?:"([^"]*)"|([^\s"]+))/g;
@@ -10377,8 +10467,9 @@ function get(args, key, position = -1) {
 }
 function photoLines(content) {
   return (content ?? "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
-    const [file, alt = "", note2 = ""] = splitPipe(l, 3);
-    return { file, alt, note: note2 };
+    const [file, alt = "", note2 = "", field2 = ""] = splitPipe(l, 4);
+    const focus = isFocusField(field2) ? formatFocus(parseFocusField(field2)) || field2 : "";
+    return { file, alt, note: isFocusField(field2) ? note2 : [note2, field2].filter(Boolean).join(" | "), focus };
   });
 }
 function splitPipe(s, max) {
@@ -10391,8 +10482,9 @@ function storySteps(content) {
   const steps = [];
   for (const line of (content ?? "").replace(/\r/g, "").split("\n")) {
     if (line.trimStart().startsWith("@")) {
-      const [file, alt = ""] = splitPipe(line.trimStart().slice(1).trim(), 2);
-      steps.push({ file, alt, text: "" });
+      const [file, alt = "", field2 = ""] = splitPipe(line.trimStart().slice(1).trim(), 3);
+      const focus = isFocusField(field2) ? formatFocus(parseFocusField(field2)) || field2 : "";
+      steps.push({ file, alt, focus, text: "" });
     } else if (steps.length) steps[steps.length - 1].text += line + "\n";
   }
   return steps;
@@ -11101,6 +11193,11 @@ var Renderer = class {
   style(p) {
     return `--ar:${num2(p.aspect, 4)};--ph:${p.color}`;
   }
+  /** focus="30% 20%" (or a photo line's focus field) as --focus, like the site. */
+  focus(raw) {
+    const f = formatFocus(parseFocus(raw) ?? parseFocusField(raw));
+    return f ? `;--focus:${f}` : "";
+  }
   zoom(p, alt) {
     return `<a class="ph-zoom" href="${p.src}"><img src="${p.src}" alt="${attr(alt)}" decoding="async"></a>`;
   }
@@ -11197,7 +11294,7 @@ var Renderer = class {
     }
     const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : frame === "newspaper" ? ";" + tornEdge(this.input.folder + "/" + file + "/np", 4) : "";
     const inside = this.inside(frame, p, file, this.zoom(p, alt), get(a, "caption", 2), get(a, "place"), get(a, "date"), get(a, "label"));
-    return `<figure class="ph ph--${layout} f-${frame}${classes}" style="${this.style(p)}${extra}">${inside}</figure>`;
+    return `<figure class="ph ph--${layout} f-${frame}${classes}" style="${this.style(p)}${extra}${this.focus(get(a, "focus"))}">${inside}</figure>`;
   }
   row(layout, a, content, fallback, extra, notes = true, after = "") {
     const frame = this.frame(a, fallback);
@@ -11209,7 +11306,7 @@ var Renderer = class {
     let html2 = `<figure class="ph ph--${layout} f-${frame} ph-${size}"><div class="ph-row" style="--sum:${num2(sum, 3)}">`;
     items.forEach((it, i) => {
       const p = photos[i];
-      html2 += p ? this.item(p, it.alt, notes ? it.note : null, extra?.(i, items.length) ?? "") : this.missing(it.file);
+      html2 += p ? this.item(p, it.alt, notes ? it.note : null, (extra?.(i, items.length) ?? "") + this.focus(it.focus)) : this.missing(it.file);
     });
     return html2 + after + "</div>" + this.caption(get(a, "caption", 0), get(a, "place"), get(a, "date")) + "</figure>";
   }
@@ -11218,7 +11315,7 @@ var Renderer = class {
     let html2 = `<div class="ph ph--story f-${frame}">`;
     for (const s of storySteps(content)) {
       const p = this.input.photo(s.file);
-      html2 += `<section class="st-step"><div class="st-media ph-item" style="${p ? this.style(p) : ""}">${p ? this.zoom(p, s.alt) : this.missing(s.file)}</div><div class="st-text">${md(s.text)}</div></section>`;
+      html2 += `<section class="st-step"><div class="st-media ph-item" style="${p ? this.style(p) + this.focus(s.focus) : ""}">${p ? this.zoom(p, s.alt) : this.missing(s.file)}</div><div class="st-text">${md(s.text)}</div></section>`;
     }
     return html2 + "</div>";
   }
@@ -11231,7 +11328,7 @@ var Renderer = class {
       html2 += `<div class="bt-strip">`;
       for (const it of items.slice(i, i + 4)) {
         const p = this.input.photo(it.file);
-        html2 += p ? this.item(p, it.alt, null) : this.missing(it.file);
+        html2 += p ? this.item(p, it.alt, null, this.focus(it.focus)) : this.missing(it.file);
       }
       html2 += `<span class="bt-foot">${foot}</span></div>`;
     }
@@ -11256,9 +11353,9 @@ var Renderer = class {
       if (!p) return html2 + `<figure class="moment-frame">${this.missing(file)}</figure></div>`;
       const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : "";
       const inside = this.inside(frame, p, file, this.zoom(p, alt), void 0, wide ? place : void 0, wide ? date2 : void 0);
-      html2 += `<figure class="moment-frame ph ph--photo f-${frame} ph-m" style="${this.style(p)}${extra}">${inside}</figure>`;
+      html2 += `<figure class="moment-frame ph ph--photo f-${frame} ph-m" style="${this.style(p)}${extra}${this.focus(get(a, "focus", 9))}">${inside}</figure>`;
     } else if (file) {
-      html2 += p ? `<figure class="moment-photo" style="${this.style(p)}">${this.zoom(p, alt)}${place ? `<figcaption>${placeSpan(place)}</figcaption>` : ""}</figure>` : `<figure class="moment-photo">${this.missing(file)}</figure>`;
+      html2 += p ? `<figure class="moment-photo" style="${this.style(p)}${this.focus(get(a, "focus", 9))}">${this.zoom(p, alt)}${place ? `<figcaption>${placeSpan(place)}</figcaption>` : ""}</figure>` : `<figure class="moment-photo">${this.missing(file)}</figure>`;
     }
     return html2 + "</div>";
   }
@@ -11550,6 +11647,9 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
   const alt = (a, file, where, more = {}) => {
     if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file, ...more });
   };
+  const focus = (raw, where, spot) => {
+    if (raw !== void 0 && !parseFocus(raw)) err(`${where}: focus="${raw}" should be two percentages, like focus="30% 20%".`, spot);
+  };
   for (const s of findAll(body)) {
     const where = `<?! ${s.name} ?>`;
     const spot = { at: s.from, edit: true };
@@ -11567,6 +11667,7 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
       if (side && !["left", "right"].includes(side)) err(`${where}: side="${side}" should be left or right.`, spot);
       const size = get(s.args, "size");
       if (size && !["s", "m", "l", "small", "medium", "large"].includes(size)) err(`${where}: size="${size}" should be s, m or l.`, spot);
+      focus(get(s.args, "focus"), where, spot);
       if (s.name === "wide" && (size || side)) err(`${where}: wide is always full width; size= and side= are for photo.`, spot);
       if (side && ["boarding-pass", "postcard", "travel", "arrival"].includes(get(s.args, "frame") ?? "")) err(`${where}: a ${get(s.args, "frame")} is too wide to sit beside the text.`, spot);
     } else if (s.name === "moment") {
@@ -11576,6 +11677,8 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
         need(file, where, spot);
         alt(get(s.args, "alt", 5), file, where, spot);
       }
+      focus(get(s.args, "focus", 9), where, spot);
+      if (get(s.args, "focus", 9) && !file) err(`${where}: focus= but no photo.`, spot);
       const look = get(s.args, "look", 6);
       if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`, spot);
       const asked = get(s.args, "frame", 8);
@@ -11588,6 +11691,7 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
     } else if (s.name === "story") {
       const steps = storySteps(s.content);
       if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`, spot);
+      if (get(s.args, "focus")) err(`${where}: each step carries its own focus: "@ file | alt | focus 30% 20%".`, spot);
       for (const st of steps) {
         need(st.file, where, spot);
         alt(st.alt, st.file, where, spot);
@@ -11595,9 +11699,11 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
     } else if (layout) {
       const lines3 = photoLines(s.content);
       if (!lines3.length) err(`${where}: no photos. One "file | alt" a line.`, spot);
+      if (get(s.args, "focus")) err(`${where}: each line carries its own focus: "file | alt | note | focus 30% 20%".`, spot);
       for (const l of lines3) {
         need(l.file, where, spot);
         alt(l.alt, l.file, where, spot);
+        if (/\|\s*focus\b/i.test(l.note)) err(`${where}: the line for "${l.file}" has a fourth field that isn't a focus. Write it like "| focus 30% 20%".`, spot);
       }
       const [min, max] = COUNTS[s.name] ?? [1, 99];
       if (lines3.length && (lines3.length < min || lines3.length > max)) err(`${where}: takes ${min}${max < 99 ? ` to ${max}` : " or more"} photos, not ${lines3.length}.`);
@@ -11732,6 +11838,21 @@ async function processPhoto(file, max, quality, onConvert) {
   const out = await blob(canvas, "image/jpeg", quality);
   const small2 = draw(source, 240);
   return { data: await out.arrayBuffer(), width: canvas.width, height: canvas.height, thumb: small2.toDataURL("image/jpeg", 0.7) };
+}
+async function cropPhoto(source, rect, name) {
+  const img = await load(new Blob([source]), name);
+  const { sx, sy, sw, sh } = rectToPixels(rect, img.naturalWidth, img.naturalHeight);
+  const canvas = document.createElement("canvas");
+  canvas.width = sw;
+  canvas.height = sh;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, sw, sh);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  const out = await blob(canvas, "image/jpeg", 0.92);
+  const small2 = draw({ src: canvas, w: sw, h: sh }, 240);
+  return { data: await out.arrayBuffer(), width: sw, height: sh, thumb: small2.toDataURL("image/jpeg", 0.7) };
 }
 function pickFiles(multiple = true) {
   return new Promise((resolve) => {
@@ -16183,6 +16304,35 @@ ${failed.join("\n")}`, 0);
       p.data = void 0;
     }
   }
+  /**
+   * Crop a pick to the rectangle: the result is a NEW file (name-crop.jpg, numbered
+   * if taken) in the post's photo folder and the pick points at it. The original
+   * file is never touched. A pick still only on the phone is cropped in hand and
+   * renamed the same way, so Save writes the crop and the phone keeps the original.
+   * The focus point belonged to the old shape, so it is cleared.
+   */
+  async cropPick(post, pick, rect) {
+    const folder = this.photoFolder(post);
+    const taken = new Set(this.photosIn(post).map((f) => f.name));
+    if (pick.data) {
+      const cropped2 = await cropPhoto(pick.data, rect, pick.name);
+      pick.data = cropped2.data;
+      pick.thumb = cropped2.thumb;
+      pick.name = cropName(pick.name || "photo", (n) => taken.has(n));
+      pick.focus = "";
+      return `Cropped. It will save as ${pick.name}; the original stays on the phone.`;
+    }
+    const file = this.app.vault.getAbstractFileByPath(`${folder}/${pick.name}`);
+    if (!(file instanceof import_obsidian15.TFile)) throw new Error(`"${pick.name}" is not in the photo folder, so it can't be cropped.`);
+    const cropped = await cropPhoto(await this.app.vault.readBinary(file), rect, pick.name);
+    await this.ensureFolder(folder);
+    const name = cropName(pick.name, (n) => taken.has(n));
+    const made = await this.app.vault.createBinary(`${folder}/${name}`, cropped.data);
+    pick.name = name;
+    pick.thumb = this.app.vault.getResourcePath(made);
+    pick.focus = "";
+    return `Cropped to ${name}. The original is untouched.`;
+  }
   // ------------------------------------------------------------------ actions
   openMenu(actions) {
     const editor = this.app.workspace.getActiveViewOfType(import_obsidian15.MarkdownView)?.editor ?? null;
@@ -16691,7 +16841,7 @@ ${failed.join("\n")}`, 0);
     if (s.name === "moment") return new MomentModal(this, editor, post, s.args, range).open();
     if (!layout) return;
     const url = (name) => this.photoUrl(post.file, name) ?? "";
-    const picks = s.name === "photo" || s.name === "wide" ? [{ name: get(s.args, "src", 0) ?? "", alt: get(s.args, "alt", 1) ?? "", note: "", thumb: "" }] : s.name === "story" ? storySteps(s.content).map((st) => ({ name: st.file, alt: st.alt, note: st.text.trim(), thumb: "" })) : photoLines(s.content).map((l) => ({ name: l.file, alt: l.alt, note: l.note, thumb: "" }));
+    const picks = s.name === "photo" || s.name === "wide" ? [{ name: get(s.args, "src", 0) ?? "", alt: get(s.args, "alt", 1) ?? "", note: "", thumb: "", focus: formatFocus(parseFocus(get(s.args, "focus"))) }] : s.name === "story" ? storySteps(s.content).map((st) => ({ name: st.file, alt: st.alt, note: st.text.trim(), thumb: "", focus: st.focus })) : photoLines(s.content).map((l) => ({ name: l.file, alt: l.alt, note: l.note, thumb: "", focus: l.focus }));
     for (const p of picks) p.thumb = url(p.name);
     new PhotoModal(this, editor, post, picks, { layout: s.name, args: s.args, range }).open();
   }
@@ -17132,11 +17282,23 @@ var PhotoModal = class extends import_obsidian15.Modal {
   onOpen() {
     this.setTitle(`${this.opts.args ? "Change: " : ""}${this.picks.length} photo${this.picks.length > 1 ? "s" : ""}`);
     this.modalEl.addClass("hs-modal");
+    this.build();
+  }
+  /** The whole form; drawn again after a crop renames a photo. */
+  build() {
     const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createDiv({ cls: "hs-hint", text: "Focus / crop: tap the part a crop must keep (the file is untouched), or crop a new file out of the photo." });
     const list4 = contentEl.createDiv("hs-picks");
     this.picks.forEach((p, i) => {
       const row = list4.createDiv("hs-pick");
-      row.createEl("img", { attr: { src: p.thumb, alt: "" } });
+      const shot = row.createDiv("hs-pick-shot");
+      const img = shot.createEl("img", { attr: { src: p.thumb, alt: "" } });
+      const at = parseFocus(p.focus);
+      if (at) {
+        img.style.objectPosition = p.focus;
+        shot.createSpan({ cls: "hs-focus-dot", attr: { style: `left:${at.x}%;top:${at.y}%` } });
+      }
       const fields = row.createDiv("hs-pick-fields");
       if (p.data) {
         const name = fields.createEl("input", { type: "text", attr: { placeholder: "file name in English: bamboo-raft", value: p.name } });
@@ -17157,6 +17319,28 @@ var PhotoModal = class extends import_obsidian15.Modal {
         p.note = note2.value;
         this.live.soon();
       };
+      const tools = fields.createDiv("hs-pick-tools");
+      const fc = tools.createEl("button", { text: p.focus ? `Focus ${p.focus} \xB7 crop` : "Focus / crop" });
+      fc.onclick = () => new FocusCropModal(this.plugin, p, async (result) => {
+        if (result.rect) {
+          try {
+            new import_obsidian15.Notice(await this.plugin.cropPick(this.post, p, result.rect));
+          } catch (e) {
+            new import_obsidian15.Notice(`Couldn't crop: ${e.message}`);
+          }
+          this.build();
+          return;
+        }
+        if (result.focus !== void 0) {
+          p.focus = result.focus;
+          fc.setText(p.focus ? `Focus ${p.focus} \xB7 crop` : "Focus / crop");
+          shot.querySelector(".hs-focus-dot")?.remove();
+          const at2 = parseFocus(p.focus);
+          img.style.objectPosition = p.focus ?? "";
+          if (at2) shot.createSpan({ cls: "hs-focus-dot", attr: { style: `left:${at2.x}%;top:${at2.y}%` } });
+          this.live.soon();
+        }
+      }).open();
       row.dataset.i = String(i);
     });
     new import_obsidian15.Setting(contentEl).setName("Layout").addDropdown((d) => {
@@ -17275,11 +17459,13 @@ var PhotoModal = class extends import_obsidian15.Modal {
     const cap = attr2("caption", this.caption);
     if (l === "photo" || l === "wide") {
       const p = this.picks[0];
-      return `<?! ${l} ${p.name}${opts}${attr2("alt", p.alt)}${cap} /?>`;
+      return `<?! ${l} ${p.name}${opts}${attr2("alt", p.alt)}${cap}${attr2("focus", p.focus ?? "")} /?>`;
     }
     const lines3 = this.picks.map((p) => {
-      if (l === "story") return `@ ${p.name} | ${p.alt.trim()}
+      const focus = p.focus ? ` | focus ${p.focus}` : "";
+      if (l === "story") return `@ ${p.name} | ${p.alt.trim()}${focus}
 ${p.note.trim() || "\u2026"}`;
+      if (p.focus) return `${p.name} | ${p.alt.trim()} | ${l === "scatter" ? p.note.trim() : ""}${focus}`;
       if (l === "scatter" && p.note.trim()) return `${p.name} | ${p.alt.trim()} | ${p.note.trim()}`;
       return `${p.name} | ${p.alt.trim()}`;
     });
@@ -17290,6 +17476,125 @@ ${lines3.join(l === "story" ? "\n\n" : "\n")}
   wants(field2) {
     if (this.layout === "booth" && field2 !== "label") return true;
     return !!FRAMES.find((x) => x.id === this.frame)?.wants.includes(field2);
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+var FocusCropModal = class extends import_obsidian15.Modal {
+  constructor(plugin, pick, done) {
+    super(plugin.app);
+    this.plugin = plugin;
+    this.pick = pick;
+    this.done = done;
+    this.mode = "focus";
+    this.rect = { ...FULL };
+    this.aspect = null;
+    this.imgW = 0;
+    this.imgH = 0;
+    this.focus = parseFocus(pick.focus) ?? { x: 50, y: 50 };
+  }
+  onOpen() {
+    this.setTitle(`Focus / crop: ${this.pick.name}`);
+    this.modalEl.addClass("hs-modal");
+    const el = this.contentEl;
+    const tabs = el.createDiv("hs-fc-tabs");
+    const focusTab = tabs.createEl("button", { text: "Focus point" });
+    const cropTab = tabs.createEl("button", { text: "Crop" });
+    const wrap2 = el.createDiv("hs-fc-wrap");
+    this.stage = wrap2.createDiv("hs-fc-stage");
+    const img = this.stage.createEl("img", { attr: { src: this.pick.thumb, alt: "" } });
+    img.onload = () => {
+      this.imgW = img.naturalWidth;
+      this.imgH = img.naturalHeight;
+    };
+    this.box = this.stage.createDiv("hs-fc-box");
+    for (const h of ["nw", "ne", "sw", "se"])
+      this.box.createSpan({ cls: `hs-fc-handle hs-fc-${h}`, attr: { "data-handle": h } });
+    this.marker = this.stage.createSpan("hs-focus-dot hs-fc-marker");
+    this.note = el.createDiv("hs-hint");
+    const presets = el.createDiv("hs-fc-presets");
+    const presetBtns = [];
+    for (const [label, aspect] of [["Free", null], ["1:1", 1], ["4:5", 4 / 5], ["4:3", 4 / 3], ["16:9", 16 / 9]]) {
+      const b = presets.createEl("button", { text: label });
+      b.onclick = () => {
+        this.aspect = aspect;
+        if (aspect && this.imgW) this.rect = fitAspect(aspect, this.imgW, this.imgH);
+        presetBtns.forEach((x) => x.toggleClass("is-on", x === b));
+        this.draw();
+      };
+      presetBtns.push(b);
+    }
+    presetBtns[0].addClass("is-on");
+    const show = (mode) => {
+      this.mode = mode;
+      focusTab.toggleClass("is-on", mode === "focus");
+      cropTab.toggleClass("is-on", mode === "crop");
+      presets.toggle(mode === "crop");
+      this.draw();
+    };
+    focusTab.onclick = () => show("focus");
+    cropTab.onclick = () => show("crop");
+    this.stage.addEventListener("pointerdown", (e) => this.drag(e));
+    new import_obsidian15.Setting(el).addButton((b) => b.setButtonText("Centre").onClick(() => {
+      this.focus = { x: 50, y: 50 };
+      this.draw();
+    })).addButton((b) => b.setButtonText("Cancel").onClick(() => this.close())).addButton((b) => b.setButtonText("Done").setCta().onClick(() => {
+      if (this.mode === "crop") {
+        if (this.rect.w >= 0.999 && this.rect.h >= 0.999) return new import_obsidian15.Notice("Drag a corner of the rectangle first \u2014 that is the whole photo.");
+        this.close();
+        this.done({ rect: this.rect });
+      } else {
+        this.close();
+        this.done({ focus: formatFocus(this.focus) });
+      }
+    }));
+    show("focus");
+  }
+  draw() {
+    const pct = (v) => `${v * 100}%`;
+    this.marker.toggle(this.mode === "focus");
+    this.marker.style.left = `${this.focus.x}%`;
+    this.marker.style.top = `${this.focus.y}%`;
+    this.box.toggle(this.mode === "crop");
+    this.box.style.left = pct(this.rect.x);
+    this.box.style.top = pct(this.rect.y);
+    this.box.style.width = pct(this.rect.w);
+    this.box.style.height = pct(this.rect.h);
+    this.note.setText(this.mode === "focus" ? `Focus ${this.focus.x}% ${this.focus.y}% \u2014 tap the part a crop must keep (a face, the peak). Written into the post; the photo file is untouched.` : "Drag the corners, or drag inside to move. Apply makes a new file (name-crop.jpg) beside the original \u2014 the original stays.");
+  }
+  drag(e) {
+    e.preventDefault();
+    const stage = this.stage.getBoundingClientRect();
+    const handle = e.target.dataset?.handle;
+    const startX = e.clientX, startY = e.clientY;
+    const startRect = { ...this.rect };
+    const inside = this.mode === "crop" && !handle && (e.clientX - stage.left) / stage.width >= this.rect.x && (e.clientX - stage.left) / stage.width <= this.rect.x + this.rect.w && (e.clientY - stage.top) / stage.height >= this.rect.y && (e.clientY - stage.top) / stage.height <= this.rect.y + this.rect.h;
+    const setFocus = (ev) => {
+      this.focus = focusAt(ev.clientX - stage.left, ev.clientY - stage.top, stage.width, stage.height);
+      this.draw();
+    };
+    if (this.mode === "focus") setFocus(e);
+    this.stage.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      const dx = (ev.clientX - startX) / stage.width, dy = (ev.clientY - startY) / stage.height;
+      if (this.mode === "focus") setFocus(ev);
+      else if (handle) {
+        this.rect = resizeRect(startRect, handle, dx, dy, this.aspect, this.imgW, this.imgH);
+        this.draw();
+      } else if (inside) {
+        this.rect = moveRect(startRect, dx, dy);
+        this.draw();
+      }
+    };
+    const up = () => {
+      this.stage.removeEventListener("pointermove", move);
+      this.stage.removeEventListener("pointerup", up);
+      this.stage.removeEventListener("pointercancel", up);
+    };
+    this.stage.addEventListener("pointermove", move);
+    this.stage.addEventListener("pointerup", up);
+    this.stage.addEventListener("pointercancel", up);
   }
   onClose() {
     this.contentEl.empty();
@@ -17322,6 +17627,7 @@ var MomentModal = class extends import_obsidian15.Modal {
     this.alt = "";
     this.look = "";
     this.frame = "";
+    this.focus = "";
     const now = /* @__PURE__ */ new Date();
     this.date = day(now, post.lang);
     this.time = time(now, post.lang);
@@ -17340,6 +17646,7 @@ var MomentModal = class extends import_obsidian15.Modal {
       this.look = get(args, "look", 6) ?? "";
       const f = get(args, "frame", 8)?.toLowerCase() ?? "";
       this.frame = FRAMES.find((x) => x.mood && x.mood === f)?.id ?? f;
+      this.focus = formatFocus(parseFocus(get(args, "focus", 9)));
     }
   }
   onOpen() {
@@ -17364,6 +17671,7 @@ var MomentModal = class extends import_obsidian15.Modal {
       const [p] = await this.plugin.importFromPhone(this.post, false);
       if (!p) return;
       this.photo = p;
+      this.focus = "";
       if (p.taken) {
         this.date = day(p.taken, this.post.lang);
         this.time = time(p.taken, this.post.lang);
@@ -17373,6 +17681,7 @@ var MomentModal = class extends import_obsidian15.Modal {
     const existing = this.plugin.photosIn(this.post);
     if (existing.length) photo.addButton((b) => b.setButtonText("From the folder").onClick(() => new PhotoChooser(this.plugin, existing, false, ([f]) => {
       this.photo = { name: f.name, thumb: this.plugin.app.vault.getResourcePath(f), alt: "", note: "" };
+      this.focus = "";
       this.draw();
     }).open()));
     if (this.photo?.data) {
@@ -17384,6 +17693,22 @@ var MomentModal = class extends import_obsidian15.Modal {
     if (this.photo) new import_obsidian15.Setting(el).setName("Alt text").addTextArea((t) => t.setValue(this.alt).onChange((v) => {
       this.alt = v;
       this.live.soon();
+    }));
+    if (this.photo) new import_obsidian15.Setting(el).setName("Focus / crop").setDesc(this.focus ? `Focus ${this.focus}: a crop keeps that part. The file is untouched.` : "Tap the part a crop must keep, or crop a new file out of the photo. The original stays.").addButton((b) => b.setButtonText("Open").onClick(() => {
+      const pick = this.photo;
+      pick.focus = this.focus;
+      new FocusCropModal(this.plugin, pick, async (result) => {
+        if (result.focus !== void 0) this.focus = result.focus;
+        if (result.rect) {
+          try {
+            new import_obsidian15.Notice(await this.plugin.cropPick(this.post, pick, result.rect));
+            this.focus = "";
+          } catch (e) {
+            new import_obsidian15.Notice(`Couldn't crop: ${e.message}`);
+          }
+        }
+        this.draw();
+      }).open();
     }));
     new import_obsidian15.Setting(el).setName("Date").setDesc(this.photo?.taken ? "From the photo" : "").addText((t) => t.setValue(this.date).onChange((v) => {
       this.date = v;
@@ -17463,7 +17788,7 @@ var MomentModal = class extends import_obsidian15.Modal {
   }
   /** The shortcode as it will be written; the preview reads this same code back. */
   code() {
-    const photo = this.photo ? attr2("photo", this.photo.name) + attr2("alt", this.alt) + attr2("look", this.look) + attr2("frame", this.frame) : "";
+    const photo = this.photo ? attr2("photo", this.photo.name) + attr2("alt", this.alt) + attr2("look", this.look) + attr2("frame", this.frame) + attr2("focus", this.focus) : "";
     return `<?! moment ${q2(this.title.trim() || "\u2026")}${attr2("date", this.date)}${attr2("time", this.time)}${attr2("place", this.place)}${photo} /?>`;
   }
   async finish() {

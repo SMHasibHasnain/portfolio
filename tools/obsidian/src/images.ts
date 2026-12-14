@@ -2,6 +2,7 @@
 // Drawing to a canvas and exporting keeps only the pixels, so EXIF (GPS, phone model) never reaches the repo.
 // JPEG, PNG, WebP, AVIF, BMP and GIF (first frame) decode natively. HEIC/HEIF and TIFF
 // can't on Android, so a decoder is loaded only when such a file is picked.
+import { Rect, rectToPixels } from "./focuscrop";
 
 export interface Processed {
   data: ArrayBuffer;
@@ -103,6 +104,26 @@ export async function processPhoto(file: File, max: number, quality: number, onC
   const out = await blob(canvas, "image/jpeg", quality);
   const small = draw(source, 240);
   return { data: await out.arrayBuffer(), width: canvas.width, height: canvas.height, thumb: small.toDataURL("image/jpeg", 0.7) };
+}
+
+/**
+ * The cropped part of a photo as a new JPEG (quality 0.92), at the photo's own
+ * resolution. The caller writes it under a new name; the original is untouched.
+ */
+export async function cropPhoto(source: ArrayBuffer, rect: Rect, name: string): Promise<Processed> {
+  const img = await load(new Blob([source]), name);
+  const { sx, sy, sw, sh } = rectToPixels(rect, img.naturalWidth, img.naturalHeight);
+  const canvas = document.createElement("canvas");
+  canvas.width = sw;
+  canvas.height = sh;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, sw, sh);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  const out = await blob(canvas, "image/jpeg", 0.92);
+  const small = draw({ src: canvas, w: sw, h: sh }, 240);
+  return { data: await out.arrayBuffer(), width: sw, height: sh, thumb: small.toDataURL("image/jpeg", 0.7) };
 }
 
 /** Opens the phone's or computer's file picker. */

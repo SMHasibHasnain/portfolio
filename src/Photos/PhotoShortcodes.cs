@@ -88,6 +88,37 @@ public static class PhotoHtml
     public static string Style(Photo p) =>
         $"--ar:{p.Aspect.ToString("0.####", CultureInfo.InvariantCulture)};--ph:{p.Color}";
 
+    /// <summary>
+    /// The part of the photo that must survive a crop: focus="30% 20%" (across, then
+    /// down). Written as --focus; site.css uses it as object-position wherever a layout
+    /// or frame crops the photo (mosaic, booth, collage, window, magazine). The file
+    /// itself is untouched. Nothing asked for, nothing written.
+    /// </summary>
+    public static string FocusStyle(string? raw, IDocument doc, string where)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return "";
+        }
+        string[] parts = raw.Trim().Split(new[] { ' ', '%' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2
+            || !int.TryParse(parts[0], out int x) || !int.TryParse(parts[1], out int y)
+            || x is < 0 or > 100 || y is < 0 or > 100)
+        {
+            throw new InvalidOperationException($"{doc.Source}: {where} can't use focus=\"{raw.Trim()}\". Write it as two percentages, across then down, like focus=\"30% 20%\".");
+        }
+        return $";--focus:{x}% {y}%";
+    }
+
+    /// <summary>A layout of several photos: focus= on the tag would be silently lost, so say where it goes.</summary>
+    internal static void NoTagFocus(IMetadata a, IDocument doc, string layout)
+    {
+        if (a.GetString("Focus") is not null)
+        {
+            throw new InvalidOperationException($"{doc.Source}: {layout} holds several photos, so each line carries its own focus: \"file | alt | note | focus 30% 20%\". focus= on the tag is for photo, wide and moment.");
+        }
+    }
+
     /// <summary>A ragged edge along the top and bottom, the same every build for the same photo.</summary>
     public static string TornEdge(string seed, double depth = 7)
     {
@@ -109,17 +140,49 @@ public static class PhotoHtml
             ? alt.Trim()
             : throw new InvalidOperationException($"{doc.Source}: photo \"{file}\" needs alt text. Describe what is in the picture; it's what screen readers say and what Google Images reads.");
 
-    /// <summary>"file | alt | note" lines from a block; the note is optional.</summary>
-    public static IEnumerable<(string File, string Alt, string? Note)> Lines(string content, IDocument doc) =>
+    /// <summary>
+    /// "file | alt | note | focus 30% 20%" lines from a block; the note and the focus
+    /// are optional. A fourth field that isn't a focus is a mistake worth naming,
+    /// because a note with a | in it would otherwise vanish into it. A story's head
+    /// line puts the focus third, where a note would go: "@ file | alt | focus 30% 20%".
+    /// </summary>
+    public static IEnumerable<(string File, string Alt, string? Note, string? Focus)> Lines(string content, IDocument doc) =>
         (content ?? "").Split('\n')
             .Select(l => l.Trim())
             .Where(l => l.Length > 0)
             .Select(l =>
             {
-                string[] parts = l.Split('|', 3);
+                string[] parts = l.Split('|', 4);
                 string file = parts[0].Trim();
-                return (file, RequireAlt(parts.Length > 1 ? parts[1] : null, file, doc), parts.Length > 2 ? parts[2].Trim() : null);
+                string? note = parts.Length > 2 ? parts[2].Trim() : null;
+                string? field = parts.Length > 3 ? parts[3].Trim() : null;
+                string? focus = null;
+                if (IsFocusField(note))
+                {
+                    focus = note![6..].Trim();
+                    note = null;
+                }
+                if (!string.IsNullOrEmpty(field))
+                {
+                    if (!IsFocusField(field))
+                    {
+                        throw new InvalidOperationException($"{doc.Source}: the line for \"{file}\" has a fourth field, \"{field}\". The fourth field is the focus, like \"| focus 30% 20%\"; a note goes third and can't hold a |.");
+                    }
+                    focus = field[6..].Trim();
+                }
+                return (file, RequireAlt(parts.Length > 1 ? parts[1] : null, file, doc), note, focus);
             });
+
+    // "focus 30% 20%", not a handwritten note that happens to start with the word focus.
+    private static bool IsFocusField(string? field)
+    {
+        if (field is null || !field.StartsWith("focus ", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        string[] parts = field[6..].Split(new[] { ' ', '%' }, StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 2 && parts.All(p => int.TryParse(p, out _));
+    }
 
     public static string MarkdownToHtml(string markdown) =>
         Markdig.Markdown.ToHtml(markdown, Markdown).Replace("\r", "").Replace("\n", " ").Trim();
@@ -129,7 +192,7 @@ public static class PhotoHtml
     public static string Text(string s) => s.Trim().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
     internal static IMetadata Args(KeyValuePair<string, string>[] args, params string[] positional) =>
-        args.ToDictionary(positional.Concat(new[] { "Frame", "Caption", "Place", "Date", "Label", "Size", "Side" }).Distinct().ToArray());
+        args.ToDictionary(positional.Concat(new[] { "Frame", "Caption", "Place", "Date", "Label", "Size", "Side", "Focus" }).Distinct().ToArray());
 
     public const string SizeKey = "PhotoSize";
 
@@ -191,7 +254,7 @@ public static class PhotoHtml
         }
 
         string inside = Frames.Inside(frame, p, Zoom(p, alt, sizes, IsFirst(doc)), a.GetString("Caption"), a.GetString("Place"), a.GetString("Date"), a.GetString("Label"), doc.GetString(SiteKeys.InLanguage, "en"));
-        return $"<figure class=\"ph ph--{layout} f-{frame}{classes}\" style=\"{Style(p)}{Frames.Style(frame, p)}\">{inside}</figure>";
+        return $"<figure class=\"ph ph--{layout} f-{frame}{classes}\" style=\"{Style(p)}{Frames.Style(frame, p)}{FocusStyle(a.GetString("Focus"), doc, layout)}\">{inside}</figure>";
     }
 
     /// <summary>pair, grid and scatter: several pictures from "file | alt | note" lines.</summary>
@@ -199,6 +262,7 @@ public static class PhotoHtml
         Func<int, int, string>? extra = null, int min = 1, int max = 99, bool notes = true, string after = "")
     {
         IMetadata a = Args(args, "Caption");
+        NoTagFocus(a, doc, layout);
         string frame = Frame(a, doc, layout, fallbackFrame, frames);
         var items = Lines(content, doc).ToList();
         if (items.Count == 0)
@@ -217,7 +281,7 @@ public static class PhotoHtml
         var sb = new StringBuilder($"<figure class=\"ph ph--{layout} f-{frame} ph-{size}\"><div class=\"ph-row\" style=\"--sum:{sum}\">");
         for (int i = 0; i < items.Count; i++)
         {
-            sb.Append(Item(photos[i], items[i].Alt, notes ? items[i].Note : null, sizes, IsFirst(doc), extra?.Invoke(i, items.Count) ?? ""));
+            sb.Append(Item(photos[i], items[i].Alt, notes ? items[i].Note : null, sizes, IsFirst(doc), (extra?.Invoke(i, items.Count) ?? "") + FocusStyle(items[i].Focus, doc, layout)));
         }
         sb.Append(after).Append("</div>").Append(Caption(a.GetString("Caption"), a.GetString("Place"), a.GetString("Date"))).Append("</figure>");
         return sb.ToString();
@@ -269,6 +333,7 @@ public sealed class StoryShortcode : SyncShortcode
     public override ShortcodeResult Execute(KeyValuePair<string, string>[] args, string content, IDocument document, IExecutionContext context)
     {
         IMetadata a = PhotoHtml.Args(args);
+        PhotoHtml.NoTagFocus(a, document, "story");
         string frame = PhotoHtml.Frame(a, document, "story", Frames.None, Frames.ForStory);
 
         var steps = new List<(string Head, StringBuilder Text)>();
@@ -295,9 +360,9 @@ public sealed class StoryShortcode : SyncShortcode
         var sb = new StringBuilder($"<div class=\"ph ph--story f-{frame}\">");
         foreach (var (head, text) in steps)
         {
-            var (file, alt, _) = PhotoHtml.Lines(head, document).Single();
+            var (file, alt, _, focus) = PhotoHtml.Lines(head, document).Single();
             Photo p = PhotoHtml.Find(document, file);
-            sb.Append($"<section class=\"st-step\"><div class=\"st-media ph-item\" style=\"{PhotoHtml.Style(p)}\">")
+            sb.Append($"<section class=\"st-step\"><div class=\"st-media ph-item\" style=\"{PhotoHtml.Style(p)}{PhotoHtml.FocusStyle(focus, document, "story")}\">")
               .Append(PhotoHtml.Zoom(p, alt, "(min-width: 1180px) 480px, (min-width: 900px) 52vw, 100vw", PhotoHtml.IsFirst(document)))
               .Append("</div><div class=\"st-text\">")
               .Append(PhotoHtml.MarkdownToHtml(text.ToString()))
@@ -363,6 +428,7 @@ public sealed class BoothShortcode : SyncShortcode
     public override ShortcodeResult Execute(KeyValuePair<string, string>[] args, string content, IDocument document, IExecutionContext context)
     {
         IMetadata a = PhotoHtml.Args(args, "Caption");
+        PhotoHtml.NoTagFocus(a, document, "booth");
         string size = PhotoHtml.Size(a, document, "booth", "m");
         var items = PhotoHtml.Lines(content, document).ToList();
         if (items.Count < 2)
@@ -375,9 +441,9 @@ public sealed class BoothShortcode : SyncShortcode
         foreach (var strip in items.Chunk(4))
         {
             sb.Append("<div class=\"bt-strip\">");
-            foreach (var (file, alt, _) in strip)
+            foreach (var (file, alt, _, focus) in strip)
             {
-                sb.Append(PhotoHtml.Item(PhotoHtml.Find(document, file), alt, null, "220px", PhotoHtml.IsFirst(document)));
+                sb.Append(PhotoHtml.Item(PhotoHtml.Find(document, file), alt, null, "220px", PhotoHtml.IsFirst(document), PhotoHtml.FocusStyle(focus, document, "booth")));
             }
             sb.Append(foot.Length > 0 ? $"<span class=\"bt-foot\">{foot}</span>" : "<span class=\"bt-foot\"></span>").Append("</div>");
         }

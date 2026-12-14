@@ -27,6 +27,10 @@ Key: Value            ← a fact, for blocks that list facts
 - Text inside a block is Markdown unless the block says otherwise (code is shown as written).
 - Labels such as "passed" or "watched" switch to Bangla on Bangla pages.
 - Don't write a block's tag inside backticks in a post: Statiq runs it anyway. Describe it in words.
+- Photos and moments aren't blocks; they live in README.md, under "Photo stories". One
+  option worth knowing here: `focus="30% 20%"` on `photo`, `wide` and `moment` (a
+  `| focus 30% 20%` field on a photo line in the row layouts) is the part of the photo a
+  crop must keep, where a layout or frame crops it. The file is untouched.
 
 ---
 

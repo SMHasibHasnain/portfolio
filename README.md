@@ -137,6 +137,17 @@ paragraphs and the text runs round it; it is `s` unless `size` says otherwise. H
 rules and full photos start below it. Not for `boarding-pass` or `postcard`, which are
 too wide. On a phone it sits on its own line.
 
+**Focus point** (`focus="30% 20%"`): most layouts show the whole photo, but `mosaic`,
+`booth` and `collage` crop to their cells, and the `window` and `magazine` frames crop
+to 4:5. The focus point — across, then down, as percentages — is the part a crop must
+keep, so a face at the edge survives. The file itself is untouched. `photo`, `wide` and
+`moment` take it on the tag; the row layouts take it per line, as a fourth field
+(`file | alt | note | focus 30% 20%`, and `@ file | alt | focus 30% 20%` in a `story`).
+In Obsidian, **Focus / crop** on a photo sets it by tapping. The same button can also
+crop for real: it writes a new file (`name-crop.jpg`) beside the original, which stays
+as it is, and points the post at the crop. Cover and pile photos have no focus point;
+they crop from the centre.
+
 **A post as a photo story**: front matter `CoverPhoto: <file>` picks the post's cover, any
 photo in its folder, usually one of those in the text. The post page doesn't show it on top;
 lists, the share card and Google use it. `CoverAlt: "..."` describes it, and can be left out
