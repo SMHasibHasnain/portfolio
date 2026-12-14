@@ -14,6 +14,10 @@ dotnet run -- preview --setting ShowDrafts=true     # same, with drafts visible
 
 To change how the site looks or reads without touching code, see [CUSTOMIZE.md](CUSTOMIZE.md).
 A step-by-step guide in Bangla is in [docs/guidebook/guidebook-bn.pdf](docs/guidebook/guidebook-bn.pdf).
+Posts are written from the phone or laptop with the custom Obsidian plugin in
+[tools/obsidian](tools/obsidian/README.md) (block picker, writing toolbar, smart paste,
+slash menu, live previews, Post details form, check-and-publish); its README is the
+full guide, including the phone setup with GitSync.
 
 | What | Where |
 | --- | --- |
