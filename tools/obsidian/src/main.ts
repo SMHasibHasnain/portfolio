@@ -8,7 +8,10 @@ import { day, digits, iso, Lang, time } from "./dates";
 import { check, Issue, Links, LinkState, outsideLinks } from "./check";
 import { LIBRARY, LibraryView } from "./library";
 import { parts, seriesNames, SeriesModal } from "./series";
-import { shortcodeHighlighter } from "./editor";
+import { LiveRender, refreshLiveBlocks, shortcodeHighlighter } from "./editor";
+import { allFontCss, scopeSiteCss } from "./liveblocks";
+import { Renderer } from "./render";
+import { styleText } from "./page";
 import { photosNamed, PREVIEW, PreviewView } from "./preview";
 import { DASHBOARD, DashboardView } from "./dashboard";
 import { DeployWatch, repoFromGit, runGit } from "./sync";
@@ -52,12 +55,14 @@ interface Settings {
   slashMenu: boolean;
   /** Write in the site's own fonts (Newsreader, Fraunces, Hind Siliguri, JetBrains Mono). */
   editorFonts: boolean;
+  /** Draw phase-1 shortcodes in the editor as the thing itself, not as chips. */
+  liveBlocks: boolean;
 }
 
 const DEFAULTS: Settings = {
   siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85,
   pullOnOpen: true, pushAfterPublish: true, githubRepo: "", githubToken: "",
-  tidyFiles: true, writingToolbar: true, smartPaste: true, slashMenu: true, editorFonts: true,
+  tidyFiles: true, writingToolbar: true, smartPaste: true, slashMenu: true, editorFonts: true, liveBlocks: true,
 };
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 
@@ -100,6 +105,96 @@ export default class SitePlugin extends Plugin {
   private fontCssFor: string | null = null;
   /** Re-read the fonts after the site folder changes (not on every keystroke). */
   reapplyFonts = debounce(() => { void this.applyEditorFonts(); }, 800, true);
+  /** Live blocks: the site's CSS/strings/icons, loaded once (see loadLiveAssets). */
+  private liveAssets: { sheet: CSSStyleSheet | string; icons: string; strings: Record<Lang, Record<string, string>>; version: string } | null = null;
+  private liveLoading: Promise<void> | null = null;
+  private liveFontStyle: HTMLStyleElement | null = null;
+  private liveShapes = new PhotoShapes(() => { this.liveCache.clear(); this.refreshLiveSoon(); });
+  private liveCache = new Map<string, string>();
+  refreshLiveSoon = debounce(() => this.refreshLive(), 300, true);
+
+  /** Rebuild every editor's decorations (live blocks on/off, theme, assets, photo shapes). */
+  refreshLive() {
+    for (const v of this.views()) {
+      const cm = (v.editor as unknown as { cm?: EditorView }).cm;
+      cm?.dispatch({ effects: refreshLiveBlocks.of(null) });
+    }
+  }
+
+  /**
+   * The site's stylesheet for live blocks, scoped for a shadow root and parsed
+   * once into a constructable stylesheet every widget adopts — so ten drawn
+   * blocks cost one CSS parse, not ten. Strings and icons come along; the
+   * @font-face rules go at document level (shadow roots can't be trusted
+   * with them), pointing into the vault like the editor fonts.
+   */
+  loadLiveAssets(): Promise<void> {
+    if (!this.settings.liveBlocks) return Promise.resolve();
+    return (this.liveLoading ??= (async () => {
+      try {
+        const read = async (p: string) => {
+          const path = normalizePath(p);
+          return (await this.app.vault.adapter.exists(path)) ? this.app.vault.adapter.read(path) : "";
+        };
+        const site = (await read(this.path("output/css/site.css"))) || (await read(`${this.manifest.dir}/site.css`));
+        const blocks = await read(this.path("input/css/blocks.css"));
+        const strings = {
+          en: (await this.strings("en")) as Record<string, string>,
+          bn: (await this.strings("bn")) as Record<string, string>,
+        };
+        const css = scopeSiteCss(site + "\n" + blocks + "\n" + styleText(strings.en) + "\n"
+          + styleText(strings.bn).replace(":root", ':host([lang="bn"])'));
+        let sheet: CSSStyleSheet | string = css;
+        try {
+          const adopted = new CSSStyleSheet();
+          adopted.replaceSync(css);
+          sheet = adopted;
+        } catch { /* no constructable stylesheets: each widget carries the text */ }
+        this.liveAssets = { sheet, icons: await this.siteIcons(), strings, version: `${site.length}:${blocks.length}:${Date.now()}` };
+        this.liveCache.clear();
+        const fontsCss = await read(this.path("input/css/fonts.css"));
+        if (fontsCss) {
+          this.liveFontStyle ??= document.head.createEl("style", { attr: { id: "hs-live-fonts" } });
+          this.liveFontStyle.textContent = allFontCss(fontsCss, sitePath => {
+            const file = this.path(`input/${sitePath}`);
+            return this.app.vault.getAbstractFileByPath(file) ? this.app.vault.adapter.getResourcePath(file) : null;
+          });
+        }
+        this.refreshLive();
+      } catch (e) { console.error("hasib site: live blocks", e); }
+    })());
+  }
+
+  /** One shortcode as the site draws it, for the editor widget. Null keeps the chip. */
+  renderLive(file: TFile, s: Shortcode, momentLook: string | null): LiveRender | null {
+    const post = this.post(file);
+    const assets = this.liveAssets;
+    if (!post || !assets) return null;
+    const photo = (name: string) => {
+      const url = this.photoUrl(file, name);
+      return url ? this.liveShapes.info(url) : null;
+    };
+    const key = `${file.path}|${assets.version}|${momentLook ?? ""}|${JSON.stringify(s)}`;
+    let html = this.liveCache.get(key);
+    if (html === undefined) {
+      try {
+        const r = new Renderer({
+          body: "", lang: post.lang, folder: post.folder, strings: assets.strings[post.lang],
+          photo, author: this.author, seed: file.basename,
+        });
+        html = r.shortcode(s);
+        if (s.name === "moment" && momentLook)
+          html = `<section class="leg leg--${momentLook}">${html}</section>`;
+      } catch (e) { html = `<div class="hs-missing">${s.name}: ${String(e)}</div>`; }
+      if (this.liveCache.size > 200) this.liveCache.clear();
+      this.liveCache.set(key, html);
+    }
+    return {
+      html, sheet: assets.sheet, icons: assets.icons, lang: post.lang,
+      theme: document.body.hasClass("theme-dark") ? "dark" : "light",
+      section: post.section, version: assets.version,
+    };
+  }
 
   /**
    * The site's fonts in the editor: @font-face rules from input/css/fonts.css,
@@ -151,7 +246,18 @@ export default class SitePlugin extends Plugin {
         this.fontCssFor = null;
       });
     });
-    step("editor chips", () => this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo), (view, at) => this.editAt(view, at))));
+    step("editor chips and live blocks", () => {
+      this.registerEditorExtension(shortcodeHighlighter(
+        (file, photo) => this.photoUrl(file, photo),
+        (view, at) => this.editAt(view, at),
+        { enabled: () => this.settings.liveBlocks, render: (file, sc, look) => this.renderLive(file, sc, look) },
+      ));
+      void this.loadLiveAssets();
+      // Obsidian's light/dark switch redraws the drawn blocks in the other theme.
+      const observer = new MutationObserver(() => this.refreshLive());
+      observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+      this.register(() => { observer.disconnect(); this.liveFontStyle?.remove(); this.liveFontStyle = null; });
+    });
     step("preview follows the cursor", () => {
     // The preview follows the cursor.
     const follow = debounce((file: TFile, line: number) => {
@@ -1655,6 +1761,8 @@ class SiteSettings extends PluginSettingTab {
       .addToggle(t => t.setValue(s.writingToolbar).onChange(v => { s.writingToolbar = v; save(); this.plugin.refreshChrome(); }));
     new Setting(el).setName("Site fonts in the editor").setDesc("Write in the site's own fonts, from the repo itself: Newsreader for the text, Fraunces for headings, Hind Siliguri for Bangla, JetBrains Mono for code. Obsidian's menus keep their own font. Only the parts a post needs are loaded, so the phone barely notices.")
       .addToggle(t => t.setValue(s.editorFonts).onChange(v => { s.editorFonts = v; save(); void this.plugin.applyEditorFonts(); }));
+    new Setting(el).setName("Live blocks in the editor").setDesc("In Live Preview, a photo, moment, divider, tldr, quote, ticket, steps, timeline, pros/cons, stats, glossary or receipt standing alone in a post is drawn as the thing itself, the way the site shows it, instead of its <?! … ?> text. Tap a drawn block to change it; source mode always shows the text. Turn it off to get the coloured chips back at once.")
+      .addToggle(t => t.setValue(s.liveBlocks).onChange(v => { s.liveBlocks = v; save(); if (v) void this.plugin.loadLiveAssets(); this.plugin.refreshLive(); }));
 
     new Setting(el).setName("Git and the deploy").setHeading();
     new Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.")

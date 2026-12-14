@@ -1,0 +1,99 @@
+// Live blocks in the editor (phase 1): a shortcode standing alone in a post is
+// drawn as the thing itself — the site's HTML in a shadow root, dressed by the
+// site's own CSS — instead of its <?! … ?> text. This file is the pure part:
+// which blocks are drawn, when one stands alone, and how the site's stylesheet
+// is bent to live inside a shadow root without leaking into Obsidian.
+// editor.ts holds the CodeMirror widget; main.ts loads the CSS and renders.
+
+/** Phase 1: photo layouts, moment, divider, and the simple writing blocks.
+ *  Everything else (embeds, media cards, code/research blocks, keys…) keeps
+ *  its chip for now. No pullquote/callout block exists on the site; quote and
+ *  tldr are the nearest things. */
+export const LIVE_BLOCKS = new Set([
+  // photo layouts
+  "photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story",
+  "moment", "divider",
+  // simple writing blocks
+  "tldr", "quote", "ticket", "steps", "timeline", "proscons", "stats", "glossary", "receipt",
+]);
+
+export const isLiveBlock = (name: string) => LIVE_BLOCKS.has(name);
+
+/** A shortcode is drawn only when it stands alone: nothing but whitespace
+ *  before it on its first line and after it on its last. Inline in a sentence
+ *  (or half-typed beside other text) it keeps its chip. */
+export function standsAlone(text: string, from: number, to: number): boolean {
+  const lineStart = text.lastIndexOf("\n", from - 1) + 1;
+  if (text.slice(lineStart, from).trim()) return false;
+  const lineEnd = text.indexOf("\n", to);
+  return !text.slice(to, lineEnd < 0 ? undefined : lineEnd).trim();
+}
+
+/** Ranges a live block must not be drawn in: the front matter and code fences,
+ *  where a shortcode is being talked about, not used. */
+export function quietRanges(text: string): { from: number; to: number }[] {
+  const out: { from: number; to: number }[] = [];
+  const fm = /^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/.exec(text);
+  if (fm) out.push({ from: 0, to: fm[0].length });
+  let fence: { mark: string; from: number } | null = null;
+  let pos = 0;
+  for (const line of text.split("\n")) {
+    const m = /^\s*(```+|~~~+)/.exec(line);
+    if (m) {
+      if (!fence) fence = { mark: m[1][0], from: pos };
+      else if (m[1][0] === fence.mark) { out.push({ from: fence.from, to: pos + line.length }); fence = null; }
+    }
+    pos += line.length + 1;
+  }
+  if (fence) out.push({ from: fence.from, to: text.length });
+  return out;
+}
+
+export const inRanges = (ranges: { from: number; to: number }[], at: number) =>
+  ranges.some(r => at >= r.from && at < r.to);
+
+/**
+ * The site's CSS, scoped for a shadow root. The widget host carries the
+ * attributes the site puts on <html> (lang, data-theme, data-section), so:
+ *   :root / html            -> :host
+ *   html[lang="bn"]         -> :host([lang="bn"])
+ *   [data-theme="dark"] …   -> :host([data-theme="dark"]) …
+ *   body                    -> .hs-live-root (the wrapper inside the shadow)
+ * Everything else is already class-scoped by the site, and the shadow root
+ * keeps it from touching Obsidian. The overrides at the end undo the page
+ * chrome the blocks don't want (the dotted paper backdrop is body::before,
+ * position:fixed — inside the editor that would paint over everything).
+ */
+export function scopeSiteCss(css: string): string {
+  const scoped = css
+    .replace(/:root(?=[\s,{:.[])/g, ":host")
+    .replace(/(?<![-\w.])html(\[[^\]]*\])?(?![-\w])/g, (_m, attr) => (attr ? `:host(${attr})` : ":host"))
+    .replace(/(?<!\()\[(data-(?:theme|section)="[^"]*")\]/g, ":host([$1])")
+    .replace(/(?<![-\w.])body(?![-\w])/g, ".hs-live-root");
+  return scoped + `
+:host{display:block;contain:content}
+.hs-live-root{font:400 17px/1.65 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+.hs-live-root::before{display:none!important}
+.hs-live-root .prose{margin:0}
+.hs-live-root img{max-width:100%}
+.hs-live-root a{pointer-events:none}
+.hs-missing{border:2px dashed #c0392b;color:#c0392b;padding:18px;border-radius:8px;font:500 14px/1.4 system-ui;margin:1.4em 0;background:rgb(192 57 43/.06)}
+`;
+}
+
+/** Every @font-face in the site's fonts.css (live blocks use the handwriting
+ *  fonts the editor text doesn't), addresses rewritten into the vault.
+ *  Injected at document level: @font-face inside a shadow root is unreliable. */
+export function allFontCss(fontsCss: string, resourcePath: (sitePath: string) => string | null): string {
+  const rules: string[] = [];
+  for (const block of fontsCss.match(/@font-face\s*\{[^}]*\}/g) ?? []) {
+    let missing = false;
+    const rule = block.replace(/url\((["']?)\/([^)"']+)\1\)/g, (_m, _q, sitePath: string) => {
+      const url = resourcePath(sitePath);
+      if (!url) { missing = true; return "url()"; }
+      return `url("${url.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}")`;
+    });
+    if (!missing) rules.push(rule);
+  }
+  return rules.join("\n");
+}

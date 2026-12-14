@@ -4803,12 +4803,171 @@ var SeriesModal = class extends import_obsidian2.Modal {
 };
 
 // src/editor.ts
+var import_state = require("@codemirror/state");
 var import_view = require("@codemirror/view");
 var import_obsidian3 = require("obsidian");
+
+// src/liveblocks.ts
+var LIVE_BLOCKS = /* @__PURE__ */ new Set([
+  // photo layouts
+  "photo",
+  "wide",
+  "pair",
+  "grid",
+  "scatter",
+  "mosaic",
+  "stack",
+  "booth",
+  "collage",
+  "story",
+  "moment",
+  "divider",
+  // simple writing blocks
+  "tldr",
+  "quote",
+  "ticket",
+  "steps",
+  "timeline",
+  "proscons",
+  "stats",
+  "glossary",
+  "receipt"
+]);
+var isLiveBlock = (name) => LIVE_BLOCKS.has(name);
+function standsAlone(text2, from, to) {
+  const lineStart = text2.lastIndexOf("\n", from - 1) + 1;
+  if (text2.slice(lineStart, from).trim()) return false;
+  const lineEnd = text2.indexOf("\n", to);
+  return !text2.slice(to, lineEnd < 0 ? void 0 : lineEnd).trim();
+}
+function quietRanges(text2) {
+  const out = [];
+  const fm = /^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/.exec(text2);
+  if (fm) out.push({ from: 0, to: fm[0].length });
+  let fence = null;
+  let pos2 = 0;
+  for (const line of text2.split("\n")) {
+    const m = /^\s*(```+|~~~+)/.exec(line);
+    if (m) {
+      if (!fence) fence = { mark: m[1][0], from: pos2 };
+      else if (m[1][0] === fence.mark) {
+        out.push({ from: fence.from, to: pos2 + line.length });
+        fence = null;
+      }
+    }
+    pos2 += line.length + 1;
+  }
+  if (fence) out.push({ from: fence.from, to: text2.length });
+  return out;
+}
+var inRanges = (ranges, at) => ranges.some((r) => at >= r.from && at < r.to);
+function scopeSiteCss(css) {
+  const scoped = css.replace(/:root(?=[\s,{:.[])/g, ":host").replace(/(?<![-\w.])html(\[[^\]]*\])?(?![-\w])/g, (_m, attr3) => attr3 ? `:host(${attr3})` : ":host").replace(/(?<!\()\[(data-(?:theme|section)="[^"]*")\]/g, ":host([$1])").replace(/(?<![-\w.])body(?![-\w])/g, ".hs-live-root");
+  return scoped + `
+:host{display:block;contain:content}
+.hs-live-root{font:400 17px/1.65 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+.hs-live-root::before{display:none!important}
+.hs-live-root .prose{margin:0}
+.hs-live-root img{max-width:100%}
+.hs-live-root a{pointer-events:none}
+.hs-missing{border:2px dashed #c0392b;color:#c0392b;padding:18px;border-radius:8px;font:500 14px/1.4 system-ui;margin:1.4em 0;background:rgb(192 57 43/.06)}
+`;
+}
+function allFontCss(fontsCss, resourcePath) {
+  const rules = [];
+  for (const block2 of fontsCss.match(/@font-face\s*\{[^}]*\}/g) ?? []) {
+    let missing = false;
+    const rule = block2.replace(/url\((["']?)\/([^)"']+)\1\)/g, (_m, _q, sitePath) => {
+      const url = resourcePath(sitePath);
+      if (!url) {
+        missing = true;
+        return "url()";
+      }
+      return `url("${url.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}")`;
+    });
+    if (!missing) rules.push(rule);
+  }
+  return rules.join("\n");
+}
+
+// src/editor.ts
 var PHOTO_LAYOUTS = /* @__PURE__ */ new Set(["photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story"]);
 var TAG2 = /<\?!(\/?)\s*([a-z][a-z-]*)((?:"[^"]*"|[^"?]|\?(?!>))*)\?>/g;
 var PHOTO_ARG = /(?:^|\s)(?:photo=)?"?([\w.-]+\.(?:jpe?g|png|webp|gif))"?/i;
 var PHOTO_LINE = /^(@ )?([\w.-]+\.(?:jpe?g|png|webp|gif))\s*(\||$)/i;
+var refreshLiveBlocks = import_state.StateEffect.define();
+var heights = /* @__PURE__ */ new Map();
+var LiveBlock = class extends import_view.WidgetType {
+  constructor(at, key, live, edit2) {
+    super();
+    this.at = at;
+    this.key = key;
+    this.live = live;
+    this.edit = edit2;
+  }
+  eq(other2) {
+    return other2.key === this.key && other2.at === this.at;
+  }
+  get estimatedHeight() {
+    return heights.get(this.key) ?? -1;
+  }
+  toDOM(view) {
+    const host2 = document.createElement("div");
+    host2.className = "hs-live-block";
+    host2.setAttribute("lang", this.live.lang);
+    host2.setAttribute("data-theme", this.live.theme);
+    host2.setAttribute("data-section", this.live.section);
+    host2.title = "Tap to change it";
+    const root = host2.attachShadow({ mode: "open" });
+    if (typeof this.live.sheet === "string") {
+      const style = document.createElement("style");
+      style.textContent = this.live.sheet;
+      root.appendChild(style);
+    } else {
+      root.adoptedStyleSheets = [this.live.sheet];
+    }
+    const wrap2 = document.createElement("div");
+    wrap2.className = "hs-live-root";
+    wrap2.innerHTML = `${this.live.icons}<div class="prose">${this.live.html}</div>`;
+    for (const img of Array.from(wrap2.querySelectorAll("img"))) {
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.draggable = false;
+    }
+    root.appendChild(wrap2);
+    let down = null;
+    host2.addEventListener("touchstart", (e) => {
+      const t = e.changedTouches[0];
+      down = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+    host2.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0];
+      const tap = down && Math.hypot(t.clientX - down.x, t.clientY - down.y) <= 24;
+      down = null;
+      if (tap) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.edit(view, this.at);
+      }
+    });
+    host2.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    host2.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.edit(view, this.at);
+    });
+    requestAnimationFrame(() => {
+      if (host2.isConnected && host2.offsetHeight) heights.set(this.key, host2.offsetHeight);
+    });
+    return host2;
+  }
+  ignoreEvent() {
+    return true;
+  }
+};
 var EditButton = class extends import_view.WidgetType {
   constructor(at, edit2) {
     super();
@@ -4865,9 +5024,39 @@ function kind(name) {
   if (name === "divider") return "divider";
   return "block";
 }
-function build(view, resolve, edit2) {
+var parsed = /* @__PURE__ */ new WeakMap();
+function build(view, resolve, edit2, host2) {
   const all = [];
+  const liveRanges = [];
   const file = view.state.field(import_obsidian3.editorInfoField, false)?.file ?? null;
+  const drawn = [];
+  const livePreview = view.state.field(import_obsidian3.editorLivePreviewField, false) ?? false;
+  if (host2.enabled() && livePreview && file) {
+    let hit = parsed.get(view.state.doc);
+    if (!hit) {
+      const text3 = view.state.doc.toString();
+      hit = { text: text3, codes: findAll(text3), quiet: quietRanges(text3) };
+      parsed.set(view.state.doc, hit);
+    }
+    const { text: text2, codes, quiet } = hit;
+    const moments = codes.filter((s) => s.name === "moment");
+    const looks = looksFor(moments.map((s) => {
+      const frame = get(s.args, "frame", 8)?.trim().toLowerCase();
+      return { look: get(s.args, "look", 6)?.toLowerCase() ?? null, wide: !!frame && MOMENT_WIDE.includes(frame) };
+    }), file.basename);
+    const lookOf = new Map(moments.map((s, i) => [s.from, looks[i]]));
+    for (const s of codes) {
+      if (!isLiveBlock(s.name) || inRanges(quiet, s.from) || !standsAlone(text2, s.from, s.to)) continue;
+      if (!view.visibleRanges.some((r) => s.to >= r.from && s.from <= r.to)) continue;
+      const rendered = host2.render(file, s, lookOf.get(s.from) ?? null);
+      if (!rendered) continue;
+      const key = `${file.path}|${rendered.version}|${rendered.theme}|${text2.slice(s.from, s.to)}`;
+      const deco2 = import_view.Decoration.replace({ widget: new LiveBlock(s.from, key, rendered, edit2), block: true });
+      liveRanges.push(deco2.range(s.from, s.to));
+      drawn.push({ from: s.from, to: s.to });
+    }
+  }
+  const isDrawn = (at) => drawn.some((d) => at >= d.from && at < d.to);
   const thumb = (photo) => {
     const src = resolve(file, photo);
     return src ? import_view.Decoration.widget({ widget: new Thumb(src), side: 1 }) : null;
@@ -4879,7 +5068,7 @@ function build(view, resolve, edit2) {
       const text2 = line.text;
       const found = [];
       const row = PHOTO_LINE.exec(text2);
-      if (row) {
+      if (row && !isDrawn(line.from)) {
         const t = thumb(row[2]);
         const start = line.from + (row[1]?.length ?? 0);
         if (t) found.push({ from: start, to: start, deco: t });
@@ -4889,6 +5078,7 @@ function build(view, resolve, edit2) {
       let m;
       while (m = TAG2.exec(text2)) {
         const a = line.from + m.index, z = a + m[0].length;
+        if (isDrawn(a)) continue;
         const k = kind(m[2]);
         const nameAt = a + m[0].indexOf(m[2], 3);
         found.push({ from: a, to: z, deco: import_view.Decoration.mark({ class: `hs-sc hs-sc--${k}${m[1] ? " hs-sc--close" : ""}` }) });
@@ -4904,19 +5094,34 @@ function build(view, resolve, edit2) {
       pos2 = line.to + 1;
     }
   }
-  return import_view.Decoration.set(all, true);
+  return {
+    decorations: import_view.Decoration.set([...all, ...liveRanges], true),
+    live: import_view.Decoration.set(liveRanges, true)
+  };
 }
-function shortcodeHighlighter(resolve, edit2) {
+function shortcodeHighlighter(resolve, edit2, host2) {
   return import_view.ViewPlugin.fromClass(
     class {
       constructor(view) {
-        this.decorations = build(view, resolve, edit2);
+        const built = build(view, resolve, edit2, host2);
+        this.decorations = built.decorations;
+        this.live = built.live;
       }
       update(u) {
-        if (u.docChanged || u.viewportChanged) this.decorations = build(u.view, resolve, edit2);
+        if (u.docChanged || u.viewportChanged || u.transactions.some((t) => t.effects.some((e) => e.is(refreshLiveBlocks)))) {
+          const built = build(u.view, resolve, edit2, host2);
+          this.decorations = built.decorations;
+          this.live = built.live;
+        }
       }
     },
-    { decorations: (v) => v.decorations }
+    {
+      decorations: (v) => v.decorations,
+      // The cursor steps over a drawn block whole, and backspace takes it
+      // whole, the way Obsidian treats its own embeds. Tap to change it;
+      // source mode shows the text.
+      provide: (plugin) => import_view.EditorView.atomicRanges.of((view) => view.plugin(plugin)?.live ?? import_view.Decoration.none)
+    }
   );
 }
 
@@ -7366,7 +7571,8 @@ var DEFAULTS = {
   writingToolbar: true,
   smartPaste: true,
   slashMenu: true,
-  editorFonts: true
+  editorFonts: true,
+  liveBlocks: true
 };
 var IMAGE3 = /\.(jpe?g|png|webp|gif)$/i;
 var q2 = (s) => `"${s.replace(/"/g, "\u201D")}"`;
@@ -7394,8 +7600,111 @@ var SitePlugin = class extends import_obsidian14.Plugin {
     this.reapplyFonts = (0, import_obsidian14.debounce)(() => {
       void this.applyEditorFonts();
     }, 800, true);
+    /** Live blocks: the site's CSS/strings/icons, loaded once (see loadLiveAssets). */
+    this.liveAssets = null;
+    this.liveLoading = null;
+    this.liveFontStyle = null;
+    this.liveShapes = new PhotoShapes(() => {
+      this.liveCache.clear();
+      this.refreshLiveSoon();
+    });
+    this.liveCache = /* @__PURE__ */ new Map();
+    this.refreshLiveSoon = (0, import_obsidian14.debounce)(() => this.refreshLive(), 300, true);
     this.brand = "";
     this.host = "";
+  }
+  /** Rebuild every editor's decorations (live blocks on/off, theme, assets, photo shapes). */
+  refreshLive() {
+    for (const v of this.views()) {
+      const cm = v.editor.cm;
+      cm?.dispatch({ effects: refreshLiveBlocks.of(null) });
+    }
+  }
+  /**
+   * The site's stylesheet for live blocks, scoped for a shadow root and parsed
+   * once into a constructable stylesheet every widget adopts — so ten drawn
+   * blocks cost one CSS parse, not ten. Strings and icons come along; the
+   * @font-face rules go at document level (shadow roots can't be trusted
+   * with them), pointing into the vault like the editor fonts.
+   */
+  loadLiveAssets() {
+    if (!this.settings.liveBlocks) return Promise.resolve();
+    return this.liveLoading ?? (this.liveLoading = (async () => {
+      try {
+        const read = async (p) => {
+          const path = (0, import_obsidian14.normalizePath)(p);
+          return await this.app.vault.adapter.exists(path) ? this.app.vault.adapter.read(path) : "";
+        };
+        const site = await read(this.path("output/css/site.css")) || await read(`${this.manifest.dir}/site.css`);
+        const blocks = await read(this.path("input/css/blocks.css"));
+        const strings = {
+          en: await this.strings("en"),
+          bn: await this.strings("bn")
+        };
+        const css = scopeSiteCss(site + "\n" + blocks + "\n" + styleText(strings.en) + "\n" + styleText(strings.bn).replace(":root", ':host([lang="bn"])'));
+        let sheet = css;
+        try {
+          const adopted = new CSSStyleSheet();
+          adopted.replaceSync(css);
+          sheet = adopted;
+        } catch {
+        }
+        this.liveAssets = { sheet, icons: await this.siteIcons(), strings, version: `${site.length}:${blocks.length}:${Date.now()}` };
+        this.liveCache.clear();
+        const fontsCss = await read(this.path("input/css/fonts.css"));
+        if (fontsCss) {
+          this.liveFontStyle ?? (this.liveFontStyle = document.head.createEl("style", { attr: { id: "hs-live-fonts" } }));
+          this.liveFontStyle.textContent = allFontCss(fontsCss, (sitePath) => {
+            const file = this.path(`input/${sitePath}`);
+            return this.app.vault.getAbstractFileByPath(file) ? this.app.vault.adapter.getResourcePath(file) : null;
+          });
+        }
+        this.refreshLive();
+      } catch (e) {
+        console.error("hasib site: live blocks", e);
+      }
+    })());
+  }
+  /** One shortcode as the site draws it, for the editor widget. Null keeps the chip. */
+  renderLive(file, s, momentLook) {
+    const post = this.post(file);
+    const assets = this.liveAssets;
+    if (!post || !assets) return null;
+    const photo = (name) => {
+      const url = this.photoUrl(file, name);
+      return url ? this.liveShapes.info(url) : null;
+    };
+    const key = `${file.path}|${assets.version}|${momentLook ?? ""}|${JSON.stringify(s)}`;
+    let html2 = this.liveCache.get(key);
+    if (html2 === void 0) {
+      try {
+        const r = new Renderer({
+          body: "",
+          lang: post.lang,
+          folder: post.folder,
+          strings: assets.strings[post.lang],
+          photo,
+          author: this.author,
+          seed: file.basename
+        });
+        html2 = r.shortcode(s);
+        if (s.name === "moment" && momentLook)
+          html2 = `<section class="leg leg--${momentLook}">${html2}</section>`;
+      } catch (e) {
+        html2 = `<div class="hs-missing">${s.name}: ${String(e)}</div>`;
+      }
+      if (this.liveCache.size > 200) this.liveCache.clear();
+      this.liveCache.set(key, html2);
+    }
+    return {
+      html: html2,
+      sheet: assets.sheet,
+      icons: assets.icons,
+      lang: post.lang,
+      theme: document.body.hasClass("theme-dark") ? "dark" : "light",
+      section: post.section,
+      version: assets.version
+    };
   }
   /**
    * The site's fonts in the editor: @font-face rules from input/css/fonts.css,
@@ -7453,7 +7762,21 @@ var SitePlugin = class extends import_obsidian14.Plugin {
         this.fontCssFor = null;
       });
     });
-    step("editor chips", () => this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo), (view, at) => this.editAt(view, at))));
+    step("editor chips and live blocks", () => {
+      this.registerEditorExtension(shortcodeHighlighter(
+        (file, photo) => this.photoUrl(file, photo),
+        (view, at) => this.editAt(view, at),
+        { enabled: () => this.settings.liveBlocks, render: (file, sc, look) => this.renderLive(file, sc, look) }
+      ));
+      void this.loadLiveAssets();
+      const observer = new MutationObserver(() => this.refreshLive());
+      observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+      this.register(() => {
+        observer.disconnect();
+        this.liveFontStyle?.remove();
+        this.liveFontStyle = null;
+      });
+    });
     step("preview follows the cursor", () => {
       const follow = (0, import_obsidian14.debounce)((file, line) => {
         for (const l of this.app.workspace.getLeavesOfType(PREVIEW)) l.view.follow(file, line);
@@ -9069,6 +9392,12 @@ var SiteSettings = class extends import_obsidian14.PluginSettingTab {
       s.editorFonts = v;
       save();
       void this.plugin.applyEditorFonts();
+    }));
+    new import_obsidian14.Setting(el).setName("Live blocks in the editor").setDesc("In Live Preview, a photo, moment, divider, tldr, quote, ticket, steps, timeline, pros/cons, stats, glossary or receipt standing alone in a post is drawn as the thing itself, the way the site shows it, instead of its <?! \u2026 ?> text. Tap a drawn block to change it; source mode always shows the text. Turn it off to get the coloured chips back at once.").addToggle((t) => t.setValue(s.liveBlocks).onChange((v) => {
+      s.liveBlocks = v;
+      save();
+      if (v) void this.plugin.loadLiveAssets();
+      this.plugin.refreshLive();
     }));
     new import_obsidian14.Setting(el).setName("Git and the deploy").setHeading();
     new import_obsidian14.Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.").addToggle((t) => t.setValue(s.pullOnOpen).onChange((v) => {

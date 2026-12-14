@@ -47,6 +47,10 @@ body.hs-site-fonts .inline-title {
   box-shadow: 0 0 0 1px var(--background-modifier-border);
 }
 
+/* Live blocks: a shortcode drawn as the thing itself (shadow root inside) */
+.hs-live-block { display: block; cursor: pointer; margin: 0.4em 0; }
+.hs-live-block:active { opacity: 0.85; }
+
 /* Modals */
 .hs-modal { width: min(640px, 100vw); max-height: 92dvh; }
 .hs-modal .modal-content { overflow-y: auto; }
