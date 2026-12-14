@@ -478,8 +478,8 @@ export default class SitePlugin extends Plugin {
     if (post) new MomentModal(this, editor, post).open();
   }
 
-  chooseCover() {
-    const post = this.needPost();
+  chooseCover(forPost?: Post) {
+    const post = forPost ?? this.needPost();
     if (!post) return;
     const files = this.photosIn(post);
     if (!files.length) return new Notice("Add photos to the post first.");
@@ -492,13 +492,34 @@ export default class SitePlugin extends Plugin {
   }
 
   /** The front-matter form: title, description, date, tags, topic, draft, pinned. */
-  async postDetails() {
-    const post = this.needPost();
+  async postDetails(focus?: "title" | "description", forPost?: Post) {
+    const post = forPost ?? this.needPost();
     if (!post) return;
     const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
     const topics = await this.yaml("data/topics.yml");
     const options = (topics?.[post.section] as TopicOption[] | undefined) ?? [];
-    new DetailsModal(this.app, post, fm, options, collectTags(this.app, this.path("input") + "/")).open();
+    new DetailsModal(this.app, post, fm, options, collectTags(this.app, this.path("input") + "/"), focus).open();
+  }
+
+  /** From the checklist: jump to an issue in the post, opening its ✎ form when it has one. */
+  async openIssue(post: Post, issue: Issue, addPhotos = false) {
+    const leaf = this.app.workspace.getLeavesOfType("markdown").find(l => (l.view as MarkdownView).file === post.file)
+      ?? this.app.workspace.getLeaf(false);
+    if ((leaf.view as MarkdownView).file !== post.file) await leaf.openFile(post.file);
+    this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    const editor = (leaf.view as MarkdownView).editor;
+    if (addPhotos) return this.addPhotosAny(editor);
+    const text = editor.getValue();
+    const fm = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(text);
+    const offset = Math.min((fm ? fm[0].length : 0) + (issue.at ?? 0), text.length);
+    const pos = editor.offsetToPos(offset);
+    editor.setCursor(pos);
+    editor.scrollIntoView({ from: pos, to: pos }, true);
+    editor.focus();
+    if (issue.edit) {
+      const sc = this.shortcodeAt(editor, offset);
+      if (sc) this.edit(editor, sc, post.file);
+    }
   }
 
   async togglePinned() {
@@ -1282,8 +1303,11 @@ class CheckModal extends Modal {
         if (thumb) li.prepend(createEl("img", { attr: { src: thumb, alt: "" } }));
         li.createEl("button", { text: "Delete" }).onclick = () => this.trash([issue]);
       }
-      if (issue.cover) li.createEl("button", { text: "Choose" }).onclick = () => { this.close(); this.plugin.chooseCover(); };
+      if (issue.cover) li.createEl("button", { text: "Choose" }).onclick = () => { this.close(); this.plugin.chooseCover(this.post); };
       if (issue.embed) li.createEl("button", { text: "Fix" }).onclick = () => { this.close(); void this.plugin.adoptEmbed(this.post, issue.embed!); };
+      if (issue.fix) li.createEl("button", { text: "Fix" }).onclick = () => { this.close(); void this.plugin.postDetails(issue.fix, this.post); };
+      if (issue.missingPhoto && !issue.cover) li.createEl("button", { text: "Add photos" }).onclick = () => { this.close(); void this.plugin.openIssue(this.post, issue, true); };
+      if (issue.at !== undefined && !issue.embed) li.createEl("button", { text: issue.edit ? "Open" : "Go" }).onclick = () => { this.close(); void this.plugin.openIssue(this.post, issue); };
     }
     const unused = this.issues.filter(i => i.unused);
     if (unused.length > 1) new Setting(el).setDesc(`${unused.length} photos aren't used.`).addButton(b => b.setButtonText("Delete them all").setWarning().onClick(() => this.trash(unused)));

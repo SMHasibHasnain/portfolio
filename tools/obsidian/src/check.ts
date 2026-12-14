@@ -17,6 +17,14 @@ export interface Issue {
   photo?: string;
   /** An Obsidian embed (![[file]]) that can be turned into a photo: the file and where the embed is in the body. */
   embed?: { name: string; from: number; to: number };
+  /** Open Post details focused on this field (no/short/long title or description). */
+  fix?: "title" | "description";
+  /** Offset into the body, for a "Go" button that jumps to the spot. */
+  at?: number;
+  /** The issue is in a shortcode at `at`: "Open" shows its ✎ form. */
+  edit?: boolean;
+  /** The named photo isn't in the folder: offer Add photos. */
+  missingPhoto?: boolean;
 }
 
 /** What a link inside the site points at. */
@@ -38,57 +46,58 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
 
   const title = String(fm.Title ?? "").trim();
   const desc = String(fm.Description ?? "").trim();
-  if (!title) err("No Title.");
+  if (!title) err("No Title.", { fix: "title" });
   if (!isPost) { /* no Description to check */ }
-  else if (!desc) err("No Description: it shows in the lists and on Google.");
-  else if (desc.length < 50) warn(`The description is short (${desc.length} characters). Around 100–160 reads best on Google.`, "description");
-  else if (desc.length > 170) warn(`The description is long (${desc.length} characters): Google cuts it after about 160.`, "description");
+  else if (!desc) err("No Description: it shows in the lists and on Google.", { fix: "description" });
+  else if (desc.length < 50) warn(`The description is short (${desc.length} characters). Around 100–160 reads best on Google.`, "description", { fix: "description" });
+  else if (desc.length > 170) warn(`The description is long (${desc.length} characters): Google cuts it after about 160.`, "description", { fix: "description" });
 
   const have = new Set(folderFiles);
   const used = new Set<string>();
-  const need = (file: string, where: string) => {
+  const need = (file: string, where: string, more: Partial<Issue> = {}) => {
     if (!file) return;
     used.add(file);
-    if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file });
+    if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file, missingPhoto: true, ...more });
   };
-  const alt = (a: string | undefined, file: string, where: string) => { if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file }); };
+  const alt = (a: string | undefined, file: string, where: string, more: Partial<Issue> = {}) => { if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file, ...more }); };
 
   for (const s of findAll(body)) {
     const where = `<?! ${s.name} ?>`;
-    if (known && !known.has(s.name)) { err(`${where}: the site has no shortcode called "${s.name}".`); continue; }
+    const spot: Partial<Issue> = { at: s.from, edit: true };
+    if (known && !known.has(s.name)) { err(`${where}: the site has no shortcode called "${s.name}".`, spot); continue; }
     const layout = LAYOUTS.find(l => l.id === s.name);
     if (s.name === "photo" || s.name === "wide") {
       const file = get(s.args, "src", 0) ?? "";
-      if (!file) err(`${where}: no file name.`);
-      need(file, where);
-      alt(get(s.args, "alt", 1), file, where);
+      if (!file) err(`${where}: no file name.`, spot);
+      need(file, where, spot);
+      alt(get(s.args, "alt", 1), file, where, spot);
       const side = get(s.args, "side");
-      if (side && !["left", "right"].includes(side)) err(`${where}: side="${side}" should be left or right.`);
+      if (side && !["left", "right"].includes(side)) err(`${where}: side="${side}" should be left or right.`, spot);
       const size = get(s.args, "size");
-      if (size && !["s", "m", "l", "small", "medium", "large"].includes(size)) err(`${where}: size="${size}" should be s, m or l.`);
-      if (s.name === "wide" && (size || side)) err(`${where}: wide is always full width; size= and side= are for photo.`);
-      if (side && ["boarding-pass", "postcard", "travel", "arrival"].includes(get(s.args, "frame") ?? "")) err(`${where}: a ${get(s.args, "frame")} is too wide to sit beside the text.`);
+      if (size && !["s", "m", "l", "small", "medium", "large"].includes(size)) err(`${where}: size="${size}" should be s, m or l.`, spot);
+      if (s.name === "wide" && (size || side)) err(`${where}: wide is always full width; size= and side= are for photo.`, spot);
+      if (side && ["boarding-pass", "postcard", "travel", "arrival"].includes(get(s.args, "frame") ?? "")) err(`${where}: a ${get(s.args, "frame")} is too wide to sit beside the text.`, spot);
     } else if (s.name === "moment") {
-      if (!get(s.args, "title", 0)) err(`${where}: a moment needs a heading.`);
+      if (!get(s.args, "title", 0)) err(`${where}: a moment needs a heading.`, spot);
       const file = get(s.args, "photo", 4);
-      if (file) { need(file, where); alt(get(s.args, "alt", 5), file, where); }
+      if (file) { need(file, where, spot); alt(get(s.args, "alt", 5), file, where, spot); }
       const look = get(s.args, "look", 6);
-      if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`);
+      if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`, spot);
       const asked = get(s.args, "frame", 8);
       if (asked) {
         const frame = MOODS[asked] ?? asked;
-        if (!MOMENT_FRAMES.includes(frame)) err(`${where}: a moment can't use frame="${asked}". It takes: ${MOMENT_FRAMES.join(", ")}.`);
-        else if (!file) err(`${where}: frame="${asked}" but no photo.`);
-        else if (MOMENT_WIDE.includes(frame) && (look === "split" || look === "taped")) err(`${where}: a ${frame} is too wide for look="${look}". Use polaroid or full, or leave look out.`);
+        if (!MOMENT_FRAMES.includes(frame)) err(`${where}: a moment can't use frame="${asked}". It takes: ${MOMENT_FRAMES.join(", ")}.`, spot);
+        else if (!file) err(`${where}: frame="${asked}" but no photo.`, spot);
+        else if (MOMENT_WIDE.includes(frame) && (look === "split" || look === "taped")) err(`${where}: a ${frame} is too wide for look="${look}". Use polaroid or full, or leave look out.`, spot);
       }
     } else if (s.name === "story") {
       const steps = storySteps(s.content);
-      if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`);
-      for (const st of steps) { need(st.file, where); alt(st.alt, st.file, where); }
+      if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`, spot);
+      for (const st of steps) { need(st.file, where, spot); alt(st.alt, st.file, where, spot); }
     } else if (layout) {
       const lines = photoLines(s.content);
-      if (!lines.length) err(`${where}: no photos. One "file | alt" a line.`);
-      for (const l of lines) { need(l.file, where); alt(l.alt, l.file, where); }
+      if (!lines.length) err(`${where}: no photos. One "file | alt" a line.`, spot);
+      for (const l of lines) { need(l.file, where, spot); alt(l.alt, l.file, where, spot); }
       const [min, max] = COUNTS[s.name] ?? [1, 99];
       if (lines.length && (lines.length < min || lines.length > max)) err(`${where}: takes ${min}${max < 99 ? ` to ${max}` : " or more"} photos, not ${lines.length}.`);
     }
@@ -96,13 +105,13 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
       const asked = get(s.args, "frame");
       if (asked) {
         const frame = MOODS[asked] ?? asked;
-        if (!layout.frames.includes(frame)) err(`${where}: can't use frame="${asked}". It takes: ${layout.frames.filter(Boolean).join(", ") || "no frame"}.`);
+        if (!layout.frames.includes(frame)) err(`${where}: can't use frame="${asked}". It takes: ${layout.frames.filter(Boolean).join(", ") || "no frame"}.`, spot);
       }
     }
   }
 
   const cover = String(fm.CoverPhoto ?? "");
-  if (cover) need(cover, "CoverPhoto");
+  if (cover) need(cover, "CoverPhoto", { cover: true });
   for (const p of Array.isArray(fm.PilePhotos) ? fm.PilePhotos.map(String) : []) need(p, "PilePhotos");
   if (!cover && folderFiles.length) warn("No cover photo: the lists and share card will use the first photo in the post.", "no cover", { cover: true });
 
@@ -120,24 +129,24 @@ function checkLinks(body: string, links: Links, err: (t: string, m?: Partial<Iss
   for (const m of text.matchAll(/(!?)\[\[([^\]|#]+)[^\]]*\]\]/g)) {
     const name = m[2].trim();
     if (m[1] && IMAGE.test(name)) err(`![[${name}]] is how Obsidian shows a photo; the site won't. Fix turns it into a photo in the post's folder.`, { embed: { name, from: m.index!, to: m.index! + m[0].length } });
-    else err(`[[${name}]] is an Obsidian link: the site shows it as plain text. Write [words](/section/address) instead.`);
+    else err(`[[${name}]] is an Obsidian link: the site shows it as plain text. Write [words](/section/address) instead.`, { at: m.index! });
   }
   const seen = new Set<string>();
-  const one = (url: string, what: string) => {
+  const one = (url: string, what: string, at: number) => {
     url = url.trim().replace(/^<|>$/g, "");
-    if (!url) return err(`${what} with nothing in the ( ).`);
+    if (!url) return err(`${what} with nothing in the ( ).`, { at });
     if (seen.has(url)) return;
     seen.add(url);
     if (/^(https?:)?\/\//i.test(url)) return;
     if (/^(mailto|tel|#)/i.test(url) || url.startsWith("#")) return;
-    if (/\.md(#.*)?$/i.test(url)) return err(`(${url}) points at a note. On the site write the address: /tech/<name> or /bn/life/<name>.`);
+    if (/\.md(#.*)?$/i.test(url)) return err(`(${url}) points at a note. On the site write the address: /tech/<name> or /bn/life/<name>.`, { at });
     if (!url.startsWith("/")) return;
     const state = links.site(url.replace(/[?#].*$/, ""));
-    if (state === "missing") err(`(${url}): there's no such page on the site.`);
-    else if (state === "draft") warn(`(${url}) is still a draft: the link won't work until it's published.`, "links");
+    if (state === "missing") err(`(${url}): there's no such page on the site.`, { at });
+    else if (state === "draft") warn(`(${url}) is still a draft: the link won't work until it's published.`, "links", { at });
   };
-  for (const m of text.matchAll(/(!?)\[[^\]\n]*\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g)) one(m[2], m[1] ? "An image" : "A link");
-  for (const m of text.matchAll(/\b(?:href|src)="([^"]*)"/g)) one(m[1], "A link");
+  for (const m of text.matchAll(/(!?)\[[^\]\n]*\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g)) one(m[2], m[1] ? "An image" : "A link", m.index!);
+  for (const m of text.matchAll(/\b(?:href|src)="([^"]*)"/g)) one(m[1], "A link", m.index!);
 }
 
 /** The outside addresses a post links to (http, https), for a check over the network. */

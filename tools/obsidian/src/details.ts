@@ -23,7 +23,8 @@ export class DetailsModal extends Modal {
   private readonly hasPlace: boolean;
 
   constructor(app: App, private post: Post, fm: Record<string, unknown>,
-    private topics: TopicOption[], private allTags: string[]) {
+    private topics: TopicOption[], private allTags: string[],
+    private focus?: "title" | "description") {
     super(app);
     this.title = str(fm.Title);
     this.description = str(fm.Description);
@@ -44,8 +45,11 @@ export class DetailsModal extends Modal {
     const el = this.contentEl;
     const bn = this.post.lang === "bn";
 
-    new Setting(el).setName("Title").addText(t => t.setValue(this.title)
-      .setPlaceholder(bn ? "পোস্টের নাম" : "The post's name").onChange(v => (this.title = v)));
+    let titleInput: HTMLInputElement | null = null;
+    new Setting(el).setName("Title").addText(t => {
+      titleInput = t.inputEl;
+      t.setValue(this.title).setPlaceholder(bn ? "পোস্টের নাম" : "The post's name").onChange(v => (this.title = v));
+    });
 
     // Description, with the same length guidance the check uses (check.ts):
     // under 50 or over 170 warns; around 100–160 reads best on Google.
@@ -58,7 +62,9 @@ export class DetailsModal extends Modal {
       count.toggleClass("is-warn", n < 50 || n > 170);
       count.toggleClass("is-good", n >= 100 && n <= 160);
     };
+    let descInput: HTMLTextAreaElement | null = null;
     desc.addTextArea(t => {
+      descInput = t.inputEl;
       t.setValue(this.description).onChange(v => { this.description = v; meter(); });
       t.inputEl.rows = 3;
       t.inputEl.addClass("hs-desc-input");
@@ -110,6 +116,12 @@ export class DetailsModal extends Modal {
       .addToggle(t => t.setValue(this.draft).onChange(v => (this.draft = v)));
     new Setting(el).setName("Pinned").setDesc("Shows in the remembered section.")
       .addToggle(t => t.setValue(this.pinned).onChange(v => (this.pinned = v)));
+
+    // Opened from the checklist's Fix button: land on the field that needs work.
+    if (this.focus) {
+      const input = (this.focus === "title" ? titleInput : descInput) as HTMLInputElement | HTMLTextAreaElement | null;
+      setTimeout(() => { input?.scrollIntoView({ block: "center" }); input?.focus(); input?.select(); }, 80);
+    }
 
     new Setting(el)
       .addButton(b => b.setButtonText("Cancel").onClick(() => this.close()))

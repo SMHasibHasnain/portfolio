@@ -22,7 +22,7 @@ Open the menu with the **pen** icon in the ribbon (on a phone: the ☰ menu, or 
 | Choose the cover photo | Tap a photo to make it `CoverPhoto`. |
 | Show the site preview | A pane (the **eye** icon) that shows the post the way the site will, and updates as you type. It has a phone-width button and a light/dark switch. |
 | Change the shortcode under the cursor | Opens the form for whatever `<?! … ?>` is there, filled in, and saves it back in place. Photos, moments and dividers get their own forms; every other block (tldr, quote, map, terminal …) gets one with its options as fields and what's inside it as text, with Save and Delete. The **✎** button after every tag does the same. At the top of that form, every option the block takes is written out with an example — tap one to add it, filled in — with an example of the whole shortcode and a live preview of how the block will look as you type. |
-| Check the post | Lists anything that would stop the site's build, in red: a missing photo, missing alt text, a frame the layout can't take, too many photos for a collage, a shortcode the site doesn't have. Links too: Obsidian's `[[links]]`, links to `.md` files, and addresses on the site that don't exist are red; a link to a draft is yellow. A pasted `![[photo]]` gets a **Fix** button that turns it into a proper photo. In yellow: no cover, a description too short or too long, photos in the folder the post doesn't use (with Delete, or Delete them all). **Check them** tries the links to other sites over the internet. |
+| Check the post | Lists anything that would stop the site's build, in red: a missing photo, missing alt text, a frame the layout can't take, too many photos for a collage, a shortcode the site doesn't have. Links too: Obsidian's `[[links]]`, links to `.md` files, and addresses on the site that don't exist are red; a link to a draft is yellow. A pasted `![[photo]]` gets a **Fix** button that turns it into a proper photo; a missing/short/long title or description gets **Fix** (Post details, focused on that field), a missing photo gets **Add photos**, and anything in a shortcode (no alt text, a bad frame …) gets **Open** for its ✎ form, while a bad link gets **Go** to jump to it. In yellow: no cover (with **Choose**), a description too short or too long, a link to a draft, photos in the folder the post doesn't use (with Delete, or Delete them all). **Check them** tries the links to other sites over the internet. |
 | Make or open the translation | Opens the same post in the other language beside this one. If there isn't one yet, it makes it as a draft: the same front matter, the same body to translate, and `Photos:` pointing at this post's folder, so the photos aren't copied. Both get the same `Translation:` key. |
 | How it looks when shared | The post's social card, and how Facebook, WhatsApp and X show the link. It uses the card from the last build (`output/og/…`) when there is one; otherwise a close likeness of it. |
 | Check and publish | The same check, then removes `Draft`, then commits and pushes (turn this off in the settings). Red items have to be fixed first. |
@@ -72,7 +72,7 @@ Most of the repo is the site's code and build, which Obsidian can't open anyway.
 
 Settings → hasib site:
 
-- **Pull when Obsidian opens**: gets what you wrote on the other device first. Do this before writing, so the two devices don't clash.
+- **Pull when Obsidian opens**: gets what you wrote on the other device first. Do this before writing, so the two devices don't clash. (On the phone, leave this and Push after Publish off and sync with GitSync instead — see "Set up on the phone".)
 - **Push after Publish**: Publish also commits and pushes.
 - **GitHub repo**: read from `.git/config`; set it if that doesn't work.
 - **GitHub token**: only needed if the repo is private, to read the deploy's state (fine-grained, Actions: read). It's kept in `.obsidian/plugins/hasib-site/data.json`, which git ignores.
@@ -81,17 +81,20 @@ If a pull or push says there's a conflict, the same lines were changed on both d
 
 ## Set up on the phone
 
-The phone also needs the repo as a vault, and Obsidian Git to pull and push it.
+The phone also needs the repo as a vault. Clone it with the **GitSync** app, not with
+Obsidian Git: Obsidian Git's mobile clone hangs on a repo this size, and its own plugin
+files are gitignored, so they don't come down with the repo anyway.
 
 1. Commit the plugin: `.obsidian/plugins/hasib-site/` and `.obsidian/app.json`. `main.js` is ignored inside `tools/obsidian`, but not inside `.obsidian`.
-2. On the phone, install Obsidian, then the community plugin **Obsidian Git**.
-3. Clone the repo with Obsidian Git ("Clone an existing remote repo"). You need a GitHub token that can access the repo.
-4. Reopen the vault, turn off Restricted mode, and turn on **hasib site**.
+2. On the phone, install Obsidian and **GitSync**. Sign GitSync in to GitHub and clone the repo into a **new, empty folder**.
+3. Open that folder as a vault in Obsidian. Turn off Restricted mode (Settings → Community plugins) and turn on **hasib site** — it comes with the repo.
+4. Install and turn on the community plugin **Obsidian Git** too, but only because hasib site's Publish/Pull buttons call its commands; don't clone or sync with it.
+5. In Settings → hasib site, turn **Pull when Obsidian opens** and **Push after Publish** off. Real pull/push is GitSync's job: sync in GitSync before writing and after publishing.
 
 To write a post on the phone:
 
-1. Use **New post**, write the post, and add photos.
-2. When it's ready, use **Publish**. It commits and pushes.
+1. Sync in GitSync, then use **New post**, write the post, and add photos.
+2. When it's ready, use **Publish** (it removes the draft), then sync in GitSync to push it.
 3. The site's GitHub Action builds and deploys it. Watch the status bar; when it says live, tap it to open the post.
 
 ## After changing the code

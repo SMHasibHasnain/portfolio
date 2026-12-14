@@ -4169,68 +4169,69 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
   const warn = (text2, tag2, more = {}) => out.push({ level: "warn", text: text2, tag: tag2, ...more });
   const title = String(fm.Title ?? "").trim();
   const desc = String(fm.Description ?? "").trim();
-  if (!title) err("No Title.");
+  if (!title) err("No Title.", { fix: "title" });
   if (!isPost) {
-  } else if (!desc) err("No Description: it shows in the lists and on Google.");
-  else if (desc.length < 50) warn(`The description is short (${desc.length} characters). Around 100\u2013160 reads best on Google.`, "description");
-  else if (desc.length > 170) warn(`The description is long (${desc.length} characters): Google cuts it after about 160.`, "description");
+  } else if (!desc) err("No Description: it shows in the lists and on Google.", { fix: "description" });
+  else if (desc.length < 50) warn(`The description is short (${desc.length} characters). Around 100\u2013160 reads best on Google.`, "description", { fix: "description" });
+  else if (desc.length > 170) warn(`The description is long (${desc.length} characters): Google cuts it after about 160.`, "description", { fix: "description" });
   const have = new Set(folderFiles);
   const used = /* @__PURE__ */ new Set();
-  const need = (file, where) => {
+  const need = (file, where, more = {}) => {
     if (!file) return;
     used.add(file);
-    if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file });
+    if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file, missingPhoto: true, ...more });
   };
-  const alt = (a, file, where) => {
-    if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file });
+  const alt = (a, file, where, more = {}) => {
+    if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file, ...more });
   };
   for (const s of findAll(body)) {
     const where = `<?! ${s.name} ?>`;
+    const spot = { at: s.from, edit: true };
     if (known && !known.has(s.name)) {
-      err(`${where}: the site has no shortcode called "${s.name}".`);
+      err(`${where}: the site has no shortcode called "${s.name}".`, spot);
       continue;
     }
     const layout = LAYOUTS.find((l) => l.id === s.name);
     if (s.name === "photo" || s.name === "wide") {
       const file = get(s.args, "src", 0) ?? "";
-      if (!file) err(`${where}: no file name.`);
-      need(file, where);
-      alt(get(s.args, "alt", 1), file, where);
+      if (!file) err(`${where}: no file name.`, spot);
+      need(file, where, spot);
+      alt(get(s.args, "alt", 1), file, where, spot);
       const side = get(s.args, "side");
-      if (side && !["left", "right"].includes(side)) err(`${where}: side="${side}" should be left or right.`);
+      if (side && !["left", "right"].includes(side)) err(`${where}: side="${side}" should be left or right.`, spot);
       const size = get(s.args, "size");
-      if (size && !["s", "m", "l", "small", "medium", "large"].includes(size)) err(`${where}: size="${size}" should be s, m or l.`);
-      if (s.name === "wide" && (size || side)) err(`${where}: wide is always full width; size= and side= are for photo.`);
-      if (side && ["boarding-pass", "postcard", "travel", "arrival"].includes(get(s.args, "frame") ?? "")) err(`${where}: a ${get(s.args, "frame")} is too wide to sit beside the text.`);
+      if (size && !["s", "m", "l", "small", "medium", "large"].includes(size)) err(`${where}: size="${size}" should be s, m or l.`, spot);
+      if (s.name === "wide" && (size || side)) err(`${where}: wide is always full width; size= and side= are for photo.`, spot);
+      if (side && ["boarding-pass", "postcard", "travel", "arrival"].includes(get(s.args, "frame") ?? "")) err(`${where}: a ${get(s.args, "frame")} is too wide to sit beside the text.`, spot);
     } else if (s.name === "moment") {
-      if (!get(s.args, "title", 0)) err(`${where}: a moment needs a heading.`);
+      if (!get(s.args, "title", 0)) err(`${where}: a moment needs a heading.`, spot);
       const file = get(s.args, "photo", 4);
       if (file) {
-        need(file, where);
-        alt(get(s.args, "alt", 5), file, where);
+        need(file, where, spot);
+        alt(get(s.args, "alt", 5), file, where, spot);
       }
       const look = get(s.args, "look", 6);
-      if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`);
+      if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`, spot);
       const asked = get(s.args, "frame", 8);
       if (asked) {
         const frame = MOODS2[asked] ?? asked;
-        if (!MOMENT_FRAMES.includes(frame)) err(`${where}: a moment can't use frame="${asked}". It takes: ${MOMENT_FRAMES.join(", ")}.`);
-        else if (!file) err(`${where}: frame="${asked}" but no photo.`);
-        else if (MOMENT_WIDE.includes(frame) && (look === "split" || look === "taped")) err(`${where}: a ${frame} is too wide for look="${look}". Use polaroid or full, or leave look out.`);
+        if (!MOMENT_FRAMES.includes(frame)) err(`${where}: a moment can't use frame="${asked}". It takes: ${MOMENT_FRAMES.join(", ")}.`, spot);
+        else if (!file) err(`${where}: frame="${asked}" but no photo.`, spot);
+        else if (MOMENT_WIDE.includes(frame) && (look === "split" || look === "taped")) err(`${where}: a ${frame} is too wide for look="${look}". Use polaroid or full, or leave look out.`, spot);
       }
     } else if (s.name === "story") {
       const steps = storySteps(s.content);
-      if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`);
+      if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`, spot);
       for (const st of steps) {
-        need(st.file, where);
-        alt(st.alt, st.file, where);
+        need(st.file, where, spot);
+        alt(st.alt, st.file, where, spot);
       }
     } else if (layout) {
       const lines3 = photoLines(s.content);
-      if (!lines3.length) err(`${where}: no photos. One "file | alt" a line.`);
+      if (!lines3.length) err(`${where}: no photos. One "file | alt" a line.`, spot);
       for (const l of lines3) {
-        need(l.file, where);
-        alt(l.alt, l.file, where);
+        need(l.file, where, spot);
+        alt(l.alt, l.file, where, spot);
       }
       const [min, max] = COUNTS[s.name] ?? [1, 99];
       if (lines3.length && (lines3.length < min || lines3.length > max)) err(`${where}: takes ${min}${max < 99 ? ` to ${max}` : " or more"} photos, not ${lines3.length}.`);
@@ -4239,12 +4240,12 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
       const asked = get(s.args, "frame");
       if (asked) {
         const frame = MOODS2[asked] ?? asked;
-        if (!layout.frames.includes(frame)) err(`${where}: can't use frame="${asked}". It takes: ${layout.frames.filter(Boolean).join(", ") || "no frame"}.`);
+        if (!layout.frames.includes(frame)) err(`${where}: can't use frame="${asked}". It takes: ${layout.frames.filter(Boolean).join(", ") || "no frame"}.`, spot);
       }
     }
   }
   const cover3 = String(fm.CoverPhoto ?? "");
-  if (cover3) need(cover3, "CoverPhoto");
+  if (cover3) need(cover3, "CoverPhoto", { cover: true });
   for (const p of Array.isArray(fm.PilePhotos) ? fm.PilePhotos.map(String) : []) need(p, "PilePhotos");
   if (!cover3 && folderFiles.length) warn("No cover photo: the lists and share card will use the first photo in the post.", "no cover", { cover: true });
   for (const f of folderFiles) if (!used.has(f)) warn(`"${f}" is in the folder but not in the post. It still goes into the repo.`, "unused photo", { unused: f });
@@ -4257,24 +4258,24 @@ function checkLinks(body, links, err, warn) {
   for (const m of text2.matchAll(/(!?)\[\[([^\]|#]+)[^\]]*\]\]/g)) {
     const name = m[2].trim();
     if (m[1] && IMAGE.test(name)) err(`![[${name}]] is how Obsidian shows a photo; the site won't. Fix turns it into a photo in the post's folder.`, { embed: { name, from: m.index, to: m.index + m[0].length } });
-    else err(`[[${name}]] is an Obsidian link: the site shows it as plain text. Write [words](/section/address) instead.`);
+    else err(`[[${name}]] is an Obsidian link: the site shows it as plain text. Write [words](/section/address) instead.`, { at: m.index });
   }
   const seen = /* @__PURE__ */ new Set();
-  const one = (url, what) => {
+  const one = (url, what, at) => {
     url = url.trim().replace(/^<|>$/g, "");
-    if (!url) return err(`${what} with nothing in the ( ).`);
+    if (!url) return err(`${what} with nothing in the ( ).`, { at });
     if (seen.has(url)) return;
     seen.add(url);
     if (/^(https?:)?\/\//i.test(url)) return;
     if (/^(mailto|tel|#)/i.test(url) || url.startsWith("#")) return;
-    if (/\.md(#.*)?$/i.test(url)) return err(`(${url}) points at a note. On the site write the address: /tech/<name> or /bn/life/<name>.`);
+    if (/\.md(#.*)?$/i.test(url)) return err(`(${url}) points at a note. On the site write the address: /tech/<name> or /bn/life/<name>.`, { at });
     if (!url.startsWith("/")) return;
     const state = links.site(url.replace(/[?#].*$/, ""));
-    if (state === "missing") err(`(${url}): there's no such page on the site.`);
-    else if (state === "draft") warn(`(${url}) is still a draft: the link won't work until it's published.`, "links");
+    if (state === "missing") err(`(${url}): there's no such page on the site.`, { at });
+    else if (state === "draft") warn(`(${url}) is still a draft: the link won't work until it's published.`, "links", { at });
   };
-  for (const m of text2.matchAll(/(!?)\[[^\]\n]*\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g)) one(m[2], m[1] ? "An image" : "A link");
-  for (const m of text2.matchAll(/\b(?:href|src)="([^"]*)"/g)) one(m[1], "A link");
+  for (const m of text2.matchAll(/(!?)\[[^\]\n]*\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g)) one(m[2], m[1] ? "An image" : "A link", m.index);
+  for (const m of text2.matchAll(/\b(?:href|src)="([^"]*)"/g)) one(m[1], "A link", m.index);
 }
 function outsideLinks(body) {
   const text2 = body.replace(/```[\s\S]*?```|`[^`\n]*`/g, "");
@@ -6117,11 +6118,12 @@ var import_obsidian10 = require("obsidian");
 var str = (v) => v === null || v === void 0 ? "" : String(v);
 var list3 = (v) => Array.isArray(v) ? v.map(str).filter(Boolean) : str(v).split(",").map((s) => s.trim()).filter(Boolean);
 var DetailsModal = class extends import_obsidian10.Modal {
-  constructor(app, post, fm, topics, allTags) {
+  constructor(app, post, fm, topics, allTags, focus) {
     super(app);
     this.post = post;
     this.topics = topics;
     this.allTags = allTags;
+    this.focus = focus;
     this.title = str(fm.Title);
     this.description = str(fm.Description);
     const pub = fm.Published;
@@ -6138,7 +6140,11 @@ var DetailsModal = class extends import_obsidian10.Modal {
     this.modalEl.addClass("hs-modal");
     const el = this.contentEl;
     const bn = this.post.lang === "bn";
-    new import_obsidian10.Setting(el).setName("Title").addText((t) => t.setValue(this.title).setPlaceholder(bn ? "\u09AA\u09CB\u09B8\u09CD\u099F\u09C7\u09B0 \u09A8\u09BE\u09AE" : "The post's name").onChange((v) => this.title = v));
+    let titleInput = null;
+    new import_obsidian10.Setting(el).setName("Title").addText((t) => {
+      titleInput = t.inputEl;
+      t.setValue(this.title).setPlaceholder(bn ? "\u09AA\u09CB\u09B8\u09CD\u099F\u09C7\u09B0 \u09A8\u09BE\u09AE" : "The post's name").onChange((v) => this.title = v);
+    });
     const desc = new import_obsidian10.Setting(el).setName("Description").setDesc("Shows in the lists and on Google. Around 100\u2013160 characters reads best.");
     const count2 = el.createDiv("hs-desc-count");
     const meter = () => {
@@ -6147,7 +6153,9 @@ var DetailsModal = class extends import_obsidian10.Modal {
       count2.toggleClass("is-warn", n < 50 || n > 170);
       count2.toggleClass("is-good", n >= 100 && n <= 160);
     };
+    let descInput = null;
     desc.addTextArea((t) => {
+      descInput = t.inputEl;
       t.setValue(this.description).onChange((v) => {
         this.description = v;
         meter();
@@ -6193,6 +6201,14 @@ var DetailsModal = class extends import_obsidian10.Modal {
     }
     new import_obsidian10.Setting(el).setName("Draft").setDesc("Drafts stay off the site until published.").addToggle((t) => t.setValue(this.draft).onChange((v) => this.draft = v));
     new import_obsidian10.Setting(el).setName("Pinned").setDesc("Shows in the remembered section.").addToggle((t) => t.setValue(this.pinned).onChange((v) => this.pinned = v));
+    if (this.focus) {
+      const input = this.focus === "title" ? titleInput : descInput;
+      setTimeout(() => {
+        input?.scrollIntoView({ block: "center" });
+        input?.focus();
+        input?.select();
+      }, 80);
+    }
     new import_obsidian10.Setting(el).addButton((b) => b.setButtonText("Cancel").onClick(() => this.close())).addButton((b) => b.setButtonText("Save").setCta().onClick(() => void this.save()));
   }
   async save() {
@@ -6936,8 +6952,8 @@ ${failed.join("\n")}`, 0);
     const post = this.needPost();
     if (post) new MomentModal(this, editor, post).open();
   }
-  chooseCover() {
-    const post = this.needPost();
+  chooseCover(forPost) {
+    const post = forPost ?? this.needPost();
     if (!post) return;
     const files = this.photosIn(post);
     if (!files.length) return new import_obsidian13.Notice("Add photos to the post first.");
@@ -6950,13 +6966,32 @@ ${failed.join("\n")}`, 0);
     new import_obsidian13.Notice(`Cover: ${name}`);
   }
   /** The front-matter form: title, description, date, tags, topic, draft, pinned. */
-  async postDetails() {
-    const post = this.needPost();
+  async postDetails(focus, forPost) {
+    const post = forPost ?? this.needPost();
     if (!post) return;
     const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
     const topics = await this.yaml("data/topics.yml");
     const options2 = topics?.[post.section] ?? [];
-    new DetailsModal(this.app, post, fm, options2, collectTags(this.app, this.path("input") + "/")).open();
+    new DetailsModal(this.app, post, fm, options2, collectTags(this.app, this.path("input") + "/"), focus).open();
+  }
+  /** From the checklist: jump to an issue in the post, opening its ✎ form when it has one. */
+  async openIssue(post, issue, addPhotos = false) {
+    const leaf = this.app.workspace.getLeavesOfType("markdown").find((l) => l.view.file === post.file) ?? this.app.workspace.getLeaf(false);
+    if (leaf.view.file !== post.file) await leaf.openFile(post.file);
+    this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    const editor = leaf.view.editor;
+    if (addPhotos) return this.addPhotosAny(editor);
+    const text2 = editor.getValue();
+    const fm = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(text2);
+    const offset = Math.min((fm ? fm[0].length : 0) + (issue.at ?? 0), text2.length);
+    const pos2 = editor.offsetToPos(offset);
+    editor.setCursor(pos2);
+    editor.scrollIntoView({ from: pos2, to: pos2 }, true);
+    editor.focus();
+    if (issue.edit) {
+      const sc = this.shortcodeAt(editor, offset);
+      if (sc) this.edit(editor, sc, post.file);
+    }
   }
   async togglePinned() {
     const post = this.needPost();
@@ -7815,11 +7850,23 @@ var CheckModal = class extends import_obsidian13.Modal {
       }
       if (issue.cover) li.createEl("button", { text: "Choose" }).onclick = () => {
         this.close();
-        this.plugin.chooseCover();
+        this.plugin.chooseCover(this.post);
       };
       if (issue.embed) li.createEl("button", { text: "Fix" }).onclick = () => {
         this.close();
         void this.plugin.adoptEmbed(this.post, issue.embed);
+      };
+      if (issue.fix) li.createEl("button", { text: "Fix" }).onclick = () => {
+        this.close();
+        void this.plugin.postDetails(issue.fix, this.post);
+      };
+      if (issue.missingPhoto && !issue.cover) li.createEl("button", { text: "Add photos" }).onclick = () => {
+        this.close();
+        void this.plugin.openIssue(this.post, issue, true);
+      };
+      if (issue.at !== void 0 && !issue.embed) li.createEl("button", { text: issue.edit ? "Open" : "Go" }).onclick = () => {
+        this.close();
+        void this.plugin.openIssue(this.post, issue);
       };
     }
     const unused = this.issues.filter((i) => i.unused);
