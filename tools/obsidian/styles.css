@@ -210,8 +210,8 @@ body.hs-site-theme ::selection { background: var(--hs-marker-strong); color: var
 .hs-preview-bar { display: flex; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--background-modifier-border); flex: none; flex-wrap: wrap; }
 .hs-preview-bar button { padding: 4px 6px; height: auto; }
 .hs-preview-bar button svg { width: 18px; height: 18px; }
-.hs-preview-frame { flex: 1; width: 100%; border: 0; background: #faf6ee; }
-.hs-preview-frame.is-narrow { width: 390px; max-width: 100%; margin: 0 auto; box-shadow: 0 0 0 1px var(--background-modifier-border); }
+.hs-preview-stage { flex: 1; position: relative; overflow: hidden; min-height: 0; }
+.hs-preview-frame { position: absolute; top: 0; left: 0; border: 0; background: #faf6ee; transform-origin: top left; box-shadow: 0 0 0 1px var(--background-modifier-border); }
 
 /* ---------------------------------------------------------------- all posts */
 .hs-dash { padding: 12px 14px 40px; }

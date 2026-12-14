@@ -20,13 +20,18 @@ export function photosNamed(body: string): string[] {
   return [...names].filter(Boolean);
 }
 
+/** The widths the preview pretends to be: a phone, and a PC screen. */
+const PHONE_W = 390, PC_W = 1200;
+
 export class PreviewView extends ItemView {
   private frame!: HTMLIFrameElement;
+  private stage!: HTMLElement;
   private file: TFile | null = null;
   private ready: Promise<void> | null = null;
   private photos = new Map<string, PhotoInfo & { mtime: number }>();
   private strings: Record<string, Record<string, string>> = {};
-  private narrow = false;
+  /** PC width (scaled down to fit the pane) instead of phone width. */
+  private pc = false;
   private lang = "";
   /** The line the post's body starts on (after the front matter), for matching preview and editor lines. */
   private bodyStart = 0;
@@ -53,12 +58,17 @@ export class PreviewView extends ItemView {
     if (Platform.isMobile) button("pencil", "Back to the note", () => {
       if (this.file) void this.plugin.jumpTo(this.file, this.visibleLine());
     });
-    // On a phone it's already phone width.
-    if (!Platform.isMobile) button("smartphone", "Phone width", b => {
-      this.narrow = !this.narrow;
-      setIcon(b, this.narrow ? "monitor" : "smartphone");
-      b.setAttr("aria-label", this.narrow ? "Full width" : "Phone width");
-      this.frame.toggleClass("is-narrow", this.narrow);
+    // Phone width, or PC width scaled down to fit — on the phone too, to see
+    // how the post will look on a computer. The choice is remembered.
+    this.pc = this.plugin.settings.previewPc ?? !Platform.isMobile;
+    button(this.pc ? "smartphone" : "monitor", this.pc ? "Phone width" : "PC width", b => {
+      this.pc = !this.pc;
+      this.plugin.settings.previewPc = this.pc;
+      void this.plugin.saveSettings();
+      setIcon(b, this.pc ? "smartphone" : "monitor");
+      b.setAttr("aria-label", this.pc ? "Phone width" : "PC width");
+      this.layout();
+      if (this.file && this.lastLine >= 0) this.follow(this.file, this.lastLine, false);
     });
     const icons = { auto: "sun-moon", light: "sun", dark: "moon" };
     button(icons.auto, "Light or dark: as Obsidian", b => {
@@ -68,7 +78,12 @@ export class PreviewView extends ItemView {
       this.applyTheme();
     });
     button("refresh-cw", "Reload (after changing the site's CSS)", () => { this.ready = null; this.photos.clear(); this.strings = {}; void this.update(); });
-    this.frame = this.contentEl.createEl("iframe", { cls: "hs-preview-frame" });
+    this.stage = this.contentEl.createDiv("hs-preview-stage");
+    this.frame = this.stage.createEl("iframe", { cls: "hs-preview-frame" });
+    this.layout();
+    const ro = new ResizeObserver(() => this.layout());
+    ro.observe(this.stage);
+    this.register(() => ro.disconnect());
 
     const soon = debounce(() => void this.update(), 450, true);
     this.registerEvent(this.app.workspace.on("active-leaf-change", leaf => {
@@ -85,6 +100,28 @@ export class PreviewView extends ItemView {
 
   /** Follow a post opened from somewhere else (the command, the menu). */
   show(file: TFile) { this.file = file; void this.update(); }
+
+  /**
+   * Size the frame to the width it pretends to be. PC width renders at
+   * 1200px inside the iframe (so columns, wide blocks and margins lay out
+   * as on a computer) and scales down to fit the pane; the frame's height
+   * grows by the same factor, so scrolling covers the whole post. Inside
+   * the iframe nothing changes — its own coordinates, scroll and the
+   * double-tap line jump all work as before. A pane wider than 1200px
+   * (desktop Obsidian) just gets its natural width, unscaled.
+   */
+  private layout() {
+    if (!this.stage || !this.frame) return;
+    const w = this.stage.clientWidth, h = this.stage.clientHeight;
+    if (!w || !h) return;
+    const target = this.pc ? Math.max(PC_W, w) : Math.min(PHONE_W, w);
+    const scale = Math.min(1, w / target);
+    const st = this.frame.style;
+    st.width = `${target}px`;
+    st.height = `${h / scale}px`;
+    st.left = `${Math.max(0, (w - target * scale) / 2)}px`;
+    st.transform = scale < 1 ? `scale(${scale})` : "";
+  }
 
   private dark() {
     return this.theme === "auto" ? document.body.hasClass("theme-dark") : this.theme === "dark";

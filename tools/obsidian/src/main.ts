@@ -59,6 +59,8 @@ interface Settings {
   liveBlocks: boolean;
   /** Obsidian itself in the website's colours, day and night (styles.css). */
   websiteTheme: boolean;
+  /** Site preview at PC width (scaled to fit) instead of phone width; unset: phone on mobile, PC on desktop. */
+  previewPc?: boolean;
 }
 
 const DEFAULTS: Settings = {
