@@ -12,3 +12,5 @@ node_modules/
 .obsidian/workspace*.json
 .obsidian/cache
 .trash/
+# Obsidian Git's own settings stay on each device
+.obsidian/plugins/obsidian-git/
