@@ -29,7 +29,7 @@ import { attachToolbar, detachToolbar } from "./toolbar";
 import { hiddenFolders, hidingCss } from "./explorer";
 import { EditorView } from "@codemirror/view";
 import { takenAt } from "./exif";
-import { goodName, pickFiles, processPhoto, slugify } from "./images";
+import { goodName, isPhotoFile, pickFiles, processPhoto, slugify } from "./images";
 
 interface Settings {
   /** Where the site's repo sits inside the vault: "" when the vault is the repo itself. */
@@ -368,7 +368,7 @@ export default class SitePlugin extends Plugin {
     // A photo pasted or dropped into a post goes through Add photos (shrunk, EXIF gone, alt text),
     // instead of Obsidian's ![[Pasted image]] in the vault's root, which the site can't show.
     const takeImages = (files: FileList | null | undefined, evt: Event, editor: Editor) => {
-      const images = Array.from(files ?? []).filter(f => f.type.startsWith("image/"));
+      const images = Array.from(files ?? []).filter(isPhotoFile);
       const post = this.post(this.views().find(v => v.editor === editor)?.file ?? null);
       if (!images.length || !post || evt.defaultPrevented) return;
       evt.preventDefault();
@@ -396,7 +396,7 @@ export default class SitePlugin extends Plugin {
     step("smart paste", () => {
       this.registerEvent(this.app.workspace.on("editor-paste", (evt, editor) => {
         if (!this.settings.smartPaste || evt.defaultPrevented) return;
-        if (Array.from(evt.clipboardData?.files ?? []).some(f => f.type.startsWith("image/"))) return; // photos, above
+        if (Array.from(evt.clipboardData?.files ?? []).some(isPhotoFile)) return; // photos, above
         const file = this.views().find(v => v.editor === editor)?.file ?? null;
         if (!this.post(file)) return;
         const text = evt.clipboardData?.getData("text/plain") ?? "";
@@ -530,17 +530,21 @@ export default class SitePlugin extends Plugin {
     if (!files.length) return [];
     const note = new Notice(`Getting ${files.length} photo${files.length > 1 ? "s" : ""} ready…`, 0);
     const picks: Pick[] = [];
+    const failed: string[] = [];
     try {
       for (const f of files) {
-        const taken = await takenAt(f);
-        const p = await processPhoto(f, this.settings.maxSize, this.settings.quality);
-        picks.push({ name: goodName(f.name), thumb: p.thumb, alt: "", note: "", data: p.data, taken });
+        try {
+          const taken = await takenAt(f);
+          const p = await processPhoto(f, this.settings.maxSize, this.settings.quality, msg => note.setMessage(msg));
+          picks.push({ name: goodName(f.name), thumb: p.thumb, alt: "", note: "", data: p.data, taken });
+        } catch (e) {
+          failed.push(String((e as Error).message ?? e)); // one bad photo doesn't lose the rest
+        }
       }
-    } catch (e) {
-      new Notice(String((e as Error).message ?? e));
     } finally {
       note.hide();
     }
+    if (failed.length) new Notice(failed.join("\n"), 8000);
     return picks;
   }
 

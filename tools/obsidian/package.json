@@ -19,6 +19,8 @@
     "typescript": "^5.6.0"
   },
   "dependencies": {
-    "marked": "^15.0.12"
+    "heic2any": "^0.0.4",
+    "marked": "^15.0.12",
+    "utif": "^3.1.0"
   }
 }
