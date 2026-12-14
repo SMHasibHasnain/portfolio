@@ -8,7 +8,7 @@ import { BLOCK_GROUPS, BLOCK_HELP } from "../src/catalog.ts";
 // Every catalog block is accounted for: drawn live, or inline-only with a
 // reason. Photo layouts and moment draw live too (not catalog blocks).
 const catalog = BLOCK_GROUPS.flatMap(g => g.ids);
-assert.equal(catalog.length, 60);
+assert.equal(catalog.length, 61);
 assert.deepEqual(new Set(catalog), new Set(Object.keys(BLOCK_HELP)));
 for (const name of catalog)
   assert.ok(isLiveBlock(name) !== (name in INLINE_ONLY), `${name}: live or inline-only, not both/neither`);

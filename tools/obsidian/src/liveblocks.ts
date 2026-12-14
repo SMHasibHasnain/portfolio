@@ -6,7 +6,7 @@
 // editor.ts holds the CodeMirror widget; main.ts loads the CSS and renders.
 
 /** Every block the site knows, drawn live when it stands alone: photo
- *  layouts, moment, and all 60 catalog blocks except keys (below). Embeds
+ *  layouts, moment, and all 61 catalog blocks except keys (below). Embeds
  *  draw as their poster/facade — the renderer never emits a live player —
  *  and video/audio keep preload="none" with pointer events off in the
  *  scoped CSS, so nothing loads or plays in the editor; tap edits instead.
@@ -18,7 +18,7 @@ export const LIVE_BLOCKS = new Set([
   "photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story",
   "moment",
   // writing
-  "tldr", "timeline", "steps", "proscons", "stats", "receipt", "phone", "glossary",
+  "tldr", "timeline", "steps", "proscons", "stats", "elevation", "receipt", "phone", "glossary",
   "flashcard", "ticket", "messages", "quote", "divider",
   // code & backend
   "endpoint", "http", "tests", "tree", "dbtable", "diff", "bench", "error", "commit", "adr",

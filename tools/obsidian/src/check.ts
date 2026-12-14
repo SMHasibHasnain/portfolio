@@ -4,6 +4,7 @@ import { FRAMES, LAYOUTS, MOMENT_LOOKS } from "./catalog";
 import { MOMENT_FRAMES, MOMENT_WIDE } from "./render";
 import { findAll, get, photoLines, storySteps } from "./shortcodes";
 import { parseFocus } from "./focuscrop";
+import { parseElevation, parseUnit } from "./elevation";
 
 export interface Issue {
   /** error stops the build; warn is worth fixing. */
@@ -102,6 +103,10 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
       if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`, spot);
       if (get(s.args, "focus")) err(`${where}: each step carries its own focus: "@ file | alt | focus 30% 20%".`, spot);
       for (const st of steps) { need(st.file, where, spot); alt(st.alt, st.file, where, spot); }
+    } else if (s.name === "elevation") {
+      if (!parseUnit(get(s.args, "unit"))) err(`${where}: unit="${get(s.args, "unit")}" should be ft or m.`, spot);
+      const parsed = parseElevation(s.content ?? "");
+      if ("error" in parsed) err(`${where}: ${parsed.error}`, spot);
     } else if (layout) {
       const lines = photoLines(s.content);
       if (!lines.length) err(`${where}: no photos. One "file | alt" a line.`, spot);

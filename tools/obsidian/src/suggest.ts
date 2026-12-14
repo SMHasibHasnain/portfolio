@@ -122,7 +122,7 @@ export class ShortcodeSuggest extends EditorSuggest<Item> {
         items = [
           ...LAYOUTS.map(l => ({ label: l.id, hint: l.name.split(": ")[1] ?? "", insert: "", run: (e: Editor) => this.plugin.photosFor(e, l.id) })),
           { label: "moment", hint: "a stop on a trip", insert: "", run: (e: Editor) => this.plugin.addMoment(e) },
-          // All 60 blocks (divider among them), in the picker's group order.
+          // All 61 blocks (divider among them), in the picker's group order.
           ...BLOCK_GROUPS.flatMap(g => g.ids).map(id => ({
             label: id, hint: BLOCK_HELP[id]?.about ?? "", insert: blockText(id),
           })),

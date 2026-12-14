@@ -83,6 +83,84 @@ public sealed class StatsShortcode : Block
 }
 
 /// <summary>
+/// A hill profile, measured in building floors. One "place | height" a line;
+/// unit="ft" (default) or "m". The peak is labelled with its height and how
+/// many floors that is (10 ft / 3 m a floor), and a 45-floor building stands
+/// beside the profile at the same scale, so the hill towers over it honestly.
+/// &lt;?! elevation title="দেবতা পাহাড়" unit="ft" ?&gt;
+/// থুইসা পাড়া | 1200
+/// চূড়া | 1900
+/// ভেলাখুম | 700
+/// &lt;?!/ elevation ?&gt;
+/// Geometry mirrors tools/obsidian/src/elevation.ts; keep them in step.
+/// </summary>
+public sealed class ElevationShortcode : Block
+{
+    private const int BuildingFloors = 45;
+
+    protected override string Render(BlockArgs a, string content, IDocument doc)
+    {
+        string unit = (a.Get("unit") ?? "ft").ToLowerInvariant();
+        if (unit is not ("ft" or "m"))
+            throw new InvalidOperationException($"{doc.Source}: elevation unit=\"{unit}\" should be ft or m.");
+        var points = new List<(string Name, double Value)>();
+        foreach (string l in Kit.NonEmpty(content))
+        {
+            var p = Kit.Pipe(l, 2);
+            string raw = p.Length > 1 ? p[1] : "";
+            string western = string.Concat(raw.Select(ch => ch is >= '০' and <= '৯' ? (char)('0' + ch - '০') : ch));
+            if (p.Length != 2 || p[0].Length == 0)
+                throw new InvalidOperationException($"{doc.Source}: elevation line \"{l.Trim()}\" should read \"place | height\", like \"চূড়া | 1900\".");
+            if (!Kit.TryNum(western, out double v) || v <= 0)
+                throw new InvalidOperationException($"{doc.Source}: elevation line \"{l.Trim()}\": \"{raw}\" is not a height above zero.");
+            points.Add((p[0], v));
+        }
+        if (points.Count < 2)
+            throw new InvalidOperationException($"{doc.Source}: elevation needs at least two places, one \"place | height\" a line.");
+
+        double perFloor = unit == "ft" ? 10 : 3;
+        double building = BuildingFloors * perFloor;
+        double peak = points.Max(p => p.Value);
+        int peakAt = points.FindIndex(p => p.Value == peak);
+        // One honest scale for hill and building: the taller reaches the top.
+        const double ground = 252, top = 58, x0 = 96, x1 = 624, bx = 20, bw = 34;
+        double scale = (ground - top) / Math.Max(peak, building);
+        double X(int i) => x0 + i * (x1 - x0) / (points.Count - 1);
+        double Y(double v) => ground - v * scale;
+        string lang = Kit.Lang(doc);
+        string height = $"{Site.Lang.Digits(((long)Math.Round(peak)).ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture), lang)} {Kit.T(doc, unit == "ft" ? "block.elevation-ft" : "block.elevation-m")}";
+        string floors = Kit.T(doc, "block.elevation-floors", ("floors", (int)Math.Round(peak / perFloor)));
+        string buildingLabel = Kit.T(doc, "block.elevation-building", ("floors", BuildingFloors));
+
+        string line = string.Join(" ", points.Select((p, i) => $"{Kit.Num(X(i))},{Kit.Num(Y(p.Value))}"));
+        var sb = new StringBuilder("<div class=\"blk blk-elevation\">");
+        if (a.Get("title", 0) is { } title) sb.Append($"<p class=\"elev-title\">{Kit.Esc(title)}</p>");
+        sb.Append($"<svg class=\"elev-svg\" viewBox=\"0 0 640 300\" role=\"img\" aria-label=\"{Kit.Esc(height)} — {Kit.Esc(floors)}\">");
+        double bTop = Y(building);
+        sb.Append($"<rect class=\"elev-building\" x=\"{Kit.Num(bx)}\" y=\"{Kit.Num(bTop)}\" width=\"{Kit.Num(bw)}\" height=\"{Kit.Num(ground - bTop)}\"/>");
+        for (double wy = bTop + 10; wy < ground - 8; wy += 13)
+            for (double wx = bx + 6; wx < bx + bw - 5; wx += 9)
+                sb.Append($"<rect class=\"elev-win\" x=\"{Kit.Num(wx)}\" y=\"{Kit.Num(wy)}\" width=\"4\" height=\"6\"/>");
+        sb.Append($"<text class=\"elev-building-label\" x=\"{Kit.Num(bx + bw / 2)}\" y=\"{Kit.Num(bTop - 8)}\" text-anchor=\"middle\">{Kit.Esc(buildingLabel)}</text>");
+        sb.Append($"<polygon class=\"elev-area\" points=\"{Kit.Num(X(0))},{Kit.Num(ground)} {line} {Kit.Num(X(points.Count - 1))},{Kit.Num(ground)}\"/>");
+        sb.Append($"<polyline class=\"elev-line\" points=\"{line}\"/>");
+        for (int i = 0; i < points.Count; i++)
+            if (i != peakAt) sb.Append($"<circle class=\"elev-dot\" cx=\"{Kit.Num(X(i))}\" cy=\"{Kit.Num(Y(points[i].Value))}\" r=\"3\"/>");
+        sb.Append($"<line class=\"elev-ground\" x1=\"8\" y1=\"{Kit.Num(ground)}\" x2=\"632\" y2=\"{Kit.Num(ground)}\"/>");
+        double px = X(peakAt), py = Y(peak);
+        bool right = px < 430;
+        double lx = right ? px + 14 : px - 14;
+        string anchor = right ? "start" : "end";
+        sb.Append($"<circle class=\"elev-peak\" cx=\"{Kit.Num(px)}\" cy=\"{Kit.Num(py)}\" r=\"5\"/>");
+        sb.Append($"<text class=\"elev-height\" x=\"{Kit.Num(lx)}\" y=\"{Kit.Num(py - 4)}\" text-anchor=\"{anchor}\">{Kit.Esc(height)}</text>");
+        sb.Append($"<text class=\"elev-floors\" x=\"{Kit.Num(lx)}\" y=\"{Kit.Num(py + 16)}\" text-anchor=\"{anchor}\">{Kit.Esc(floors)}</text>");
+        for (int i = 0; i < points.Count; i++)
+            sb.Append($"<text class=\"elev-place\" x=\"{Kit.Num(Math.Min(Math.Max(X(i), 70), 610))}\" y=\"{Kit.Num(ground + 22)}\" text-anchor=\"middle\">{Kit.Esc(points[i].Name)}</text>");
+        return sb.Append("</svg></div>").ToString();
+    }
+}
+
+/// <summary>
 /// What it cost, on a till receipt. Each line "Item: amount"; a "Total" line is set apart.
 /// &lt;?! receipt title="What the capstone cost" date="Dec 2025" ?&gt; ... &lt;?!/ receipt ?&gt;
 /// </summary>

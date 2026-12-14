@@ -6,6 +6,7 @@ import { marked } from "marked";
 import { renderBlock } from "./blocks";
 import { Arg, findAll, get, photoLines, sections, Shortcode, splitPipe, storySteps } from "./shortcodes";
 import { formatFocus, parseFocus, parseFocusField } from "./focuscrop";
+import { BUILDING_FLOORS, elevationSvg, floorsFor, grouped, parseElevation, parseUnit } from "./elevation";
 
 export interface PhotoInfo { src: string; aspect: number; color: string }
 
@@ -335,6 +336,21 @@ export class Renderer {
         const secs = sections(c).filter(x => x.head !== null);
         return `<div class="blk blk-pc" style="--cols:${Math.max(1, secs.length)}">` + secs.map((x, i) =>
           `<div class="${secs.length === 2 ? (i === 0 ? "pc-pro" : "pc-con") : "pc-col"}"><p class="pc-h">${inline(x.head)}</p><div class="blk-prose">${md(x.body)}</div></div>`).join("") + "</div>";
+      }
+      case "elevation": {
+        const unit = parseUnit(get(a, "unit"));
+        const parsed = parseElevation(c);
+        if (!unit) return `<div class="hs-missing">elevation: unit="${esc(get(a, "unit") ?? "")}" should be ft or m.</div>`;
+        if ("error" in parsed) return `<div class="hs-missing">${esc(parsed.error)}</div>`;
+        const peak = Math.max(...parsed.points.map(p => p.value));
+        const dig = (s: string) => this.input.lang === "bn" ? s.replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[+d]) : s;
+        const svg = elevationSvg(parsed.points, unit, {
+          height: `${grouped(peak, dig)} ${T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m")}`,
+          floors: T("block.elevation-floors").replace("{floors}", dig(String(floorsFor(peak, unit)))),
+          building: T("block.elevation-building").replace("{floors}", dig(String(BUILDING_FLOORS))),
+        });
+        const title = get(a, "title", 0);
+        return `<div class="blk blk-elevation">${title ? `<p class="elev-title">${esc(title)}</p>` : ""}${svg}</div>`;
       }
       case "stats":
         return `<dl class="blk blk-stats">` + lines(c).map(l => {

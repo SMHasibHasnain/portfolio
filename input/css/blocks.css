@@ -205,6 +205,22 @@
 .spark-range { font: 400 13px var(--mono); color: var(--ink-3); }
 .spark-range b { color: var(--pen); }
 
+/* ---------- elevation: a hill profile, measured in building floors ---------- */
+.blk-elevation { padding: 16px 18px 8px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
+.elev-title { margin-bottom: 4px; font: 560 21px/1.2 var(--display); letter-spacing: -0.015em; font-variation-settings: "SOFT" 50; color: var(--ink); }
+.elev-svg { width: 100%; height: auto; display: block; }
+.elev-area { fill: color-mix(in srgb, var(--pen) 14%, transparent); }
+.elev-line { fill: none; stroke: var(--pen); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.elev-ground { stroke: var(--rule-2); stroke-width: 1.5; }
+.elev-dot { fill: var(--card); stroke: var(--pen); stroke-width: 2; }
+.elev-peak { fill: var(--margin); }
+.elev-height { font: 560 19px var(--display); fill: var(--ink); }
+.elev-floors { font: 600 14.5px var(--sans); fill: var(--margin); }
+.elev-place { font: 13.5px var(--sans); fill: var(--ink-2); }
+.elev-building { fill: color-mix(in srgb, var(--ink-3) 45%, var(--paper-2)); }
+.elev-win { fill: color-mix(in srgb, var(--paper) 75%, transparent); }
+.elev-building-label { font: 12px var(--sans); fill: var(--ink-3); }
+
 /* ---------- chat with a model ---------- */
 .blk-chat { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--rule-2); border-radius: 14px; background: var(--paper-2); }
 .chat-top { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-3); }

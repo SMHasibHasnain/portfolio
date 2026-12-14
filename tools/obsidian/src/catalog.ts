@@ -428,6 +428,15 @@ export const BLOCK_HELP: Record<string, BlockHelp> = {
     inside: "One number per line: value | label | note",
     example: "56 | tests passing | all green\n12 ms | booking a slot | with the index",
   },
+  elevation: {
+    about: "a hill profile, measured in building floors",
+    options: [
+      opt("title", "দেবতা পাহাড়", "the heading above the profile", 0),
+      opt("unit", "ft", "ft or m — the heights' unit (ft if left out)"),
+    ],
+    inside: "One place per line: place | height. The highest point is labelled in floors, and a 45-floor building stands beside it at the same scale.",
+    example: "থুইসা পাড়া | 1200\nচূড়া | 1900\nভেলাখুম | 700\nআমিয়াখুম | 650",
+  },
   receipt: {
     about: "a till receipt",
     options: [
@@ -788,7 +797,7 @@ export const BLOCK_HELP: Record<string, BlockHelp> = {
 
 /** The picker groups, in BLOCKS.md's order. Every block in BLOCK_HELP is in exactly one. */
 export const BLOCK_GROUPS: { title: string; ids: string[] }[] = [
-  { title: "Writing", ids: ["tldr", "timeline", "steps", "proscons", "stats", "receipt", "phone", "glossary", "flashcard", "ticket", "messages", "keys", "quote", "divider"] },
+  { title: "Writing", ids: ["tldr", "timeline", "steps", "proscons", "stats", "elevation", "receipt", "phone", "glossary", "flashcard", "ticket", "messages", "keys", "quote", "divider"] },
   { title: "Code & backend", ids: ["endpoint", "http", "tests", "tree", "dbtable", "diff", "bench", "error", "commit", "adr"] },
   { title: "Research & AI", ids: ["model", "results", "confusion", "sparkline", "chat", "prompt", "hypothesis"] },
   { title: "Objects", ids: ["browser", "terminal", "spec", "folder", "poster", "lab", "paperpage"] },

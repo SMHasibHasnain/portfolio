@@ -62,28 +62,28 @@ var require_heic2any = __commonJS({
       }
       function d() {
         function e2(e3, t3, r3) {
-          var i3, n3;
+          var i3, n4;
           for (u2 = e3, m2 = t3, g2 = r3, f2 = new Array(h2), i3 = 0; h2 > i3; i3++) {
-            f2[i3] = new Array(4), n3 = f2[i3], n3[0] = n3[1] = n3[2] = (i3 << k2 + 8) / h2 | 0, D[i3] = F2 / h2 | 0, G[i3] = 0;
+            f2[i3] = new Array(4), n4 = f2[i3], n4[0] = n4[1] = n4[2] = (i3 << k2 + 8) / h2 | 0, D[i3] = F2 / h2 | 0, G[i3] = 0;
           }
         }
         function t2() {
           for (var e3 = [], t3 = new Array(h2), r3 = 0; h2 > r3; r3++) {
             t3[f2[r3][3]] = r3;
           }
-          for (var i3 = 0, n3 = 0; h2 > n3; n3++) {
-            var o3 = t3[n3];
+          for (var i3 = 0, n4 = 0; h2 > n4; n4++) {
+            var o3 = t3[n4];
             e3[i3++] = f2[o3][0], e3[i3++] = f2[o3][1], e3[i3++] = f2[o3][2];
           }
           return e3;
         }
         function r2() {
-          var e3, t3, r3, i3, n3, o3, a3, s3;
+          var e3, t3, r3, i3, n4, o3, a3, s3;
           for (a3 = 0, s3 = 0, e3 = 0; h2 > e3; e3++) {
-            for (n3 = f2[e3], r3 = e3, i3 = n3[1], t3 = e3 + 1; h2 > t3; t3++) {
+            for (n4 = f2[e3], r3 = e3, i3 = n4[1], t3 = e3 + 1; h2 > t3; t3++) {
               o3 = f2[t3], o3[1] < i3 && (r3 = t3, i3 = o3[1]);
             }
-            if (o3 = f2[r3], e3 != r3 && (t3 = o3[0], o3[0] = n3[0], n3[0] = t3, t3 = o3[1], o3[1] = n3[1], n3[1] = t3, t3 = o3[2], o3[2] = n3[2], n3[2] = t3, t3 = o3[3], o3[3] = n3[3], n3[3] = t3), i3 != a3) {
+            if (o3 = f2[r3], e3 != r3 && (t3 = o3[0], o3[0] = n4[0], n4[0] = t3, t3 = o3[1], o3[1] = n4[1], n4[1] = t3, t3 = o3[2], o3[2] = n4[2], n4[2] = t3, t3 = o3[3], o3[3] = n4[3], n4[3] = t3), i3 != a3) {
               for (P[a3] = s3 + e3 >> 1, t3 = a3 + 1; i3 > t3; t3++) {
                 P[t3] = e3;
               }
@@ -95,22 +95,22 @@ var require_heic2any = __commonJS({
           }
         }
         function i2() {
-          var e3, t3, r3, i3, n3, o3, a3, f3, h3, C4, x3, F3, W3, O3;
+          var e3, t3, r3, i3, n4, o3, a3, f3, h3, C4, x3, F3, W3, O3;
           for (y2 > m2 && (g2 = 1), l2 = 30 + (g2 - 1) / 3, F3 = u2, W3 = 0, O3 = m2, x3 = m2 / (3 * g2), C4 = x3 / S2 | 0, f3 = V, o3 = T, a3 = o3 >> U2, 1 >= a3 && (a3 = 0), e3 = 0; a3 > e3; e3++) {
             N[e3] = f3 * ((a3 * a3 - e3 * e3) * z / (a3 * a3));
           }
           for (h3 = y2 > m2 ? 3 : m2 % p2 !== 0 ? 3 * p2 : m2 % v2 !== 0 ? 3 * v2 : m2 % b2 !== 0 ? 3 * b2 : 3 * w2, e3 = 0; x3 > e3; ) {
-            if (r3 = (255 & F3[W3 + 0]) << k2, i3 = (255 & F3[W3 + 1]) << k2, n3 = (255 & F3[W3 + 2]) << k2, t3 = c2(r3, i3, n3), d2(f3, t3, r3, i3, n3), 0 !== a3 && s2(a3, t3, r3, i3, n3), W3 += h3, W3 >= O3 && (W3 -= m2), e3++, 0 === C4 && (C4 = 1), e3 % C4 === 0) {
+            if (r3 = (255 & F3[W3 + 0]) << k2, i3 = (255 & F3[W3 + 1]) << k2, n4 = (255 & F3[W3 + 2]) << k2, t3 = c2(r3, i3, n4), d2(f3, t3, r3, i3, n4), 0 !== a3 && s2(a3, t3, r3, i3, n4), W3 += h3, W3 >= O3 && (W3 -= m2), e3++, 0 === C4 && (C4 = 1), e3 % C4 === 0) {
               for (f3 -= f3 / l2, o3 -= o3 / I, a3 = o3 >> U2, 1 >= a3 && (a3 = 0), t3 = 0; a3 > t3; t3++) {
                 N[t3] = f3 * ((a3 * a3 - t3 * t3) * z / (a3 * a3));
               }
             }
           }
         }
-        function n2(e3, t3, r3) {
-          var i3, n3, o3, a3, s3, d3, c3;
-          for (s3 = 1e3, c3 = -1, i3 = P[t3], n3 = i3 - 1; h2 > i3 || n3 >= 0; ) {
-            h2 > i3 && (d3 = f2[i3], o3 = d3[1] - t3, o3 >= s3 ? i3 = h2 : (i3++, 0 > o3 && (o3 = -o3), a3 = d3[0] - e3, 0 > a3 && (a3 = -a3), o3 += a3, s3 > o3 && (a3 = d3[2] - r3, 0 > a3 && (a3 = -a3), o3 += a3, s3 > o3 && (s3 = o3, c3 = d3[3])))), n3 >= 0 && (d3 = f2[n3], o3 = t3 - d3[1], o3 >= s3 ? n3 = -1 : (n3--, 0 > o3 && (o3 = -o3), a3 = d3[0] - e3, 0 > a3 && (a3 = -a3), o3 += a3, s3 > o3 && (a3 = d3[2] - r3, 0 > a3 && (a3 = -a3), o3 += a3, s3 > o3 && (s3 = o3, c3 = d3[3]))));
+        function n3(e3, t3, r3) {
+          var i3, n4, o3, a3, s3, d3, c3;
+          for (s3 = 1e3, c3 = -1, i3 = P[t3], n4 = i3 - 1; h2 > i3 || n4 >= 0; ) {
+            h2 > i3 && (d3 = f2[i3], o3 = d3[1] - t3, o3 >= s3 ? i3 = h2 : (i3++, 0 > o3 && (o3 = -o3), a3 = d3[0] - e3, 0 > a3 && (a3 = -a3), o3 += a3, s3 > o3 && (a3 = d3[2] - r3, 0 > a3 && (a3 = -a3), o3 += a3, s3 > o3 && (s3 = o3, c3 = d3[3])))), n4 >= 0 && (d3 = f2[n4], o3 = t3 - d3[1], o3 >= s3 ? n4 = -1 : (n4--, 0 > o3 && (o3 = -o3), a3 = d3[0] - e3, 0 > a3 && (a3 = -a3), o3 += a3, s3 > o3 && (a3 = d3[2] - r3, 0 > a3 && (a3 = -a3), o3 += a3, s3 > o3 && (s3 = o3, c3 = d3[3]))));
           }
           return c3;
         }
@@ -123,40 +123,40 @@ var require_heic2any = __commonJS({
             f2[e3][0] >>= k2, f2[e3][1] >>= k2, f2[e3][2] >>= k2, f2[e3][3] = e3;
           }
         }
-        function s2(e3, t3, r3, i3, n3) {
+        function s2(e3, t3, r3, i3, n4) {
           var o3, a3, s3, d3, c3, l3, u3;
           for (s3 = t3 - e3, -1 > s3 && (s3 = -1), d3 = t3 + e3, d3 > h2 && (d3 = h2), o3 = t3 + 1, a3 = t3 - 1, l3 = 1; d3 > o3 || a3 > s3; ) {
             if (c3 = N[l3++], d3 > o3) {
               u3 = f2[o3++];
               try {
-                u3[0] -= c3 * (u3[0] - r3) / B | 0, u3[1] -= c3 * (u3[1] - i3) / B | 0, u3[2] -= c3 * (u3[2] - n3) / B | 0;
+                u3[0] -= c3 * (u3[0] - r3) / B | 0, u3[1] -= c3 * (u3[1] - i3) / B | 0, u3[2] -= c3 * (u3[2] - n4) / B | 0;
               } catch (m3) {
               }
             }
             if (a3 > s3) {
               u3 = f2[a3--];
               try {
-                u3[0] -= c3 * (u3[0] - r3) / B | 0, u3[1] -= c3 * (u3[1] - i3) / B | 0, u3[2] -= c3 * (u3[2] - n3) / B | 0;
+                u3[0] -= c3 * (u3[0] - r3) / B | 0, u3[1] -= c3 * (u3[1] - i3) / B | 0, u3[2] -= c3 * (u3[2] - n4) / B | 0;
               } catch (m$1) {
               }
             }
           }
         }
-        function d2(e3, t3, r3, i3, n3) {
+        function d2(e3, t3, r3, i3, n4) {
           var o3 = f2[t3], a3 = e3 / V;
-          o3[0] -= a3 * (o3[0] - r3) | 0, o3[1] -= a3 * (o3[1] - i3) | 0, o3[2] -= a3 * (o3[2] - n3) | 0;
+          o3[0] -= a3 * (o3[0] - r3) | 0, o3[1] -= a3 * (o3[1] - i3) | 0, o3[2] -= a3 * (o3[2] - n4) | 0;
         }
         function c2(e3, t3, r3) {
-          var i3, n3, o3, a3, s3, d3, c3, l3, u3, m3;
+          var i3, n4, o3, a3, s3, d3, c3, l3, u3, m3;
           for (l3 = ~(1 << 31), u3 = l3, d3 = -1, c3 = d3, i3 = 0; h2 > i3; i3++) {
-            m3 = f2[i3], n3 = m3[0] - e3, 0 > n3 && (n3 = -n3), o3 = m3[1] - t3, 0 > o3 && (o3 = -o3), n3 += o3, o3 = m3[2] - r3, 0 > o3 && (o3 = -o3), n3 += o3, l3 > n3 && (l3 = n3, d3 = i3), a3 = n3 - (G[i3] >> x2 - k2), u3 > a3 && (u3 = a3, c3 = i3), s3 = D[i3] >> O2, D[i3] -= s3, G[i3] += s3 << W2;
+            m3 = f2[i3], n4 = m3[0] - e3, 0 > n4 && (n4 = -n4), o3 = m3[1] - t3, 0 > o3 && (o3 = -o3), n4 += o3, o3 = m3[2] - r3, 0 > o3 && (o3 = -o3), n4 += o3, l3 > n4 && (l3 = n4, d3 = i3), a3 = n4 - (G[i3] >> x2 - k2), u3 > a3 && (u3 = a3, c3 = i3), s3 = D[i3] >> O2, D[i3] -= s3, G[i3] += s3 << W2;
           }
           return D[d3] += E2, G[d3] -= M2, c3;
         }
         var l2, u2, m2, g2, f2, h2 = 256, p2 = 499, v2 = 491, b2 = 487, w2 = 503, y2 = 3 * w2, C3 = h2 - 1, k2 = 4, S2 = 100, x2 = 16, F2 = 1 << x2, W2 = 10, O2 = 10, E2 = F2 >> O2, M2 = F2 << W2 - O2, A2 = h2 >> 3, U2 = 6, R = 1 << U2, T = A2 * R, I = 30, j = 10, V = 1 << j, H = 8, z = 1 << H, L = j + H, B = 1 << L, P = [], G = [], D = [], N = [];
         e2.apply(this, arguments);
         var q3 = {};
-        return q3.map = n2, q3.process = o2, q3;
+        return q3.map = n3, q3.process = o2, q3;
       }
       function c() {
         var e2 = this;
@@ -168,31 +168,31 @@ var require_heic2any = __commonJS({
         } catch (t2) {
         }
         var r2 = { dataToRGB: function(e3, t2, r3) {
-          for (var i2 = t2 * r3 * 4, n2 = 0, o2 = []; i2 > n2; ) {
-            o2.push(e3[n2++]), o2.push(e3[n2++]), o2.push(e3[n2++]), n2++;
+          for (var i2 = t2 * r3 * 4, n3 = 0, o2 = []; i2 > n3; ) {
+            o2.push(e3[n3++]), o2.push(e3[n3++]), o2.push(e3[n3++]), n3++;
           }
           return o2;
         }, componentizedPaletteToArray: function(e3) {
           e3 = e3 || [];
           for (var t2 = [], r3 = 0; r3 < e3.length; r3 += 3) {
-            var i2 = e3[r3], n2 = e3[r3 + 1], o2 = e3[r3 + 2];
-            t2.push(i2 << 16 | n2 << 8 | o2);
+            var i2 = e3[r3], n3 = e3[r3 + 1], o2 = e3[r3 + 2];
+            t2.push(i2 << 16 | n3 << 8 | o2);
           }
           return t2;
         }, processFrameWithQuantizer: function(e3, t2, r3, i2) {
-          for (var n2 = this.dataToRGB(e3, t2, r3), o2 = new d(n2, n2.length, i2), a2 = o2.process(), s2 = new Uint32Array(this.componentizedPaletteToArray(a2)), c2 = t2 * r3, l2 = new Uint8Array(c2), u2 = 0, m2 = 0; c2 > m2; m2++) {
-            var g2 = n2[u2++], f2 = n2[u2++], h2 = n2[u2++];
+          for (var n3 = this.dataToRGB(e3, t2, r3), o2 = new d(n3, n3.length, i2), a2 = o2.process(), s2 = new Uint32Array(this.componentizedPaletteToArray(a2)), c2 = t2 * r3, l2 = new Uint8Array(c2), u2 = 0, m2 = 0; c2 > m2; m2++) {
+            var g2 = n3[u2++], f2 = n3[u2++], h2 = n3[u2++];
             l2[m2] = o2.map(g2, f2, h2);
           }
           return { pixels: l2, palette: s2 };
         }, run: function(e3) {
           e3 = e3 || {};
-          var t2 = e3, r3 = t2.height, i2 = (t2.palette, t2.sampleInterval), n2 = t2.width, o2 = e3.data;
-          return this.processFrameWithQuantizer(o2, n2, r3, i2);
+          var t2 = e3, r3 = t2.height, i2 = (t2.palette, t2.sampleInterval), n3 = t2.width, o2 = e3.data;
+          return this.processFrameWithQuantizer(o2, n3, r3, i2);
         } };
         return r2;
       }
-      function l(e2, t2, r2, n2) {
+      function l(e2, t2, r2, n3) {
         function o2(e3) {
           var t3 = e3.length;
           if (2 > t3 || t3 > 256 || t3 & t3 - 1) {
@@ -200,7 +200,7 @@ var require_heic2any = __commonJS({
           }
           return t3;
         }
-        function a2(e3, t3, r3, n3) {
+        function a2(e3, t3, r3, n4) {
           function o3(r4) {
             for (; g2 >= r4; ) {
               e3[t3++] = 255 & f2, f2 >>= 8, g2 -= 8, t3 === s3 + 256 && (e3[s3] = 255, s3 = t3++);
@@ -210,10 +210,10 @@ var require_heic2any = __commonJS({
             f2 |= e4 << g2, g2 += m3, o3(8);
           }
           e3[t3++] = r3;
-          var s3 = t3++, d3 = 1 << r3, c3 = d3 - 1, l3 = d3 + 1, u3 = l3 + 1, m3 = r3 + 1, g2 = 0, f2 = 0, h2 = n3[0] & c3, p2 = {};
+          var s3 = t3++, d3 = 1 << r3, c3 = d3 - 1, l3 = d3 + 1, u3 = l3 + 1, m3 = r3 + 1, g2 = 0, f2 = 0, h2 = n4[0] & c3, p2 = {};
           a3(d3);
-          for (var v2 = 1, b2 = n3.length; b2 > v2; ++v2) {
-            var w2 = n3[v2] & c3, y2 = h2 << 8 | w2, C3 = p2[y2];
+          for (var v2 = 1, b2 = n4.length; b2 > v2; ++v2) {
+            var w2 = n4[v2] & c3, y2 = h2 << 8 | w2, C3 = p2[y2];
             if (C3 === i) {
               for (f2 |= h2 << g2, g2 += m3; g2 >= 8; ) {
                 e3[t3++] = 255 & f2, f2 >>= 8, g2 -= 8, t3 === s3 + 256 && (e3[s3] = 255, s3 = t3++);
@@ -226,8 +226,8 @@ var require_heic2any = __commonJS({
           return a3(h2), a3(l3), o3(1), s3 + 1 === t3 ? e3[s3] = 0 : (e3[s3] = t3 - s3 - 1, e3[t3++] = 0), t3;
         }
         var s2 = 0;
-        n2 = n2 === i ? {} : n2;
-        var d2 = n2.loop === i ? null : n2.loop, c2 = n2.palette === i ? null : n2.palette;
+        n3 = n3 === i ? {} : n3;
+        var d2 = n3.loop === i ? null : n3.loop, c2 = n3.palette === i ? null : n3.palette;
         if (0 >= t2 || 0 >= r2 || t2 > 65535 || r2 > 65535) {
           throw "Width/Height invalid.";
         }
@@ -240,14 +240,14 @@ var require_heic2any = __commonJS({
           e2[s2++] = 33, e2[s2++] = 255, e2[s2++] = 11, e2[s2++] = 78, e2[s2++] = 69, e2[s2++] = 84, e2[s2++] = 83, e2[s2++] = 67, e2[s2++] = 65, e2[s2++] = 80, e2[s2++] = 69, e2[s2++] = 50, e2[s2++] = 46, e2[s2++] = 48, e2[s2++] = 3, e2[s2++] = 1, e2[s2++] = 255 & d2, e2[s2++] = d2 >> 8 & 255, e2[s2++] = 0;
         }
         var m2 = false;
-        this.addFrame = function(t3, r3, n3, d3, l3, u3) {
+        this.addFrame = function(t3, r3, n4, d3, l3, u3) {
           if (m2 === true && (--s2, m2 = false), u3 = u3 === i ? {} : u3, 0 > t3 || 0 > r3 || t3 > 65535 || r3 > 65535) {
             throw "x/y invalid.";
           }
-          if (0 >= n3 || 0 >= d3 || n3 > 65535 || d3 > 65535) {
+          if (0 >= n4 || 0 >= d3 || n4 > 65535 || d3 > 65535) {
             throw "Width/Height invalid.";
           }
-          if (l3.length < n3 * d3) {
+          if (l3.length < n4 * d3) {
             throw "Not enough pixels for the frame size.";
           }
           var g2 = true, f2 = u3.palette;
@@ -266,7 +266,7 @@ var require_heic2any = __commonJS({
           if (u3.transparent !== i && null !== u3.transparent && (w2 = true, y2 = u3.transparent, 0 > y2 || y2 >= h2)) {
             throw "Transparent color index.";
           }
-          if ((0 !== b2 || w2 || 0 !== v2) && (e2[s2++] = 33, e2[s2++] = 249, e2[s2++] = 4, e2[s2++] = b2 << 2 | (w2 === true ? 1 : 0), e2[s2++] = 255 & v2, e2[s2++] = v2 >> 8 & 255, e2[s2++] = y2, e2[s2++] = 0), e2[s2++] = 44, e2[s2++] = 255 & t3, e2[s2++] = t3 >> 8 & 255, e2[s2++] = 255 & r3, e2[s2++] = r3 >> 8 & 255, e2[s2++] = 255 & n3, e2[s2++] = n3 >> 8 & 255, e2[s2++] = 255 & d3, e2[s2++] = d3 >> 8 & 255, e2[s2++] = g2 === true ? 128 | p2 - 1 : 0, g2 === true) {
+          if ((0 !== b2 || w2 || 0 !== v2) && (e2[s2++] = 33, e2[s2++] = 249, e2[s2++] = 4, e2[s2++] = b2 << 2 | (w2 === true ? 1 : 0), e2[s2++] = 255 & v2, e2[s2++] = v2 >> 8 & 255, e2[s2++] = y2, e2[s2++] = 0), e2[s2++] = 44, e2[s2++] = 255 & t3, e2[s2++] = t3 >> 8 & 255, e2[s2++] = 255 & r3, e2[s2++] = r3 >> 8 & 255, e2[s2++] = 255 & n4, e2[s2++] = n4 >> 8 & 255, e2[s2++] = 255 & d3, e2[s2++] = d3 >> 8 & 255, e2[s2++] = g2 === true ? 128 | p2 - 1 : 0, g2 === true) {
             for (var C3 = 0, k2 = f2.length; k2 > C3; ++C3) {
               var S2 = f2[C3];
               e2[s2++] = S2 >> 16 & 255, e2[s2++] = S2 >> 8 & 255, e2[s2++] = 255 & S2;
@@ -286,15 +286,15 @@ var require_heic2any = __commonJS({
         function e2() {
           w.each(l2, function(e3, t2) {
             t2 && (t2.text ? f2.addFrame(t2.img, a2, t2.text) : f2.addFrame(t2, a2));
-          }), u(f2, n2);
+          }), u(f2, n3);
         }
-        var r2 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, n2 = r2.callback, o2 = r2.images, a2 = r2.options, s2 = r2.imagesLength, d2 = { getUserMedia: true, "window.URL": true }, c2 = C2.validate(d2), l2 = [], m2 = 0, g2 = void 0, f2 = void 0;
-        return c2.error ? n2(c2) : (f2 = new O(a2), w.each(o2, function(r3, i2) {
+        var r2 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, n3 = r2.callback, o2 = r2.images, a2 = r2.options, s2 = r2.imagesLength, d2 = { getUserMedia: true, "window.URL": true }, c2 = C2.validate(d2), l2 = [], m2 = 0, g2 = void 0, f2 = void 0;
+        return c2.error ? n3(c2) : (f2 = new O(a2), w.each(o2, function(r3, i2) {
           var o3 = i2;
           i2.src && (o3 = o3.src), w.isElement(o3) ? (a2.crossOrigin && (o3.crossOrigin = a2.crossOrigin), l2[r3] = o3, m2 += 1, m2 === s2 && e2()) : w.isString(o3) && (g2 = new Image(), a2.crossOrigin && (g2.crossOrigin = a2.crossOrigin), function(t2) {
             i2.text && (t2.text = i2.text), t2.onerror = function() {
               var e3 = void 0;
-              return --s2, 0 === s2 ? (e3 = {}, e3.error = "None of the requested images was capable of being retrieved", n2(e3)) : void 0;
+              return --s2, 0 === s2 ? (e3 = {}, e3.error = "None of the requested images was capable of being retrieved", n3(e3)) : void 0;
             }, t2.onload = function() {
               l2[r3] = i2.text ? { img: t2, text: t2.text } : t2, m2 += 1, m2 === s2 && e2(), w.removeElement(t2);
             }, t2.src = o3;
@@ -305,13 +305,13 @@ var require_heic2any = __commonJS({
         e2 = w.isObject(e2) ? e2 : {}, A.stopVideoStreaming(e2);
       }
       function f(e2, r2) {
-        var i2 = e2.options || {}, n2 = i2.images, o2 = i2.video, a2 = Number(i2.gifWidth), s2 = Number(i2.gifHeight), d2 = (Number(i2.numFrames), e2.cameraStream), c2 = e2.videoElement, l2 = e2.videoWidth, u2 = e2.videoHeight, m2 = M.getCropDimensions({ videoWidth: l2, videoHeight: u2, gifHeight: s2, gifWidth: a2 }), f2 = r2;
+        var i2 = e2.options || {}, n3 = i2.images, o2 = i2.video, a2 = Number(i2.gifWidth), s2 = Number(i2.gifHeight), d2 = (Number(i2.numFrames), e2.cameraStream), c2 = e2.videoElement, l2 = e2.videoWidth, u2 = e2.videoHeight, m2 = M.getCropDimensions({ videoWidth: l2, videoHeight: u2, gifHeight: s2, gifWidth: a2 }), f2 = r2;
         i2.crop = m2, i2.videoElement = c2, i2.videoWidth = l2, i2.videoHeight = u2, i2.cameraStream = d2, w.isElement(c2) && (c2.width = a2 + m2.width, c2.height = s2 + m2.height, i2.webcamVideoElement || (w.setCSSAttr(c2, { position: "fixed", opacity: "0" }), t.body.appendChild(c2)), c2.play(), M.getGIF(i2, function(e3) {
-          n2 && n2.length || o2 && o2.length || g(e3), f2(e3);
+          n3 && n3.length || o2 && o2.length || g(e3), f2(e3);
         }));
       }
       function h() {
-        var e2 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, t2 = e2.callback, r2 = e2.existingVideo, n2 = e2.options, o2 = { getUserMedia: true, "window.URL": true }, a2 = C2.validate(o2), s2 = void 0, d2 = void 0;
+        var e2 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, t2 = e2.callback, r2 = e2.existingVideo, n3 = e2.options, o2 = { getUserMedia: true, "window.URL": true }, a2 = C2.validate(o2), s2 = void 0, d2 = void 0;
         if (a2.error) {
           return t2(a2);
         }
@@ -325,22 +325,22 @@ var require_heic2any = __commonJS({
           });
         }
         A.startStreaming({ completed: function(e3) {
-          e3.options = n2 || {}, f(e3, t2);
-        }, existingVideo: r2, crossOrigin: n2.crossOrigin, options: n2 });
+          e3.options = n3 || {}, f(e3, t2);
+        }, existingVideo: r2, crossOrigin: n3.crossOrigin, options: n3 });
       }
       function p() {
-        var e2 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, t2 = e2.callback, r2 = e2.lastCameraStream, n2 = e2.options, a2 = e2.webcamVideoElement;
-        return o() ? n2.savedRenderingContexts.length ? (M.getGIF(n2, function(e3) {
+        var e2 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, t2 = e2.callback, r2 = e2.lastCameraStream, n3 = e2.options, a2 = e2.webcamVideoElement;
+        return o() ? n3.savedRenderingContexts.length ? (M.getGIF(n3, function(e3) {
           t2(e3);
         }), void 0) : (A.startVideoStreaming(function() {
           var e3 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {};
-          e3.options = n2 || {}, f(e3, t2);
-        }, { lastCameraStream: r2, callback: t2, webcamVideoElement: a2, crossOrigin: n2.crossOrigin }), void 0) : t2(C2.validate());
+          e3.options = n3 || {}, f(e3, t2);
+        }, { lastCameraStream: r2, callback: t2, webcamVideoElement: a2, crossOrigin: n3.crossOrigin }), void 0) : t2(C2.validate());
       }
       function v(e2, t2) {
         if (t2 = w.isFunction(e2) ? e2 : t2, e2 = w.isObject(e2) ? e2 : {}, w.isFunction(t2)) {
-          var r2 = w.mergeOptions(x, e2) || {}, i2 = e2.cameraStream, n2 = r2.images, o2 = n2 ? n2.length : 0, a2 = r2.video, s2 = r2.webcamVideoElement;
-          r2 = w.mergeOptions(r2, { gifWidth: Math.floor(r2.gifWidth), gifHeight: Math.floor(r2.gifHeight) }), o2 ? m({ images: n2, imagesLength: o2, callback: t2, options: r2 }) : a2 ? h({ existingVideo: a2, callback: t2, options: r2 }) : p({ lastCameraStream: i2, callback: t2, webcamVideoElement: s2, options: r2 });
+          var r2 = w.mergeOptions(x, e2) || {}, i2 = e2.cameraStream, n3 = r2.images, o2 = n3 ? n3.length : 0, a2 = r2.video, s2 = r2.webcamVideoElement;
+          r2 = w.mergeOptions(r2, { gifWidth: Math.floor(r2.gifWidth), gifHeight: Math.floor(r2.gifHeight) }), o2 ? m({ images: n3, imagesLength: o2, callback: t2, options: r2 }) : a2 ? h({ existingVideo: a2, callback: t2, options: r2 }) : p({ lastCameraStream: i2, callback: t2, webcamVideoElement: s2, options: r2 });
         }
       }
       function b(e2, t2) {
@@ -356,15 +356,15 @@ var require_heic2any = __commonJS({
         if (e2 = e2 || w.noop, t2 = t2 || 0, !w.requestAnimFrame) {
           return setTimeout(e2, t2);
         }
-        var r2 = (/* @__PURE__ */ new Date()).getTime(), i2 = new Object(), n2 = w.requestAnimFrame, o2 = function a2() {
+        var r2 = (/* @__PURE__ */ new Date()).getTime(), i2 = new Object(), n3 = w.requestAnimFrame, o2 = function a2() {
           var o3 = (/* @__PURE__ */ new Date()).getTime(), s2 = o3 - r2;
-          s2 >= t2 ? e2.call() : i2.value = n2(a2);
+          s2 >= t2 ? e2.call() : i2.value = n3(a2);
         };
-        return i2.value = n2(o2), i2;
+        return i2.value = n3(o2), i2;
       }, Blob: e.Blob || e.BlobBuilder || e.WebKitBlobBuilder || e.MozBlobBuilder || e.MSBlobBuilder, btoa: function() {
         var t2 = e.btoa || function(e2) {
-          for (var t3 = "", r2 = 0, i2 = e2.length, n2 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=", o2 = void 0, a2 = void 0, s2 = void 0, d2 = void 0, c2 = void 0, l2 = void 0, u2 = void 0; i2 > r2; ) {
-            o2 = e2.charCodeAt(r2++), a2 = e2.charCodeAt(r2++), s2 = e2.charCodeAt(r2++), d2 = o2 >> 2, c2 = (3 & o2) << 4 | a2 >> 4, l2 = (15 & a2) << 2 | s2 >> 6, u2 = 63 & s2, isNaN(a2) ? l2 = u2 = 64 : isNaN(s2) && (u2 = 64), t3 = t3 + n2.charAt(d2) + n2.charAt(c2) + n2.charAt(l2) + n2.charAt(u2);
+          for (var t3 = "", r2 = 0, i2 = e2.length, n3 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=", o2 = void 0, a2 = void 0, s2 = void 0, d2 = void 0, c2 = void 0, l2 = void 0, u2 = void 0; i2 > r2; ) {
+            o2 = e2.charCodeAt(r2++), a2 = e2.charCodeAt(r2++), s2 = e2.charCodeAt(r2++), d2 = o2 >> 2, c2 = (3 & o2) << 4 | a2 >> 4, l2 = (15 & a2) << 2 | s2 >> 6, u2 = 63 & s2, isNaN(a2) ? l2 = u2 = 64 : isNaN(s2) && (u2 = 64), t3 = t3 + n3.charAt(d2) + n3.charAt(c2) + n3.charAt(l2) + n3.charAt(u2);
           }
           return t3;
         };
@@ -419,8 +419,8 @@ var require_heic2any = __commonJS({
           return w.each(e2, function(t3) {
             r2[t3] = e2[t3];
           }), w.each(t2, function(i2) {
-            var n2 = t2[i2];
-            r2[i2] = w.isObject(n2) ? e2[i2] ? w.mergeOptions(e2[i2], n2) : n2 : n2;
+            var n3 = t2[i2];
+            r2[i2] = w.isObject(n3) ? e2[i2] ? w.mergeOptions(e2[i2], n3) : n3 : n3;
           }), r2;
         }
       }, setCSSAttr: function(e2, t2, r2) {
@@ -436,8 +436,8 @@ var require_heic2any = __commonJS({
         try {
           var t2 = new w.Blob([e2], { type: "text/javascript" }), r2 = w.URL.createObjectURL(t2), i2 = new Worker(r2);
           return { objectUrl: r2, worker: i2 };
-        } catch (n2) {
-          return "" + n2;
+        } catch (n3) {
+          return "" + n3;
         }
       }, getExtension: function(e2) {
         return e2.substr(e2.lastIndexOf(".") + 1, e2.length);
@@ -446,8 +446,8 @@ var require_heic2any = __commonJS({
         if (!t.body || e2.resizeFont === false) {
           return e2.fontSize;
         }
-        var r2 = e2.text, n2 = e2.gifWidth, o2 = parseInt(e2.fontSize, 10), a2 = parseInt(e2.minFontSize, 10), s2 = t.createElement("div"), d2 = t.createElement("span");
-        for (s2.setAttribute("width", n2), s2.appendChild(d2), d2.innerHTML = r2, d2.style.fontSize = o2 + "px", d2.style.textIndent = "-9999px", d2.style.visibility = "hidden", t.body.appendChild(d2); d2.offsetWidth > n2 && o2 >= a2; ) {
+        var r2 = e2.text, n3 = e2.gifWidth, o2 = parseInt(e2.fontSize, 10), a2 = parseInt(e2.minFontSize, 10), s2 = t.createElement("div"), d2 = t.createElement("span");
+        for (s2.setAttribute("width", n3), s2.appendChild(d2), d2.innerHTML = r2, d2.style.fontSize = o2 + "px", d2.style.textIndent = "-9999px", d2.style.visibility = "hidden", t.body.appendChild(d2); d2.offsetWidth > n3 && o2 >= a2; ) {
           d2.style.fontSize = --o2 + "px";
         }
         return t.body.removeChild(d2), o2 + "px";
@@ -455,8 +455,8 @@ var require_heic2any = __commonJS({
         e2 = w.isObject(e2) ? e2 : {};
         var t2 = {};
         return w.each(C2.validators, function(r2, i2) {
-          var n2 = i2.errorCode;
-          return e2[n2] || i2.condition ? void 0 : (t2 = i2, t2.error = true, false);
+          var n3 = i2.errorCode;
+          return e2[n3] || i2.condition ? void 0 : (t2 = i2, t2.error = true, false);
         }), delete t2.condition, t2;
       }, isValid: function R(e2) {
         var t2 = C2.validate(e2), R2 = t2.error !== true ? true : false;
@@ -467,9 +467,9 @@ var require_heic2any = __commonJS({
         this.canvas = null, this.ctx = null, this.repeat = 0, this.frames = [], this.numRenderedFrames = 0, this.onRenderCompleteCallback = W, this.onRenderProgressCallback = W, this.workers = [], this.availableWorkers = [], this.generatingGIF = false, this.options = e2, this.initializeWebWorkers(e2);
       };
       O.prototype = { workerMethods: c(), initializeWebWorkers: function(e2) {
-        var r2 = this, i2 = d.toString() + "(" + c.toString() + "());", n2 = void 0, o2 = void 0, a2 = void 0, s2 = void 0, l2 = -1, u2 = "";
+        var r2 = this, i2 = d.toString() + "(" + c.toString() + "());", n3 = void 0, o2 = void 0, a2 = void 0, s2 = void 0, l2 = -1, u2 = "";
         for (s2 = e2.numWorkers; ++l2 < s2; ) {
-          n2 = w.createWebWorker(i2), w.isObject(n2) ? (o2 = n2.objectUrl, a2 = n2.worker, r2.workers.push({ worker: a2, objectUrl: o2 }), r2.availableWorkers.push(a2)) : (u2 = n2, w.webWorkerError = !!n2);
+          n3 = w.createWebWorker(i2), w.isObject(n3) ? (o2 = n3.objectUrl, a2 = n3.worker, r2.workers.push({ worker: a2, objectUrl: o2 }), r2.availableWorkers.push(a2)) : (u2 = n3, w.webWorkerError = !!n3);
         }
         this.workerError = u2, this.canvas = t.createElement("canvas"), this.canvas.width = e2.gifWidth, this.canvas.height = e2.gifHeight, this.ctx = this.canvas.getContext("2d"), this.frames = [];
       }, getWorker: function() {
@@ -487,16 +487,16 @@ var require_heic2any = __commonJS({
         }
         return r2;
       }, onFrameFinished: function(e2) {
-        var t2 = this, r2 = t2.frames, i2 = t2.options, n2 = !!(i2.images || []).length, o2 = r2.every(function(e3) {
+        var t2 = this, r2 = t2.frames, i2 = t2.options, n3 = !!(i2.images || []).length, o2 = r2.every(function(e3) {
           return !e3.beingProcessed && e3.done;
         });
-        t2.numRenderedFrames++, n2 && e2(t2.numRenderedFrames / r2.length), t2.onRenderProgressCallback(0.75 * t2.numRenderedFrames / r2.length), o2 ? t2.generatingGIF || t2.generateGIF(r2, t2.onRenderCompleteCallback) : w.requestTimeout(function() {
+        t2.numRenderedFrames++, n3 && e2(t2.numRenderedFrames / r2.length), t2.onRenderProgressCallback(0.75 * t2.numRenderedFrames / r2.length), o2 ? t2.generatingGIF || t2.generateGIF(r2, t2.onRenderCompleteCallback) : w.requestTimeout(function() {
           t2.processNextFrame();
         }, 1);
       }, processFrame: function(e2) {
-        var t2 = this, r2 = (this.options, this.options), n2 = r2.progressCallback, o2 = r2.sampleInterval, a2 = this.frames, s2 = void 0, d2 = void 0, c2 = function() {
+        var t2 = this, r2 = (this.options, this.options), n3 = r2.progressCallback, o2 = r2.sampleInterval, a2 = this.frames, s2 = void 0, d2 = void 0, c2 = function() {
           var e3 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, r3 = e3.data;
-          delete s2.data, s2.pixels = Array.prototype.slice.call(r3.pixels), s2.palette = Array.prototype.slice.call(r3.palette), s2.done = true, s2.beingProcessed = false, t2.freeWorker(d2), t2.onFrameFinished(n2);
+          delete s2.data, s2.pixels = Array.prototype.slice.call(r3.pixels), s2.palette = Array.prototype.slice.call(r3.palette), s2.done = true, s2.beingProcessed = false, t2.freeWorker(d2), t2.onFrameFinished(n3);
         };
         return s2 = a2[e2], s2.beingProcessed || s2.done ? (this.onFrameFinished(), void 0) : (s2.sampleInterval = o2, s2.beingProcessed = true, s2.gifshot = true, d2 = this.getWorker(), d2 ? (d2.onmessage = c2, d2.postMessage(s2)) : c2({ data: t2.workerMethods.run(s2) }), void 0);
       }, startRendering: function(e2) {
@@ -514,11 +514,11 @@ var require_heic2any = __commonJS({
         }
         e2 >= 0 && this.processFrame(e2);
       }, generateGIF: function(e2, t2) {
-        var r2 = [], i2 = { loop: this.repeat }, n2 = this.options, o2 = n2.interval, a2 = n2.frameDuration, s2 = n2.images, d2 = !!s2.length, c2 = n2.gifHeight, u2 = n2.gifWidth, m2 = new l(r2, u2, c2, i2), g2 = this.onRenderProgressCallback, f2 = d2 ? 100 * o2 : 0, h2 = void 0, p2 = void 0;
+        var r2 = [], i2 = { loop: this.repeat }, n3 = this.options, o2 = n3.interval, a2 = n3.frameDuration, s2 = n3.images, d2 = !!s2.length, c2 = n3.gifHeight, u2 = n3.gifWidth, m2 = new l(r2, u2, c2, i2), g2 = this.onRenderProgressCallback, f2 = d2 ? 100 * o2 : 0, h2 = void 0, p2 = void 0;
         this.generatingGIF = true, w.each(e2, function(t3, r3) {
           var i3 = r3.palette;
           g2(0.75 + 0.25 * r3.position * 1 / e2.length);
-          for (var n3 = 0; a2 > n3; n3++) {
+          for (var n4 = 0; a2 > n4; n4++) {
             m2.addFrame(0, 0, u2, c2, r3.pixels, { palette: i3, delay: f2 });
           }
         }), m2.end(), g2(1), this.frames = [], this.generatingGIF = false, w.isFunction(t2) && (h2 = this.bufferToString(r2), p2 = "data:image/gif;base64," + w.btoa(h2), t2(p2));
@@ -526,9 +526,9 @@ var require_heic2any = __commonJS({
         this.repeat = e2;
       }, addFrame: function(e2, t2, r2) {
         t2 = w.isObject(t2) ? t2 : {};
-        var i2 = this, n2 = i2.ctx, o2 = i2.options, a2 = o2.gifWidth, s2 = o2.gifHeight, d2 = w.getFontSize(t2), c2 = t2, l2 = c2.filter, u2 = c2.fontColor, m2 = c2.fontFamily, g2 = c2.fontWeight, f2 = (c2.gifHeight, c2.gifWidth, c2.text), h2 = c2.textAlign, p2 = c2.textBaseline, v2 = c2.waterMark, b2 = c2.waterMarkHeight, y2 = c2.waterMarkWidth, C3 = c2.waterMarkXCoordinate, k2 = c2.waterMarkYCoordinate, S2 = t2.textXCoordinate ? t2.textXCoordinate : "left" === h2 ? 1 : "right" === h2 ? a2 : a2 / 2, x2 = t2.textYCoordinate ? t2.textYCoordinate : "top" === p2 ? 1 : "center" === p2 ? s2 / 2 : s2, F2 = g2 + " " + d2 + " " + m2, W2 = r2 && t2.showFrameText ? r2 : f2, O2 = void 0;
+        var i2 = this, n3 = i2.ctx, o2 = i2.options, a2 = o2.gifWidth, s2 = o2.gifHeight, d2 = w.getFontSize(t2), c2 = t2, l2 = c2.filter, u2 = c2.fontColor, m2 = c2.fontFamily, g2 = c2.fontWeight, f2 = (c2.gifHeight, c2.gifWidth, c2.text), h2 = c2.textAlign, p2 = c2.textBaseline, v2 = c2.waterMark, b2 = c2.waterMarkHeight, y2 = c2.waterMarkWidth, C3 = c2.waterMarkXCoordinate, k2 = c2.waterMarkYCoordinate, S2 = t2.textXCoordinate ? t2.textXCoordinate : "left" === h2 ? 1 : "right" === h2 ? a2 : a2 / 2, x2 = t2.textYCoordinate ? t2.textYCoordinate : "top" === p2 ? 1 : "center" === p2 ? s2 / 2 : s2, F2 = g2 + " " + d2 + " " + m2, W2 = r2 && t2.showFrameText ? r2 : f2, O2 = void 0;
         try {
-          n2.filter = l2, n2.drawImage(e2, 0, 0, a2, s2), W2 && (n2.font = F2, n2.fillStyle = u2, n2.textAlign = h2, n2.textBaseline = p2, n2.fillText(W2, S2, x2)), v2 && n2.drawImage(v2, C3, k2, y2, b2), O2 = n2.getImageData(0, 0, a2, s2), i2.addFrameImageData(O2);
+          n3.filter = l2, n3.drawImage(e2, 0, 0, a2, s2), W2 && (n3.font = F2, n3.fillStyle = u2, n3.textAlign = h2, n3.textBaseline = p2, n3.fillText(W2, S2, x2)), v2 && n3.drawImage(v2, C3, k2, y2, b2), O2 = n3.getImageData(0, 0, a2, s2), i2.addFrameImageData(O2);
         } catch (E2) {
           return "" + E2;
         }
@@ -559,7 +559,7 @@ var require_heic2any = __commonJS({
       }, M = { getGIF: function() {
         var e2 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, r2 = arguments[1];
         r2 = w.isFunction(r2) ? r2 : E;
-        var n2 = t.createElement("canvas"), o2 = void 0, a2 = e2.images, s2 = !!a2.length, d2 = e2.cameraStream, c2 = e2.crop, l2 = e2.filter, u2 = e2.fontColor, m2 = e2.fontFamily, g2 = e2.fontWeight, f2 = e2.keepCameraOn, h2 = (e2.numWorkers, e2.progressCallback), p2 = e2.saveRenderingContexts, v2 = e2.savedRenderingContexts, b2 = e2.text, y2 = e2.textAlign, C3 = e2.textBaseline, k2 = e2.videoElement, S2 = e2.videoHeight, x2 = e2.videoWidth, F2 = e2.webcamVideoElement, W2 = e2.waterMark, M2 = e2.waterMarkHeight, A2 = e2.waterMarkWidth, U2 = e2.waterMarkXCoordinate, R = e2.waterMarkYCoordinate, T = Number(e2.gifWidth), I = Number(e2.gifHeight), j = Number(e2.interval), V = (Number(e2.sampleInterval), s2 ? 0 : 1e3 * j), H = [], z = v2.length ? v2.length : e2.numFrames, L = z, B = new O(e2), P = w.getFontSize(e2), G = e2.textXCoordinate ? e2.textXCoordinate : "left" === y2 ? 1 : "right" === y2 ? T : T / 2, D = e2.textYCoordinate ? e2.textYCoordinate : "top" === C3 ? 1 : "center" === C3 ? I / 2 : I, N = g2 + " " + P + " " + m2, q3 = c2 ? Math.floor(c2.scaledWidth / 2) : 0, X = c2 ? x2 - c2.scaledWidth : 0, Y = c2 ? Math.floor(c2.scaledHeight / 2) : 0, Q = c2 ? S2 - c2.scaledHeight : 0, _ = function K() {
+        var n3 = t.createElement("canvas"), o2 = void 0, a2 = e2.images, s2 = !!a2.length, d2 = e2.cameraStream, c2 = e2.crop, l2 = e2.filter, u2 = e2.fontColor, m2 = e2.fontFamily, g2 = e2.fontWeight, f2 = e2.keepCameraOn, h2 = (e2.numWorkers, e2.progressCallback), p2 = e2.saveRenderingContexts, v2 = e2.savedRenderingContexts, b2 = e2.text, y2 = e2.textAlign, C3 = e2.textBaseline, k2 = e2.videoElement, S2 = e2.videoHeight, x2 = e2.videoWidth, F2 = e2.webcamVideoElement, W2 = e2.waterMark, M2 = e2.waterMarkHeight, A2 = e2.waterMarkWidth, U2 = e2.waterMarkXCoordinate, R = e2.waterMarkYCoordinate, T = Number(e2.gifWidth), I = Number(e2.gifHeight), j = Number(e2.interval), V = (Number(e2.sampleInterval), s2 ? 0 : 1e3 * j), H = [], z = v2.length ? v2.length : e2.numFrames, L = z, B = new O(e2), P = w.getFontSize(e2), G = e2.textXCoordinate ? e2.textXCoordinate : "left" === y2 ? 1 : "right" === y2 ? T : T / 2, D = e2.textYCoordinate ? e2.textYCoordinate : "top" === C3 ? 1 : "center" === C3 ? I / 2 : I, N = g2 + " " + P + " " + m2, q3 = c2 ? Math.floor(c2.scaledWidth / 2) : 0, X = c2 ? x2 - c2.scaledWidth : 0, Y = c2 ? Math.floor(c2.scaledHeight / 2) : 0, Q = c2 ? S2 - c2.scaledHeight : 0, _ = function K() {
           function e3() {
             try {
               X > x2 && (X = x2), Q > S2 && (Q = S2), 0 > q3 && (q3 = 0), 0 > Y && (Y = 0), o2.filter = l2, o2.drawImage(k2, q3, Y, X, Q, 0, 0, T, I), t2();
@@ -579,12 +579,12 @@ var require_heic2any = __commonJS({
           var i2 = L - 1;
           v2.length ? (o2.putImageData(v2[z - L], 0, 0), t2()) : e3();
         };
-        z = z !== i ? z : 10, j = j !== i ? j : 0.1, n2.width = T, n2.height = I, o2 = n2.getContext("2d"), function J() {
+        z = z !== i ? z : 10, j = j !== i ? j : 0.1, n3.width = T, n3.height = I, o2 = n3.getContext("2d"), function J() {
           return v2.length || 0 !== k2.currentTime ? (_(), void 0) : (w.requestTimeout(J, 100), void 0);
         }();
       }, getCropDimensions: function() {
-        var e2 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, t2 = e2.videoWidth, r2 = e2.videoHeight, n2 = e2.gifWidth, o2 = e2.gifHeight, a2 = { width: 0, height: 0, scaledWidth: 0, scaledHeight: 0 };
-        return t2 > r2 ? (a2.width = Math.round(t2 * (o2 / r2)) - n2, a2.scaledWidth = Math.round(a2.width * (r2 / o2))) : (a2.height = Math.round(r2 * (n2 / t2)) - o2, a2.scaledHeight = Math.round(a2.height * (t2 / n2))), a2;
+        var e2 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, t2 = e2.videoWidth, r2 = e2.videoHeight, n3 = e2.gifWidth, o2 = e2.gifHeight, a2 = { width: 0, height: 0, scaledWidth: 0, scaledHeight: 0 };
+        return t2 > r2 ? (a2.width = Math.round(t2 * (o2 / r2)) - n3, a2.scaledWidth = Math.round(a2.width * (r2 / o2))) : (a2.height = Math.round(r2 * (n3 / t2)) - o2, a2.scaledHeight = Math.round(a2.height * (t2 / n3))), a2;
       } }, A = { loadedData: false, defaultVideoDimensions: { width: 640, height: 480 }, findVideoSize: function T(e2) {
         T.attempts = T.attempts || 0;
         var t2 = e2.cameraStream, r2 = e2.completedCallback, i2 = e2.videoElement;
@@ -594,8 +594,8 @@ var require_heic2any = __commonJS({
       }, onStreamingTimeout: function(e2) {
         w.isFunction(e2) && e2({ error: true, errorCode: "getUserMedia", errorMsg: "There was an issue with the getUserMedia API - Timed out while trying to start streaming", image: null, cameraStream: {} });
       }, stream: function(e2) {
-        var t2 = w.isArray(e2.existingVideo) ? e2.existingVideo[0] : e2.existingVideo, r2 = e2.cameraStream, i2 = e2.completedCallback, n2 = e2.streamedCallback, o2 = e2.videoElement;
-        if (w.isFunction(n2) && n2(), t2) {
+        var t2 = w.isArray(e2.existingVideo) ? e2.existingVideo[0] : e2.existingVideo, r2 = e2.cameraStream, i2 = e2.completedCallback, n3 = e2.streamedCallback, o2 = e2.videoElement;
+        if (w.isFunction(n3) && n3(), t2) {
           if (w.isString(t2)) {
             o2.src = t2, o2.innerHTML = '<source src="' + t2 + '" type="video/' + w.getExtension(t2) + '" />';
           } else if (t2 instanceof Blob) {
@@ -618,28 +618,28 @@ var require_heic2any = __commonJS({
           s2.count = s2.count || 0, A.loadedData === true ? (A.findVideoSize({ videoElement: o2, cameraStream: r2, completedCallback: i2 }), A.loadedData = false) : (s2.count += 1, s2.count > 10 ? A.findVideoSize({ videoElement: o2, cameraStream: r2, completedCallback: i2 }) : s2());
         }, 0);
       }, startStreaming: function(e2) {
-        var r2 = w.isFunction(e2.error) ? e2.error : w.noop, i2 = w.isFunction(e2.streamed) ? e2.streamed : w.noop, n2 = w.isFunction(e2.completed) ? e2.completed : w.noop, o2 = e2.crossOrigin, a2 = e2.existingVideo, s2 = e2.lastCameraStream, d2 = e2.options, c2 = e2.webcamVideoElement, l2 = w.isElement(a2) ? a2 : c2 ? c2 : t.createElement("video");
+        var r2 = w.isFunction(e2.error) ? e2.error : w.noop, i2 = w.isFunction(e2.streamed) ? e2.streamed : w.noop, n3 = w.isFunction(e2.completed) ? e2.completed : w.noop, o2 = e2.crossOrigin, a2 = e2.existingVideo, s2 = e2.lastCameraStream, d2 = e2.options, c2 = e2.webcamVideoElement, l2 = w.isElement(a2) ? a2 : c2 ? c2 : t.createElement("video");
         o2 && (l2.crossOrigin = d2.crossOrigin), l2.autoplay = true, l2.loop = true, l2.muted = true, l2.addEventListener("loadeddata", function() {
           A.loadedData = true, d2.offset && (l2.currentTime = d2.offset);
-        }), a2 ? A.stream({ videoElement: l2, existingVideo: a2, completedCallback: n2 }) : s2 ? A.stream({ videoElement: l2, cameraStream: s2, streamedCallback: i2, completedCallback: n2 }) : w.getUserMedia({ video: true }, function(e3) {
-          A.stream({ videoElement: l2, cameraStream: e3, streamedCallback: i2, completedCallback: n2 });
+        }), a2 ? A.stream({ videoElement: l2, existingVideo: a2, completedCallback: n3 }) : s2 ? A.stream({ videoElement: l2, cameraStream: s2, streamedCallback: i2, completedCallback: n3 }) : w.getUserMedia({ video: true }, function(e3) {
+          A.stream({ videoElement: l2, cameraStream: e3, streamedCallback: i2, completedCallback: n3 });
         }, r2);
       }, startVideoStreaming: function(e2) {
-        var t2 = arguments.length > 1 && arguments[1] !== i ? arguments[1] : {}, r2 = t2.timeout !== i ? t2.timeout : 0, n2 = t2.callback, o2 = t2.webcamVideoElement, a2 = void 0;
+        var t2 = arguments.length > 1 && arguments[1] !== i ? arguments[1] : {}, r2 = t2.timeout !== i ? t2.timeout : 0, n3 = t2.callback, o2 = t2.webcamVideoElement, a2 = void 0;
         r2 > 0 && (a2 = w.requestTimeout(function() {
-          A.onStreamingTimeout(n2);
+          A.onStreamingTimeout(n3);
         }, 1e4)), A.startStreaming({ error: function() {
-          n2({ error: true, errorCode: "getUserMedia", errorMsg: "There was an issue with the getUserMedia API - the user probably denied permission", image: null, cameraStream: {} });
+          n3({ error: true, errorCode: "getUserMedia", errorMsg: "There was an issue with the getUserMedia API - the user probably denied permission", image: null, cameraStream: {} });
         }, streamed: function() {
           clearTimeout(a2);
         }, completed: function() {
-          var t3 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, r3 = t3.cameraStream, n3 = t3.videoElement, o3 = t3.videoHeight, a3 = t3.videoWidth;
-          e2({ cameraStream: r3, videoElement: n3, videoHeight: o3, videoWidth: a3 });
+          var t3 = arguments.length > 0 && arguments[0] !== i ? arguments[0] : {}, r3 = t3.cameraStream, n4 = t3.videoElement, o3 = t3.videoHeight, a3 = t3.videoWidth;
+          e2({ cameraStream: r3, videoElement: n4, videoHeight: o3, videoWidth: a3 });
         }, lastCameraStream: t2.lastCameraStream, webcamVideoElement: o2, crossOrigin: t2.crossOrigin, options: t2 });
       }, stopVideoStreaming: function(e2) {
         e2 = w.isObject(e2) ? e2 : {};
-        var t2 = e2, r2 = t2.keepCameraOn, i2 = t2.videoElement, n2 = t2.webcamVideoElement, o2 = e2.cameraStream || {}, a2 = o2.getTracks ? o2.getTracks() || [] : [], s2 = !!a2.length, d2 = a2[0];
-        !r2 && s2 && w.isFunction(d2.stop) && d2.stop(), w.isElement(i2) && !n2 && (i2.pause(), w.isFunction(w.URL.revokeObjectURL) && !w.webWorkerError && i2.src && w.URL.revokeObjectURL(i2.src), w.removeElement(i2));
+        var t2 = e2, r2 = t2.keepCameraOn, i2 = t2.videoElement, n3 = t2.webcamVideoElement, o2 = e2.cameraStream || {}, a2 = o2.getTracks ? o2.getTracks() || [] : [], s2 = !!a2.length, d2 = a2[0];
+        !r2 && s2 && w.isFunction(d2.stop) && d2.stop(), w.isElement(i2) && !n3 && (i2.pause(), w.isFunction(w.URL.revokeObjectURL) && !w.webWorkerError && i2.src && w.URL.revokeObjectURL(i2.src), w.removeElement(i2));
       } }, U = { utils: y, error: k, defaultOptions: F, createGIF: v, takeSnapShot: b, stopVideoStreaming: g, isSupported: n, isWebCamGIFSupported: o, isExistingVideoGIFSupported: s, isExistingImagesGIFSupported: a, VERSION: "0.4.5" };
       "function" == typeof define && define.amd ? define([], function() {
         return U;
@@ -7788,6 +7788,15 @@ var BLOCK_HELP = {
     inside: "One number per line: value | label | note",
     example: "56 | tests passing | all green\n12 ms | booking a slot | with the index"
   },
+  elevation: {
+    about: "a hill profile, measured in building floors",
+    options: [
+      opt("title", "\u09A6\u09C7\u09AC\u09A4\u09BE \u09AA\u09BE\u09B9\u09BE\u09A1\u09BC", "the heading above the profile", 0),
+      opt("unit", "ft", "ft or m \u2014 the heights' unit (ft if left out)")
+    ],
+    inside: "One place per line: place | height. The highest point is labelled in floors, and a 45-floor building stands beside it at the same scale.",
+    example: "\u09A5\u09C1\u0987\u09B8\u09BE \u09AA\u09BE\u09A1\u09BC\u09BE | 1200\n\u099A\u09C2\u09A1\u09BC\u09BE | 1900\n\u09AD\u09C7\u09B2\u09BE\u0996\u09C1\u09AE | 700\n\u0986\u09AE\u09BF\u09AF\u09BC\u09BE\u0996\u09C1\u09AE | 650"
+  },
   receipt: {
     about: "a till receipt",
     options: [
@@ -8143,7 +8152,7 @@ var BLOCK_HELP = {
   }
 };
 var BLOCK_GROUPS = [
-  { title: "Writing", ids: ["tldr", "timeline", "steps", "proscons", "stats", "receipt", "phone", "glossary", "flashcard", "ticket", "messages", "keys", "quote", "divider"] },
+  { title: "Writing", ids: ["tldr", "timeline", "steps", "proscons", "stats", "elevation", "receipt", "phone", "glossary", "flashcard", "ticket", "messages", "keys", "quote", "divider"] },
   { title: "Code & backend", ids: ["endpoint", "http", "tests", "tree", "dbtable", "diff", "bench", "error", "commit", "adr"] },
   { title: "Research & AI", ids: ["model", "results", "confusion", "sparkline", "chat", "prompt", "hypothesis"] },
   { title: "Objects", ids: ["browser", "terminal", "spec", "folder", "poster", "lab", "paperpage"] },
@@ -11085,6 +11094,64 @@ function renderBlock(name, a, content, x) {
   return null;
 }
 
+// src/elevation.ts
+var BUILDING_FLOORS = 45;
+var floorsFor = (value, unit) => Math.round(value / (unit === "ft" ? 10 : 3));
+var buildingUnits = (unit) => BUILDING_FLOORS * (unit === "ft" ? 10 : 3);
+var BN_DIGITS = "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF";
+var western = (s) => s.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+function parseElevation(content) {
+  const points = [];
+  for (const raw of content.replace(/\r/g, "").split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    const parts2 = line.split("|").map((p) => p.trim());
+    if (parts2.length !== 2 || !parts2[0])
+      return { error: `elevation line "${line}" should read "place | height", like "\u099A\u09C2\u09A1\u09BC\u09BE | 1900".` };
+    const value = Number(western(parts2[1]).replace(/,/g, ""));
+    if (!isFinite(value) || value <= 0)
+      return { error: `elevation line "${line}": "${parts2[1]}" is not a height above zero.` };
+    points.push({ name: parts2[0], value });
+  }
+  if (points.length < 2) return { error: 'elevation needs at least two places, one "place | height" a line.' };
+  return { points };
+}
+function parseUnit(raw) {
+  const u = (raw ?? "ft").trim().toLowerCase();
+  return u === "ft" || u === "m" ? u : null;
+}
+var ELEV = { w: 640, h: 300, ground: 252, top: 58, x0: 96, x1: 624, bx: 20, bw: 34 };
+function elevationShape(points, unit) {
+  const peakValue = Math.max(...points.map((p) => p.value));
+  const scale = (ELEV.ground - ELEV.top) / Math.max(peakValue, buildingUnits(unit));
+  const pts = points.map((p, i) => ({
+    x: ELEV.x0 + i * (ELEV.x1 - ELEV.x0) / (points.length - 1),
+    y: ELEV.ground - p.value * scale,
+    name: p.name,
+    value: p.value
+  }));
+  return { pts, peak: points.findIndex((p) => p.value === peakValue), buildingTop: ELEV.ground - buildingUnits(unit) * scale, scale };
+}
+var esc2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var n2 = (v) => String(Number(v.toFixed(2)));
+var grouped = (v, digits2 = (s) => s) => digits2(Math.round(v).toLocaleString("en-US"));
+function elevationSvg(points, unit, labels) {
+  const { pts, peak, buildingTop } = elevationShape(points, unit);
+  const line = pts.map((p) => `${n2(p.x)},${n2(p.y)}`).join(" ");
+  const area = `${n2(pts[0].x)},${ELEV.ground} ${line} ${n2(pts[pts.length - 1].x)},${ELEV.ground}`;
+  const pk = pts[peak];
+  const right = pk.x < 430;
+  const lx = right ? pk.x + 14 : pk.x - 14;
+  const anchor = right ? "start" : "end";
+  let windows = "";
+  for (let wy = buildingTop + 10; wy < ELEV.ground - 8; wy += 13)
+    for (let wx = ELEV.bx + 6; wx < ELEV.bx + ELEV.bw - 5; wx += 9)
+      windows += `<rect class="elev-win" x="${wx}" y="${n2(wy)}" width="4" height="6"/>`;
+  const places = pts.map((p) => `<text class="elev-place" x="${n2(Math.min(Math.max(p.x, 70), 610))}" y="${ELEV.ground + 22}" text-anchor="middle">${esc2(p.name)}</text>`).join("");
+  const dots = pts.map((p, i) => i === peak ? "" : `<circle class="elev-dot" cx="${n2(p.x)}" cy="${n2(p.y)}" r="3"/>`).join("");
+  return `<svg class="elev-svg" viewBox="0 0 ${ELEV.w} ${ELEV.h}" role="img" aria-label="${esc2(labels.height)} \u2014 ${esc2(labels.floors)}"><rect class="elev-building" x="${ELEV.bx}" y="${n2(buildingTop)}" width="${ELEV.bw}" height="${n2(ELEV.ground - buildingTop)}"/>${windows}<text class="elev-building-label" x="${ELEV.bx + ELEV.bw / 2}" y="${n2(buildingTop - 8)}" text-anchor="middle">${esc2(labels.building)}</text><polygon class="elev-area" points="${area}"/><polyline class="elev-line" points="${line}"/>${dots}<line class="elev-ground" x1="8" y1="${ELEV.ground}" x2="632" y2="${ELEV.ground}"/><circle class="elev-peak" cx="${n2(pk.x)}" cy="${n2(pk.y)}" r="5"/><text class="elev-height" x="${n2(lx)}" y="${n2(pk.y - 4)}" text-anchor="${anchor}">${esc2(labels.height)}</text><text class="elev-floors" x="${n2(lx)}" y="${n2(pk.y + 16)}" text-anchor="${anchor}">${esc2(labels.floors)}</text>` + places + `</svg>`;
+}
+
 // src/render.ts
 var MOODS = {
   travel: "boarding-pass",
@@ -11103,7 +11170,7 @@ var MOODS = {
   calm: "matted",
   cozy: "washi"
 };
-var esc2 = (s) => (s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var esc3 = (s) => (s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var text = (s) => s.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 var attr = (s) => text(s).replace(/"/g, "&quot;");
 var md = (s) => s && s.trim() ? marked.parse(dedent2(s), { async: false, gfm: true }).trim() : "";
@@ -11202,7 +11269,7 @@ var Renderer = class {
     return `<a class="ph-zoom" href="${p.src}"><img src="${p.src}" alt="${attr(alt)}" decoding="async"></a>`;
   }
   missing(file) {
-    return `<div class="hs-missing">${esc2(file || "?")}: ${this.input.lang === "bn" ? "\u099B\u09AC\u09BF\u099F\u09BE \u09AB\u09CB\u09B2\u09CD\u09A1\u09BE\u09B0\u09C7 \u09A8\u09C7\u0987" : "not in the photo folder"}</div>`;
+    return `<div class="hs-missing">${esc3(file || "?")}: ${this.input.lang === "bn" ? "\u099B\u09AC\u09BF\u099F\u09BE \u09AB\u09CB\u09B2\u09CD\u09A1\u09BE\u09B0\u09C7 \u09A8\u09C7\u0987" : "not in the photo folder"}</div>`;
   }
   item(p, alt, note2, extra = "") {
     return `<div class="ph-item" style="${this.style(p)}${extra}">${this.zoom(p, alt)}` + (note2 && note2.trim() ? `<span class="ph-note">${text(note2)}</span>` : "") + "</div>";
@@ -11364,12 +11431,12 @@ var Renderer = class {
     const T = (k) => this.T(k);
     switch (s.name) {
       case "tldr":
-        return `<div class="blk blk-tldr"><p class="tldr-h">${esc2(get(a, "title", 0) ?? T("block.in-short"))}</p><div class="blk-prose">${md(c)}</div></div>`;
+        return `<div class="blk blk-tldr"><p class="tldr-h">${esc3(get(a, "title", 0) ?? T("block.in-short"))}</p><div class="blk-prose">${md(c)}</div></div>`;
       case "timeline":
         return `<ol class="blk blk-timeline">` + sections(c).filter((x) => x.head !== null).map((x) => {
           const p = splitPipe(x.head, 2);
           const [when, what] = p.length > 1 ? p : ["", p[0]];
-          return `<li><span class="tl-when">${esc2(when)}</span><p class="tl-what">${inline3(what)}</p>${x.body ? `<div class="blk-prose">${md(x.body)}</div>` : ""}</li>`;
+          return `<li><span class="tl-when">${esc3(when)}</span><p class="tl-what">${inline3(what)}</p>${x.body ? `<div class="blk-prose">${md(x.body)}</div>` : ""}</li>`;
         }).join("") + "</ol>";
       case "steps":
         return `<ol class="blk blk-steps">` + sections(c).filter((x) => x.head !== null).map((x) => {
@@ -11382,42 +11449,57 @@ var Renderer = class {
         const secs = sections(c).filter((x) => x.head !== null);
         return `<div class="blk blk-pc" style="--cols:${Math.max(1, secs.length)}">` + secs.map((x, i) => `<div class="${secs.length === 2 ? i === 0 ? "pc-pro" : "pc-con" : "pc-col"}"><p class="pc-h">${inline3(x.head)}</p><div class="blk-prose">${md(x.body)}</div></div>`).join("") + "</div>";
       }
+      case "elevation": {
+        const unit = parseUnit(get(a, "unit"));
+        const parsed2 = parseElevation(c);
+        if (!unit) return `<div class="hs-missing">elevation: unit="${esc3(get(a, "unit") ?? "")}" should be ft or m.</div>`;
+        if ("error" in parsed2) return `<div class="hs-missing">${esc3(parsed2.error)}</div>`;
+        const peak = Math.max(...parsed2.points.map((p) => p.value));
+        const dig = (s2) => this.input.lang === "bn" ? s2.replace(/\d/g, (d) => "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF"[+d]) : s2;
+        const svg = elevationSvg(parsed2.points, unit, {
+          height: `${grouped(peak, dig)} ${T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m")}`,
+          floors: T("block.elevation-floors").replace("{floors}", dig(String(floorsFor(peak, unit)))),
+          building: T("block.elevation-building").replace("{floors}", dig(String(BUILDING_FLOORS)))
+        });
+        const title = get(a, "title", 0);
+        return `<div class="blk blk-elevation">${title ? `<p class="elev-title">${esc3(title)}</p>` : ""}${svg}</div>`;
+      }
       case "stats":
         return `<dl class="blk blk-stats">` + lines(c).map((l) => {
           const p = splitPipe(l, 3);
-          return `<div><dt>${inline3(p[1] ?? "")}</dt><dd>${esc2(p[0])}</dd>${p.length > 2 ? `<p class="stat-note">${inline3(p[2])}</p>` : ""}</div>`;
+          return `<div><dt>${inline3(p[1] ?? "")}</dt><dd>${esc3(p[0])}</dd>${p.length > 2 ? `<p class="stat-note">${inline3(p[2])}</p>` : ""}</div>`;
         }).join("") + "</dl>";
       case "receipt": {
-        let h = `<div class="blk blk-receipt"><div class="rc-paper"><p class="rc-shop">${esc2(get(a, "title", 0) ?? T("block.what-it-cost"))}</p>`;
+        let h = `<div class="blk blk-receipt"><div class="rc-paper"><p class="rc-shop">${esc3(get(a, "title", 0) ?? T("block.what-it-cost"))}</p>`;
         const date2 = get(a, "date");
-        if (date2) h += `<p class="rc-date">${esc2(date2)}</p>`;
-        h += `<dl class="rc-lines">` + facts2(c).map(([k, v]) => `<div${/^total$/i.test(k) || k === "\u09AE\u09CB\u099F" ? ` class="rc-total"` : ""}><dt>${esc2(k)}</dt><dd>${esc2(v)}</dd></div>`).join("") + "</dl>";
-        return h + `<p class="rc-foot">${esc2(get(a, "footer") ?? T("block.thank-you-come-again"))}</p></div></div>`;
+        if (date2) h += `<p class="rc-date">${esc3(date2)}</p>`;
+        h += `<dl class="rc-lines">` + facts2(c).map(([k, v]) => `<div${/^total$/i.test(k) || k === "\u09AE\u09CB\u099F" ? ` class="rc-total"` : ""}><dt>${esc3(k)}</dt><dd>${esc3(v)}</dd></div>`).join("") + "</dl>";
+        return h + `<p class="rc-foot">${esc3(get(a, "footer") ?? T("block.thank-you-come-again"))}</p></div></div>`;
       }
       case "glossary":
-        return `<div class="blk blk-gloss"><p class="gloss-h"><span class="hand">${esc2(get(a, "title", 0) ?? T("block.words-in-this-post"))}</span></p><dl>` + facts2(c).map(([k, v]) => `<div><dt lang="en">${esc2(k)}</dt><dd>${inline3(v)}</dd></div>`).join("") + "</dl></div>";
+        return `<div class="blk blk-gloss"><p class="gloss-h"><span class="hand">${esc3(get(a, "title", 0) ?? T("block.words-in-this-post"))}</span></p><dl>` + facts2(c).map(([k, v]) => `<div><dt lang="en">${esc3(k)}</dt><dd>${inline3(v)}</dd></div>`).join("") + "</dl></div>";
       case "flashcard":
         return `<details class="blk blk-flash"><summary><span class="flash-q">${inline3(get(a, "q", 0) ?? "?")}</span><span class="flash-hint">${T("block.tap-for-the-answer")}</span></summary><div class="flash-a blk-prose">${md(c)}</div></details>`;
       case "ticket": {
         const sev = (get(a, "severity") ?? "medium").toLowerCase();
         const st = get(a, "status");
-        return `<div class="blk blk-ticket sev--${esc2(sev)}"><div class="tk-head"><span class="tk-id">${esc2(get(a, "id") ?? "BUG")}</span><span class="tk-sev">${esc2(sev)}</span>${st ? `<span class="tk-status">${esc2(st)}</span>` : ""}</div><p class="tk-title">${inline3(get(a, "title", 0) ?? "")}</p><dl class="tk-body">` + sections(c).filter((x) => x.head !== null).map((x) => `<div><dt>${esc2(x.head)}</dt><dd>${md(x.body)}</dd></div>`).join("") + "</dl></div>";
+        return `<div class="blk blk-ticket sev--${esc3(sev)}"><div class="tk-head"><span class="tk-id">${esc3(get(a, "id") ?? "BUG")}</span><span class="tk-sev">${esc3(sev)}</span>${st ? `<span class="tk-status">${esc3(st)}</span>` : ""}</div><p class="tk-title">${inline3(get(a, "title", 0) ?? "")}</p><dl class="tk-body">` + sections(c).filter((x) => x.head !== null).map((x) => `<div><dt>${esc3(x.head)}</dt><dd>${md(x.body)}</dd></div>`).join("") + "</dl></div>";
       }
       case "messages": {
         const title = get(a, "title", 0) ?? "";
-        return `<div class="blk blk-msgs"><p class="msgs-top"><span class="msgs-avatar" aria-hidden="true">${esc2((title || "?")[0].toUpperCase())}</span>${esc2(title)}</p><div class="msgs-list">` + sections(c).filter((x) => x.head !== null).map((x) => {
+        return `<div class="blk blk-msgs"><p class="msgs-top"><span class="msgs-avatar" aria-hidden="true">${esc3((title || "?")[0].toUpperCase())}</span>${esc3(title)}</p><div class="msgs-list">` + sections(c).filter((x) => x.head !== null).map((x) => {
           const [who, ...rest] = x.head.split(" ");
           const me = /^me$/i.test(who) || who === "\u0986\u09AE\u09BF";
-          return `<div class="msg ${me ? "is-me" : "is-them"}"><div class="msg-text">${inline3(x.body)}</div><span class="msg-time">${esc2(rest.join(" "))}${me ? " \u2713\u2713" : ""}</span></div>`;
+          return `<div class="msg ${me ? "is-me" : "is-them"}"><div class="msg-text">${inline3(x.body)}</div><span class="msg-time">${esc3(rest.join(" "))}${me ? " \u2713\u2713" : ""}</span></div>`;
         }).join("") + "</div></div>";
       }
       case "keys": {
         const combo = get(a, "keys", 0) ?? c.trim();
-        return `<span class="blk-keys">${combo.split("+").map((k) => k.trim()).filter(Boolean).map((k) => `<kbd>${esc2(k)}</kbd>`).join(`<span aria-hidden="true">+</span>`)}</span>`;
+        return `<span class="blk-keys">${combo.split("+").map((k) => k.trim()).filter(Boolean).map((k) => `<kbd>${esc3(k)}</kbd>`).join(`<span aria-hidden="true">+</span>`)}</span>`;
       }
       case "quote": {
         const by = get(a, "by", 0) ?? "", src = get(a, "source") ?? "";
-        return `<div class="blk blk-quote"><blockquote>${md(c)}</blockquote>` + (by ? `<p class="quote-by">\u2014 ${esc2(by)}${src ? `, <cite>${esc2(src)}</cite>` : ""}</p>` : "") + "</div>";
+        return `<div class="blk blk-quote"><blockquote>${md(c)}</blockquote>` + (by ? `<p class="quote-by">\u2014 ${esc3(by)}${src ? `, <cite>${esc3(src)}</cite>` : ""}</p>` : "") + "</div>";
       }
       case "divider": {
         const looks = ["stars", "wave", "pen", "stitch", "scissors", "holes", "torn", "ledger", "fleuron", "trail", "label", "fade"];
@@ -11431,7 +11513,7 @@ var Renderer = class {
       default: {
         const html2 = renderBlock(s.name, s.args, s.content, { T, author: this.input.author ?? "" });
         if (html2 !== null) return html2;
-        return `<div class="hs-other"><b>${esc2(s.name)}</b> ${esc2(s.args.map((x) => (x.key ? `${x.key}=` : "") + x.value).join(" ")).slice(0, 120)}</div>`;
+        return `<div class="hs-other"><b>${esc3(s.name)}</b> ${esc3(s.args.map((x) => (x.key ? `${x.key}=` : "") + x.value).join(" ")).slice(0, 120)}</div>`;
       }
     }
   }
@@ -11468,10 +11550,10 @@ var Renderer = class {
         const n = photoLines(s.content).length;
         const str2 = this.input.strings;
         const label = (n === 1 && str2["photo.stack.count.one"] || str2["photo.stack.count"] || "{n}").replace("{n}", this.digits(n));
-        return this.row("stack", a, s.content, "none", (i, n2) => {
+        return this.row("stack", a, s.content, "none", (i, n3) => {
           const rest = i === 0 ? -1.5 : (i % 2 === 0 ? 1 : -1) * (3 + i * 7 % 6);
-          const spread = n2 === 1 ? 0 : (i - (n2 - 1) / 2) * Math.min(42, 150 / n2);
-          return `;--z:${n2 - i};--rot:${num2(rest, 1)}deg;--tx:${(i % 3 - 1) * 6}px;--ty:${i * 3}px;--spread:${num2(spread, 1)}%`;
+          const spread = n3 === 1 ? 0 : (i - (n3 - 1) / 2) * Math.min(42, 150 / n3);
+          return `;--z:${n3 - i};--rot:${num2(rest, 1)}deg;--tx:${(i % 3 - 1) * 6}px;--ty:${i * 3}px;--spread:${num2(spread, 1)}%`;
         }, false, deco("ph-count", label));
       }
       case "collage": {
@@ -11548,7 +11630,7 @@ var Renderer = class {
     try {
       return this.shortcode(s);
     } catch (e) {
-      return `<div class="hs-missing">${esc2(s.name)}: ${esc2(String(e))}</div>`;
+      return `<div class="hs-missing">${esc3(s.name)}: ${esc3(String(e))}</div>`;
     }
   }
 };
@@ -11606,10 +11688,10 @@ function wrapMoments(html2, seed = "") {
 }
 
 // src/dates.ts
-var BN_DIGITS = "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF";
+var BN_DIGITS2 = "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF";
 var BN_MONTHS = ["\u099C\u09BE\u09A8\u09C1\u09AF\u09BC\u09BE\u09B0\u09BF", "\u09AB\u09C7\u09AC\u09CD\u09B0\u09C1\u09AF\u09BC\u09BE\u09B0\u09BF", "\u09AE\u09BE\u09B0\u09CD\u099A", "\u098F\u09AA\u09CD\u09B0\u09BF\u09B2", "\u09AE\u09C7", "\u099C\u09C1\u09A8", "\u099C\u09C1\u09B2\u09BE\u0987", "\u0986\u0997\u09B8\u09CD\u099F", "\u09B8\u09C7\u09AA\u09CD\u099F\u09C7\u09AE\u09CD\u09AC\u09B0", "\u0985\u0995\u09CD\u099F\u09CB\u09AC\u09B0", "\u09A8\u09AD\u09C7\u09AE\u09CD\u09AC\u09B0", "\u09A1\u09BF\u09B8\u09C7\u09AE\u09CD\u09AC\u09B0"];
 var EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var digits = (s, lang) => lang === "bn" ? String(s).replace(/\d/g, (d) => BN_DIGITS[+d]) : String(s);
+var digits = (s, lang) => lang === "bn" ? String(s).replace(/\d/g, (d) => BN_DIGITS2[+d]) : String(s);
 var pad = (n) => String(n).padStart(2, "0");
 var iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 function day(d, lang) {
@@ -11696,6 +11778,10 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
         need(st.file, where, spot);
         alt(st.alt, st.file, where, spot);
       }
+    } else if (s.name === "elevation") {
+      if (!parseUnit(get(s.args, "unit"))) err(`${where}: unit="${get(s.args, "unit")}" should be ft or m.`, spot);
+      const parsed2 = parseElevation(s.content ?? "");
+      if ("error" in parsed2) err(`${where}: ${parsed2.error}`, spot);
     } else if (layout) {
       const lines3 = photoLines(s.content);
       if (!lines3.length) err(`${where}: no photos. One "file | alt" a line.`, spot);
@@ -11906,18 +11992,18 @@ function article(p) {
   try {
     body = r.body();
   } catch (e) {
-    body = `<div class="hs-missing">${esc2(String(e))}</div>`;
+    body = `<div class="hs-missing">${esc3(String(e))}</div>`;
   }
   const d = p.published;
   const date2 = d && !isNaN(+d) ? p.lang === "bn" ? `${r.digits(d.getDate())} ${BN[d.getMonth()]} ${r.digits(d.getFullYear())}` : `${d.getDate()} ${EN[d.getMonth()]} ${d.getFullYear()}` : "";
   const moments = body.includes(`class="leg `);
-  return `<article class="sheet post post--${esc2(p.section)}${moments ? " post--moments" : ""}" lang="${p.lang}">
+  return `<article class="sheet post post--${esc3(p.section)}${moments ? " post--moments" : ""}" lang="${p.lang}">
 <aside class="sheet-margin"></aside>
 <div class="sheet-main"><header class="post-head">
-<p class="kicker"><span class="cat cat--${esc2(p.section)}">${esc2(r.T("sec." + p.section))}</span>${p.draft ? ` <span class="pill pill--draft">${esc2(r.T("post.draft"))}</span>` : ""}</p>
-<h1>${esc2(p.title)}</h1>
+<p class="kicker"><span class="cat cat--${esc3(p.section)}">${esc3(r.T("sec." + p.section))}</span>${p.draft ? ` <span class="pill pill--draft">${esc3(r.T("post.draft"))}</span>` : ""}</p>
+<h1>${esc3(p.title)}</h1>
 ${date2 ? `<p class="post-date"><time>${date2}</time></p>` : ""}
-${p.description ? `<p class="post-desc">${esc2(p.description)}</p>` : ""}
+${p.description ? `<p class="post-desc">${esc3(p.description)}</p>` : ""}
 </header>
 <div class="prose">${body}</div></div></article>`;
 }
@@ -12355,6 +12441,7 @@ var LIVE_BLOCKS = /* @__PURE__ */ new Set([
   "steps",
   "proscons",
   "stats",
+  "elevation",
   "receipt",
   "phone",
   "glossary",
@@ -13939,18 +14026,18 @@ function cardHtml(c) {
   const bn = c.lang === "bn";
   const pile = c.photos.slice(0, 3).map((src, i) => ({ src, i })).reverse().map(({ src, i }) => {
     const [x, y, r] = TILTS[i];
-    return `<div class="pol" style="transform:translate(${x}px,${y}px) rotate(${r}deg);z-index:${3 - i}"><div class="pol-img" style="background-image:url('${src}')"></div>` + (i === 0 && c.caption ? `<div class="pol-cap">${esc2(c.caption)}</div>` : "") + (i === 0 ? `<i class="tape t1"></i><i class="tape t2"></i>` : "") + `</div>`;
+    return `<div class="pol" style="transform:translate(${x}px,${y}px) rotate(${r}deg);z-index:${3 - i}"><div class="pol-img" style="background-image:url('${src}')"></div>` + (i === 0 && c.caption ? `<div class="pol-cap">${esc3(c.caption)}</div>` : "") + (i === 0 ? `<i class="tape t1"></i><i class="tape t2"></i>` : "") + `</div>`;
   }).join("");
-  const right = c.photos.length ? `<div class="pile">${pile}</div>` : `<div class="sticker" style="color:${c.accent}"><i class="tape t1"></i><svg aria-hidden="true"><use href="#${esc2(c.icon.replace(/^#/, ""))}"/></svg></div>`;
+  const right = c.photos.length ? `<div class="pile">${pile}</div>` : `<div class="sticker" style="color:${c.accent}"><i class="tape t1"></i><svg aria-hidden="true"><use href="#${esc3(c.icon.replace(/^#/, ""))}"/></svg></div>`;
   return `<div class="og ${c.warm ? "warm" : ""} ${bn ? "bn" : ""}">
 <div class="lines"></div>
 <div class="col">
-  <div class="label" style="color:${c.accent}">${esc2(c.label)}</div>
-  <div class="title">${esc2(c.title)}</div>
-  <div class="desc">${esc2(c.description)}</div>
+  <div class="label" style="color:${c.accent}">${esc3(c.label)}</div>
+  <div class="title">${esc3(c.title)}</div>
+  <div class="desc">${esc3(c.description)}</div>
 </div>
 ${right}
-<div class="foot"><span class="mark"><i></i><b>\u2713</b></span><b class="brand">${esc2(c.brand)}</b><span class="host">${esc2(c.host)}</span><span class="meta">${esc2(c.meta)}</span></div>
+<div class="foot"><span class="mark"><i></i><b>\u2713</b></span><b class="brand">${esc3(c.brand)}</b><span class="host">${esc3(c.host)}</span><span class="meta">${esc3(c.meta)}</span></div>
 </div>`;
 }
 var CSS2 = `
@@ -14016,9 +14103,9 @@ function sharePage(c, fonts, icons) {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${fonts}${CSS2}</style></head><body>${icons}
 <h3>THE CARD</h3>${scaled}
 <p class="note">${c.built ? "The card from the last build." : "A close likeness: the real card is drawn when the site builds."}</p>
-<h3>FACEBOOK</h3><div class="fb">${scaled}<div class="t"><div class="d">${esc2(domain)}</div><div class="h">${esc2(c.title)}</div><div class="s">${esc2(c.description)}</div></div></div>
-<h3>WHATSAPP</h3><div class="wa"><div class="b"><div class="p">${scaled}<div class="t"><div class="h">${esc2(c.title)}</div><div class="s">${esc2(c.description)}</div><div class="d">${esc2(domain)}</div></div></div><div class="u">${esc2(c.url)}</div><div class="tm">10:42 \u2713\u2713</div></div></div>
-<h3>X</h3><div class="x">${scaled}<span class="tag">${esc2(c.title)}</span></div><div class="src">From ${esc2(domain)}</div>
+<h3>FACEBOOK</h3><div class="fb">${scaled}<div class="t"><div class="d">${esc3(domain)}</div><div class="h">${esc3(c.title)}</div><div class="s">${esc3(c.description)}</div></div></div>
+<h3>WHATSAPP</h3><div class="wa"><div class="b"><div class="p">${scaled}<div class="t"><div class="h">${esc3(c.title)}</div><div class="s">${esc3(c.description)}</div><div class="d">${esc3(domain)}</div></div></div><div class="u">${esc3(c.url)}</div><div class="tm">10:42 \u2713\u2713</div></div></div>
+<h3>X</h3><div class="x">${scaled}<span class="tag">${esc3(c.title)}</span></div><div class="src">From ${esc3(domain)}</div>
 <script>
 const fit = () => document.querySelectorAll(".scale").forEach(s => { const og = s.querySelector(".og"); if (og) og.style.transform = "scale(" + s.clientWidth / 1200 + ")"; });
 fit(); addEventListener("resize", fit);
@@ -14264,7 +14351,7 @@ var ShortcodeSuggest = class extends import_obsidian8.EditorSuggest {
         items = [
           ...LAYOUTS.map((l) => ({ label: l.id, hint: l.name.split(": ")[1] ?? "", insert: "", run: (e) => this.plugin.photosFor(e, l.id) })),
           { label: "moment", hint: "a stop on a trip", insert: "", run: (e) => this.plugin.addMoment(e) },
-          // All 60 blocks (divider among them), in the picker's group order.
+          // All 61 blocks (divider among them), in the picker's group order.
           ...BLOCK_GROUPS.flatMap((g) => g.ids).map((id) => ({
             label: id,
             hint: BLOCK_HELP[id]?.about ?? "",

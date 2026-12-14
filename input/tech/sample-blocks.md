@@ -240,6 +240,13 @@ Every one against a real PostgreSQL.
 11 | controllers
 <?!/ stats ?>
 
+<?! elevation title="দেবতা পাহাড়" unit="ft" ?>
+থুইসা পাড়া | 1200
+চূড়া | 1900
+ভেলাখুম | 700
+আমিয়াখুম | 650
+<?!/ elevation ?>
+
 <?! receipt title="What the capstone cost" date="Dec 2025" ?>
 Domain: ৳1,200
 Hosting: ৳0

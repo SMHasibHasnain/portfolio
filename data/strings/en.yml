@@ -354,6 +354,10 @@ block.tap-for-the-answer: "tap for the answer"
 block.youtube-video: "YouTube video"
 block.terminal: "terminal"
 block.spec: "SPEC"
+block.elevation-floors: "≈ {floors} floors up"
+block.elevation-building: "{floors} floors"
+block.elevation-ft: "ft"
+block.elevation-m: "m"
 
 # ---- photos: Photo layouts in posts.
 photo.stack.count: "{n} photos · open to see them all"

@@ -180,6 +180,19 @@ Options: `verdict` (right, wrong, mixed), `date`.
 
 **stats** — big numbers. Lines: `value | label | note`.
 
+**elevation** — a hill profile, measured in building floors. One `place | height` a line.
+The highest point is labelled with its height and how many floors that is (10 ft / 3 m a
+floor), and a 45-floor building stands beside the profile at the same scale.
+```
+<?! elevation title="দেবতা পাহাড়" unit="ft" ?>
+থুইসা পাড়া | 1200
+চূড়া | 1900
+ভেলাখুম | 700
+আমিয়াখুম | 650
+<?!/ elevation ?>
+```
+Options: `title`, `unit` (ft or m; ft if left out).
+
 **receipt** — a till receipt. Lines: `Item: amount`; a `Total:` line is set apart. Options: `title`, `date`, `footer`.
 
 **phone** — a phone around a mobile screenshot: `<?! phone image="/assets/app.png" alt="..." caption="..." /?>`. `alt` is required.

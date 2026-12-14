@@ -354,6 +354,10 @@ block.tap-for-the-answer: "উত্তর দেখতে চাপুন"
 block.youtube-video: "YouTube ভিডিও"
 block.terminal: "টার্মিনাল"
 block.spec: "SPEC"
+block.elevation-floors: "≈ {floors} তলা ভবনের সমান"
+block.elevation-building: "{floors} তলা"
+block.elevation-ft: "ফুট"
+block.elevation-m: "মিটার"
 
 # ---- photos: Photo layouts in posts.
 photo.stack.count: "{n}টা ছবি · খুলে দেখুন"
