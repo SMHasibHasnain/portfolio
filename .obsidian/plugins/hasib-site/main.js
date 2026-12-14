@@ -7794,8 +7794,8 @@ var BLOCK_HELP = {
       opt("title", "\u09A6\u09C7\u09AC\u09A4\u09BE \u09AA\u09BE\u09B9\u09BE\u09A1\u09BC", "the heading above the profile", 0),
       opt("unit", "ft", "ft or m \u2014 the heights' unit (ft if left out)")
     ],
-    inside: "One place per line: place | height. The highest point is labelled in floors, and a 45-floor building stands beside it at the same scale.",
-    example: "\u09A5\u09C1\u0987\u09B8\u09BE \u09AA\u09BE\u09A1\u09BC\u09BE | 1200\n\u099A\u09C2\u09A1\u09BC\u09BE | 1900\n\u09AD\u09C7\u09B2\u09BE\u0996\u09C1\u09AE | 700\n\u0986\u09AE\u09BF\u09AF\u09BC\u09BE\u0996\u09C1\u09AE | 650"
+    inside: "One place per line: place | height, or place | height | km-from-start on every line to space places by distance (steep drops then look steep, with the angle in red). The highest point is labelled in floors, and a 45-floor building stands beside it at the same scale.",
+    example: "\u09A5\u09C1\u0987\u09B8\u09BE \u09AA\u09BE\u09A1\u09BC\u09BE | 1200 | 0\n\u099A\u09C2\u09A1\u09BC\u09BE | 1900 | 1.2\n\u09AD\u09C7\u09B2\u09BE\u0996\u09C1\u09AE | 700 | 1.5\n\u0986\u09AE\u09BF\u09AF\u09BC\u09BE\u0996\u09C1\u09AE | 650 | 2.2"
   },
   receipt: {
     about: "a till receipt",
@@ -11106,15 +11106,42 @@ function parseElevation(content) {
     const line = raw.trim();
     if (!line) continue;
     const parts2 = line.split("|").map((p) => p.trim());
-    if (parts2.length !== 2 || !parts2[0])
-      return { error: `elevation line "${line}" should read "place | height", like "\u099A\u09C2\u09A1\u09BC\u09BE | 1900".` };
+    if (parts2.length !== 2 && parts2.length !== 3 || !parts2[0])
+      return { error: `elevation line "${line}" should read "place | height" or "place | height | km", like "\u099A\u09C2\u09A1\u09BC\u09BE | 1900 | 1.2".` };
     const value = Number(western(parts2[1]).replace(/,/g, ""));
     if (!isFinite(value) || value <= 0)
       return { error: `elevation line "${line}": "${parts2[1]}" is not a height above zero.` };
-    points.push({ name: parts2[0], value });
+    let km;
+    if (parts2.length === 3) {
+      km = Number(western(parts2[2]).replace(/,/g, ""));
+      if (!isFinite(km) || km < 0)
+        return { error: `elevation line "${line}": "${parts2[2]}" is not a distance in km from the start.` };
+    }
+    points.push({ name: parts2[0], value, km });
   }
   if (points.length < 2) return { error: 'elevation needs at least two places, one "place | height" a line.' };
+  const withKm = points.filter((p) => p.km !== void 0).length;
+  if (withKm > 0 && withKm < points.length)
+    return { error: "elevation distances are all-or-none: give km from the start on every line, or on none." };
+  for (let i = 1; i < points.length; i++)
+    if (points[i].km !== void 0 && points[i].km <= points[i - 1].km)
+      return { error: `elevation distances must grow along the route: "${points[i].name}" is not further than "${points[i - 1].name}".` };
   return { points };
+}
+function steepestSegment(points, unit) {
+  const peak = Math.max(...points.map((p) => p.value));
+  const perKm = unit === "ft" ? 3280.84 : 1e3;
+  let best = null;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const change = points[i + 1].value - points[i].value;
+    const runKm = points[i].km !== void 0 ? points[i + 1].km - points[i].km : null;
+    const angle = runKm !== null && runKm > 0 ? Math.atan(Math.abs(change) / (runKm * perKm)) * 180 / Math.PI : null;
+    const share = Math.abs(change) / peak;
+    const tier = angle !== null ? angle >= 45 ? "near" : angle >= 25 ? "very" : angle >= 12 ? "steep" : "gentle" : share >= 0.6 ? "near" : share >= 0.4 ? "very" : share >= 0.2 ? "steep" : "gentle";
+    const seg = { index: i, from: points[i].name, to: points[i + 1].name, change, angle, share, tier };
+    if (!best || (angle !== null && best.angle !== null ? angle > best.angle : share > best.share)) best = seg;
+  }
+  return best;
 }
 function parseUnit(raw) {
   const u = (raw ?? "ft").trim().toLowerCase();
@@ -11124,8 +11151,10 @@ var ELEV = { w: 640, h: 300, ground: 252, top: 58, x0: 96, x1: 624, bx: 20, bw: 
 function elevationShape(points, unit) {
   const peakValue = Math.max(...points.map((p) => p.value));
   const scale = (ELEV.ground - ELEV.top) / Math.max(peakValue, buildingUnits(unit));
+  const km0 = points[0].km, km1 = points[points.length - 1].km;
+  const byKm = km0 !== void 0 && km1 !== void 0 && km1 > km0;
   const pts = points.map((p, i) => ({
-    x: ELEV.x0 + i * (ELEV.x1 - ELEV.x0) / (points.length - 1),
+    x: ELEV.x0 + (byKm ? (p.km - km0) / (km1 - km0) : i / (points.length - 1)) * (ELEV.x1 - ELEV.x0),
     y: ELEV.ground - p.value * scale,
     name: p.name,
     value: p.value
@@ -11149,7 +11178,11 @@ function elevationSvg(points, unit, labels) {
       windows += `<rect class="elev-win" x="${wx}" y="${n2(wy)}" width="4" height="6"/>`;
   const places = pts.map((p) => `<text class="elev-place" x="${n2(Math.min(Math.max(p.x, 70), 610))}" y="${ELEV.ground + 22}" text-anchor="middle">${esc2(p.name)}</text>`).join("");
   const dots = pts.map((p, i) => i === peak ? "" : `<circle class="elev-dot" cx="${n2(p.x)}" cy="${n2(p.y)}" r="3"/>`).join("");
-  return `<svg class="elev-svg" viewBox="0 0 ${ELEV.w} ${ELEV.h}" role="img" aria-label="${esc2(labels.height)} \u2014 ${esc2(labels.floors)}"><rect class="elev-building" x="${ELEV.bx}" y="${n2(buildingTop)}" width="${ELEV.bw}" height="${n2(ELEV.ground - buildingTop)}"/>${windows}<text class="elev-building-label" x="${ELEV.bx + ELEV.bw / 2}" y="${n2(buildingTop - 8)}" text-anchor="middle">${esc2(labels.building)}</text><polygon class="elev-area" points="${area}"/><polyline class="elev-line" points="${line}"/>${dots}<line class="elev-ground" x1="8" y1="${ELEV.ground}" x2="632" y2="${ELEV.ground}"/><circle class="elev-peak" cx="${n2(pk.x)}" cy="${n2(pk.y)}" r="5"/><text class="elev-height" x="${n2(lx)}" y="${n2(pk.y - 4)}" text-anchor="${anchor}">${esc2(labels.height)}</text><text class="elev-floors" x="${n2(lx)}" y="${n2(pk.y + 16)}" text-anchor="${anchor}">${esc2(labels.floors)}</text>` + places + `</svg>`;
+  const steep = steepestSegment(points, unit);
+  const sa = pts[steep.index], sb = pts[steep.index + 1];
+  const mx = (sa.x + sb.x) / 2, my = (sa.y + sb.y) / 2;
+  const steepSvg = `<line class="elev-steep" x1="${n2(sa.x)}" y1="${n2(sa.y)}" x2="${n2(sb.x)}" y2="${n2(sb.y)}"/>` + (labels.steep ? `<text class="elev-steep-label" x="${n2(Math.min(Math.max(mx + 30, 170), 480))}" y="${n2(my + 22)}" text-anchor="middle">${esc2(labels.steep)}</text>` : "");
+  return `<svg class="elev-svg" viewBox="0 0 ${ELEV.w} ${ELEV.h}" role="img" aria-label="${esc2(labels.height)} \u2014 ${esc2(labels.floors)}"><rect class="elev-building" x="${ELEV.bx}" y="${n2(buildingTop)}" width="${ELEV.bw}" height="${n2(ELEV.ground - buildingTop)}"/>${windows}<text class="elev-building-label" x="${ELEV.bx + ELEV.bw / 2}" y="${n2(buildingTop - 8)}" text-anchor="middle">${esc2(labels.building)}</text><polygon class="elev-area" points="${area}"/><polyline class="elev-line" points="${line}"/>${steepSvg}${dots}<line class="elev-ground" x1="8" y1="${ELEV.ground}" x2="632" y2="${ELEV.ground}"/><circle class="elev-peak" cx="${n2(pk.x)}" cy="${n2(pk.y)}" r="5"/><text class="elev-height" x="${n2(lx)}" y="${n2(pk.y - 4)}" text-anchor="${anchor}">${esc2(labels.height)}</text><text class="elev-floors" x="${n2(lx)}" y="${n2(pk.y + 16)}" text-anchor="${anchor}">${esc2(labels.floors)}</text>` + places + `</svg>`;
 }
 
 // src/render.ts
@@ -11456,13 +11489,19 @@ var Renderer = class {
         if ("error" in parsed2) return `<div class="hs-missing">${esc3(parsed2.error)}</div>`;
         const peak = Math.max(...parsed2.points.map((p) => p.value));
         const dig = (s2) => this.input.lang === "bn" ? s2.replace(/\d/g, (d) => "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF"[+d]) : s2;
+        const steep = steepestSegment(parsed2.points, unit);
+        const tier = T(`block.elevation-tier-${steep.tier}`);
+        const down = steep.change < 0;
+        const steepLabel = steep.angle !== null ? T(down ? "block.elevation-steep-descent" : "block.elevation-steep-ascent").replace("{tier}", tier).replace("{angle}", dig(String(Math.round(steep.angle)))) : T(down ? "block.elevation-drop" : "block.elevation-rise").replace("{tier}", tier).replace("{drop}", grouped(Math.abs(steep.change), dig)).replace("{unit}", T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m"));
+        const comment = T(down ? "block.elevation-comment-descent" : "block.elevation-comment-ascent").replace("{from}", steep.from).replace("{to}", steep.to).replace("{tier}", tier);
         const svg = elevationSvg(parsed2.points, unit, {
           height: `${grouped(peak, dig)} ${T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m")}`,
           floors: T("block.elevation-floors").replace("{floors}", dig(String(floorsFor(peak, unit)))),
-          building: T("block.elevation-building").replace("{floors}", dig(String(BUILDING_FLOORS)))
+          building: T("block.elevation-building").replace("{floors}", dig(String(BUILDING_FLOORS))),
+          steep: steepLabel
         });
         const title = get(a, "title", 0);
-        return `<div class="blk blk-elevation">${title ? `<p class="elev-title">${esc3(title)}</p>` : ""}${svg}</div>`;
+        return `<div class="blk blk-elevation">${title ? `<p class="elev-title">${esc3(title)}</p>` : ""}<p class="elev-comment">${esc3(comment)}</p>${svg}</div>`;
       }
       case "stats":
         return `<dl class="blk blk-stats">` + lines(c).map((l) => {

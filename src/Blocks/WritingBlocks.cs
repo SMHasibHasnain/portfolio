@@ -83,14 +83,16 @@ public sealed class StatsShortcode : Block
 }
 
 /// <summary>
-/// A hill profile, measured in building floors. One "place | height" a line;
+/// A hill profile, measured in building floors. One "place | height" a line,
+/// or "place | height | km-from-start" on every line to scale x by distance
+/// (then the steepest segment is drawn red with its real angle);
 /// unit="ft" (default) or "m". The peak is labelled with its height and how
 /// many floors that is (10 ft / 3 m a floor), and a 45-floor building stands
 /// beside the profile at the same scale, so the hill towers over it honestly.
 /// &lt;?! elevation title="দেবতা পাহাড়" unit="ft" ?&gt;
-/// থুইসা পাড়া | 1200
-/// চূড়া | 1900
-/// ভেলাখুম | 700
+/// থুইসা পাড়া | 1200 | 0
+/// চূড়া | 1900 | 1.2
+/// ভেলাখুম | 700 | 1.5
 /// &lt;?!/ elevation ?&gt;
 /// Geometry mirrors tools/obsidian/src/elevation.ts; keep them in step.
 /// </summary>
@@ -103,20 +105,34 @@ public sealed class ElevationShortcode : Block
         string unit = (a.Get("unit") ?? "ft").ToLowerInvariant();
         if (unit is not ("ft" or "m"))
             throw new InvalidOperationException($"{doc.Source}: elevation unit=\"{unit}\" should be ft or m.");
-        var points = new List<(string Name, double Value)>();
+        static string Western(string raw) =>
+            string.Concat(raw.Select(ch => ch is >= '০' and <= '৯' ? (char)('0' + ch - '০') : ch));
+        var points = new List<(string Name, double Value, double? Km)>();
         foreach (string l in Kit.NonEmpty(content))
         {
-            var p = Kit.Pipe(l, 2);
+            var p = Kit.Pipe(l, 3);
             string raw = p.Length > 1 ? p[1] : "";
-            string western = string.Concat(raw.Select(ch => ch is >= '০' and <= '৯' ? (char)('0' + ch - '০') : ch));
-            if (p.Length != 2 || p[0].Length == 0)
-                throw new InvalidOperationException($"{doc.Source}: elevation line \"{l.Trim()}\" should read \"place | height\", like \"চূড়া | 1900\".");
-            if (!Kit.TryNum(western, out double v) || v <= 0)
+            if ((p.Length != 2 && p.Length != 3) || p[0].Length == 0)
+                throw new InvalidOperationException($"{doc.Source}: elevation line \"{l.Trim()}\" should read \"place | height\" or \"place | height | km\", like \"চূড়া | 1900 | 1.2\".");
+            if (!Kit.TryNum(Western(raw), out double v) || v <= 0)
                 throw new InvalidOperationException($"{doc.Source}: elevation line \"{l.Trim()}\": \"{raw}\" is not a height above zero.");
-            points.Add((p[0], v));
+            double? km = null;
+            if (p.Length == 3)
+            {
+                if (!Kit.TryNum(Western(p[2]), out double k) || k < 0)
+                    throw new InvalidOperationException($"{doc.Source}: elevation line \"{l.Trim()}\": \"{p[2]}\" is not a distance in km from the start.");
+                km = k;
+            }
+            points.Add((p[0], v, km));
         }
         if (points.Count < 2)
             throw new InvalidOperationException($"{doc.Source}: elevation needs at least two places, one \"place | height\" a line.");
+        int withKm = points.Count(p => p.Km is not null);
+        if (withKm > 0 && withKm < points.Count)
+            throw new InvalidOperationException($"{doc.Source}: elevation distances are all-or-none: give km from the start on every line, or on none.");
+        for (int i = 1; i < points.Count; i++)
+            if (points[i].Km is { } k && k <= points[i - 1].Km)
+                throw new InvalidOperationException($"{doc.Source}: elevation distances must grow along the route: \"{points[i].Name}\" is not further than \"{points[i - 1].Name}\".");
 
         double perFloor = unit == "ft" ? 10 : 3;
         double building = BuildingFloors * perFloor;
@@ -125,16 +141,44 @@ public sealed class ElevationShortcode : Block
         // One honest scale for hill and building: the taller reaches the top.
         const double ground = 252, top = 58, x0 = 96, x1 = 624, bx = 20, bw = 34;
         double scale = (ground - top) / Math.Max(peak, building);
-        double X(int i) => x0 + i * (x1 - x0) / (points.Count - 1);
+        bool byKm = points[0].Km is not null;
+        double km0 = points[0].Km ?? 0, km1 = points[^1].Km ?? 1;
+        double X(int i) => x0 + (byKm ? (points[i].Km!.Value - km0) / (km1 - km0) : (double)i / (points.Count - 1)) * (x1 - x0);
         double Y(double v) => ground - v * scale;
         string lang = Kit.Lang(doc);
         string height = $"{Site.Lang.Digits(((long)Math.Round(peak)).ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture), lang)} {Kit.T(doc, unit == "ft" ? "block.elevation-ft" : "block.elevation-m")}";
         string floors = Kit.T(doc, "block.elevation-floors", ("floors", (int)Math.Round(peak / perFloor)));
         string buildingLabel = Kit.T(doc, "block.elevation-building", ("floors", BuildingFloors));
+        // Steepest segment: by real angle with distances, else biggest change
+        // as a share of the peak. Mirrors steepestSegment in elevation.ts.
+        double perKm = unit == "ft" ? 3280.84 : 1000;
+        int steepAt = 0; double steepAngle = -1, steepShare = -1, steepChange = 0;
+        for (int i = 0; i + 1 < points.Count; i++)
+        {
+            double change = points[i + 1].Value - points[i].Value;
+            double share = Math.Abs(change) / peak;
+            double angle = byKm ? Math.Atan(Math.Abs(change) / ((points[i + 1].Km!.Value - points[i].Km!.Value) * perKm)) * 180 / Math.PI : -1;
+            if (byKm ? angle > steepAngle : share > steepShare)
+            { steepAt = i; steepAngle = angle; steepShare = share; steepChange = change; }
+        }
+        string tier = Kit.T(doc, "block.elevation-tier-" + (byKm
+            ? (steepAngle >= 45 ? "near" : steepAngle >= 25 ? "very" : steepAngle >= 12 ? "steep" : "gentle")
+            : (steepShare >= 0.6 ? "near" : steepShare >= 0.4 ? "very" : steepShare >= 0.2 ? "steep" : "gentle")));
+        bool down = steepChange < 0;
+        string steepLabel = byKm
+            ? Kit.T(doc, down ? "block.elevation-steep-descent" : "block.elevation-steep-ascent",
+                ("tier", tier), ("angle", (int)Math.Round(steepAngle)))
+            : Kit.T(doc, down ? "block.elevation-drop" : "block.elevation-rise",
+                ("tier", tier),
+                ("drop", Site.Lang.Digits(((long)Math.Round(Math.Abs(steepChange))).ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture), lang)),
+                ("unit", Kit.T(doc, unit == "ft" ? "block.elevation-ft" : "block.elevation-m")));
+        string comment = Kit.T(doc, down ? "block.elevation-comment-descent" : "block.elevation-comment-ascent",
+            ("from", points[steepAt].Name), ("to", points[steepAt + 1].Name), ("tier", tier));
 
         string line = string.Join(" ", points.Select((p, i) => $"{Kit.Num(X(i))},{Kit.Num(Y(p.Value))}"));
         var sb = new StringBuilder("<div class=\"blk blk-elevation\">");
         if (a.Get("title", 0) is { } title) sb.Append($"<p class=\"elev-title\">{Kit.Esc(title)}</p>");
+        sb.Append($"<p class=\"elev-comment\">{Kit.Esc(comment)}</p>");
         sb.Append($"<svg class=\"elev-svg\" viewBox=\"0 0 640 300\" role=\"img\" aria-label=\"{Kit.Esc(height)} — {Kit.Esc(floors)}\">");
         double bTop = Y(building);
         sb.Append($"<rect class=\"elev-building\" x=\"{Kit.Num(bx)}\" y=\"{Kit.Num(bTop)}\" width=\"{Kit.Num(bw)}\" height=\"{Kit.Num(ground - bTop)}\"/>");
@@ -144,6 +188,9 @@ public sealed class ElevationShortcode : Block
         sb.Append($"<text class=\"elev-building-label\" x=\"{Kit.Num(bx + bw / 2)}\" y=\"{Kit.Num(bTop - 8)}\" text-anchor=\"middle\">{Kit.Esc(buildingLabel)}</text>");
         sb.Append($"<polygon class=\"elev-area\" points=\"{Kit.Num(X(0))},{Kit.Num(ground)} {line} {Kit.Num(X(points.Count - 1))},{Kit.Num(ground)}\"/>");
         sb.Append($"<polyline class=\"elev-line\" points=\"{line}\"/>");
+        double smx = (X(steepAt) + X(steepAt + 1)) / 2, smy = (Y(points[steepAt].Value) + Y(points[steepAt + 1].Value)) / 2;
+        sb.Append($"<line class=\"elev-steep\" x1=\"{Kit.Num(X(steepAt))}\" y1=\"{Kit.Num(Y(points[steepAt].Value))}\" x2=\"{Kit.Num(X(steepAt + 1))}\" y2=\"{Kit.Num(Y(points[steepAt + 1].Value))}\"/>");
+        sb.Append($"<text class=\"elev-steep-label\" x=\"{Kit.Num(Math.Min(Math.Max(smx + 30, 170), 480))}\" y=\"{Kit.Num(smy + 22)}\" text-anchor=\"middle\">{Kit.Esc(steepLabel)}</text>");
         for (int i = 0; i < points.Count; i++)
             if (i != peakAt) sb.Append($"<circle class=\"elev-dot\" cx=\"{Kit.Num(X(i))}\" cy=\"{Kit.Num(Y(points[i].Value))}\" r=\"3\"/>");
         sb.Append($"<line class=\"elev-ground\" x1=\"8\" y1=\"{Kit.Num(ground)}\" x2=\"632\" y2=\"{Kit.Num(ground)}\"/>");

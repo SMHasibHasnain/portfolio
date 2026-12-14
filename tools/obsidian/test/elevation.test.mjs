@@ -1,7 +1,7 @@
 // The elevation block: parse, floors maths, honest building scale, SVG.
 // Run with: npm test   (or: node test/elevation.test.mjs)
 import assert from "node:assert";
-import { BUILDING_FLOORS, buildingUnits, elevationShape, elevationSvg, floorsFor, grouped, parseElevation, parseUnit } from "../src/elevation.ts";
+import { BUILDING_FLOORS, buildingUnits, elevationShape, elevationSvg, floorsFor, grouped, parseElevation, parseUnit, steepestSegment } from "../src/elevation.ts";
 
 // --- parse
 const ok = parseElevation("থুইসা পাড়া | 1200\nচূড়া | 1,900\nভেলাখুম | ৭০০\n");
@@ -38,5 +38,29 @@ assert(svg.includes("1,900 ft") && svg.includes("≈ 190 floors up") && svg.incl
 assert(svg.includes("থুইসা পাড়া") && svg.includes("চূড়া") && svg.includes("ভেলাখুম"));
 assert(svg.includes('class="elev-building"') && svg.includes('class="elev-peak"'));
 assert(!/#[0-9a-f]{3,6}/i.test(svg), "no hard-coded colours in the SVG; CSS vars dress it");
+
+// --- distances: x scales by km, steepest segment gets a real angle
+const debota = parseElevation("থুইসা পাড়া | 1200 | 0\nচূড়া | 1900 | 1.2\nভেলাখুম | 700 | ১.৫\nআমিয়াখুম | 650 | 2.2");
+assert(!("error" in debota));
+assert.deepEqual(debota.points.map(p => p.km), [0, 1.2, 1.5, 2.2]); // Bangla digits in km too
+const dshape = elevationShape(debota.points, "ft");
+assert(Math.abs(dshape.pts[1].x - (96 + 528 * 1.2 / 2.2)) < 1e-9, "peak x by distance");
+assert(dshape.pts[2].x - dshape.pts[1].x < 80, "0.3 km descent is a short horizontal run");
+const steep = steepestSegment(debota.points, "ft");
+assert.equal(steep.index, 1); assert.equal(steep.from, "চূড়া"); assert.equal(steep.to, "ভেলাখুম");
+assert(Math.abs(steep.angle - Math.atan(1200 / (0.3 * 3280.84)) * 180 / Math.PI) < 1e-9);
+assert(Math.round(steep.angle) === 51 && steep.tier === "near" && steep.change === -1200);
+assert("error" in parseElevation("a | 100 | 0\nb | 200"));          // distances all-or-none
+assert("error" in parseElevation("a | 100 | 1\nb | 200 | 1"));      // must grow
+assert("error" in parseElevation("a | 100 | -1\nb | 200 | 2"));     // not negative
+assert("error" in parseElevation("a | 100 | far\nb | 200 | 2"));    // not a number
+// Without distances: biggest drop as a share of the peak, no fake angle.
+const nodist = steepestSegment(ok.points, "ft");
+assert.equal(nodist.angle, null); assert.equal(nodist.index, 1);
+assert(Math.abs(nodist.share - 1200 / 1900) < 1e-9); assert.equal(nodist.tier, "near");
+// Gentle profile tiers gentle; metres angle maths.
+assert.equal(steepestSegment([{name:"a",value:100,km:0},{name:"b",value:110,km:2}], "m").tier, "gentle");
+const svg2 = elevationSvg(debota.points, "ft", { height: "1,900 ft", floors: "≈ 190 floors up", building: "45 floors", steep: "near-vertical · 51° descent" });
+assert(svg2.includes('class="elev-steep"') && svg2.includes("near-vertical · 51° descent"));
 
 console.log("elevation: ok");

@@ -434,8 +434,8 @@ export const BLOCK_HELP: Record<string, BlockHelp> = {
       opt("title", "দেবতা পাহাড়", "the heading above the profile", 0),
       opt("unit", "ft", "ft or m — the heights' unit (ft if left out)"),
     ],
-    inside: "One place per line: place | height. The highest point is labelled in floors, and a 45-floor building stands beside it at the same scale.",
-    example: "থুইসা পাড়া | 1200\nচূড়া | 1900\nভেলাখুম | 700\nআমিয়াখুম | 650",
+    inside: "One place per line: place | height, or place | height | km-from-start on every line to space places by distance (steep drops then look steep, with the angle in red). The highest point is labelled in floors, and a 45-floor building stands beside it at the same scale.",
+    example: "থুইসা পাড়া | 1200 | 0\nচূড়া | 1900 | 1.2\nভেলাখুম | 700 | 1.5\nআমিয়াখুম | 650 | 2.2",
   },
   receipt: {
     about: "a till receipt",

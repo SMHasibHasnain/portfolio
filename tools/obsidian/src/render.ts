@@ -6,7 +6,7 @@ import { marked } from "marked";
 import { renderBlock } from "./blocks";
 import { Arg, findAll, get, photoLines, sections, Shortcode, splitPipe, storySteps } from "./shortcodes";
 import { formatFocus, parseFocus, parseFocusField } from "./focuscrop";
-import { BUILDING_FLOORS, elevationSvg, floorsFor, grouped, parseElevation, parseUnit } from "./elevation";
+import { BUILDING_FLOORS, elevationSvg, floorsFor, grouped, parseElevation, parseUnit, steepestSegment } from "./elevation";
 
 export interface PhotoInfo { src: string; aspect: number; color: string }
 
@@ -344,13 +344,25 @@ export class Renderer {
         if ("error" in parsed) return `<div class="hs-missing">${esc(parsed.error)}</div>`;
         const peak = Math.max(...parsed.points.map(p => p.value));
         const dig = (s: string) => this.input.lang === "bn" ? s.replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[+d]) : s;
+        const steep = steepestSegment(parsed.points, unit);
+        const tier = T(`block.elevation-tier-${steep.tier}`);
+        const down = steep.change < 0;
+        const steepLabel = steep.angle !== null
+          ? T(down ? "block.elevation-steep-descent" : "block.elevation-steep-ascent")
+              .replace("{tier}", tier).replace("{angle}", dig(String(Math.round(steep.angle))))
+          : T(down ? "block.elevation-drop" : "block.elevation-rise")
+              .replace("{tier}", tier).replace("{drop}", grouped(Math.abs(steep.change), dig))
+              .replace("{unit}", T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m"));
+        const comment = T(down ? "block.elevation-comment-descent" : "block.elevation-comment-ascent")
+          .replace("{from}", steep.from).replace("{to}", steep.to).replace("{tier}", tier);
         const svg = elevationSvg(parsed.points, unit, {
           height: `${grouped(peak, dig)} ${T(unit === "ft" ? "block.elevation-ft" : "block.elevation-m")}`,
           floors: T("block.elevation-floors").replace("{floors}", dig(String(floorsFor(peak, unit)))),
           building: T("block.elevation-building").replace("{floors}", dig(String(BUILDING_FLOORS))),
+          steep: steepLabel,
         });
         const title = get(a, "title", 0);
-        return `<div class="blk blk-elevation">${title ? `<p class="elev-title">${esc(title)}</p>` : ""}${svg}</div>`;
+        return `<div class="blk blk-elevation">${title ? `<p class="elev-title">${esc(title)}</p>` : ""}<p class="elev-comment">${esc(comment)}</p>${svg}</div>`;
       }
       case "stats":
         return `<dl class="blk blk-stats">` + lines(c).map(l => {

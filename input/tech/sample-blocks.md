@@ -241,10 +241,10 @@ Every one against a real PostgreSQL.
 <?!/ stats ?>
 
 <?! elevation title="দেবতা পাহাড়" unit="ft" ?>
-থুইসা পাড়া | 1200
-চূড়া | 1900
-ভেলাখুম | 700
-আমিয়াখুম | 650
+থুইসা পাড়া | 1200 | 0
+চূড়া | 1900 | 1.2
+ভেলাখুম | 700 | 1.5
+আমিয়াখুম | 650 | 2.2
 <?!/ elevation ?>
 
 <?! receipt title="What the capstone cost" date="Dec 2025" ?>

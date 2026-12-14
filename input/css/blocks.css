@@ -217,6 +217,9 @@
 .elev-height { font: 560 19px var(--display); fill: var(--ink); }
 .elev-floors { font: 600 14.5px var(--sans); fill: var(--margin); }
 .elev-place { font: 13.5px var(--sans); fill: var(--ink-2); }
+.elev-comment { margin: 2px 0 4px; font: 14px/1.45 var(--sans); color: var(--ink-2); }
+.elev-steep { stroke: var(--margin); stroke-width: 5; stroke-linecap: round; }
+.elev-steep-label { font: 600 14px var(--sans); fill: var(--margin); paint-order: stroke; stroke: var(--card); stroke-width: 4; stroke-linejoin: round; }
 .elev-building { fill: color-mix(in srgb, var(--ink-3) 45%, var(--paper-2)); }
 .elev-win { fill: color-mix(in srgb, var(--paper) 75%, transparent); }
 .elev-building-label { font: 12px var(--sans); fill: var(--ink-3); }

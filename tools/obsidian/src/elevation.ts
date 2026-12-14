@@ -4,7 +4,7 @@
 // the preview and src/Blocks/WritingBlocks.cs mirrors it for the site.
 // Keep the constants and formulas in step with the C#.
 
-export interface ElevPoint { name: string; value: number }
+export interface ElevPoint { name: string; value: number; km?: number }
 
 export type ElevUnit = "ft" | "m";
 
@@ -16,22 +16,73 @@ export const buildingUnits = (unit: ElevUnit) => BUILDING_FLOORS * (unit === "ft
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const western = (s: string) => s.replace(/[০-৯]/g, d => String(BN_DIGITS.indexOf(d)));
 
-/** Lines of "place | height". Returns the points, or why not. */
+/** Lines of "place | height" or "place | height | km-from-start".
+ *  Distances are all-or-none: with km on every line the x positions scale
+ *  by distance (so a short, big drop looks truly steep) and the steepest
+ *  segment gets a real angle; without them places sit evenly spaced. */
 export function parseElevation(content: string): { points: ElevPoint[] } | { error: string } {
   const points: ElevPoint[] = [];
   for (const raw of content.replace(/\r/g, "").split("\n")) {
     const line = raw.trim();
     if (!line) continue;
     const parts = line.split("|").map(p => p.trim());
-    if (parts.length !== 2 || !parts[0])
-      return { error: `elevation line "${line}" should read "place | height", like "চূড়া | 1900".` };
+    if ((parts.length !== 2 && parts.length !== 3) || !parts[0])
+      return { error: `elevation line "${line}" should read "place | height" or "place | height | km", like "চূড়া | 1900 | 1.2".` };
     const value = Number(western(parts[1]).replace(/,/g, ""));
     if (!isFinite(value) || value <= 0)
       return { error: `elevation line "${line}": "${parts[1]}" is not a height above zero.` };
-    points.push({ name: parts[0], value });
+    let km: number | undefined;
+    if (parts.length === 3) {
+      km = Number(western(parts[2]).replace(/,/g, ""));
+      if (!isFinite(km) || km < 0)
+        return { error: `elevation line "${line}": "${parts[2]}" is not a distance in km from the start.` };
+    }
+    points.push({ name: parts[0], value, km });
   }
   if (points.length < 2) return { error: "elevation needs at least two places, one \"place | height\" a line." };
+  const withKm = points.filter(p => p.km !== undefined).length;
+  if (withKm > 0 && withKm < points.length)
+    return { error: "elevation distances are all-or-none: give km from the start on every line, or on none." };
+  for (let i = 1; i < points.length; i++)
+    if (points[i].km !== undefined && points[i].km! <= points[i - 1].km!)
+      return { error: `elevation distances must grow along the route: "${points[i].name}" is not further than "${points[i - 1].name}".` };
   return { points };
+}
+
+export type ElevTier = "gentle" | "steep" | "very" | "near";
+
+export interface ElevSteep {
+  /** Segment points[index] -> points[index + 1]. */
+  index: number;
+  from: string; to: string;
+  /** Signed height change (negative = descent). */
+  change: number;
+  /** Real angle in degrees when distances are given, else null. */
+  angle: number | null;
+  /** |change| as a share of the peak height. */
+  share: number;
+  tier: ElevTier;
+}
+
+/** The steepest segment: by angle when km distances are given, else by the
+ *  biggest rise/drop as a share of the peak. Tiers by angle, else share. */
+export function steepestSegment(points: ElevPoint[], unit: ElevUnit): ElevSteep {
+  const peak = Math.max(...points.map(p => p.value));
+  const perKm = unit === "ft" ? 3280.84 : 1000;
+  let best: ElevSteep | null = null;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const change = points[i + 1].value - points[i].value;
+    const runKm = points[i].km !== undefined ? points[i + 1].km! - points[i].km! : null;
+    const angle = runKm !== null && runKm > 0
+      ? Math.atan(Math.abs(change) / (runKm * perKm)) * 180 / Math.PI : null;
+    const share = Math.abs(change) / peak;
+    const tier: ElevTier = angle !== null
+      ? (angle >= 45 ? "near" : angle >= 25 ? "very" : angle >= 12 ? "steep" : "gentle")
+      : (share >= 0.6 ? "near" : share >= 0.4 ? "very" : share >= 0.2 ? "steep" : "gentle");
+    const seg: ElevSteep = { index: i, from: points[i].name, to: points[i + 1].name, change, angle, share, tier };
+    if (!best || (angle !== null && best.angle !== null ? angle > best.angle : share > best.share)) best = seg;
+  }
+  return best!;
 }
 
 export function parseUnit(raw: string | undefined): ElevUnit | null {
@@ -55,8 +106,10 @@ export function elevationShape(points: ElevPoint[], unit: ElevUnit): ElevShape {
   // One honest scale for both: whichever is taller (hill or building)
   // reaches the top line, the other is proportionally shorter.
   const scale = (ELEV.ground - ELEV.top) / Math.max(peakValue, buildingUnits(unit));
+  const km0 = points[0].km, km1 = points[points.length - 1].km;
+  const byKm = km0 !== undefined && km1 !== undefined && km1 > km0;
   const pts = points.map((p, i) => ({
-    x: ELEV.x0 + i * (ELEV.x1 - ELEV.x0) / (points.length - 1),
+    x: ELEV.x0 + (byKm ? (p.km! - km0) / (km1 - km0) : i / (points.length - 1)) * (ELEV.x1 - ELEV.x0),
     y: ELEV.ground - p.value * scale,
     name: p.name, value: p.value,
   }));
@@ -77,6 +130,8 @@ export interface ElevLabels {
   building: string;
   /** Height with unit, e.g. "1,900 ft" / "১,৯০০ ফুট". */
   height: string;
+  /** Beside the steepest segment, e.g. "near-vertical · 68° descent". */
+  steep?: string;
   digits?: (s: string) => string;
 }
 
@@ -99,10 +154,17 @@ export function elevationSvg(points: ElevPoint[], unit: ElevUnit, labels: ElevLa
     `<text class="elev-place" x="${n2(Math.min(Math.max(p.x, 70), 610))}" y="${ELEV.ground + 22}" text-anchor="middle">${esc(p.name)}</text>`).join("");
   const dots = pts.map((p, i) => i === peak ? "" :
     `<circle class="elev-dot" cx="${n2(p.x)}" cy="${n2(p.y)}" r="3"/>`).join("");
+  // The steepest segment, redrawn thick in margin red with its label beside
+  // the midpoint (to the side with room), so the drop reads at a glance.
+  const steep = steepestSegment(points, unit);
+  const sa = pts[steep.index], sb = pts[steep.index + 1];
+  const mx = (sa.x + sb.x) / 2, my = (sa.y + sb.y) / 2;
+  const steepSvg = `<line class="elev-steep" x1="${n2(sa.x)}" y1="${n2(sa.y)}" x2="${n2(sb.x)}" y2="${n2(sb.y)}"/>`
+    + (labels.steep ? `<text class="elev-steep-label" x="${n2(Math.min(Math.max(mx + 30, 170), 480))}" y="${n2(my + 22)}" text-anchor="middle">${esc(labels.steep)}</text>` : "");
   return `<svg class="elev-svg" viewBox="0 0 ${ELEV.w} ${ELEV.h}" role="img" aria-label="${esc(labels.height)} — ${esc(labels.floors)}">`
     + `<rect class="elev-building" x="${ELEV.bx}" y="${n2(buildingTop)}" width="${ELEV.bw}" height="${n2(ELEV.ground - buildingTop)}"/>${windows}`
     + `<text class="elev-building-label" x="${ELEV.bx + ELEV.bw / 2}" y="${n2(buildingTop - 8)}" text-anchor="middle">${esc(labels.building)}</text>`
-    + `<polygon class="elev-area" points="${area}"/><polyline class="elev-line" points="${line}"/>${dots}`
+    + `<polygon class="elev-area" points="${area}"/><polyline class="elev-line" points="${line}"/>${steepSvg}${dots}`
     + `<line class="elev-ground" x1="8" y1="${ELEV.ground}" x2="632" y2="${ELEV.ground}"/>`
     + `<circle class="elev-peak" cx="${n2(pk.x)}" cy="${n2(pk.y)}" r="5"/>`
     + `<text class="elev-height" x="${n2(lx)}" y="${n2(pk.y - 4)}" text-anchor="${anchor}">${esc(labels.height)}</text>`
