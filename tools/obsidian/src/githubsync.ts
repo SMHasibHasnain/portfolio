@@ -88,12 +88,41 @@ export interface PullPlan {
   unchanged: string[];
 }
 
+/**
+ * What "Reset to GitHub" may touch: the whole repo, except the things that
+ * must survive a reset — git's own folder, Obsidian's settings and workspace
+ * (the plugin's three files are the exception, so it updates too; its
+ * data.json with the token and settings is never touched), and build output
+ * (regenerable, and far too much to scan on a phone). Everything else that
+ * GitHub doesn't have is deleted, and everything changed is overwritten:
+ * that is the point of a reset.
+ */
+export const RESET_SKIP_DIRS = ["output", "cache", "node_modules", "bin", "obj", ".og-cache", ".img-cache"];
+
+/** Is this repo path inside the reset scope? */
+export function inResetScope(path: string): boolean {
+  if (PULL_PLUGIN_FILES.includes(path)) return true;
+  const top = path.split("/")[0];
+  if (top === ".git" || top === ".obsidian") return false;
+  if (RESET_SKIP_DIRS.includes(top)) return false;
+  return true;
+}
+
 /** What a pull has to do, within the pull scope only (both sides filtered). */
 export function planPull(local: LocalFile[], remote: RemoteEntry[]): PullPlan {
+  return planDownload(local, remote, inPullScope);
+}
+
+/** What a reset has to do: the whole repo in reset scope, deletions included. */
+export function planReset(local: LocalFile[], remote: RemoteEntry[]): PullPlan {
+  return planDownload(local, remote, inResetScope);
+}
+
+function planDownload(local: LocalFile[], remote: RemoteEntry[], inScope: (path: string) => boolean): PullPlan {
   const remoteBlobs = new Map(
-    remote.filter(e => e.type === "blob" && inPullScope(e.path)).map(e => [e.path, e.sha]));
+    remote.filter(e => e.type === "blob" && inScope(e.path)).map(e => [e.path, e.sha]));
   const localBlobs = new Map(
-    local.filter(f => inPullScope(f.path)).map(f => [f.path, f.sha]));
+    local.filter(f => inScope(f.path)).map(f => [f.path, f.sha]));
   const plan: PullPlan = { download: [], remove: [], unchanged: [] };
   for (const [path, sha] of [...remoteBlobs].sort(([a], [b]) => a.localeCompare(b))) {
     const here = localBlobs.get(path);

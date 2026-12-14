@@ -1,7 +1,7 @@
 // Checks for src/githubsync.ts (publish planning + blob SHA), run with: npm test
 import assert from "node:assert";
 import { createHash } from "node:crypto";
-import { blobBytes, blobSha, inPullScope, parseRepo, planPublish, planPull } from "../src/githubsync.ts";
+import { blobBytes, blobSha, inPullScope, inResetScope, parseRepo, planPublish, planPull, planReset } from "../src/githubsync.ts";
 
 const remote = [
   { path: "input/tech/my-post.md", type: "blob", sha: "aaa" },
@@ -92,4 +92,45 @@ assert.equal(firstPull.download.length, 5);
 assert.ok(firstPull.download.every(f => f.kind === "new"));
 assert.equal(firstPull.remove.length, 0);
 
-console.log("githubsync: publish/pull plans, pull scope, blob SHA and repo parsing check out.");
+// Reset scope: the whole repo, minus git, Obsidian's own folders (plugin
+// files excepted), the token file, and build output.
+for (const path of ["src/Program.cs", "tools/obsidian/src/main.ts", "BLOCKS.md", "input/tech/a.md",
+  "photos/a/b.jpg", ".github/workflows/deploy.yml",
+  ".obsidian/plugins/hasib-site/main.js", ".obsidian/plugins/hasib-site/styles.css",
+  ".obsidian/plugins/hasib-site/manifest.json"]) assert.equal(inResetScope(path), true, path);
+for (const path of [".git/config", ".git/refs/heads/master", ".obsidian/app.json",
+  ".obsidian/workspace.json", ".obsidian/community-plugins.json",
+  ".obsidian/plugins/hasib-site/data.json", ".obsidian/plugins/hasib-site/site.css",
+  ".obsidian/plugins/obsidian-git/data.json", "output/index.html", "cache/x.json",
+  "node_modules/pkg/index.js", "bin/Debug/app.dll", "obj/project.assets.json",
+  ".og-cache/card.png", ".img-cache/photo.jpg"]) assert.equal(inResetScope(path), false, path);
+
+// Reset plan: code and tools reset too, local-only files anywhere are
+// deleted, protected paths on either side are ignored entirely.
+const resetRemote = [
+  { path: "src/Program.cs", type: "blob", sha: "aaa" },
+  { path: "input/tech/changed.md", type: "blob", sha: "bbb" },
+  { path: "tools/obsidian/src/new.ts", type: "blob", sha: "ccc" },
+  { path: ".obsidian/app.json", type: "blob", sha: "ddd" },       // protected
+  { path: ".obsidian/plugins/hasib-site/main.js", type: "blob", sha: "eee" },
+];
+const resetLocal = [
+  { path: "src/Program.cs", sha: "aaa" },                          // identical
+  { path: "input/tech/changed.md", sha: "999" },                   // changed here
+  { path: "altu-faltu.txt", sha: "888" },                          // local only
+  { path: "src/experiment.cs", sha: "777" },                       // local only, in code
+  { path: ".obsidian/plugins/hasib-site/data.json", sha: "666" },  // token: never deleted
+  { path: ".obsidian/workspace.json", sha: "555" },                // workspace: never deleted
+  { path: "output/index.html", sha: "444" },                       // build output: skipped
+  { path: ".obsidian/plugins/hasib-site/main.js", sha: "333" },    // plugin resets
+];
+const reset = planReset(resetLocal, resetRemote);
+assert.deepEqual(reset.download, [
+  { path: ".obsidian/plugins/hasib-site/main.js", sha: "eee", kind: "changed" },
+  { path: "input/tech/changed.md", sha: "bbb", kind: "changed" },
+  { path: "tools/obsidian/src/new.ts", sha: "ccc", kind: "new" },
+]);
+assert.deepEqual(reset.remove, ["altu-faltu.txt", "src/experiment.cs"]);
+assert.deepEqual(reset.unchanged, ["src/Program.cs"]);
+
+console.log("githubsync: publish/pull/reset plans, scopes, blob SHA and repo parsing check out.");

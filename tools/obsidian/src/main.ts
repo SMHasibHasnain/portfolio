@@ -15,7 +15,7 @@ import { styleText } from "./page";
 import { photosNamed, PREVIEW, PreviewView } from "./preview";
 import { DASHBOARD, DashboardView } from "./dashboard";
 import { DeployWatch, repoFromGit, runGit } from "./sync";
-import { publishWithGithub, pullFromGithub, pullPostFromGithub } from "./github";
+import { publishWithGithub, pullFromGithub, pullPostFromGithub, resetToGithub } from "./github";
 import { Card, sharePage } from "./sharecard";
 import { KINDS, template } from "./templates";
 import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
@@ -318,6 +318,7 @@ export default class SitePlugin extends Plugin {
       { id: "pull", group: "Git", name: "Pull the latest", icon: "download-cloud", run: () => runGit(this.app, "pull") },
       { id: "github-pull-all", group: "Git", name: "Pull from GitHub (posts, photos, plugin)", icon: "github", run: () => this.pullGithubAll() },
       { id: "github-pull", group: "Git", name: "Pull this post from GitHub", icon: "download", editor: true, run: () => this.pullGithub() },
+      { id: "github-reset", group: "Git", name: "Reset to GitHub (discard my local changes)", icon: "history", run: () => this.resetGithub() },
       { id: "deploy", group: "Git", name: "Check the deploy on GitHub", icon: "activity", run: () => this.deploy?.watch(0) },
     ];
 
@@ -827,14 +828,23 @@ export default class SitePlugin extends Plugin {
    * modal's delete switch is turned on.
    */
   async pullGithubAll() {
-    await pullFromGithub({
+    await pullFromGithub(await this.githubOptions());
+  }
+
+  /** Reset the whole vault to GitHub's master, discarding local changes. */
+  async resetGithub() {
+    await resetToGithub(await this.githubOptions());
+  }
+
+  private async githubOptions() {
+    return {
       app: this.app,
       repo: await this.repo(),
       token: this.settings.githubToken,
       siteRoot: this.settings.siteRoot,
       openPaths: this.views().filter(v => v.file).map(v => this.repoPath(v.file!.path)),
       flush: async () => { for (const v of this.views()) if (v.file) await v.save(); },
-    });
+    };
   }
 
   newPost() { new NewPostModal(this).open(); }
