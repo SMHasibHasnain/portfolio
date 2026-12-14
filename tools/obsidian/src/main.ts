@@ -21,6 +21,7 @@ import { ShortcodeModal } from "./editform";
 import { collectTags, DetailsExtras, DetailsModal, TopicOption } from "./details";
 import { LivePreview, PhotoShapes, renderShortcode } from "./livepreview";
 import { smartPaste } from "./smartpaste";
+import { editorFontCss } from "./editorfonts";
 import { attachToolbar, detachToolbar } from "./toolbar";
 import { hiddenFolders, hidingCss } from "./explorer";
 import { EditorView } from "@codemirror/view";
@@ -49,12 +50,14 @@ interface Settings {
   smartPaste: boolean;
   /** "/" at the start of a line lists every block to insert. */
   slashMenu: boolean;
+  /** Write in the site's own fonts (Newsreader, Fraunces, Hind Siliguri, JetBrains Mono). */
+  editorFonts: boolean;
 }
 
 const DEFAULTS: Settings = {
   siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85,
   pullOnOpen: true, pushAfterPublish: true, githubRepo: "", githubToken: "",
-  tidyFiles: true, writingToolbar: true, smartPaste: true, slashMenu: true,
+  tidyFiles: true, writingToolbar: true, smartPaste: true, slashMenu: true, editorFonts: true,
 };
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 
@@ -92,6 +95,41 @@ export default class SitePlugin extends Plugin {
   tidy: () => void = () => {};
   /** Re-attach the top buttons and writing toolbar (after a settings change). */
   refreshChrome: () => void = () => {};
+  /** The injected @font-face rules for the editor, and the siteRoot they were read for. */
+  private fontStyle: HTMLStyleElement | null = null;
+  private fontCssFor: string | null = null;
+  /** Re-read the fonts after the site folder changes (not on every keystroke). */
+  reapplyFonts = debounce(() => { void this.applyEditorFonts(); }, 800, true);
+
+  /**
+   * The site's fonts in the editor: @font-face rules from input/css/fonts.css,
+   * pointing at the font files in the vault, plus the body class styles.css keys
+   * the editor's font variables off. Off (or no fonts.css in the vault) removes
+   * both, and Obsidian's own fonts come back. Only the subsets a post's text
+   * needs are ever loaded, so this costs the phone almost nothing.
+   */
+  async applyEditorFonts() {
+    const on = this.settings.editorFonts;
+    document.body.toggleClass("hs-site-fonts", on);
+    if (!on) { this.fontStyle?.remove(); this.fontStyle = null; this.fontCssFor = null; return; }
+    if (this.fontStyle && this.fontCssFor === this.settings.siteRoot) return;
+    const root = this.settings.siteRoot;
+    let css = "";
+    try {
+      const p = this.path("input/css/fonts.css");
+      if (await this.app.vault.adapter.exists(p) && await this.app.vault.adapter.exists(this.path("input/fonts"))) {
+        css = editorFontCss(await this.app.vault.adapter.read(p), sitePath => {
+          const file = this.path(`input/${sitePath}`);
+          return this.app.vault.adapter.getResourcePath(file);
+        });
+      }
+    } catch (e) { console.error("hasib site: editor fonts", e); }
+    // The setting or the site folder may have changed while reading.
+    if (!this.settings.editorFonts || this.settings.siteRoot !== root) return;
+    this.fontStyle ??= document.head.createEl("style", { attr: { id: "hs-editor-fonts" } });
+    this.fontStyle.textContent = css;
+    this.fontCssFor = root;
+  }
 
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
@@ -104,6 +142,15 @@ export default class SitePlugin extends Plugin {
       }
     };
     step("settings", () => this.addSettingTab(new SiteSettings(this.app, this)));
+    step("site fonts in the editor", () => {
+      void this.applyEditorFonts();
+      this.register(() => {
+        document.body.removeClass("hs-site-fonts");
+        this.fontStyle?.remove();
+        this.fontStyle = null;
+        this.fontCssFor = null;
+      });
+    });
     step("editor chips", () => this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo), (view, at) => this.editAt(view, at))));
     step("preview follows the cursor", () => {
     // The preview follows the cursor.
@@ -1591,7 +1638,7 @@ class SiteSettings extends PluginSettingTab {
     const s = this.plugin.settings;
     const save = () => this.plugin.saveSettings();
     new Setting(el).setName("Site folder").setDesc("Where the site's repo is in this vault. Empty when the vault is the repo itself.")
-      .addText(t => t.setPlaceholder("portfolio").setValue(s.siteRoot).onChange(v => { s.siteRoot = v.trim().replace(/^\/+|\/+$/g, ""); save(); }));
+      .addText(t => t.setPlaceholder("portfolio").setValue(s.siteRoot).onChange(v => { s.siteRoot = v.trim().replace(/^\/+|\/+$/g, ""); save(); this.plugin.reapplyFonts(); }));
     new Setting(el).setName("New posts in").addDropdown(d => d.addOptions({ bn: "বাংলা", en: "English" }).setValue(s.defaultLang).onChange(v => { s.defaultLang = v as Lang; save(); }));
     new Setting(el).setName("Longest side of a photo").setDesc("Photos are shrunk to this before they're saved. The site makes its own sizes from it; 2400 is plenty.")
       .addText(t => t.setValue(String(s.maxSize)).onChange(v => { const n = parseInt(v); if (n >= 800) { s.maxSize = n; save(); } }));
@@ -1606,6 +1653,8 @@ class SiteSettings extends PluginSettingTab {
       .addToggle(t => t.setValue(s.slashMenu).onChange(v => { s.slashMenu = v; save(); }));
     new Setting(el).setName("Writing toolbar").setDesc("On the phone, a small bar at the bottom of a post while you type: heading, bold, link, quote, list, divider, block and photos as taps. It hides when the keyboard closes.")
       .addToggle(t => t.setValue(s.writingToolbar).onChange(v => { s.writingToolbar = v; save(); this.plugin.refreshChrome(); }));
+    new Setting(el).setName("Site fonts in the editor").setDesc("Write in the site's own fonts, from the repo itself: Newsreader for the text, Fraunces for headings, Hind Siliguri for Bangla, JetBrains Mono for code. Obsidian's menus keep their own font. Only the parts a post needs are loaded, so the phone barely notices.")
+      .addToggle(t => t.setValue(s.editorFonts).onChange(v => { s.editorFonts = v; save(); void this.plugin.applyEditorFonts(); }));
 
     new Setting(el).setName("Git and the deploy").setHeading();
     new Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.")

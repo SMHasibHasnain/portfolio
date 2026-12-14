@@ -7061,6 +7061,39 @@ function smartPaste(pasted, selection = "") {
   return coordinates(pasted) ?? terminalOrError(pasted);
 }
 
+// src/editorfonts.ts
+var EDITOR_FONT_FAMILIES = [
+  "Newsreader",
+  // body text (the site's serif role)
+  "Fraunces",
+  // headings (the display role)
+  "Hind Siliguri",
+  // Bangla body text
+  "Tiro Bangla",
+  // Bangla in headings / serif fallback
+  "JetBrains Mono"
+  // code
+];
+function editorFontCss(fontsCss, resourcePath) {
+  const keep = new Set(EDITOR_FONT_FAMILIES);
+  const rules = [];
+  for (const block2 of fontsCss.match(/@font-face\s*\{[^}]*\}/g) ?? []) {
+    const family = /font-family:\s*['"]([^'"]+)['"]/.exec(block2)?.[1];
+    if (!family || !keep.has(family)) continue;
+    let missing = false;
+    const rule = block2.replace(/url\((["']?)\/([^)"']+)\1\)/g, (_m, _q, sitePath) => {
+      const url = resourcePath(sitePath);
+      if (!url) {
+        missing = true;
+        return "url()";
+      }
+      return `url("${url.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}")`;
+    });
+    if (!missing) rules.push(rule);
+  }
+  return rules.join("\n");
+}
+
 // src/toolbar.ts
 var import_obsidian12 = require("obsidian");
 function wrap(editor, marker) {
@@ -7332,7 +7365,8 @@ var DEFAULTS = {
   tidyFiles: true,
   writingToolbar: true,
   smartPaste: true,
-  slashMenu: true
+  slashMenu: true,
+  editorFonts: true
 };
 var IMAGE3 = /\.(jpe?g|png|webp|gif)$/i;
 var q2 = (s) => `"${s.replace(/"/g, "\u201D")}"`;
@@ -7353,8 +7387,50 @@ var SitePlugin = class extends import_obsidian14.Plugin {
     /** Re-attach the top buttons and writing toolbar (after a settings change). */
     this.refreshChrome = () => {
     };
+    /** The injected @font-face rules for the editor, and the siteRoot they were read for. */
+    this.fontStyle = null;
+    this.fontCssFor = null;
+    /** Re-read the fonts after the site folder changes (not on every keystroke). */
+    this.reapplyFonts = (0, import_obsidian14.debounce)(() => {
+      void this.applyEditorFonts();
+    }, 800, true);
     this.brand = "";
     this.host = "";
+  }
+  /**
+   * The site's fonts in the editor: @font-face rules from input/css/fonts.css,
+   * pointing at the font files in the vault, plus the body class styles.css keys
+   * the editor's font variables off. Off (or no fonts.css in the vault) removes
+   * both, and Obsidian's own fonts come back. Only the subsets a post's text
+   * needs are ever loaded, so this costs the phone almost nothing.
+   */
+  async applyEditorFonts() {
+    const on = this.settings.editorFonts;
+    document.body.toggleClass("hs-site-fonts", on);
+    if (!on) {
+      this.fontStyle?.remove();
+      this.fontStyle = null;
+      this.fontCssFor = null;
+      return;
+    }
+    if (this.fontStyle && this.fontCssFor === this.settings.siteRoot) return;
+    const root = this.settings.siteRoot;
+    let css = "";
+    try {
+      const p = this.path("input/css/fonts.css");
+      if (await this.app.vault.adapter.exists(p) && await this.app.vault.adapter.exists(this.path("input/fonts"))) {
+        css = editorFontCss(await this.app.vault.adapter.read(p), (sitePath) => {
+          const file = this.path(`input/${sitePath}`);
+          return this.app.vault.adapter.getResourcePath(file);
+        });
+      }
+    } catch (e) {
+      console.error("hasib site: editor fonts", e);
+    }
+    if (!this.settings.editorFonts || this.settings.siteRoot !== root) return;
+    this.fontStyle ?? (this.fontStyle = document.head.createEl("style", { attr: { id: "hs-editor-fonts" } }));
+    this.fontStyle.textContent = css;
+    this.fontCssFor = root;
   }
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
@@ -7368,6 +7444,15 @@ var SitePlugin = class extends import_obsidian14.Plugin {
       }
     };
     step("settings", () => this.addSettingTab(new SiteSettings(this.app, this)));
+    step("site fonts in the editor", () => {
+      void this.applyEditorFonts();
+      this.register(() => {
+        document.body.removeClass("hs-site-fonts");
+        this.fontStyle?.remove();
+        this.fontStyle = null;
+        this.fontCssFor = null;
+      });
+    });
     step("editor chips", () => this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo), (view, at) => this.editAt(view, at))));
     step("preview follows the cursor", () => {
       const follow = (0, import_obsidian14.debounce)((file, line) => {
@@ -8945,6 +9030,7 @@ var SiteSettings = class extends import_obsidian14.PluginSettingTab {
     new import_obsidian14.Setting(el).setName("Site folder").setDesc("Where the site's repo is in this vault. Empty when the vault is the repo itself.").addText((t) => t.setPlaceholder("portfolio").setValue(s.siteRoot).onChange((v) => {
       s.siteRoot = v.trim().replace(/^\/+|\/+$/g, "");
       save();
+      this.plugin.reapplyFonts();
     }));
     new import_obsidian14.Setting(el).setName("New posts in").addDropdown((d) => d.addOptions({ bn: "\u09AC\u09BE\u0982\u09B2\u09BE", en: "English" }).setValue(s.defaultLang).onChange((v) => {
       s.defaultLang = v;
@@ -8978,6 +9064,11 @@ var SiteSettings = class extends import_obsidian14.PluginSettingTab {
       s.writingToolbar = v;
       save();
       this.plugin.refreshChrome();
+    }));
+    new import_obsidian14.Setting(el).setName("Site fonts in the editor").setDesc("Write in the site's own fonts, from the repo itself: Newsreader for the text, Fraunces for headings, Hind Siliguri for Bangla, JetBrains Mono for code. Obsidian's menus keep their own font. Only the parts a post needs are loaded, so the phone barely notices.").addToggle((t) => t.setValue(s.editorFonts).onChange((v) => {
+      s.editorFonts = v;
+      save();
+      void this.plugin.applyEditorFonts();
     }));
     new import_obsidian14.Setting(el).setName("Git and the deploy").setHeading();
     new import_obsidian14.Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.").addToggle((t) => t.setValue(s.pullOnOpen).onChange((v) => {

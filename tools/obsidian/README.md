@@ -81,6 +81,7 @@ Settings → hasib site:
 - **Writing toolbar** (phone): the small heading/bold/link/… bar at the bottom of a post, shown only while typing.
 - **Smart paste**: a lone link, coordinates, terminal output or stack trace pasted into a post becomes its block.
 - **Slash menu**: typing `/` at a line start lists blocks, photo layouts and moments.
+- **Site fonts in the editor**: writing looks like the site — Newsreader for the text, Fraunces for headings, Hind Siliguri for Bangla, JetBrains Mono for code, all loaded from the repo's own `input/fonts` (so no internet, and only the subsets a post's text needs, which the phone barely notices). Obsidian's menus keep their own font. On by default; turn it off to get Obsidian's fonts back at once.
 - **GitHub token**: a fine-grained token allowed this one repository. **Actions: read** shows the deploy's state; add **Contents: read and write** to use **Publish with GitHub** (Contents: read alone is enough for **Pull from GitHub**). Nothing else is needed — no workflow, no administration. It's kept only on the device, in `.obsidian/plugins/hasib-site/data.json`, which git ignores, so it is never committed or synced. Anyone holding the token can write to the repo, so give it an expiry and revoke it if a device is lost.
 
 If a pull or push says there's a conflict, the same lines were changed on both devices. Open the file, keep the right version between the `<<<<<<<` and `>>>>>>>` lines, delete the markers, and run **Commit and push** again.
@@ -142,6 +143,7 @@ checked, and neither is the preview renderer's HTML — eyeball that in the prev
 - `src/main.ts`: the commands, modals and settings.
 - `src/catalog.ts`: the layouts, frames, moods, moment looks, dividers, block templates, and every block's options with examples (`BLOCK_HELP`, for the ✎ form). Keep it in step with `src/Photos/Frames.cs` and `BLOCKS.md`.
 - `src/toolbar.ts`: the writing toolbar at the bottom of a post on the phone.
+- `src/editorfonts.ts`: the site's fonts in the editor — the `@font-face` rules from `input/css/fonts.css`, rewritten to the font files in the vault (`npm test` checks it).
 - `src/details.ts`: the Post details form (the front matter without editing YAML).
 - `src/editform.ts`: the ✎ form for a block: its fields, the options it takes as tappable chips, and an example shortcode.
 - `src/livepreview.ts`: the live preview inside a form (the ✎ block form, the photo form, the moment form): the site's CSS in an iframe, its shell cached between forms by file mtime.

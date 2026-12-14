@@ -1,3 +1,25 @@
+/* The site's fonts in the editor (Settings → Site fonts in the editor; the
+   @font-face rules themselves are injected by main.ts from input/css/fonts.css,
+   pointing at the font files in the vault). Only the text and code variables
+   change — Obsidian's own menus keep the interface font. */
+body.hs-site-fonts {
+  --font-text: "Newsreader", "Hind Siliguri", "Tiro Bangla", Georgia, serif;
+  --font-monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --h1-font: "Fraunces", "Tiro Bangla", Georgia, serif;
+  --h2-font: "Fraunces", "Tiro Bangla", Georgia, serif;
+  --h3-font: "Fraunces", "Tiro Bangla", Georgia, serif;
+  --h4-font: "Fraunces", "Tiro Bangla", Georgia, serif;
+  --h5-font: "Fraunces", "Tiro Bangla", Georgia, serif;
+  --h6-font: "Fraunces", "Tiro Bangla", Georgia, serif;
+  --line-height-normal: 1.65; /* the site's prose leading; Bangla needs the room */
+}
+body.hs-site-fonts .markdown-source-view .cm-header,
+body.hs-site-fonts .markdown-rendered :is(h1, h2, h3, h4, h5, h6),
+body.hs-site-fonts .inline-title {
+  font-family: "Fraunces", "Tiro Bangla", Georgia, serif;
+  letter-spacing: -0.015em; /* as the site sets its headings */
+}
+
 /* Shortcodes in the editor: a chip per tag, coloured by kind. */
 .hs-sc {
   --hs: var(--color-purple);
