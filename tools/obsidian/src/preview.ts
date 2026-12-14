@@ -1,5 +1,5 @@
 // A pane that shows the post the way the site will, as you write.
-import { debounce, ItemView, MarkdownView, normalizePath, parseYaml, Platform, TFile, WorkspaceLeaf } from "obsidian";
+import { debounce, setIcon, ItemView, MarkdownView, normalizePath, parseYaml, Platform, TFile, WorkspaceLeaf } from "obsidian";
 import { article, shell, styleText } from "./page";
 import { PhotoInfo } from "./render";
 import { findAll, get, photoLines, storySteps } from "./shortcodes";
@@ -43,20 +43,31 @@ export class PreviewView extends ItemView {
     this.contentEl.empty();
     this.contentEl.addClass("hs-preview-pane");
     const bar = this.contentEl.createDiv("hs-preview-bar");
-    const width = bar.createEl("button", { text: "Phone width" });
-    width.onclick = () => {
+    const button = (icon: string, label: string, run: (b: HTMLElement) => void) => {
+      const b = bar.createEl("button", { cls: "clickable-icon", attr: { "aria-label": label } });
+      setIcon(b, icon);
+      b.onclick = () => run(b);
+      return b;
+    };
+    // On a phone the preview is its own tab: a way back to the note, where the reader was.
+    if (Platform.isMobile) button("pencil", "Back to the note", () => {
+      if (this.file) void this.plugin.jumpTo(this.file, this.visibleLine());
+    });
+    // On a phone it's already phone width.
+    if (!Platform.isMobile) button("smartphone", "Phone width", b => {
       this.narrow = !this.narrow;
-      width.setText(this.narrow ? "Full width" : "Phone width");
+      setIcon(b, this.narrow ? "monitor" : "smartphone");
+      b.setAttr("aria-label", this.narrow ? "Full width" : "Phone width");
       this.frame.toggleClass("is-narrow", this.narrow);
-    };
-    const theme = bar.createEl("button", { text: "Theme: auto" });
-    theme.onclick = () => {
+    });
+    const icons = { auto: "sun-moon", light: "sun", dark: "moon" };
+    button(icons.auto, "Light or dark: as Obsidian", b => {
       this.theme = this.theme === "auto" ? "light" : this.theme === "light" ? "dark" : "auto";
-      theme.setText(`Theme: ${this.theme}`);
+      setIcon(b, icons[this.theme]);
+      b.setAttr("aria-label", this.theme === "auto" ? "Light or dark: as Obsidian" : this.theme === "light" ? "Light" : "Dark");
       this.applyTheme();
-    };
-    const reload = bar.createEl("button", { text: "Reload CSS" });
-    reload.onclick = () => { this.ready = null; this.photos.clear(); this.strings = {}; void this.update(); };
+    });
+    button("refresh-cw", "Reload (after changing the site's CSS)", () => { this.ready = null; this.photos.clear(); this.strings = {}; void this.update(); });
     this.frame = this.contentEl.createEl("iframe", { cls: "hs-preview-frame" });
 
     const soon = debounce(() => void this.update(), 450, true);
@@ -182,6 +193,18 @@ export class PreviewView extends ItemView {
     this.applyTheme();
     doc.getElementById("main")!.innerHTML = html;
     if (this.lastLine >= 0) this.follow(file, this.lastLine, false);
+  }
+
+  /** The note's line for what's at the top of the preview now. */
+  private visibleLine(): number {
+    const doc = this.frame.contentDocument;
+    if (!doc) return 0;
+    let line = 0;
+    for (const el of Array.from(doc.querySelectorAll<HTMLElement>("[data-line]"))) {
+      if (el.getBoundingClientRect().top > 40) break;
+      line = +el.dataset.line!;
+    }
+    return line + this.bodyStart;
   }
 
   /** Scrolls the preview to what the cursor is on, unless it's already in view. */

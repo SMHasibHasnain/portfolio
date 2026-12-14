@@ -16,10 +16,11 @@ interface Row {
   errors: number;
   warnings: string[];
   translated: boolean;
+  series: string;
 }
 
 export class DashboardView extends ItemView {
-  private filter: "all" | "bn" | "en" = "all";
+  private filter: "all" | "bn" | "en" | "work" = "all";
   private busy = false;
 
   constructor(leaf: WorkspaceLeaf, private plugin: SitePlugin) { super(leaf); }
@@ -51,8 +52,8 @@ export class DashboardView extends ItemView {
     let fm: Record<string, unknown> = {};
     try { fm = m ? parseYaml(m[1]) ?? {} : {}; } catch { /* shown as an error below */ }
     const body = m ? text.slice(m[0].length) : text;
-    const issues = check(fm, body, this.plugin.photosIn({ ...post, folder: String(fm.Photos ?? post.folder) }).map(f => f.name), await this.plugin.knownShortcodes(), true);
-    const warnings = issues.filter(i => i.level === "warn").map(i => (i.cover ? "no cover" : i.unused ? "unused photo" : "description")).filter((v, i, a) => a.indexOf(v) === i);
+    const issues = check(fm, body, this.plugin.photosIn({ ...post, folder: String(fm.Photos ?? post.folder) }).map(f => f.name), await this.plugin.knownShortcodes(), true, this.plugin.links());
+    const warnings = [...new Set(issues.filter(i => i.level === "warn").map(i => i.tag ?? "check"))];
     return {
       file, lang: post.lang, section: post.section,
       title: String(fm.Title ?? file.basename),
@@ -62,6 +63,7 @@ export class DashboardView extends ItemView {
       errors: issues.filter(i => i.level === "error").length + (m ? 0 : 1),
       warnings,
       translated: !!fm.Translation && keys.has(`${fm.Translation}|${post.lang === "bn" ? "en" : "bn"}`),
+      series: fm.Series ? `${fm.Series}${fm.SeriesPart ? ` · ${fm.SeriesPart}` : ""}` : "",
     };
   }
 
@@ -87,12 +89,13 @@ export class DashboardView extends ItemView {
     el.empty();
     el.addClass("hs-dash");
     const bar = el.createDiv("hs-dash-bar");
-    for (const [k, label] of [["all", "All"], ["bn", "বাংলা"], ["en", "English"]] as const) {
+    const work = rows.filter(r => r.errors || r.warnings.length).length;
+    for (const [k, label] of [["all", "All"], ["bn", "বাংলা"], ["en", "English"], ["work", `Needs work ${work}`]] as const) {
       const b = bar.createEl("button", { text: label, cls: this.filter === k ? "is-on" : "" });
       b.onclick = () => { this.filter = k; this.render(rows); };
     }
     bar.createEl("button", { text: "+ New post" }).onclick = () => this.plugin.newPost();
-    const shown = rows.filter(r => this.filter === "all" || r.lang === this.filter);
+    const shown = rows.filter(r => this.filter === "all" || (this.filter === "work" ? r.errors || r.warnings.length : r.lang === this.filter));
     for (const [title, list] of [["Drafts", shown.filter(r => r.draft)], ["Published", shown.filter(r => !r.draft)]] as const) {
       el.createEl("h4", { text: `${title} (${list.length})` });
       if (!list.length) el.createDiv({ cls: "hs-hint", text: title === "Drafts" ? "No drafts." : "Nothing published yet." });
@@ -106,6 +109,7 @@ export class DashboardView extends ItemView {
         meta.createSpan({ cls: `hs-tag is-${r.section}`, text: `${r.lang === "bn" ? "বাংলা" : "EN"} · ${r.section}` });
         if (r.published) meta.createSpan({ text: r.published });
         if (r.pinned) meta.createSpan({ cls: "hs-tag", text: "📌 pinned" });
+        if (r.series) meta.createSpan({ cls: "hs-tag", text: `▤ ${r.series}` });
         meta.createSpan({ cls: "hs-tag" + (r.translated ? " is-ok" : ""), text: r.translated ? "translated" : "no translation" });
         if (r.errors) meta.createSpan({ cls: "hs-tag is-error", text: `${r.errors} to fix` });
         for (const w of r.warnings) meta.createSpan({ cls: "hs-tag is-warn", text: w });

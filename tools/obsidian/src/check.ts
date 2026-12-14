@@ -10,33 +10,47 @@ export interface Issue {
   /** A photo file the issue is about (for a delete button). */
   unused?: string;
   cover?: boolean;
+  /** A short word for the list of posts: "no cover", "links" … */
+  tag?: string;
+  /** The photo it's about (missing, no alt), for the photo library. */
+  photo?: string;
+  /** An Obsidian embed (![[file]]) that can be turned into a photo: the file and where the embed is in the body. */
+  embed?: { name: string; from: number; to: number };
+}
+
+/** What a link inside the site points at. */
+export type LinkState = "ok" | "draft" | "missing";
+
+export interface Links {
+  /** A path on the site, without the host: /tech/some-post */
+  site(path: string): LinkState;
 }
 
 const MOODS = Object.fromEntries(FRAMES.filter(f => f.mood).map(f => [f.mood, f.id]));
 const COUNTS: Record<string, [number, number]> = { mosaic: [2, 99], stack: [2, 99], booth: [2, 99], collage: [2, 6] };
 
 /** isPost: a tech or life post (projects in work/ describe themselves another way). */
-export function check(fm: Record<string, unknown>, body: string, folderFiles: string[], known: Set<string> | null, isPost = true): Issue[] {
+export function check(fm: Record<string, unknown>, body: string, folderFiles: string[], known: Set<string> | null, isPost = true, links?: Links): Issue[] {
   const out: Issue[] = [];
-  const err = (text: string) => out.push({ level: "error", text });
-  const warn = (text: string) => out.push({ level: "warn", text });
+  const err = (text: string, more: Partial<Issue> = {}) => out.push({ level: "error", text, ...more });
+  const warn = (text: string, tag: string, more: Partial<Issue> = {}) => out.push({ level: "warn", text, tag, ...more });
 
   const title = String(fm.Title ?? "").trim();
   const desc = String(fm.Description ?? "").trim();
   if (!title) err("No Title.");
   if (!isPost) { /* no Description to check */ }
   else if (!desc) err("No Description: it shows in the lists and on Google.");
-  else if (desc.length < 50) warn(`The description is short (${desc.length} characters). Around 100–160 reads best on Google.`);
-  else if (desc.length > 170) warn(`The description is long (${desc.length} characters): Google cuts it after about 160.`);
+  else if (desc.length < 50) warn(`The description is short (${desc.length} characters). Around 100–160 reads best on Google.`, "description");
+  else if (desc.length > 170) warn(`The description is long (${desc.length} characters): Google cuts it after about 160.`, "description");
 
   const have = new Set(folderFiles);
   const used = new Set<string>();
   const need = (file: string, where: string) => {
     if (!file) return;
     used.add(file);
-    if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`);
+    if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file });
   };
-  const alt = (a: string | undefined, file: string, where: string) => { if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`); };
+  const alt = (a: string | undefined, file: string, where: string) => { if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file }); };
 
   for (const s of findAll(body)) {
     const where = `<?! ${s.name} ?>`;
@@ -82,8 +96,48 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
   const cover = String(fm.CoverPhoto ?? "");
   if (cover) need(cover, "CoverPhoto");
   for (const p of Array.isArray(fm.PilePhotos) ? fm.PilePhotos.map(String) : []) need(p, "PilePhotos");
-  if (!cover && folderFiles.length) out.push({ level: "warn", text: "No cover photo: the lists and share card will use the first photo in the post.", cover: true });
+  if (!cover && folderFiles.length) warn("No cover photo: the lists and share card will use the first photo in the post.", "no cover", { cover: true });
 
-  for (const f of folderFiles) if (!used.has(f)) out.push({ level: "warn", text: `"${f}" is in the folder but not in the post. It still goes into the repo.`, unused: f });
+  for (const f of folderFiles) if (!used.has(f)) warn(`"${f}" is in the folder but not in the post. It still goes into the repo.`, "unused photo", { unused: f });
+  if (links) checkLinks(body, links, err, warn);
   return out;
+}
+
+const IMAGE = /\.(jpe?g|png|webp|gif|heic)$/i;
+
+/** Links: Obsidian's own [[links]], .md files, addresses on the site that aren't there, empty links. */
+function checkLinks(body: string, links: Links, err: (t: string, m?: Partial<Issue>) => void, warn: (t: string, tag: string, m?: Partial<Issue>) => void) {
+  // Code isn't checked: a link in a code sample is an example.
+  const text = body.replace(/```[\s\S]*?```|`[^`\n]*`/g, m => " ".repeat(m.length));
+  for (const m of text.matchAll(/(!?)\[\[([^\]|#]+)[^\]]*\]\]/g)) {
+    const name = m[2].trim();
+    if (m[1] && IMAGE.test(name)) err(`![[${name}]] is how Obsidian shows a photo; the site won't. Fix turns it into a photo in the post's folder.`, { embed: { name, from: m.index!, to: m.index! + m[0].length } });
+    else err(`[[${name}]] is an Obsidian link: the site shows it as plain text. Write [words](/section/address) instead.`);
+  }
+  const seen = new Set<string>();
+  const one = (url: string, what: string) => {
+    url = url.trim().replace(/^<|>$/g, "");
+    if (!url) return err(`${what} with nothing in the ( ).`);
+    if (seen.has(url)) return;
+    seen.add(url);
+    if (/^(https?:)?\/\//i.test(url)) return;
+    if (/^(mailto|tel|#)/i.test(url) || url.startsWith("#")) return;
+    if (/\.md(#.*)?$/i.test(url)) return err(`(${url}) points at a note. On the site write the address: /tech/<name> or /bn/life/<name>.`);
+    if (!url.startsWith("/")) return;
+    const state = links.site(url.replace(/[?#].*$/, ""));
+    if (state === "missing") err(`(${url}): there's no such page on the site.`);
+    else if (state === "draft") warn(`(${url}) is still a draft: the link won't work until it's published.`, "links");
+  };
+  for (const m of text.matchAll(/(!?)\[[^\]\n]*\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g)) one(m[2], m[1] ? "An image" : "A link");
+  for (const m of text.matchAll(/\b(?:href|src)="([^"]*)"/g)) one(m[1], "A link");
+}
+
+/** The outside addresses a post links to (http, https), for a check over the network. */
+export function outsideLinks(body: string): string[] {
+  const text = body.replace(/```[\s\S]*?```|`[^`\n]*`/g, "");
+  const found = new Set<string>();
+  for (const m of text.matchAll(/\]\((https?:\/\/[^)\s]+)/g)) found.add(m[1]);
+  for (const m of text.matchAll(/\b(?:href|url|link)="(https?:\/\/[^"]+)"/g)) found.add(m[1]);
+  for (const m of text.matchAll(/<(https?:\/\/[^>\s]+)>/g)) found.add(m[1]);
+  return [...found];
 }

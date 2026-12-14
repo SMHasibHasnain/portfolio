@@ -1,10 +1,12 @@
 import {
   App, arrayBufferToBase64, debounce, Editor, editorInfoField, FuzzySuggestModal, MarkdownView, Menu, Modal, normalizePath, Notice,
-  parseYaml, Plugin, PluginSettingTab, Setting, TFile,
+  FuzzyMatch, parseYaml, Plugin, PluginSettingTab, requestUrl, setIcon, Setting, TFile,
 } from "obsidian";
 import { BLOCKS, BlockTemplate, CURSOR, DIVIDERS, FRAMES, frameName, LAYOUTS, MOMENT_LOOKS } from "./catalog";
 import { day, digits, iso, Lang, time } from "./dates";
-import { check, Issue } from "./check";
+import { check, Issue, Links, LinkState, outsideLinks } from "./check";
+import { LIBRARY, LibraryView } from "./library";
+import { parts, seriesNames, SeriesModal } from "./series";
 import { shortcodeHighlighter } from "./editor";
 import { photosNamed, PREVIEW, PreviewView } from "./preview";
 import { DASHBOARD, DashboardView } from "./dashboard";
@@ -86,6 +88,7 @@ export default class SitePlugin extends Plugin {
     this.registerEditorSuggest(new ShortcodeSuggest(this));
     this.registerView(PREVIEW, leaf => new PreviewView(leaf, this));
     this.registerView(DASHBOARD, leaf => new DashboardView(leaf, this));
+    this.registerView(LIBRARY, leaf => new LibraryView(leaf, this));
     this.deploy = new DeployWatch(this.addStatusBarItem(), () => this.repo(), () => this.settings.githubToken, id => this.registerInterval(id));
     void this.readProfile();
     this.app.workspace.onLayoutReady(() => {
@@ -96,42 +99,88 @@ export default class SitePlugin extends Plugin {
       if (leaf?.view instanceof MarkdownView && this.post(leaf.view.file)) this.lastPost = leaf.view.file;
     }));
 
+    // In the order the menu shows them: what's used most first. `top` ones are also in the long-press menu.
     const actions: Action[] = [
-      { id: "new-post", name: "New post", icon: "file-plus", run: () => this.newPost() },
-      { id: "dashboard", name: "All posts (drafts and published)", icon: "layout-list", run: () => DashboardView.open(this) },
-      { id: "add-photos", name: "Add photos from the phone", icon: "image-plus", editor: true, run: e => this.addPhotos(e) },
-      { id: "use-photos", name: "Use photos already in the post's folder", icon: "images", editor: true, run: e => this.usePhotos(e) },
-      { id: "moment", name: "Add a moment (trip stop)", icon: "map-pin", editor: true, run: e => this.addMoment(e) },
-      { id: "divider", name: "Add a divider line", icon: "minus", editor: true, run: e => new DividerModal(this.app, e).open() },
-      { id: "block", name: "Add a block (tldr, quote, steps …)", icon: "blocks", editor: true, run: e => new BlockModal(this.app, e).open() },
-      { id: "edit", name: "Change the photo, moment or divider under the cursor", icon: "pencil", editor: true, run: e => this.editAtCursor(e) },
-      { id: "preview", name: "Show the site preview", icon: "eye", run: () => PreviewView.open(this, this.app.workspace.getActiveFile() ?? this.lastPost) },
-      { id: "check", name: "Check the post", icon: "list-checks", editor: true, run: () => this.checkPost(false) },
-      { id: "cover", name: "Choose the cover photo", icon: "image", editor: true, run: () => this.chooseCover() },
-      { id: "pinned", name: "Pin or unpin this post", icon: "pin", editor: true, run: () => this.togglePinned() },
-      { id: "updated", name: "Mark as updated today", icon: "calendar-check", editor: true, run: () => this.markUpdated() },
-      { id: "translate", name: "Make or open the translation (বাংলা ⇄ English)", icon: "languages", editor: true, run: () => this.translation() },
-      { id: "share", name: "How it looks when shared (Facebook, WhatsApp)", icon: "share-2", editor: true, run: () => this.shareCard() },
-      { id: "publish", name: "Check and publish (remove Draft)", icon: "send", editor: true, run: () => this.checkPost(true) },
-      { id: "push", name: "Commit and push (Git)", icon: "upload-cloud", run: () => this.push() },
-      { id: "pull", name: "Pull the latest (Git)", icon: "download-cloud", run: () => runGit(this.app, "pull") },
-      { id: "deploy", name: "Check the deploy on GitHub", icon: "activity", run: () => this.deploy.watch(Date.now() - 30 * 60_000) },
+      { id: "add-photos", group: "Write", name: "Add photos", icon: "image-plus", editor: true, top: true, run: e => this.addPhotosAny(e) },
+      { id: "moment", group: "Write", name: "Add a moment (a stop on a trip)", icon: "map-pin", editor: true, top: true, run: e => this.addMoment(e) },
+      { id: "block", group: "Write", name: "Add a block (tldr, quote, steps …)", icon: "blocks", editor: true, top: true, run: e => new BlockModal(this.app, e).open() },
+      { id: "divider", group: "Write", name: "Add a divider line", icon: "minus", editor: true, run: e => new DividerModal(this.app, e).open() },
+      { id: "edit", group: "Write", name: "Change the photo or moment under the cursor", icon: "pencil", editor: true, top: true, run: e => this.editAtCursor(e) },
+      { id: "preview", group: "See", name: "Site preview", icon: "eye", run: () => PreviewView.open(this, this.app.workspace.getActiveFile() ?? this.lastPost) },
+      { id: "share", group: "See", name: "How it looks when shared (Facebook, WhatsApp)", icon: "share-2", editor: true, run: () => this.shareCard() },
+      { id: "publish", group: "Publish", name: "Check and publish", icon: "send", editor: true, top: true, run: () => this.checkPost(true) },
+      { id: "check", group: "Publish", name: "Check the post (photos, alt text, links)", icon: "list-checks", editor: true, run: () => this.checkPost(false) },
+      { id: "cover", group: "This post", name: "Choose the cover photo", icon: "image", editor: true, run: () => this.chooseCover() },
+      { id: "series", group: "This post", name: "Series: add to one or change the part", icon: "list-ordered", editor: true, run: () => this.series() },
+      { id: "translate", group: "This post", name: "Translation (বাংলা ⇄ English)", icon: "languages", editor: true, run: () => this.translation() },
+      { id: "pinned", group: "This post", name: "Pin or unpin", icon: "pin", editor: true, run: () => this.togglePinned() },
+      { id: "updated", group: "This post", name: "Mark as updated today", icon: "calendar-check", editor: true, run: () => this.markUpdated() },
+      { id: "new-post", group: "Site", name: "New post", icon: "file-plus", run: () => this.newPost() },
+      { id: "dashboard", group: "Site", name: "All posts", icon: "layout-list", run: () => DashboardView.open(this) },
+      { id: "library", group: "Site", name: "All photos", icon: "images", run: () => LibraryView.open(this) },
+      { id: "push", group: "Git", name: "Commit and push", icon: "upload-cloud", run: () => this.push() },
+      { id: "pull", group: "Git", name: "Pull the latest", icon: "download-cloud", run: () => runGit(this.app, "pull") },
+      { id: "deploy", group: "Git", name: "Check the deploy on GitHub", icon: "activity", run: () => this.deploy.watch(0) },
     ];
 
     for (const a of actions) {
       if (a.editor) this.addCommand({ id: a.id, name: a.name, icon: a.icon, editorCallback: e => a.run(e) });
       else this.addCommand({ id: a.id, name: a.name, icon: a.icon, callback: () => a.run(null!) });
     }
-    this.addCommand({ id: "menu", name: "All post tools", icon: "pen-line", callback: () => this.openMenu(actions) });
+    // Kept for anyone who had them on the phone's toolbar.
+    this.addCommand({ id: "use-photos", name: "Use photos already in the post's folder", icon: "images", editorCallback: e => this.usePhotos(e) });
+    this.addCommand({ id: "menu", name: "Post tools", icon: "pen-line", callback: () => this.openMenu(actions) });
     this.addRibbonIcon("pen-line", "Post tools", () => this.openMenu(actions));
     this.addRibbonIcon("eye", "Site preview", () => PreviewView.open(this, this.app.workspace.getActiveFile() ?? this.lastPost));
     this.addRibbonIcon("layout-list", "All posts", () => DashboardView.open(this));
+    this.addRibbonIcon("images", "All photos", () => LibraryView.open(this));
 
-    // Long-press (phone) or right click in the editor.
+    // Long-press (phone) or right click in the editor: the few used most, and the rest behind one item.
     this.registerEvent(this.app.workspace.on("editor-menu", (menu: Menu, editor: Editor) => {
       if (!this.post()) return;
-      for (const a of actions.filter(x => x.editor)) menu.addItem(i => i.setTitle(a.name).setIcon(a.icon).setSection("site").onClick(() => a.run(editor)));
+      for (const a of actions.filter(x => x.top)) menu.addItem(i => i.setTitle(a.name).setIcon(a.icon).setSection("site").onClick(() => a.run(editor)));
+      menu.addItem(i => i.setTitle("More post tools…").setIcon("pen-line").setSection("site").onClick(() => this.openMenu(actions)));
     }));
+
+    // Buttons at the top of a post: add photos, see it, and every other tool.
+    const buttons = () => {
+      for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+        const view = leaf.view as MarkdownView & { hsButtons?: HTMLElement[] };
+        const isPost = !!this.post(view.file);
+        if (isPost && !view.hsButtons) {
+          view.hsButtons = [
+            view.addAction("pen-line", "Post tools", () => this.openMenu(actions)),
+            view.addAction("eye", "Site preview", () => PreviewView.open(this, view.file)),
+            view.addAction("image-plus", "Add photos", () => this.addPhotosAny(view.editor)),
+          ];
+        } else if (!isPost && view.hsButtons) {
+          view.hsButtons.forEach(b => b.remove());
+          delete view.hsButtons;
+        }
+      }
+    };
+    this.app.workspace.onLayoutReady(buttons);
+    this.registerEvent(this.app.workspace.on("file-open", buttons));
+    this.registerEvent(this.app.workspace.on("layout-change", buttons));
+    this.register(() => {
+      for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+        const view = leaf.view as MarkdownView & { hsButtons?: HTMLElement[] };
+        view.hsButtons?.forEach(b => b.remove());
+        delete view.hsButtons;
+      }
+    });
+
+    // A photo pasted or dropped into a post goes through Add photos (shrunk, EXIF gone, alt text),
+    // instead of Obsidian's ![[Pasted image]] in the vault's root, which the site can't show.
+    const takeImages = (files: FileList | null | undefined, evt: Event, editor: Editor) => {
+      const images = Array.from(files ?? []).filter(f => f.type.startsWith("image/"));
+      const post = this.post();
+      if (!images.length || !post || evt.defaultPrevented) return;
+      evt.preventDefault();
+      void this.prepare(images).then(picks => { if (picks.length) new PhotoModal(this, editor, post, picks).open(); });
+    };
+    this.registerEvent(this.app.workspace.on("editor-paste", (evt, editor) => takeImages(evt.clipboardData?.files, evt, editor)));
+    this.registerEvent(this.app.workspace.on("editor-drop", (evt, editor) => takeImages(evt.dataTransfer?.files, evt, editor)));
   }
 
   async saveSettings() { await this.saveData(this.settings); }
@@ -201,8 +250,12 @@ export default class SitePlugin extends Plugin {
     new ActionModal(this.app, actions.filter(a => !a.editor || (editor && this.post())), a => a.run(editor!)).open();
   }
 
-  async importFromPhone(post: Post, multiple = true): Promise<Pick[]> {
-    const files = await pickFiles(multiple);
+  async importFromPhone(_post: Post, multiple = true): Promise<Pick[]> {
+    return this.prepare(await pickFiles(multiple));
+  }
+
+  /** Photos from outside the vault, made ready: upright, shrunk, EXIF gone (but the date kept). */
+  async prepare(files: File[]): Promise<Pick[]> {
     if (!files.length) return [];
     const note = new Notice(`Getting ${files.length} photo${files.length > 1 ? "s" : ""} ready…`, 0);
     const picks: Pick[] = [];
@@ -218,6 +271,83 @@ export default class SitePlugin extends Plugin {
       note.hide();
     }
     return picks;
+  }
+
+  /** Add photos: from the phone, or from the post's folder when it has some. */
+  addPhotosAny(editor: Editor) {
+    const post = this.needPost();
+    if (!post) return;
+    if (!this.photosIn(post).length) return void this.addPhotos(editor);
+    new ChoiceModal(this.app, "Which photos?", [
+      ["From the phone", () => this.addPhotos(editor)],
+      ["Already in the post's folder", () => this.usePhotos(editor)],
+    ]).open();
+  }
+
+  /** The editor of the open post whose photos are in this folder, if there is one. */
+  editorFor(folder: string): Editor | null {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView) ?? (this.lastPost ? this.app.workspace.getLeavesOfType("markdown").map(l => l.view as MarkdownView).find(v => v.file === this.lastPost) : undefined);
+    const post = view ? this.post(view.file) : null;
+    return view && post && post.folder === folder ? view.editor : null;
+  }
+
+  /** Photos from the post's folder into the post, through the photo form. */
+  placePhotos(editor: Editor, files: TFile[]) {
+    const view = this.app.workspace.getLeavesOfType("markdown").map(l => l.view as MarkdownView).find(v => v.editor === editor);
+    const post = this.post(view?.file ?? null);
+    if (!post) return;
+    new PhotoModal(this, editor, post, files.map(f => ({ name: f.name, thumb: this.app.vault.getResourcePath(f), alt: "", note: "" }))).open();
+  }
+
+  series() {
+    const post = this.needPost();
+    if (!post) return;
+    if (!["tech", "life"].includes(post.section)) return new Notice("Only tech and life posts can be in a series.");
+    new SeriesModal(this, post).open();
+  }
+
+  /** What a link on the site points at, for the checklist. */
+  links(): Links {
+    const vault = this.app.vault;
+    const has = (p: string) => !!vault.getAbstractFileByPath(this.path(p));
+    // Made by the build, so not in input/.
+    const MADE = /^\/(bn\/)?(og|api|tags|series|feeds?|writing|search|photos|img|assets|css|js|fonts|resources)(\/|$)|\.(xml|json|png|jpg|webp|svg|pdf)$/;
+    return {
+      site: (path: string): LinkState => {
+        const p = path.replace(/\/+$/, "").replace(/\.html$/, "");
+        if (!p) return "ok";
+        const md = [`input${p}.md`, `input${p}/index.md`].find(has);
+        if (md) {
+          const f = vault.getAbstractFileByPath(this.path(md));
+          return f instanceof TFile && this.app.metadataCache.getFileCache(f)?.frontmatter?.Draft ? "draft" : "ok";
+        }
+        if ([`input${p}.cshtml`, `input${p}/index.cshtml`, `input${p}`, `output${p}.html`, `output${p}/index.html`, `output${p}`].some(has)) return "ok";
+        // The build makes these (tags, feeds, cards …), and the copy in output/ may be from before the post.
+        return MADE.test(p) ? "ok" : "missing";
+      },
+    };
+  }
+
+  /** Turns an Obsidian embed (![[Pasted image.png]]) into a photo in the post's folder, through the photo form. */
+  async adoptEmbed(post: Post, embed: { name: string; from: number; to: number }) {
+    const file = this.app.metadataCache.getFirstLinkpathDest(embed.name, post.file.path);
+    if (!file) return new Notice(`Can't find ${embed.name} in the vault.`);
+    const data = await this.app.vault.readBinary(file);
+    const type = file.extension === "png" ? "image/png" : file.extension === "webp" ? "image/webp" : "image/jpeg";
+    const picks = await this.prepare([new File([data], file.name, { type })]);
+    if (!picks.length) return;
+    const leaf = this.app.workspace.getLeavesOfType("markdown").find(l => (l.view as MarkdownView).file === post.file) ?? this.app.workspace.getLeaf(false);
+    if ((leaf.view as MarkdownView).file !== post.file) await leaf.openFile(post.file);
+    const editor = (leaf.view as MarkdownView).editor;
+    // The checklist counted from the start of the body; the editor counts from the top of the file.
+    const text = editor.getValue();
+    const at = text.indexOf(`[[${embed.name}`);
+    const from = text.lastIndexOf("![[", at), to = text.indexOf("]]", at) + 2;
+    if (at < 0 || from < 0) return new Notice("The embed has moved: run the check again.");
+    new PhotoModal(this, editor, post, picks, { range: { from, to }, after: async () => {
+      // The pasted original isn't needed once the post has its own copy.
+      if (!/^photos\//.test(file.path.slice(this.settings.siteRoot ? this.settings.siteRoot.length + 1 : 0))) await this.app.fileManager.trashFile(file);
+    } }).open();
   }
 
   async addPhotos(editor: Editor) {
@@ -300,8 +430,8 @@ export default class SitePlugin extends Plugin {
     let fm: Record<string, unknown> = {};
     try { fm = m ? parseYaml(m[1]) ?? {} : {}; } catch { return new Notice("The front matter (between the --- lines) has a mistake in it."); }
     const body = m ? text.slice(m[0].length) : text;
-    const issues = check(fm, body, this.photosIn(post).map(f => f.name), await this.knownShortcodes(), ["tech", "life"].includes(post.section));
-    new CheckModal(this, post, issues, publish, !!fm.Draft).open();
+    const issues = check(fm, body, this.photosIn(post).map(f => f.name), await this.knownShortcodes(), ["tech", "life"].includes(post.section), this.links());
+    new CheckModal(this, post, issues, publish, !!fm.Draft, outsideLinks(body)).open();
   }
 
   async publishNow(post: Post) {
@@ -388,7 +518,7 @@ export default class SitePlugin extends Plugin {
       try { fm = m ? parseYaml(m[1]) ?? {} : {}; } catch { return new Notice("The front matter has a mistake in it: fix it first."); }
       const key = String(fm.Translation ?? post.file.basename);
       // Same photos (the folder is shared), same facts; the words are left to be translated.
-      const keep = ["Title", "Description", "Published", "Topic", "Tags", "CoverPhoto", "CoverAlt", "PilePhotos", "Place", "When", "Series"];
+      const keep = ["Title", "Description", "Published", "Topic", "Tags", "CoverPhoto", "CoverAlt", "PilePhotos", "Place", "When", "Series", "SeriesPart"];
       const lines = ["---"];
       for (const k of keep) if (fm[k] !== undefined) lines.push(yamlLine(k, fm[k]));
       lines.push(`Photos: ${post.folder}`, `Translation: ${key}`, "Draft: true", "---", "");
@@ -546,7 +676,7 @@ function accentOf(theme: Record<string, unknown> | null, section: string): strin
   return find(theme) ?? fallback;
 }
 
-interface Action { id: string; name: string; icon: string; editor?: boolean; run: (e: Editor) => unknown }
+interface Action { id: string; group: string; name: string; icon: string; editor?: boolean; top?: boolean; run: (e: Editor) => unknown }
 
 interface Range { from: number; to: number }
 
@@ -584,6 +714,12 @@ class ActionModal extends FuzzySuggestModal<Action> {
   }
   getItems() { return this.actions; }
   getItemText(a: Action) { return a.name; }
+  renderSuggestion(m: FuzzyMatch<Action>, el: HTMLElement) {
+    el.addClass("hs-action");
+    setIcon(el.createSpan("hs-action-icon"), m.item.icon);
+    el.createSpan({ cls: "hs-action-name", text: m.item.name });
+    el.createSpan({ cls: "hs-action-group", text: m.item.group });
+  }
   onChooseItem(a: Action) { this.pick(a); }
 }
 
@@ -671,12 +807,12 @@ class PhotoModal extends Modal {
   private options!: HTMLElement;
 
   constructor(private plugin: SitePlugin, private editor: Editor, private post: Post, private picks: Pick[],
-    private opts: { layout?: string; args?: Arg[]; range?: Range } = {}) {
+    private opts: { layout?: string; args?: Arg[]; range?: Range; after?: () => Promise<void> } = {}) {
     super(plugin.app);
     const n = picks.length;
     this.layout = opts.layout ?? (n === 1 ? "photo" : n === 2 ? "pair" : "grid");
     const fm = plugin.app.metadataCache.getFileCache(post.file)?.frontmatter;
-    this.cover = !fm?.CoverPhoto && !opts.range;
+    this.cover = !fm?.CoverPhoto && !opts.args;
     this.place = String(fm?.Place ?? "");
     if (opts.args) {
       // Changing one that's in the post: start from what it says now.
@@ -696,7 +832,7 @@ class PhotoModal extends Modal {
   }
 
   onOpen() {
-    this.setTitle(`${this.opts.range ? "Change: " : ""}${this.picks.length} photo${this.picks.length > 1 ? "s" : ""}`);
+    this.setTitle(`${this.opts.args ? "Change: " : ""}${this.picks.length} photo${this.picks.length > 1 ? "s" : ""}`);
     this.modalEl.addClass("hs-modal");
     const { contentEl } = this;
 
@@ -725,7 +861,7 @@ class PhotoModal extends Modal {
     this.options = contentEl.createDiv();
     this.draw();
 
-    new Setting(contentEl).addButton(b => b.setButtonText(this.opts.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
+    new Setting(contentEl).addButton(b => b.setButtonText(this.opts.args ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
   }
 
   private draw() {
@@ -766,7 +902,7 @@ class PhotoModal extends Modal {
     if (wants.has("date")) new Setting(el).setName("Date").addText(t => t.setValue(this.date).onChange(v => (this.date = v)));
     if (wants.has("label")) new Setting(el).setName("Label").addText(t => t.setValue(this.label).onChange(v => (this.label = v)));
 
-    if (!this.opts.range) new Setting(el).setName("Make the first photo the cover").setDesc("Shown in the lists, the share card and Google; not on the page.")
+    if (!this.opts.args) new Setting(el).setName("Make the first photo the cover").setDesc("Shown in the lists, the share card and Google; not on the page.")
       .addToggle(t => t.setValue(this.cover).onChange(v => (this.cover = v)));
   }
 
@@ -786,6 +922,7 @@ class PhotoModal extends Modal {
     }
     insert(this.editor, this.code(), this.opts.range);
     if (this.cover) await this.plugin.setCover(this.post, this.picks[0].name);
+    await this.opts.after?.();
   }
 
   private code(): string {
@@ -916,11 +1053,11 @@ class ChoiceModal extends Modal {
 
 /** The checklist before publishing. */
 class CheckModal extends Modal {
-  constructor(private plugin: SitePlugin, private post: Post, private issues: Issue[], private publish: boolean, private draft: boolean) { super(plugin.app); }
+  private checking = false;
+
+  constructor(private plugin: SitePlugin, private post: Post, private issues: Issue[], private publish: boolean, private draft: boolean, private outside: string[] = []) { super(plugin.app); }
 
   onOpen() {
-    const errors = this.issues.filter(i => i.level === "error");
-    this.setTitle(errors.length ? `${errors.length} thing${errors.length > 1 ? "s" : ""} to fix` : this.issues.length ? "Nearly there" : "All good");
     this.modalEl.addClass("hs-modal");
     this.draw();
   }
@@ -928,39 +1065,75 @@ class CheckModal extends Modal {
   private draw() {
     const el = this.contentEl;
     el.empty();
-    if (!this.issues.length) el.createDiv({ cls: "hs-ok", text: "No problems found: the alt text, photos, frames and front matter all check out." });
-    if (this.issues.some(i => i.level === "error")) el.createDiv({ cls: "hs-hint", text: "The red ones would stop the site's build." });
+    const errors = this.issues.filter(i => i.level === "error");
+    this.setTitle(errors.length ? `${errors.length} thing${errors.length > 1 ? "s" : ""} to fix` : this.issues.length ? "Nearly there" : "All good");
+    if (!this.issues.length) el.createDiv({ cls: "hs-ok", text: "No problems found: the photos, alt text, links and front matter all check out." });
+    if (errors.length) el.createDiv({ cls: "hs-hint", text: "The red ones would stop the site's build or show up broken." });
     const list = el.createEl("ul", { cls: "hs-issues" });
-    for (const issue of this.issues) {
+    for (const issue of [...errors, ...this.issues.filter(i => i.level === "warn")]) {
       const li = list.createEl("li", { cls: `hs-issue is-${issue.level}` });
       li.createSpan({ text: issue.text });
       if (issue.unused) {
         const thumb = this.plugin.photoUrl(this.post.file, issue.unused);
         if (thumb) li.prepend(createEl("img", { attr: { src: thumb, alt: "" } }));
-        li.createEl("button", { text: "Delete" }).onclick = async () => {
-          const f = this.app.vault.getAbstractFileByPath(`${this.plugin.photoFolder(this.post)}/${issue.unused}`);
-          if (f) await this.app.fileManager.trashFile(f);
-          this.issues = this.issues.filter(i => i !== issue);
-          this.draw();
-        };
+        li.createEl("button", { text: "Delete" }).onclick = () => this.trash([issue]);
       }
       if (issue.cover) li.createEl("button", { text: "Choose" }).onclick = () => { this.close(); this.plugin.chooseCover(); };
+      if (issue.embed) li.createEl("button", { text: "Fix" }).onclick = () => { this.close(); void this.plugin.adoptEmbed(this.post, issue.embed!); };
     }
+    const unused = this.issues.filter(i => i.unused);
+    if (unused.length > 1) new Setting(el).setDesc(`${unused.length} photos aren't used.`).addButton(b => b.setButtonText("Delete them all").setWarning().onClick(() => this.trash(unused)));
+
+    if (this.outside.length) {
+      new Setting(el).setName("Links to other sites").setDesc(`${this.outside.length} in the post. Checking needs the internet.`)
+        .addButton(b => b.setButtonText(this.checking ? "Checking…" : "Check them").setDisabled(this.checking).onClick(() => this.tryOutside()));
+    }
+
     const actions = new Setting(el);
-    const errors = this.issues.some(i => i.level === "error");
     if (this.publish && this.draft) {
       actions.addButton(b => {
-        b.setButtonText(errors ? "Fix these first" : this.issues.length ? "Publish anyway" : "Publish").onClick(async () => {
-          if (errors) return;
+        b.setButtonText(errors.length ? "Fix these first" : this.issues.length ? "Publish anyway" : "Publish").onClick(async () => {
+          if (errors.length) return;
           this.close();
           await this.plugin.publishNow(this.post);
         });
-        if (errors) b.setDisabled(true); else b.setCta();
+        if (errors.length) b.setDisabled(true); else b.setCta();
       });
     } else if (this.publish) {
-      el.createDiv({ cls: "hs-hint", text: "This post isn't a draft: it's already published." });
+      el.createDiv({ cls: "hs-hint", text: "This post isn't a draft: it's already published. Commit and push to send the changes." });
+      actions.addButton(b => b.setButtonText("Commit and push").setCta().onClick(() => { this.close(); this.plugin.push(this.plugin.postUrl(this.post)); }));
     }
     actions.addButton(b => b.setButtonText("Close").onClick(() => this.close()));
+  }
+
+  private async trash(issues: Issue[]) {
+    for (const issue of issues) {
+      const f = this.app.vault.getAbstractFileByPath(`${this.plugin.photoFolder(this.post)}/${issue.unused}`);
+      if (f) await this.app.fileManager.trashFile(f);
+    }
+    this.issues = this.issues.filter(i => !issues.includes(i));
+    this.draw();
+  }
+
+  /** Each outside link, asked for over the network; the ones that don't answer are added to the list. */
+  private async tryOutside() {
+    this.checking = true;
+    this.draw();
+    const bad: Issue[] = [];
+    await Promise.all(this.outside.map(async url => {
+      try {
+        const res = await requestUrl({ url, method: "GET", throw: false, headers: { "User-Agent": "Mozilla/5.0 (link check)" } });
+        // 401/403/429: the site is there but doesn't talk to scripts. Only a missing page or a dead server counts.
+        if (res.status === 404 || res.status === 410 || res.status >= 500) bad.push({ level: "warn", text: `${url} answers ${res.status}: the page may be gone.`, tag: "links" });
+      } catch {
+        bad.push({ level: "warn", text: `${url} doesn't answer: the address may be wrong.`, tag: "links" });
+      }
+    }));
+    this.checking = false;
+    this.outside = [];
+    this.issues.push(...bad);
+    if (!bad.length) new Notice("Every outside link works.");
+    this.draw();
   }
 
   onClose() { this.contentEl.empty(); }
@@ -991,6 +1164,8 @@ class NewPostModal extends Modal {
   private topic = "";
   private tags = "";
   private kind = "blank";
+  private series = "";
+  private allSeries: string[] = [];
   private topics: Record<string, Topic[]> = {};
 
   constructor(private plugin: SitePlugin) {
@@ -1005,6 +1180,7 @@ class NewPostModal extends Modal {
       const yml = await this.app.vault.adapter.read(this.plugin.path("data/topics.yml"));
       this.topics = parseYaml(yml) ?? {};
     } catch { this.topics = {}; }
+    this.allSeries = await seriesNames(this.plugin);
     this.draw();
   }
 
@@ -1035,6 +1211,11 @@ class NewPostModal extends Modal {
       d.setValue(this.topic).onChange(v => (this.topic = v));
     });
     new Setting(el).setName("Tags").setDesc("Comma separated, in English").addText(t => t.setValue(this.tags).onChange(v => (this.tags = v)));
+    if (this.allSeries.length) new Setting(el).setName("Series").setDesc("Optional: it becomes the next part. A new series: use Series in the post tools.").addDropdown(d => {
+      d.addOption("", "—");
+      for (const n of this.allSeries) d.addOption(n, n);
+      d.setValue(this.series).onChange(v => (this.series = v));
+    });
     new Setting(el).addButton(b => b.setButtonText("Create").setCta().onClick(() => this.create()));
   }
 
@@ -1053,6 +1234,8 @@ class NewPostModal extends Modal {
       `Published: ${iso(new Date())}`,
       this.topic ? `Topic: ${this.topic}` : "",
       tags.length ? `Tags: [${tags.join(", ")}]` : "",
+      this.series ? `Series: ${q(this.series)}` : "",
+      this.series ? `SeriesPart: ${Math.max(0, ...parts(this.plugin, this.series, this.lang).map(p => p.part)) + 1}` : "",
       ...(this.kind === "trip" ? ["Place: \"\"", "When: \"\""] : []),
       "Draft: true",
       "---",
