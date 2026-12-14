@@ -132,8 +132,11 @@ export class ShortcodeModal extends Modal {
       if (this.help?.inside) el.createDiv({ cls: "hs-hint", text: this.help.inside });
       const area = el.createEl("textarea", { cls: "hs-sc-content" });
       area.value = this.content;
-      area.rows = Math.min(18, Math.max(4, this.content.split("\n").length + 1));
-      area.oninput = () => { this.content = area.value; this.previewSoon(); };
+      area.rows = Math.min(18, Math.max(8, this.content.split("\n").length + 1));
+      // Grow with the text (the resize handle doesn't work on a phone), up to the CSS cap.
+      const grow = () => { area.style.height = "auto"; area.style.height = `${area.scrollHeight + 2}px`; };
+      area.oninput = () => { this.content = area.value; grow(); this.previewSoon(); };
+      requestAnimationFrame(grow);
     }
 
     new Setting(el)

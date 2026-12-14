@@ -152,7 +152,10 @@
 .hs-series-n { min-width: 1.6em; text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 /* ---------------------------------------------------------------- the ✎ form for any shortcode */
-.hs-sc-content { width: 100%; font-family: var(--font-monospace); font-size: 0.88em; line-height: 1.5; resize: vertical; }
+.hs-sc-content {
+  width: 100%; box-sizing: border-box; font-family: var(--font-monospace); font-size: 0.88em; line-height: 1.5;
+  min-height: 180px; max-height: 50vh; resize: vertical; overflow-y: auto;
+}
 
 /* The block's options, written out: a chip per option not in the form yet */
 .hs-block-help { margin: 4px 0 8px; }

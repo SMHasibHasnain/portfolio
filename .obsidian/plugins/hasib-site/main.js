@@ -5835,11 +5835,17 @@ var ShortcodeModal = class extends import_obsidian8.Modal {
       if (this.help?.inside) el.createDiv({ cls: "hs-hint", text: this.help.inside });
       const area = el.createEl("textarea", { cls: "hs-sc-content" });
       area.value = this.content;
-      area.rows = Math.min(18, Math.max(4, this.content.split("\n").length + 1));
+      area.rows = Math.min(18, Math.max(8, this.content.split("\n").length + 1));
+      const grow = () => {
+        area.style.height = "auto";
+        area.style.height = `${area.scrollHeight + 2}px`;
+      };
       area.oninput = () => {
         this.content = area.value;
+        grow();
         this.previewSoon();
       };
+      requestAnimationFrame(grow);
     }
     new import_obsidian8.Setting(el).addButton((b) => b.setButtonText("Delete").setWarning().onClick(() => {
       if (!confirm(`Delete this ${this.s.name} from the post?`)) return;
