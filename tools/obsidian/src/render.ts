@@ -3,6 +3,7 @@
 // src/Blocks/WritingBlocks.cs), so the site's own CSS dresses it. Blocks not ported here show as a
 // labelled card. Keep in step when those files change.
 import { marked } from "marked";
+import { renderBlock } from "./blocks";
 import { Arg, findAll, get, photoLines, sections, Shortcode, splitPipe, storySteps } from "./shortcodes";
 
 export interface PhotoInfo { src: string; aspect: number; color: string }
@@ -15,6 +16,8 @@ export interface RenderInput {
   /** Interface text from data/strings/<lang>.yml. */
   strings: Record<string, string>;
   photo: (file: string) => PhotoInfo | null;
+  /** The site's author, for blocks that print a name (certificate, social). */
+  author?: string;
 }
 
 const MOODS: Record<string, string> = {
@@ -370,8 +373,11 @@ export class Renderer {
           : look === "label" ? `<span class="rule-mark">${inline(t)}</span>` : "";
         return `<div class="blk blk-rule rule--${look}" role="separator">${mark}</div>`;
       }
-      default:
+      default: {
+        const html = renderBlock(s.name, s.args, s.content, { T, author: this.input.author ?? "" });
+        if (html !== null) return html;
         return `<div class="hs-other"><b>${esc(s.name)}</b> ${esc(s.args.map(x => (x.key ? `${x.key}=` : "") + x.value).join(" ")).slice(0, 120)}</div>`;
+      }
     }
   }
 
@@ -424,24 +430,56 @@ export class Renderer {
 
   digits(n: number) { return this.input.lang === "bn" ? String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[+d]) : String(n); }
 
-  /** The post's body, Markdown and shortcodes, as the site's HTML. */
+  /**
+   * The post's body, Markdown and shortcodes, as the site's HTML. Each top-level element
+   * carries data-line: the line of the body it came from, so the preview can follow the cursor.
+   */
   body(): string {
     const src = this.input.body;
+    const lineOf = (offset: number) => src.slice(0, offset).split("\n").length - 1;
     const codes = findAll(src);
     const html: string[] = [];
-    let out = "", at = 0;
+    // The text marked reads (shortcodes swapped for tokens), and for each of its lines the body line it came from.
+    let out = "";
+    const map: number[] = [0];
+    /** Appends body text that starts on body line l: each new line of it maps one line further on. */
+    const add = (text: string, l: number) => {
+      for (const ch of text) if (ch === "\n") map.push(++l);
+      out += text;
+    };
+    /** Appends glue whose new lines all map to body line l. */
+    const glue = (text: string, l: number) => {
+      for (const ch of text) if (ch === "\n") map.push(l);
+      out += text;
+    };
+    let at = 0;
     for (const s of codes) {
+      add(src.slice(at, s.from), lineOf(at));
       const lineStart = src.lastIndexOf("\n", s.from - 1) + 1;
       const lineEnd = src.indexOf("\n", s.to);
       const alone = !src.slice(lineStart, s.from).trim() && !src.slice(s.to, lineEnd < 0 ? undefined : lineEnd).trim();
       const token = `HSCODE${html.length}X`;
       html.push(this.safe(s));
-      out += src.slice(at, s.from) + (alone ? `\n\n${token}\n\n` : token);
+      if (alone) {
+        glue("\n\n", lineOf(s.from));
+        out += token;
+        glue("\n\n", lineOf(s.to));
+      } else out += token;
       at = s.to;
     }
-    out += src.slice(at);
-    let result = marked.parse(out, { async: false, gfm: true }) as string;
-    result = result.replace(/<p>HSCODE(\d+)X<\/p>/g, (_, i) => html[+i]).replace(/HSCODE(\d+)X/g, (_, i) => html[+i]);
+    add(src.slice(at), lineOf(at));
+
+    const tokens = marked.lexer(out, { gfm: true });
+    let line = 0, result = "";
+    for (const t of tokens) {
+      const startLine = line;
+      line += (t.raw.match(/\n/g) ?? []).length;
+      if (t.type === "space") continue;
+      let chunk = marked.parser(Object.assign([t], { links: tokens.links }) as typeof tokens, { gfm: true });
+      chunk = chunk.replace(/<p>HSCODE(\d+)X<\/p>/g, (_, i) => html[+i]).replace(/HSCODE(\d+)X/g, (_, i) => html[+i]);
+      const n = map[Math.min(startLine, map.length - 1)] ?? 0;
+      result += chunk.replace(/^(\s*<[a-zA-Z][^>]*?)(\s*\/?>)/, `$1 data-line="${n}"$2`);
+    }
     return wrapMoments(result);
   }
 
@@ -462,7 +500,7 @@ function facts(c: string): [string, string][] {
 /** Each moment and everything under it, up to the next, in a <section class="leg leg--look"> (Moments.Wrap). */
 export function wrapMoments(html: string): string {
   const looks = ["polaroid", "split", "full", "taped"];
-  const re = /<div class="moment"(?: data-look="([a-z]+)")?>/g;
+  const re = /<div class="moment"(?: data-look="([a-z]+)")?(?: data-line="\d+")?>/g;
   const starts = [...html.matchAll(re)];
   if (!starts.length) return html;
   let out = html.slice(0, starts[0].index);

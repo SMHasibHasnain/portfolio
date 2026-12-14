@@ -94,3 +94,31 @@
 .hs-preview-bar button { font-size: 0.8em; padding: 2px 10px; height: auto; }
 .hs-preview-frame { flex: 1; width: 100%; border: 0; background: #faf6ee; }
 .hs-preview-frame.is-narrow { width: 390px; max-width: 100%; margin: 0 auto; box-shadow: 0 0 0 1px var(--background-modifier-border); }
+
+/* ---------------------------------------------------------------- all posts */
+.hs-dash { padding: 12px 14px 40px; }
+.hs-dash-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.hs-dash-bar button.is-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+.hs-dash-bar button:last-child { margin-left: auto; }
+.hs-dash h4 { margin: 18px 0 6px; font-size: var(--font-ui-small); color: var(--text-muted); text-transform: none; }
+.hs-dash-list { list-style: none; margin: 0; padding: 0; }
+.hs-dash-list li { padding: 9px 10px; border-radius: 8px; cursor: pointer; border: 1px solid var(--background-modifier-border); margin-bottom: 6px; }
+.hs-dash-list li:hover { background: var(--background-modifier-hover); }
+.hs-dash-title { font-weight: 600; }
+.hs-dash-meta { display: flex; flex-wrap: wrap; gap: 5px 8px; margin-top: 4px; font-size: var(--font-ui-smaller); color: var(--text-muted); align-items: center; }
+.hs-tag { padding: 1px 7px; border-radius: 99px; background: var(--background-modifier-hover); }
+.hs-tag.is-tech { color: #2652b8; }
+.hs-tag.is-life { color: #b5533c; }
+.hs-tag.is-ok { color: var(--color-green); }
+.hs-tag.is-warn { color: var(--color-orange); }
+.hs-tag.is-error { color: var(--color-red); background: rgb(var(--color-red-rgb) / .12); }
+
+/* ---------------------------------------------------------------- deploy */
+.hs-deploy { cursor: pointer; }
+.hs-deploy.is-wait::before { content: "● "; color: var(--color-yellow); }
+.hs-deploy.is-ok { color: var(--color-green); }
+.hs-deploy.is-fail { color: var(--color-red); }
+
+/* ---------------------------------------------------------------- share card */
+.modal.hs-share { width: min(680px, 96vw); }
+.hs-share-frame { width: 100%; height: min(72vh, 1400px); border: 0; border-radius: 8px; background: #eceae6; }

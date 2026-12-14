@@ -1,5 +1,5 @@
 // A pane that shows the post the way the site will, as you write.
-import { arrayBufferToBase64, debounce, ItemView, MarkdownView, normalizePath, parseYaml, Platform, TFile, WorkspaceLeaf } from "obsidian";
+import { debounce, ItemView, MarkdownView, normalizePath, parseYaml, Platform, TFile, WorkspaceLeaf } from "obsidian";
 import { article, shell, styleText } from "./page";
 import { PhotoInfo } from "./render";
 import { findAll, get, photoLines, storySteps } from "./shortcodes";
@@ -28,6 +28,9 @@ export class PreviewView extends ItemView {
   private strings: Record<string, Record<string, string>> = {};
   private narrow = false;
   private lang = "";
+  /** The line the post's body starts on (after the front matter), for matching preview and editor lines. */
+  private bodyStart = 0;
+  private lastLine = -1;
   private theme: "auto" | "light" | "dark" = "auto";
 
   constructor(leaf: WorkspaceLeaf, private plugin: SitePlugin) { super(leaf); }
@@ -90,21 +93,19 @@ export class PreviewView extends ItemView {
     const path = (p: string) => this.plugin.path(p);
     // The built stylesheet has the theme's colours in it; the plugin keeps a copy for the phone, where there is no build.
     const site = (await this.read(path("output/css/site.css"))) ?? (await this.read(`${this.plugin.manifest.dir}/site.css`)) ?? "";
-    // The fonts go in as data: URLs: a font from another origin (the vault's app:// address) needs CORS headers the iframe may not get.
-    let fonts = (await this.read(path("input/css/fonts.css"))) ?? "";
-    for (const f of new Set([...fonts.matchAll(/url\((["']?)\/fonts\/([^)"']+)\1\)/g)].map(m => m[2]))) {
-      const file = path(`input/fonts/${f}`);
-      if (!(await this.app.vault.adapter.exists(file))) continue;
-      const data = arrayBufferToBase64(await this.app.vault.adapter.readBinary(file));
-      fonts = fonts.split(`/fonts/${f}`).join(`data:font/woff2;base64,${data}`);
-    }
+    const fonts = await this.plugin.siteFonts();
     const blocks = (await this.read(path("input/css/blocks.css"))) ?? "";
-    const icons = ((await this.read(path("input/_partials/_Icons.cshtml"))) ?? "").replace(/@\*[\s\S]*?\*@/g, "");
+    const icons = await this.plugin.siteIcons();
     const strings = await this.stringsFor(lang);
     const html = shell(fonts + "\n" + site + "\n" + blocks + "\n" + styleText(strings), icons);
     await new Promise<void>(done => {
       this.frame.onload = () => done();
       this.frame.srcdoc = html;
+    });
+    // Double-click (double-tap) anything in the preview to go to its line in the note.
+    this.frame.contentDocument?.addEventListener("dblclick", e => {
+      const el = (e.target as HTMLElement).closest("[data-line]");
+      if (el && this.file) void this.plugin.jumpTo(this.file, +el.getAttribute("data-line")! + this.bodyStart);
     });
   }
 
@@ -157,6 +158,7 @@ export class PreviewView extends ItemView {
     let fm: Record<string, unknown> = {};
     try { fm = m ? parseYaml(m[1]) ?? {} : {}; } catch { /* half-typed front matter */ }
     const body = m ? text.slice(m[0].length) : text;
+    this.bodyStart = m ? (m[0].match(/\n/g) ?? []).length : 0;
     const folder = this.plugin.photoFolder({ ...post, folder: String(fm.Photos ?? post.folder) });
     await Promise.all(photosNamed(body).map(n => this.photo(folder, n)));
 
@@ -171,6 +173,7 @@ export class PreviewView extends ItemView {
       published: fm.Published ? new Date(String(fm.Published)) : null,
       section: post.section || "life",
       draft: !!fm.Draft,
+      author: this.plugin.author,
     });
     const doc = this.frame.contentDocument;
     if (!doc) return;
@@ -178,6 +181,24 @@ export class PreviewView extends ItemView {
     doc.documentElement.dataset.section = post.section;
     this.applyTheme();
     doc.getElementById("main")!.innerHTML = html;
+    if (this.lastLine >= 0) this.follow(file, this.lastLine, false);
+  }
+
+  /** Scrolls the preview to what the cursor is on, unless it's already in view. */
+  follow(file: TFile, line: number, smooth = true) {
+    if (file !== this.file) return;
+    this.lastLine = line;
+    const doc = this.frame.contentDocument, win = this.frame.contentWindow;
+    if (!doc || !win) return;
+    const target = line - this.bodyStart;
+    let best: HTMLElement | null = null;
+    for (const el of Array.from(doc.querySelectorAll<HTMLElement>("[data-line]"))) {
+      if (+el.dataset.line! <= target) best = el; else break;
+    }
+    if (!best) { if (target < 0) win.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" }); return; }
+    const top = best.getBoundingClientRect().top;
+    if (top > win.innerHeight * 0.12 && top < win.innerHeight * 0.7) return;
+    win.scrollTo({ top: Math.max(0, top + win.scrollY - win.innerHeight * 0.25), behavior: smooth ? "smooth" : "auto" });
   }
 
   static async open(plugin: SitePlugin, file: TFile | null) {

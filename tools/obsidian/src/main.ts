@@ -1,12 +1,16 @@
 import {
-  App, Editor, FuzzySuggestModal, MarkdownView, Menu, Modal, normalizePath, Notice, parseYaml, Plugin,
-  PluginSettingTab, Setting, TFile,
+  App, arrayBufferToBase64, debounce, Editor, editorInfoField, FuzzySuggestModal, MarkdownView, Menu, Modal, normalizePath, Notice,
+  parseYaml, Plugin, PluginSettingTab, Setting, TFile,
 } from "obsidian";
 import { BLOCKS, BlockTemplate, CURSOR, DIVIDERS, FRAMES, frameName, LAYOUTS, MOMENT_LOOKS } from "./catalog";
-import { day, iso, Lang, time } from "./dates";
+import { day, digits, iso, Lang, time } from "./dates";
 import { check, Issue } from "./check";
 import { shortcodeHighlighter } from "./editor";
-import { PREVIEW, PreviewView } from "./preview";
+import { photosNamed, PREVIEW, PreviewView } from "./preview";
+import { DASHBOARD, DashboardView } from "./dashboard";
+import { DeployWatch, repoFromGit, runGit } from "./sync";
+import { Card, sharePage } from "./sharecard";
+import { KINDS, template } from "./templates";
 import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
 import { ShortcodeSuggest } from "./suggest";
 import { EditorView } from "@codemirror/view";
@@ -19,9 +23,20 @@ interface Settings {
   defaultLang: Lang;
   maxSize: number;
   quality: number;
+  /** Pull with the Git plugin when Obsidian opens. */
+  pullOnOpen: boolean;
+  /** After Publish: commit, push and watch the deploy. */
+  pushAfterPublish: boolean;
+  /** owner/name on GitHub; empty: read from .git/config. */
+  githubRepo: string;
+  /** Only needed if the repo is private (read-only Actions access is enough). */
+  githubToken: string;
 }
 
-const DEFAULTS: Settings = { siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85 };
+const DEFAULTS: Settings = {
+  siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85,
+  pullOnOpen: true, pushAfterPublish: true, githubRepo: "", githubToken: "",
+};
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 
 /** A photo the modal works with: new from the phone (has data) or already in the post's folder. */
@@ -49,20 +64,41 @@ export default class SitePlugin extends Plugin {
   settings: Settings = DEFAULTS;
   /** The post last open in an editor, for the preview to fall back on. */
   lastPost: TFile | null = null;
+  /** The site owner's name, for blocks that sign things (receipts, comments …). */
+  author = "";
   private known: Set<string> | null = null;
+  private fonts: Promise<string> | null = null;
+  deploy!: DeployWatch;
 
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
     this.addSettingTab(new SiteSettings(this.app, this));
     this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo), (view, at) => this.editAt(view, at)));
+    // The preview follows the cursor.
+    const follow = debounce((file: TFile, line: number) => {
+      for (const l of this.app.workspace.getLeavesOfType(PREVIEW)) (l.view as PreviewView).follow(file, line);
+    }, 250, true);
+    this.registerEditorExtension(EditorView.updateListener.of(u => {
+      if (!u.selectionSet && !u.docChanged) return;
+      const file = u.state.field(editorInfoField, false)?.file;
+      if (file && this.app.workspace.getLeavesOfType(PREVIEW).length) follow(file, u.state.doc.lineAt(u.state.selection.main.head).number - 1);
+    }));
     this.registerEditorSuggest(new ShortcodeSuggest(this));
     this.registerView(PREVIEW, leaf => new PreviewView(leaf, this));
+    this.registerView(DASHBOARD, leaf => new DashboardView(leaf, this));
+    this.deploy = new DeployWatch(this.addStatusBarItem(), () => this.repo(), () => this.settings.githubToken, id => this.registerInterval(id));
+    void this.readProfile();
+    this.app.workspace.onLayoutReady(() => {
+      // A moment for the Git plugin to load first.
+      if (this.settings.pullOnOpen) window.setTimeout(() => runGit(this.app, "pull", true), 3000);
+    });
     this.registerEvent(this.app.workspace.on("active-leaf-change", leaf => {
       if (leaf?.view instanceof MarkdownView && this.post(leaf.view.file)) this.lastPost = leaf.view.file;
     }));
 
     const actions: Action[] = [
-      { id: "new-post", name: "New post", icon: "file-plus", run: () => new NewPostModal(this).open() },
+      { id: "new-post", name: "New post", icon: "file-plus", run: () => this.newPost() },
+      { id: "dashboard", name: "All posts (drafts and published)", icon: "layout-list", run: () => DashboardView.open(this) },
       { id: "add-photos", name: "Add photos from the phone", icon: "image-plus", editor: true, run: e => this.addPhotos(e) },
       { id: "use-photos", name: "Use photos already in the post's folder", icon: "images", editor: true, run: e => this.usePhotos(e) },
       { id: "moment", name: "Add a moment (trip stop)", icon: "map-pin", editor: true, run: e => this.addMoment(e) },
@@ -74,8 +110,12 @@ export default class SitePlugin extends Plugin {
       { id: "cover", name: "Choose the cover photo", icon: "image", editor: true, run: () => this.chooseCover() },
       { id: "pinned", name: "Pin or unpin this post", icon: "pin", editor: true, run: () => this.togglePinned() },
       { id: "updated", name: "Mark as updated today", icon: "calendar-check", editor: true, run: () => this.markUpdated() },
+      { id: "translate", name: "Make or open the translation (বাংলা ⇄ English)", icon: "languages", editor: true, run: () => this.translation() },
+      { id: "share", name: "How it looks when shared (Facebook, WhatsApp)", icon: "share-2", editor: true, run: () => this.shareCard() },
       { id: "publish", name: "Check and publish (remove Draft)", icon: "send", editor: true, run: () => this.checkPost(true) },
-      { id: "push", name: "Commit and push (Obsidian Git)", icon: "upload-cloud", run: () => this.push() },
+      { id: "push", name: "Commit and push (Git)", icon: "upload-cloud", run: () => this.push() },
+      { id: "pull", name: "Pull the latest (Git)", icon: "download-cloud", run: () => runGit(this.app, "pull") },
+      { id: "deploy", name: "Check the deploy on GitHub", icon: "activity", run: () => this.deploy.watch(Date.now() - 30 * 60_000) },
     ];
 
     for (const a of actions) {
@@ -85,6 +125,7 @@ export default class SitePlugin extends Plugin {
     this.addCommand({ id: "menu", name: "All post tools", icon: "pen-line", callback: () => this.openMenu(actions) });
     this.addRibbonIcon("pen-line", "Post tools", () => this.openMenu(actions));
     this.addRibbonIcon("eye", "Site preview", () => PreviewView.open(this, this.app.workspace.getActiveFile() ?? this.lastPost));
+    this.addRibbonIcon("layout-list", "All posts", () => DashboardView.open(this));
 
     // Long-press (phone) or right click in the editor.
     this.registerEvent(this.app.workspace.on("editor-menu", (menu: Menu, editor: Editor) => {
@@ -265,7 +306,153 @@ export default class SitePlugin extends Plugin {
 
   async publishNow(post: Post) {
     await this.app.fileManager.processFrontMatter(post.file, f => { delete f.Draft; });
-    new Notice("Draft removed. Commit and push to put it on the site.");
+    if (!this.settings.pushAfterPublish) return new Notice("Draft removed. Commit and push to put it on the site.");
+    new Notice("Draft removed. Pushing it to the site…");
+    // Let the file save before the Git plugin looks at it.
+    window.setTimeout(() => this.push(this.postUrl(post)), 1500);
+  }
+
+  newPost() { new NewPostModal(this).open(); }
+
+  // ------------------------------------------------------------------ the site
+  private async readProfile() {
+    try {
+      const p = parseYaml(await this.app.vault.adapter.read(this.path("data/profile.yml"))) ?? {};
+      this.author = String(p.name ?? "");
+      this.brand = String(p.wordmark || String(p.shortName ?? "").toLowerCase());
+    } catch { /* no profile: blocks go unsigned */ }
+    try {
+      this.host = /^Host:\s*(\S+)/m.exec(await this.app.vault.adapter.read(this.path("settings.yml")))?.[1] ?? "";
+    } catch { /* no settings.yml */ }
+  }
+  brand = "";
+  host = "";
+
+  /** The post's address on the live site. */
+  postUrl(post: Post): string | undefined {
+    if (!this.host || !post.section) return undefined;
+    return `https://${this.host}/${post.lang === "bn" ? "bn/" : ""}${post.section}/${post.file.basename}`;
+  }
+
+  async repo(): Promise<string | null> {
+    return this.settings.githubRepo.trim() || (await repoFromGit(this.app, this.settings.siteRoot));
+  }
+
+  /** The site's @font-face rules, with the fonts inside as data: URLs (an iframe can't always load them from the vault). */
+  siteFonts(): Promise<string> {
+    return (this.fonts ??= (async () => {
+      const read = async (p: string) => ((await this.app.vault.adapter.exists(p)) ? this.app.vault.adapter.read(p) : "");
+      let css = await read(this.path("input/css/fonts.css"));
+      for (const f of new Set([...css.matchAll(/url\((["']?)\/fonts\/([^)"']+)\1\)/g)].map(m => m[2]))) {
+        const file = this.path(`input/fonts/${f}`);
+        if (!(await this.app.vault.adapter.exists(file))) continue;
+        const data = arrayBufferToBase64(await this.app.vault.adapter.readBinary(file));
+        css = css.split(`/fonts/${f}`).join(`data:font/woff2;base64,${data}`);
+      }
+      return css;
+    })());
+  }
+
+  /** The site's icon sprite (an svg of <symbol>s). */
+  async siteIcons(): Promise<string> {
+    const p = this.path("input/_partials/_Icons.cshtml");
+    return (await this.app.vault.adapter.exists(p)) ? (await this.app.vault.adapter.read(p)).replace(/@\*[\s\S]*?\*@/g, "") : "";
+  }
+
+  /** Puts the cursor on a line of a note (from a double-tap in the preview). */
+  async jumpTo(file: TFile, line: number) {
+    const leaf = this.app.workspace.getLeavesOfType("markdown").find(l => (l.view as MarkdownView).file === file)
+      ?? this.app.workspace.getLeaf(false);
+    if ((leaf.view as MarkdownView).file !== file) await leaf.openFile(file);
+    this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    const editor = (leaf.view as MarkdownView).editor;
+    const pos = { line: Math.min(line, editor.lastLine()), ch: 0 };
+    editor.setCursor(pos);
+    editor.scrollIntoView({ from: pos, to: pos }, true);
+    editor.focus();
+  }
+
+  // ------------------------------------------------------------------ translation
+  /** The same post in the other language: opened beside this one, made first if there isn't one. */
+  async translation() {
+    const post = this.needPost();
+    if (!post) return;
+    if (!["tech", "life"].includes(post.section)) return new Notice("Only tech and life posts have translations.");
+    const other: Lang = post.lang === "bn" ? "en" : "bn";
+    const path = this.path(`input/${other === "bn" ? "bn/" : ""}${post.section}/${post.file.basename}.md`);
+    let file = this.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof TFile)) {
+      const text = await this.app.vault.read(post.file);
+      const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
+      let fm: Record<string, unknown> = {};
+      try { fm = m ? parseYaml(m[1]) ?? {} : {}; } catch { return new Notice("The front matter has a mistake in it: fix it first."); }
+      const key = String(fm.Translation ?? post.file.basename);
+      // Same photos (the folder is shared), same facts; the words are left to be translated.
+      const keep = ["Title", "Description", "Published", "Topic", "Tags", "CoverPhoto", "CoverAlt", "PilePhotos", "Place", "When", "Series"];
+      const lines = ["---"];
+      for (const k of keep) if (fm[k] !== undefined) lines.push(yamlLine(k, fm[k]));
+      lines.push(`Photos: ${post.folder}`, `Translation: ${key}`, "Draft: true", "---", "");
+      const body = m ? text.slice(m[0].length) : text;
+      await this.ensureFolder(path.slice(0, path.lastIndexOf("/")));
+      file = await this.app.vault.create(path, lines.join("\n") + "\n" + body);
+      await this.app.fileManager.processFrontMatter(post.file, f => {
+        f.Translation = key;
+        if (!f.Photos) f.Photos = post.folder;
+      });
+      new Notice(`Made ${path} as a draft, with the same photos. Translate the words, the photos stay.`);
+    }
+    const open = this.app.workspace.getLeavesOfType("markdown").find(l => (l.view as MarkdownView).file === file);
+    if (open) return this.app.workspace.revealLeaf(open);
+    const leaf = this.app.workspace.getLeaf("split", "vertical");
+    await leaf.openFile(file as TFile);
+  }
+
+  // ------------------------------------------------------------------ share card
+  async shareCard() {
+    const post = this.needPost();
+    if (!post) return;
+    const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
+    const text = await this.app.vault.read(post.file);
+    const bn = post.lang === "bn";
+    const strings = await this.strings(post.lang);
+    const topics = await this.yaml("data/topics.yml");
+    const topic = (topics?.[post.section] as Topic[] | undefined)?.find(t => t.key === fm.Topic);
+    const section = String(strings[`sec.${post.section}`] ?? post.section).toLowerCase();
+    const label = topic ? `${section} · ${bn && topic.nameBn ? topic.nameBn : topic.name}` : section;
+    const published = fm.Published ? new Date(String(fm.Published)) : new Date();
+    const month = String(strings[`month.${published.getMonth() + 1}`] ?? published.toLocaleString("en", { month: "long" }));
+    const meta = String(strings["date.monthYear"] ?? "{month} {year}").replace("{month}", month).replace("{year}", digits(published.getFullYear(), post.lang));
+    // The pile: PilePhotos, else the cover and then the photos in page order, at most three.
+    const names: string[] = Array.isArray(fm.PilePhotos) && fm.PilePhotos.length ? fm.PilePhotos.map(String)
+      : [...(fm.CoverPhoto ? [String(fm.CoverPhoto)] : []), ...photosNamed(text)].filter((v, i, a) => a.indexOf(v) === i);
+    const photos = names.map(n => this.photoUrl(post.file, n)).filter((u): u is string => !!u).slice(0, 3);
+    const built = this.path(`output/og/${post.lang === "bn" ? "bn/" : ""}${post.section}/${post.file.basename}.png`);
+    const theme = await this.yaml("data/theme.yml");
+    const card: Card = {
+      title: String(fm.Title ?? post.file.basename),
+      description: String(fm.Description ?? ""),
+      lang: post.lang,
+      label,
+      accent: accentOf(theme, post.section),
+      warm: post.section === "life",
+      meta,
+      photos,
+      caption: String(fm.Place ?? ""),
+      icon: post.section === "tech" ? "d-terminal" : "d-coffee",
+      brand: this.brand || "hasib",
+      host: this.host,
+      built: (await this.app.vault.adapter.exists(built)) ? this.app.vault.adapter.getResourcePath(built) : null,
+      url: this.postUrl(post) ?? "",
+    };
+    new ShareModal(this.app, sharePage(card, await this.siteFonts(), await this.siteIcons())).open();
+  }
+
+  private async yaml(p: string): Promise<Record<string, unknown> | null> {
+    try { return parseYaml(await this.app.vault.adapter.read(this.path(p))) ?? null; } catch { return null; }
+  }
+
+  private async strings(lang: Lang): Promise<Record<string, unknown>> {
+    return (await this.yaml(`data/strings/${lang}.yml`)) ?? {};
   }
 
   // ------------------------------------------------------------------ editing what's there
@@ -325,12 +512,38 @@ export default class SitePlugin extends Plugin {
     ]).open();
   }
 
-  push() {
-    const commands = (this.app as unknown as { commands: { commands: Record<string, unknown>; executeCommandById(id: string): boolean } }).commands;
-    const id = ["obsidian-git:push", "obsidian-git:commit-push-specified-message"].find(c => c in commands.commands);
-    if (!id) return new Notice("Install and set up the Obsidian Git plugin first.");
-    commands.executeCommandById(id);
+  /** Commit and push with the Git plugin, then watch the deploy; `then` is opened from the status bar once it's live. */
+  push(then?: string) {
+    const since = Date.now();
+    if (runGit(this.app, "sync")) void this.deploy.watch(since, then);
   }
+}
+
+/** A front matter line, written the way the site's posts write them. */
+function yamlLine(k: string, v: unknown): string {
+  if (Array.isArray(v)) return `${k}: [${v.map(x => String(x)).join(", ")}]`;
+  if (v instanceof Date) return `${k}: ${iso(v)}`;
+  if (typeof v === "string") return /^[\w./-]+$/.test(v) && !/^(true|false|null|yes|no)$/i.test(v) ? `${k}: ${v}` : `${k}: ${q(v)}`;
+  return `${k}: ${String(v)}`;
+}
+
+/** The section's colour in the light theme, as the social card uses it. */
+function accentOf(theme: Record<string, unknown> | null, section: string): string {
+  const fallback = section === "tech" ? "#2652b8" : section === "life" ? "#b5533c" : "#2652b8";
+  const find = (o: unknown): string | null => {
+    if (!o || typeof o !== "object") return null;
+    for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+      if (k === section) {
+        if (typeof v === "string" && v.startsWith("#")) return v;
+        const light = (v as Record<string, unknown>)?.light;
+        if (typeof light === "string") return light;
+      }
+      const deeper = find(v);
+      if (deeper) return deeper;
+    }
+    return null;
+  };
+  return find(theme) ?? fallback;
 }
 
 interface Action { id: string; name: string; icon: string; editor?: boolean; run: (e: Editor) => unknown }
@@ -755,6 +968,19 @@ class CheckModal extends Modal {
 
 interface Topic { key: string; name: string; nameBn?: string }
 
+/** The card and the platforms' previews, in a frame of their own (so the site's fonts are in it). */
+class ShareModal extends Modal {
+  constructor(app: App, private html: string) { super(app); }
+  onOpen() {
+    this.setTitle("When it's shared");
+    this.modalEl.addClass("hs-modal", "hs-share");
+    const frame = this.contentEl.createEl("iframe", { cls: "hs-share-frame" });
+    frame.setAttr("sandbox", "allow-scripts");
+    frame.srcdoc = this.html;
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 class NewPostModal extends Modal {
   private lang: Lang;
   private section = "life";
@@ -764,6 +990,7 @@ class NewPostModal extends Modal {
   private description = "";
   private topic = "";
   private tags = "";
+  private kind = "blank";
   private topics: Record<string, Topic[]> = {};
 
   constructor(private plugin: SitePlugin) {
@@ -786,6 +1013,13 @@ class NewPostModal extends Modal {
     el.empty();
     new Setting(el).setName("Language").addDropdown(d => d.addOptions({ bn: "বাংলা", en: "English" }).setValue(this.lang).onChange(v => { this.lang = v as Lang; this.draw(); }));
     new Setting(el).setName("Section").addDropdown(d => d.addOptions({ life: "Life", tech: "Tech" }).setValue(this.section).onChange(v => { this.section = v; this.topic = ""; this.draw(); }));
+    new Setting(el).setName("Kind").setDesc(KINDS.find(k => k.id === this.kind)?.hint ?? "")
+      .addDropdown(d => d.addOptions(Object.fromEntries(KINDS.map(k => [k.id, k.name]))).setValue(this.kind).onChange(v => {
+        this.kind = v;
+        const k = KINDS.find(x => x.id === v);
+        if (k?.section) this.section = k.section;
+        this.draw();
+      }));
     let slugInput: { setValue(v: string): unknown } | undefined;
     new Setting(el).setName("Title").addText(t => t.setValue(this.title).onChange(v => {
       this.title = v;
@@ -819,16 +1053,19 @@ class NewPostModal extends Modal {
       `Published: ${iso(new Date())}`,
       this.topic ? `Topic: ${this.topic}` : "",
       tags.length ? `Tags: [${tags.join(", ")}]` : "",
+      ...(this.kind === "trip" ? ["Place: \"\"", "When: \"\""] : []),
       "Draft: true",
       "---",
     ].filter(Boolean).join("\n") + "\n\n";
+    const body = template(this.kind, this.lang);
+    const mark = body.indexOf(CURSOR);
     await this.plugin.ensureFolder(dir);
-    const file = await this.app.vault.create(path, fm);
+    const file = await this.app.vault.create(path, fm + body.replace(CURSOR, ""));
     this.close();
     const leaf = this.app.workspace.getLeaf(false);
     await leaf.openFile(file);
     const editor = this.app.workspace.getActiveViewOfType(MarkdownView)?.editor;
-    editor?.setCursor(editor.lastLine(), 0);
+    if (editor) editor.setCursor(mark >= 0 ? editor.offsetToPos(fm.length + mark) : { line: editor.lastLine(), ch: 0 });
     new Notice("Created as a draft. Photos go into photos/" + slug + "/");
   }
 
@@ -849,5 +1086,15 @@ class SiteSettings extends PluginSettingTab {
       .addText(t => t.setValue(String(s.maxSize)).onChange(v => { const n = parseInt(v); if (n >= 800) { s.maxSize = n; save(); } }));
     new Setting(el).setName("JPEG quality").setDesc("0.5 to 1. 0.85 looks the same and is a third of the size.")
       .addSlider(sl => sl.setLimits(0.5, 1, 0.05).setValue(s.quality).setDynamicTooltip().onChange(v => { s.quality = v; save(); }));
+
+    new Setting(el).setName("Git and the deploy").setHeading();
+    new Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.")
+      .addToggle(t => t.setValue(s.pullOnOpen).onChange(v => { s.pullOnOpen = v; save(); }));
+    new Setting(el).setName("Push after Publish").setDesc("Publish also commits, pushes and shows the deploy in the status bar.")
+      .addToggle(t => t.setValue(s.pushAfterPublish).onChange(v => { s.pushAfterPublish = v; save(); }));
+    new Setting(el).setName("GitHub repo").setDesc("owner/name. Empty: read from the vault's .git/config.")
+      .addText(t => t.setPlaceholder("SMHasibHasnain/portfolio").setValue(s.githubRepo).onChange(v => { s.githubRepo = v.trim(); save(); }));
+    new Setting(el).setName("GitHub token").setDesc("Only if the repo is private: a fine-grained token with Actions: read. Kept on this device (data.json is not committed).")
+      .addText(t => { t.inputEl.type = "password"; t.setValue(s.githubToken).onChange(v => { s.githubToken = v.trim(); save(); }); });
   }
 }

@@ -25,7 +25,7 @@ __export(main_exports, {
   default: () => SitePlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian4 = require("obsidian");
+var import_obsidian6 = require("obsidian");
 
 // src/catalog.ts
 var NONE = "";
@@ -239,8 +239,8 @@ function get(args, key, position = -1) {
 }
 function photoLines(content) {
   return (content ?? "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
-    const [file, alt = "", note = ""] = splitPipe(l, 3);
-    return { file, alt, note };
+    const [file, alt = "", note2 = ""] = splitPipe(l, 3);
+    return { file, alt, note: note2 };
   });
 }
 function splitPipe(s, max) {
@@ -350,10 +350,10 @@ function check(fm, body, folderFiles, known, isPost = true) {
       }
     }
   }
-  const cover = String(fm.CoverPhoto ?? "");
-  if (cover) need(cover, "CoverPhoto");
+  const cover2 = String(fm.CoverPhoto ?? "");
+  if (cover2) need(cover2, "CoverPhoto");
   for (const p of Array.isArray(fm.PilePhotos) ? fm.PilePhotos.map(String) : []) need(p, "PilePhotos");
-  if (!cover && folderFiles.length) out.push({ level: "warn", text: "No cover photo: the lists and share card will use the first photo in the post.", cover: true });
+  if (!cover2 && folderFiles.length) out.push({ level: "warn", text: "No cover photo: the lists and share card will use the first photo in the post.", cover: true });
   for (const f of folderFiles) if (!used.has(f)) out.push({ level: "warn", text: `"${f}" is in the folder but not in the post. It still goes into the repo.`, unused: f });
   return out;
 }
@@ -744,7 +744,7 @@ function cleanUrl(href) {
   }
   return href;
 }
-function splitCells(tableRow, count) {
+function splitCells(tableRow, count2) {
   const row = tableRow.replace(other.findPipe, (match, offset, str) => {
     let escaped = false;
     let curr = offset;
@@ -762,11 +762,11 @@ function splitCells(tableRow, count) {
   if (cells.length > 0 && !cells.at(-1)?.trim()) {
     cells.pop();
   }
-  if (count) {
-    if (cells.length > count) {
-      cells.splice(count);
+  if (count2) {
+    if (cells.length > count2) {
+      cells.splice(count2);
     } else {
-      while (cells.length < count) cells.push("");
+      while (cells.length < count2) cells.push("");
     }
   }
   for (; i < cells.length; i++) {
@@ -814,9 +814,9 @@ function findClosingBracket(str, b) {
   }
   return -1;
 }
-function outputLink(cap, link2, raw, lexer2, rules) {
-  const href = link2.href;
-  const title = link2.title || null;
+function outputLink(cap, link22, raw, lexer2, rules) {
+  const href = link22.href;
+  const title = link22.title || null;
   const text2 = cap[1].replace(rules.other.outputLinkReplace, "$1");
   lexer2.state.inLink = true;
   const token = {
@@ -991,7 +991,7 @@ ${currentText}` : currentText;
     if (cap) {
       let bull = cap[1].trim();
       const isordered = bull.length > 1;
-      const list2 = {
+      const list22 = {
         type: "list",
         raw: "",
         ordered: isordered,
@@ -1096,9 +1096,9 @@ ${currentText}` : currentText;
             line = nextLineWithoutTabs.slice(indent);
           }
         }
-        if (!list2.loose) {
+        if (!list22.loose) {
           if (endsWithBlankLine) {
-            list2.loose = true;
+            list22.loose = true;
           } else if (this.rules.other.doubleBlankLine.test(raw)) {
             endsWithBlankLine = true;
           }
@@ -1112,7 +1112,7 @@ ${currentText}` : currentText;
             itemContents = itemContents.replace(this.rules.other.listReplaceTask, "");
           }
         }
-        list2.items.push({
+        list22.items.push({
           type: "list_item",
           raw,
           task: !!istask,
@@ -1121,31 +1121,31 @@ ${currentText}` : currentText;
           text: itemContents,
           tokens: []
         });
-        list2.raw += raw;
+        list22.raw += raw;
       }
-      const lastItem = list2.items.at(-1);
+      const lastItem = list22.items.at(-1);
       if (lastItem) {
         lastItem.raw = lastItem.raw.trimEnd();
         lastItem.text = lastItem.text.trimEnd();
       } else {
         return;
       }
-      list2.raw = list2.raw.trimEnd();
-      for (let i = 0; i < list2.items.length; i++) {
+      list22.raw = list22.raw.trimEnd();
+      for (let i = 0; i < list22.items.length; i++) {
         this.lexer.state.top = false;
-        list2.items[i].tokens = this.lexer.blockTokens(list2.items[i].text, []);
-        if (!list2.loose) {
-          const spacers = list2.items[i].tokens.filter((t) => t.type === "space");
+        list22.items[i].tokens = this.lexer.blockTokens(list22.items[i].text, []);
+        if (!list22.loose) {
+          const spacers = list22.items[i].tokens.filter((t) => t.type === "space");
           const hasMultipleLineBreaks = spacers.length > 0 && spacers.some((t) => this.rules.other.anyLine.test(t.raw));
-          list2.loose = hasMultipleLineBreaks;
+          list22.loose = hasMultipleLineBreaks;
         }
       }
-      if (list2.loose) {
-        for (let i = 0; i < list2.items.length; i++) {
-          list2.items[i].loose = true;
+      if (list22.loose) {
+        for (let i = 0; i < list22.items.length; i++) {
+          list22.items[i].loose = true;
         }
       }
-      return list2;
+      return list22;
     }
   }
   html(src) {
@@ -1324,10 +1324,10 @@ ${currentText}` : currentText;
       let href = cap[2];
       let title = "";
       if (this.options.pedantic) {
-        const link2 = this.rules.other.pedanticHrefTitle.exec(href);
-        if (link2) {
-          href = link2[1];
-          title = link2[3];
+        const link22 = this.rules.other.pedanticHrefTitle.exec(href);
+        if (link22) {
+          href = link22[1];
+          title = link22[3];
         }
       } else {
         title = cap[3] ? cap[3].slice(1, -1) : "";
@@ -1350,8 +1350,8 @@ ${currentText}` : currentText;
     let cap;
     if ((cap = this.rules.inline.reflink.exec(src)) || (cap = this.rules.inline.nolink.exec(src))) {
       const linkString = (cap[2] || cap[1]).replace(this.rules.other.multipleSpaceGlobal, " ");
-      const link2 = links[linkString.toLowerCase()];
-      if (!link2) {
+      const link22 = links[linkString.toLowerCase()];
+      if (!link22) {
         const text2 = cap[0].charAt(0);
         return {
           type: "text",
@@ -1359,7 +1359,7 @@ ${currentText}` : currentText;
           text: text2
         };
       }
-      return outputLink(cap, link2, cap[0], this.lexer, this.rules);
+      return outputLink(cap, link22, cap[0], this.lexer, this.rules);
     }
   }
   emStrong(src, maskedSrc, prevChar = "") {
@@ -1897,11 +1897,11 @@ var _Renderer = class {
   }
   code({ text: text2, lang, escaped }) {
     const langString = (lang || "").match(other.notSpaceStart)?.[0];
-    const code = text2.replace(other.endingNewline, "") + "\n";
+    const code2 = text2.replace(other.endingNewline, "") + "\n";
     if (!langString) {
-      return "<pre><code>" + (escaped ? code : escape2(code, true)) + "</code></pre>\n";
+      return "<pre><code>" + (escaped ? code2 : escape2(code2, true)) + "</code></pre>\n";
     }
-    return '<pre><code class="language-' + escape2(langString) + '">' + (escaped ? code : escape2(code, true)) + "</code></pre>\n";
+    return '<pre><code class="language-' + escape2(langString) + '">' + (escaped ? code2 : escape2(code2, true)) + "</code></pre>\n";
   }
   blockquote({ tokens }) {
     const body = this.parser.parse(tokens);
@@ -2616,6 +2616,587 @@ var parseInline = marked.parseInline;
 var parser = _Parser.parse;
 var lexer = _Lexer.lex;
 
+// src/blocks.ts
+var esc = (s) => (s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var num = (v) => String(Number(v.toFixed(2)));
+var icon = (id, cls = "i") => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+var link2 = (href, inner, cls) => href ? `<a href="${esc(href)}"${cls ? ` class="${cls}"` : ""}>${inner}</a>` : inner;
+function dedent(s) {
+  const lines2 = s.replace(/\r/g, "").split("\n");
+  const indent = Math.min(...lines2.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length), 999);
+  return lines2.map((l) => l.length >= indent ? l.slice(indent) : l.trimStart()).join("\n");
+}
+function trim(s) {
+  const lines2 = s.replace(/\r/g, "").split("\n");
+  while (lines2.length && !lines2[0].trim()) lines2.shift();
+  while (lines2.length && !lines2[lines2.length - 1].trim()) lines2.pop();
+  return dedent(lines2.join("\n"));
+}
+var prose = (md2) => md2 && md2.trim() ? marked.parse(dedent(md2), { async: false, gfm: true }).trim() : "";
+function inline2(md2) {
+  const html2 = prose(md2);
+  return html2.startsWith("<p>") && html2.endsWith("</p>") && html2.indexOf("<p>", 1) < 0 ? html2.slice(3, -4) : html2;
+}
+var nonEmpty = (c) => c.replace(/\r/g, "").split("\n").map((l) => l.trimEnd()).filter((l) => l.trim());
+var FACT = /^\s*([^:\n]{1,40}?)\s*:\s+(.*)$/;
+var facts = (c) => nonEmpty(c).map((l) => {
+  const m = FACT.exec(l);
+  return m ? [m[1].trim(), m[2].trim()] : ["", l.trim()];
+});
+var looksLikeFacts = (c) => {
+  const l = nonEmpty(c);
+  return l.length > 0 && l.every((x) => FACT.test(x) && !x.trimStart().startsWith("- "));
+};
+var dl = (f, cls = "facts") => `<dl class="${cls}">` + f.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline2(v)}</dd></div>`).join("") + "</dl>";
+var code = (text2, lang = "plaintext") => `<pre class="blk-code"><code class="language-${esc(lang)}">${esc(trim(text2))}</code></pre>`;
+var list2 = (a, key) => (get(a, key) ?? "").split(";").map((s) => s.trim()).filter(Boolean);
+var tryNum = (s) => {
+  const v = parseFloat(s.replace(/,/g, "").replace(/[%x×]+$/, "").trim());
+  return isNaN(v) ? null : v;
+};
+var numArg = (a, key) => {
+  const v = get(a, key);
+  return v === void 0 ? null : tryNum(v);
+};
+var heads = (c) => sections(c).filter((s) => s.head !== null);
+function hash(s) {
+  let h = 23;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0;
+  return Math.abs(h);
+}
+var hue = (t) => hash(t) % 360;
+function facade(kind2, title, ratio, poster, label, caption, via, x) {
+  return `<div class="blk blk-embed embed--${kind2}" style="--ratio:${esc(ratio)}"><div class="embed-stage">${poster}<a class="embed-go" href="#"><span class="embed-play" aria-hidden="true">${icon("i-play")}</span><span class="embed-label">${esc(label)}</span></a></div><p class="embed-cap">${caption ? `<span>${inline2(caption)}</span>` : ""}<span class="embed-via">${esc(x.T("block.embed-loads-from").replace("{via}", via))} \xB7 <a href="#">${esc(x.T("block.open"))}</a></span></p></div>`;
+}
+function cover(image, title, sub, cls, alt = "") {
+  return !image ? `<div class="${cls} md-standin" style="--h:${hue(title)}" aria-hidden="true"><span class="md-standin-t">${esc(title)}</span>${sub ? `<span class="md-standin-s">${esc(sub)}</span>` : ""}</div>` : `<img class="${cls}" src="${esc(image)}" alt="${esc(alt || title)}" loading="lazy">`;
+}
+function stars(rating, x) {
+  if (!rating) return "";
+  const p = rating.split("/");
+  const v = tryNum(p[0]);
+  if (v === null) return "";
+  const o = p.length > 1 ? tryNum(p[1]) : null;
+  const five = Math.round(v / (o && o > 0 ? o : 5) * 5 * 2) / 2;
+  let s = `<span class="md-stars" role="img" aria-label="${esc(rating)} ${x.T("block.stars")}">`;
+  for (let i = 1; i <= 5; i++) s += five >= i ? `<i class="on">\u2605</i>` : five >= i - 0.5 ? `<i class="half">\u2605</i>` : "<i>\u2605</i>";
+  return s + "</span>";
+}
+var meta = (...bits) => bits.filter((b) => b && b.trim()).map((b) => `<span>${esc(b)}</span>`).join(`<span class="md-dot" aria-hidden="true">\xB7</span>`);
+var note = (c) => c.trim() ? `<div class="md-note blk-prose">${prose(c)}</div>` : "";
+var PLATFORMS = {
+  x: ["x", "X", "b-x", "micro"],
+  twitter: ["x", "X", "b-x", "micro"],
+  threads: ["threads", "Threads", "b-threads", "micro"],
+  bluesky: ["bluesky", "Bluesky", "b-bluesky", "micro"],
+  mastodon: ["mastodon", "Mastodon", "b-mastodon", "micro"],
+  facebook: ["facebook", "Facebook", "b-facebook", "feed"],
+  linkedin: ["linkedin", "LinkedIn", "b-linkedin", "feed"],
+  reddit: ["reddit", "Reddit", "b-reddit", "reddit"],
+  instagram: ["instagram", "Instagram", "b-instagram", "photo"],
+  youtube: ["youtube", "YouTube", "b-youtube", "thread"],
+  github: ["github", "GitHub", "b-github", "thread"],
+  hackernews: ["hackernews", "Hacker News", "b-ycombinator", "thread"],
+  devto: ["devto", "DEV", "b-devdotto", "thread"],
+  discord: ["discord", "Discord", "b-discord", "thread"],
+  stackoverflow: ["stackoverflow", "Stack Overflow", "b-stackoverflow", "thread"],
+  blog: ["blog", "", "i-chat", "thread"]
+};
+var platform = (k) => {
+  const [key, name, ic, layout] = PLATFORMS[(k ?? "blog").toLowerCase()] ?? PLATFORMS.blog;
+  return { key, name, icon: ic, layout };
+};
+var avatar = (img, name, cls = "so-avatar") => !img ? `<span class="${cls} so-avatar--letter" style="--h:${hue(name)}" aria-hidden="true">${esc(name ? name[0].toUpperCase() : "?")}</span>` : `<img class="${cls}" src="${esc(img)}" alt="" loading="lazy">`;
+function count(v) {
+  if (!v) return esc(v);
+  const n = Number(v);
+  if (isNaN(n)) return esc(v);
+  return n >= 1e6 ? num(Math.round(n / 1e5) / 10) + "M" : n >= 1e4 ? num(Math.round(n / 1e3)) + "K" : n >= 1e3 ? num(Math.round(n / 100) / 10) + "K" : num(n);
+}
+var stat = (ic, v, label) => !v ? "" : `<span class="so-stat" title="${esc(label)}">${icon(ic)}<span>${count(v)}</span><span class="sr"> ${esc(label)}</span></span>`;
+var verified = (on, label) => on ? `<svg class="so-check" viewBox="0 0 24 24" aria-label="${esc(label)}"><path d="M12 2l2.4 2.1 3.2-.4.9 3.1 2.9 1.5-1 3.1 1 3.1-2.9 1.5-.9 3.1-3.2-.4L12 22l-2.4-2.1-3.2.4-.9-3.1-2.9-1.5 1-3.1-1-3.1 2.9-1.5.9-3.1 3.2.4z"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2"/></svg>` : "";
+var LANG_COLOR = {
+  "c#": "#178600",
+  typescript: "#3178c6",
+  javascript: "#f1e05a",
+  python: "#3572A5",
+  go: "#00ADD8",
+  rust: "#dea584",
+  java: "#b07219",
+  php: "#4F5D95",
+  html: "#e34c26",
+  css: "#563d7c",
+  "jupyter notebook": "#DA5B0B"
+};
+function renderBlock(name, a, content, x) {
+  const c = content ?? "";
+  const T = x.T;
+  switch (name) {
+    // ---- embeds
+    case "yt": {
+      const raw = get(a, "id", 0) ?? get(a, "url") ?? "";
+      const m = /(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})|^([\w-]{11})$/.exec(raw);
+      const id = m ? m[1] ?? m[2] : raw;
+      const title = get(a, "title") ?? T("block.youtube-video");
+      return facade("youtube", title, get(a, "ratio") ?? "16 / 9", `<img class="embed-poster" src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="" loading="lazy">`, title, get(a, "caption"), "YouTube", x);
+    }
+    case "spotify": {
+      const url = get(a, "url", 0) ?? "";
+      const m = /open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist|episode|show)\/(\w+)/.exec(url);
+      const kind2 = m ? m[1] : "track";
+      const title = get(a, "title") ?? "Spotify";
+      const poster = `<div class="embed-poster spotify-poster" aria-hidden="true">${icon("b-spotify", "m")}<span class="sp-text"><b>${esc(title)}</b><span>${esc(get(a, "artist") ?? kind2)}</span></span></div>`;
+      return facade("spotify", title, get(a, "ratio") ?? (kind2 === "track" || kind2 === "episode" ? "5 / 1" : "5 / 3"), poster, title, get(a, "caption"), "Spotify", x);
+    }
+    case "map": {
+      const title = get(a, "title") ?? get(a, "q", 0) ?? "Map";
+      const via = numArg(a, "lat") !== null && numArg(a, "lon") !== null ? "OpenStreetMap" : "Google Maps";
+      return facade("map", title, get(a, "ratio") ?? "16 / 9", `<div class="embed-poster map-poster" aria-hidden="true"><span class="map-pin">${icon("i-pin")}</span></div>`, title, get(a, "caption"), via, x);
+    }
+    case "pen": {
+      const title = get(a, "title") ?? "CodePen";
+      return facade("codepen", title, get(a, "ratio") ?? "16 / 10", `<div class="embed-poster code-poster" aria-hidden="true">${icon("b-codepen", "m")}<code>&lt;/&gt;</code></div>`, title, get(a, "caption"), "CodePen", x);
+    }
+    case "figma": {
+      const title = get(a, "title") ?? "Figma";
+      return facade("figma", title, get(a, "ratio") ?? "16 / 10", `<div class="embed-poster figma-poster" aria-hidden="true">${icon("b-figma", "m")}</div>`, title, get(a, "caption"), "Figma", x);
+    }
+    case "frame": {
+      const src = get(a, "src", 0) ?? "";
+      let host = src;
+      try {
+        host = new URL(src).host;
+      } catch {
+      }
+      const title = get(a, "title") ?? src;
+      return facade("frame", title, get(a, "ratio") ?? "16 / 10", `<div class="embed-poster frame-poster" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><code>${esc(host)}</code></div>`, title, get(a, "caption"), get(a, "via") ?? host, x);
+    }
+    case "video": {
+      const poster = get(a, "poster");
+      return `<div class="blk blk-video"><video src="${esc(get(a, "src", 0))}"${poster ? ` poster="${esc(poster)}"` : ""} controls preload="none"></video>` + (get(a, "caption") ? `<p class="embed-cap"><span>${inline2(get(a, "caption"))}</span></p>` : "") + "</div>";
+    }
+    case "audio": {
+      const title = get(a, "title") ?? T("block.listen");
+      return `<div class="blk blk-audio" style="--h:${hue(title)}"><div class="tape" aria-hidden="true"><i></i><i></i></div><div class="audio-main"><p class="audio-title">${esc(title)}</p>` + (get(a, "by") ? `<p class="md-meta">${esc(get(a, "by"))}</p>` : "") + `<audio controls preload="none"></audio></div></div>`;
+    }
+    case "pdf": {
+      const src = get(a, "src", 0) ?? "";
+      const title = get(a, "title") ?? src.split("/").pop() ?? "";
+      return `<div class="blk blk-pdf"><div class="pdf-bar"><span class="pdf-tag">PDF</span><span class="pdf-title">${esc(title)}</span>` + (get(a, "pages") ? `<span class="pdf-pages">${esc(get(a, "pages"))} ${T("block.pages")}</span>` : "") + `<a class="pdf-dl" href="#">${icon("i-download")}${T("block.download")}</a></div><div class="pdf-view" style="display:grid;place-items:center;min-height:200px;color:var(--ink-3)">${esc(src)}</div></div>`;
+    }
+    case "repo": {
+      const repo = get(a, "repo", 0) ?? "owner/name";
+      const [owner, rname = ""] = repo.split(/\/(.*)/s);
+      const lang = get(a, "lang") ?? "";
+      let s = `<div class="blk blk-repo"><p class="repo-name">${icon("b-github", "m")}<a href="#"><span>${esc(owner)}/</span><b>${esc(rname)}</b></a><span class="repo-vis">${esc(get(a, "visibility") ?? "Public")}</span></p>`;
+      if (c.trim()) s += `<p class="repo-desc">${inline2(c.trim())}</p>`;
+      const topics = list2(a, "topics");
+      if (topics.length) s += `<p class="repo-topics">${topics.map((t) => `<span>${esc(t)}</span>`).join("")}</p>`;
+      s += `<p class="repo-stats">`;
+      if (lang) s += `<span><i class="repo-dot" style="background:${LANG_COLOR[lang.toLowerCase()] ?? "#8f877a"}"></i>${esc(lang)}</span>`;
+      s += stat("i-star", get(a, "stars"), "stars") + stat("i-fork", get(a, "forks"), "forks");
+      if (get(a, "updated")) s += `<span>${T("block.updated")} ${esc(get(a, "updated"))}</span>`;
+      return s + "</p></div>";
+    }
+    case "linkcard": {
+      const url = get(a, "url", 0) ?? "#";
+      let host = url;
+      try {
+        host = new URL(url).host.replace("www.", "");
+      } catch {
+      }
+      const img = get(a, "image") ? `<img class="lc-img" src="${esc(get(a, "image"))}" alt="" loading="lazy">` : `<span class="lc-img lc-img--none" style="--h:${hue(host)}" aria-hidden="true">${icon("i-link")}</span>`;
+      return `<a class="blk blk-linkcard" href="#"><span class="lc-text"><span class="lc-site">${esc(get(a, "site") ?? host)}</span><span class="lc-title">${esc(get(a, "title") ?? host)}</span>` + (c.trim() ? `<span class="lc-desc">${esc(c.trim())}</span>` : "") + `<span class="lc-url">${esc(host)}</span></span>${img}</a>`;
+    }
+    // ---- media
+    case "movie": {
+      const title = get(a, "title", 0) ?? "";
+      const kind2 = get(a, "kind") ?? "film";
+      const kindLabel = kind2 === "series" ? T("block.series") : kind2 === "anime" ? "anime" : kind2 === "documentary" ? T("block.documentary") : kind2 === "short" ? T("block.short-film") : T("block.film");
+      let s = `<div class="blk blk-movie" style="--h:${hue(title)}"><div class="mv-poster-wrap">${cover(get(a, "poster"), title, get(a, "year") ?? "", "mv-poster")}</div>`;
+      s += `<div class="mv-info"><p class="mv-kind"><span class="mv-ticket">${esc(kindLabel)}</span>${get(a, "watched") ? `<span class="mv-watched">${T("block.watched")} ${esc(get(a, "watched"))}</span>` : ""}</p>`;
+      s += `<p class="mv-title">${link2(get(a, "link"), esc(title))}</p><p class="md-meta">${meta(get(a, "year"), get(a, "runtime"), get(a, "genre"), get(a, "seasons"))}</p>`;
+      if (get(a, "director")) s += `<p class="mv-credit"><span>${T("block.directed-by")}</span> ${esc(get(a, "director"))}</p>`;
+      if (get(a, "cast")) s += `<p class="mv-credit"><span>${T("block.with")}</span> ${esc(get(a, "cast"))}</p>`;
+      return s + stars(get(a, "rating"), x) + note(c) + "</div></div>";
+    }
+    case "book": {
+      const title = get(a, "title", 0) ?? "";
+      const status = get(a, "status") ?? "read";
+      const label = status === "reading" ? T("block.reading-now") : status === "want" ? T("block.want-to-read") : status === "dropped" ? T("block.put-down") : T("block.read");
+      let s = `<div class="blk blk-book"><div class="bk-cover-wrap">${cover(get(a, "cover"), title, get(a, "author") ?? "", "bk-cover")}</div><div class="bk-info">`;
+      s += `<p class="bk-status bk-status--${esc(status)}">${esc(label)}</p><p class="bk-title">${link2(get(a, "link"), esc(title))}</p>`;
+      s += `<p class="md-meta">${meta(get(a, "author"), get(a, "year"), get(a, "pages") ? get(a, "pages") + " " + T("block.pages") : void 0)}</p>`;
+      const prog = numArg(a, "progress");
+      if (prog !== null) s += `<p class="bk-progress"><span style="width:${num(Math.min(100, Math.max(0, prog)))}%"></span><em>${num(prog)}%</em></p>`;
+      return s + stars(get(a, "rating"), x) + note(c) + "</div></div>";
+    }
+    case "album": {
+      const title = get(a, "title", 0) ?? "";
+      let s = `<div class="blk blk-album" style="--h:${hue(title)}"><div class="al-deck"><div class="al-vinyl" aria-hidden="true"><span class="al-label"></span></div>${cover(get(a, "cover"), title, get(a, "artist") ?? "", "al-cover")}</div>`;
+      s += `<div class="al-info"><p class="al-now">${T("block.on-repeat")}</p><p class="al-title">${link2(get(a, "link"), esc(title))}</p><p class="md-meta">${meta(get(a, "artist"), get(a, "year"), get(a, "genre"))}</p>`;
+      if (get(a, "track")) s += `<p class="al-track"><span aria-hidden="true">\u266A</span> ${esc(get(a, "track"))}</p>`;
+      return s + note(c) + "</div></div>";
+    }
+    case "podcast": {
+      const show = get(a, "show", 0) ?? "";
+      let s = `<div class="blk blk-podcast" style="--h:${hue(show)}">${cover(get(a, "cover"), show, "", "pc-cover")}<div class="pc-info"><p class="pc-show">${esc(show)}</p><p class="pc-ep">${link2(get(a, "link"), esc(get(a, "episode") ?? ""))}</p><p class="pc-wave" aria-hidden="true">`;
+      const seed = hash(show + (get(a, "episode") ?? ""));
+      for (let i = 0; i < 48; i++) s += `<i style="height:${Math.min(100, 18 + (seed >> i % 24 & 7) * 9 + i * 37 % 19)}%"></i>`;
+      return s + `</p><p class="md-meta">${meta(get(a, "host"), get(a, "length"), get(a, "date"))}</p>` + note(c) + "</div></div>";
+    }
+    case "place": {
+      const name2 = get(a, "name", 0) ?? "";
+      return `<div class="blk blk-postcard" style="--h:${hue(name2)}"><div class="post-front">${cover(get(a, "photo"), name2, get(a, "where") ?? "", "post-photo", get(a, "alt") ?? "")}<span class="post-greet">${esc(T("block.greetings-from"))} <b>${esc(name2)}</b></span></div><div class="post-back"><div class="post-msg blk-prose">${prose(c)}</div><div class="post-addr"><span class="post-stamp" aria-hidden="true">${icon("i-pin")}</span><span class="post-mark" aria-hidden="true">${esc(get(a, "date") ?? "")}</span><p>${link2(get(a, "map"), esc(get(a, "where") ?? name2))}</p></div></div></div>`;
+    }
+    case "certificate": {
+      let s = `<div class="blk blk-cert"><div class="cert-inner"><p class="cert-kicker">${esc(get(a, "kind") ?? T("block.certificate-of-completion"))}</p><p class="cert-title">${esc(get(a, "title", 0) ?? "")}</p><p class="cert-to">${esc(get(a, "to") ?? x.author)}</p>`;
+      s += note(c) + `<div class="cert-foot"><span>${esc(get(a, "issuer") ?? "")}</span><span class="cert-seal" aria-hidden="true">\u2605</span><span>${esc(get(a, "date") ?? "")}</span></div>`;
+      if (get(a, "link")) s += `<p class="cert-verify"><a href="#">${T("block.verify")}${get(a, "id") ? " \xB7 " + esc(get(a, "id")) : ""}</a></p>`;
+      return s + "</div></div>";
+    }
+    case "event": {
+      const name2 = get(a, "name", 0) ?? "";
+      let s = `<div class="blk blk-event" style="--h:${hue(name2)}"><div class="ev-main"><p class="ev-kind">${esc(get(a, "kind") ?? T("block.admit-one"))}</p><p class="ev-name">${link2(get(a, "link"), esc(name2))}</p><p class="md-meta">${meta(get(a, "date"), get(a, "place"))}</p>` + note(c) + `</div><div class="ev-stub">`;
+      if (get(a, "role")) s += `<p><span>${T("block.role")}</span>${esc(get(a, "role"))}</p>`;
+      if (get(a, "result")) s += `<p class="ev-result"><span>${T("block.result")}</span>${esc(get(a, "result"))}</p>`;
+      return s + `<p class="ev-no">\u2116 ${hash(name2) % 9e4 + 1e4}</p></div></div>`;
+    }
+    case "app": {
+      const name2 = get(a, "name", 0) ?? "";
+      const ic = !get(a, "icon") ? `<span class="app-icon app-icon--letter" style="--h:${hue(name2)}" aria-hidden="true">${esc(name2 ? name2[0] : "?")}</span>` : `<img class="app-icon" src="${esc(get(a, "icon"))}" alt="" loading="lazy">`;
+      return `<div class="blk blk-app">${ic}<div class="app-info"><p class="app-name">${esc(name2)}</p><p class="md-meta">${meta(get(a, "platform"), get(a, "category"))}</p>${note(c)}</div>` + (get(a, "link") ? `<a class="app-get" href="#">${esc(get(a, "price") ?? T("block.get"))}</a>` : "") + "</div>";
+    }
+    case "game": {
+      const title = get(a, "title", 0) ?? "";
+      let s = `<div class="blk blk-game" style="--h:${hue(title)}"><div class="gm-cart">${cover(get(a, "cover"), title, get(a, "platform") ?? "", "gm-cover")}</div><div class="gm-info"><p class="gm-press">${T("block.press-start")}</p><p class="gm-title">${link2(get(a, "link"), esc(title))}</p><p class="md-meta">${meta(get(a, "studio"), get(a, "year"), get(a, "platform"))}</p>`;
+      if (get(a, "hours")) s += `<p class="gm-hours">\u23F1 ${esc(get(a, "hours"))} ${T("block.hours-played")}</p>`;
+      return s + stars(get(a, "rating"), x) + note(c) + "</div></div>";
+    }
+    case "phone": {
+      const cap = get(a, "caption") ?? c.trim();
+      return `<div class="blk blk-phone"><div class="phone-body"><span class="phone-notch" aria-hidden="true"></span><img src="${esc(get(a, "image", 0))}" alt="${esc(get(a, "alt"))}" loading="lazy"></div>` + (cap ? `<p class="phone-cap">${inline2(cap)}</p>` : "") + "</div>";
+    }
+    // ---- social
+    case "social": {
+      const p = platform(get(a, "platform", 0));
+      const name2 = get(a, "name") ?? x.author;
+      const handle = get(a, "handle") ?? "";
+      const when = link2(get(a, "link") ? "#" : void 0, esc(get(a, "date") ?? ""), "so-date");
+      const body = prose(c);
+      const image = get(a, "image");
+      const img = image ? `<img class="so-media" src="${esc(image)}" alt="${esc(get(a, "alt") ?? "")}" loading="lazy">` : "";
+      const brand = `<span class="so-brand" title="${esc(p.name)}">${icon(p.icon, "m")}</span>`;
+      const ver = verified(get(a, "verified") === "true", T("block.verified"));
+      const shown = handle ? handle.replace(/^@+/, "") : name2;
+      let s = `<div class="blk blk-social so--${p.key} so-layout--${p.layout}">`;
+      if (p.layout === "reddit") {
+        s += `<div class="rd-votes" aria-label="${T("block.score")}">${icon("i-up")}<b>${count(get(a, "score") ?? get(a, "likes") ?? "")}</b>${icon("i-up", "i rd-down")}</div><div class="rd-main">`;
+        s += `<p class="rd-meta">${brand}<b>r/${esc(get(a, "sub") ?? "programming")}</b><span>\xB7 u/${esc(handle ? handle.replace(/^@+/, "").replace("u/", "") : name2)}</span><span>\xB7 ${when}</span></p>`;
+        if (get(a, "title")) s += `<p class="rd-title">${esc(get(a, "title"))}</p>`;
+        s += `<div class="so-text blk-prose">${body}</div>${img}<p class="so-actions">${stat("i-chat", get(a, "comments") ?? get(a, "replies"), T("block.comments"))}${stat("i-share", get(a, "shares"), T("block.shares"))}</p></div>`;
+      } else if (p.layout === "photo") {
+        s += `<div class="so-head">${avatar(get(a, "avatar"), name2)}<b>${esc(shown)}</b>${ver}${brand}</div>`;
+        s += image ? img : `<div class="so-media so-media--empty" style="--h:${hue(name2 + c)}"></div>`;
+        s += `<p class="so-actions">${stat("i-heart", get(a, "likes"), T("block.likes"))}${stat("i-chat", get(a, "comments") ?? get(a, "replies"), T("block.comments"))}<span class="so-save">${icon("i-bookmark")}</span></p>`;
+        s += `<div class="so-text blk-prose"><b>${esc(shown)}</b> ${inline2(c)}</div><p class="so-foot">${when}</p>`;
+      } else if (p.layout === "feed") {
+        s += `<div class="so-head">${avatar(get(a, "avatar"), name2)}<div class="so-who"><b>${esc(name2)}${ver}</b>`;
+        if (get(a, "role")) s += `<span class="so-role">${esc(get(a, "role"))}</span>`;
+        s += `<span class="so-sub">${when}</span></div>${brand}</div><div class="so-text blk-prose">${body}</div>${img}`;
+        const likes = get(a, "likes") ?? "", comments = get(a, "comments") ?? get(a, "replies") ?? "", shares = get(a, "reposts") ?? get(a, "shares") ?? "";
+        s += `<p class="so-counts">`;
+        if (likes) s += `<span class="so-reacts" aria-hidden="true"><i class="r-like">\u{1F44D}</i><i class="r-love">\u2764</i></span><span>${count(likes)}</span>`;
+        s += `<span class="so-right">`;
+        if (comments) s += `<span>${count(comments)} ${T("block.comments")}</span>`;
+        if (shares) s += `<span>${count(shares)} ${p.key === "linkedin" ? T("block.reposts") : T("block.shares")}</span>`;
+        s += `</span></p><p class="so-bar" aria-hidden="true"><span>${icon("i-heart")}${T("block.like")}</span><span>${icon("i-chat")}${T("block.comment")}</span><span>${icon(p.key === "linkedin" ? "i-repeat" : "i-share")}${p.key === "linkedin" ? T("block.repost") : T("block.share")}</span></p>`;
+      } else {
+        s += `<div class="so-head">${avatar(get(a, "avatar"), name2)}<div class="so-who"><b>${esc(name2)}${ver}</b><span class="so-sub">${esc(handle)}</span></div>${brand}</div>`;
+        s += `<div class="so-text blk-prose">${body}</div>${img}<p class="so-foot">${when}</p>`;
+        s += `<p class="so-actions">${stat("i-chat", get(a, "replies"), T("block.replies"))}${stat("i-repeat", get(a, "reposts"), T("block.reposts"))}${stat("i-heart", get(a, "likes"), T("block.likes"))}${stat("i-eye", get(a, "views"), T("block.views"))}</p>`;
+      }
+      return s + "</div>";
+    }
+    case "comments": {
+      const p = platform(get(a, "platform", 0));
+      let s = `<div class="blk blk-comments so--${p.key}"><p class="cm-top">${p.name ? icon(p.icon, "m") : ""}<span>${esc(get(a, "title") ?? T("block.comments-label"))}</span></p><ol class="cm-list">`;
+      for (const sec of heads(c)) {
+        let depth = 0;
+        while (depth < sec.head.length && sec.head[depth] === ">") depth++;
+        const f = splitPipe(sec.head.slice(depth), 6);
+        const name2 = f[0];
+        const flags = new Set(f.slice(3).flatMap((v) => v.split(/[ ,]/)).map((v) => v.trim().toLowerCase()));
+        const author = flags.has("author") || flags.has("op");
+        const score = f[2] ?? "";
+        const scoreHtml = !score ? "" : ["reddit", "hackernews", "stackoverflow"].includes(p.key) ? `<span class="cm-score">${icon("i-up")}${count(score)}</span>` : `<span class="cm-score">${icon("i-heart")}${count(score)}</span>`;
+        s += `<li class="cm d${Math.min(depth, 4)}${author ? " is-author" : ""}${flags.has("accepted") ? " is-accepted" : ""}">${avatar(void 0, name2, "so-avatar cm-avatar")}<div class="cm-main"><p class="cm-head"><b>${esc(name2)}</b>`;
+        if (author) s += `<span class="cm-badge">${T("block.author")}</span>`;
+        if (flags.has("pinned")) s += `<span class="cm-pin">${icon("i-pin")}${T("block.pinned")}</span>`;
+        if (flags.has("accepted")) s += `<span class="cm-ok">\u2713 ${T("block.accepted")}</span>`;
+        s += `<span class="cm-when">${esc(f[1] ?? "")}</span></p><div class="cm-text blk-prose">${prose(sec.body)}</div><p class="cm-foot">${scoreHtml}<span class="cm-reply">${T("block.reply")}</span></p></div></li>`;
+      }
+      return s + "</ol></div>";
+    }
+    // ---- objects
+    case "browser": {
+      const url = get(a, "url", 0) ?? "localhost";
+      const image = get(a, "image");
+      const inner = looksLikeFacts(c) ? dl(facts(c), "facts facts--plain") : `<div class="blk-prose">${prose(c)}</div>`;
+      return `<div class="sheet-browser blk"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">${esc(url.replace(/^https?:\/\//, "").replace(/\/+$/, ""))}</span></div>` + (image ? `<div class="browser-view browser-view--img"><img src="${esc(image)}" alt="${esc(get(a, "alt") ?? "")}" loading="lazy"></div>` : `<div class="browser-view">${inner}</div>`) + "</div>";
+    }
+    case "terminal": {
+      let out = "";
+      for (const line of trim(c).split("\n")) {
+        if (line.startsWith("$ ")) out += `<span class="pr">$</span> ${esc(line.slice(2))}
+`;
+        else if (line.startsWith("# ")) out += `<span class="dim">${esc(line)}</span>
+`;
+        else out += esc(line) + "\n";
+      }
+      if (get(a, "cursor") !== "false") out += `<span class="pr">$</span> <span class="cursor"></span>`;
+      return `<div class="sheet-term blk"><div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span>${esc(get(a, "title", 0) ?? T("block.terminal"))}</span></div><pre class="term-out">${out.replace(/\n+$/, "")}</pre></div>`;
+    }
+    case "spec": {
+      const stamp = get(a, "stamp");
+      return `<div class="sheet-spec blk"><div class="spec-head"><span>${esc(get(a, "title") ?? T("block.spec"))}</span><span>${esc(get(a, "name", 0) ?? "")}</span></div>${dl(facts(c), "facts facts--spec")}` + (stamp ? `<span class="stamp stamp--pass">\u2713 ${esc(stamp)}</span>` : "") + "</div>";
+    }
+    case "folder": {
+      const q2 = get(a, "quote");
+      return `<div class="sheet-folder blk"><span class="folder-tab">${esc(get(a, "tab", 0) ?? T("block.file"))}</span>${dl(facts(c), "facts facts--form")}` + (q2 ? `<blockquote class="testimonial taped"><p>\u201C${esc(q2)}\u201D</p><footer>${esc(get(a, "by"))}</footer></blockquote>` : "") + "</div>";
+    }
+    case "poster": {
+      const kicker = get(a, "kicker") ?? "", q2 = get(a, "quote");
+      return `<div class="sheet-poster blk">${kicker ? `<p class="poster-kicker">${esc(kicker)}</p>` : ""}<p class="poster-title">${esc(get(a, "title", 0) ?? "")}</p>${dl(facts(c), "credits")}` + (q2 ? `<blockquote class="laurel"><p>\u201C${esc(q2)}\u201D</p><footer>${esc(get(a, "by"))}</footer></blockquote>` : "") + "</div>";
+    }
+    case "lab":
+      return `<div class="sheet-lab blk">` + facts(c).map(([k, v]) => `<div class="lab-row"><span class="hand">${esc(k.toLowerCase())}</span><p>${inline2(v)}</p></div>`).join("") + "</div>";
+    case "paperpage": {
+      const status = get(a, "status") ?? "";
+      const authors = list2(a, "authors");
+      let s = `<div class="sheet-paper blk"><p class="paper-masthead"><span>${esc(get(a, "venue") ?? T("paper.working"))}</span>${status ? `<span class="paper-status paper-status--${esc(status)}">${esc(x.T("paper.status." + status) !== "paper.status." + status ? x.T("paper.status." + status) : status)}</span>` : ""}</p>`;
+      if (authors.length) s += `<ul class="paper-authors">` + authors.map((n) => x.author && n.toLowerCase().includes(x.author.split(" ").pop().toLowerCase()) ? `<li><strong>${esc(n)}</strong></li>` : `<li>${esc(n)}</li>`).join("") + "</ul>";
+      if (c.trim()) s += `<div class="paper-abstract"><p class="paper-abstract-h">${esc(T("block.abstract"))}</p>${prose(c)}</div>`;
+      return s + "</div>";
+    }
+    // ---- code
+    case "endpoint": {
+      const method = (get(a, "method", 0) ?? "GET").toUpperCase();
+      const status = get(a, "status", 2);
+      const secs = sections(c);
+      const intro = secs.find((s2) => s2.head === null)?.body ?? "";
+      let s = `<div class="blk blk-endpoint"><div class="ep-head"><span class="ep-method ep-method--${method.toLowerCase()}">${esc(method)}</span><code class="ep-path">${esc(get(a, "path", 1) ?? "/")}</code>`;
+      if (get(a, "auth")) s += `<span class="ep-auth">${icon("i-check")}${esc(get(a, "auth"))}</span>`;
+      if (status) s += `<span class="ep-status ep-status--${status[0]}xx">${esc(status)}</span>`;
+      s += "</div>";
+      if (intro) s += `<div class="ep-desc">${inline2(intro)}</div>`;
+      for (const sec of heads(c)) s += `<div class="ep-part"><span class="ep-label">${esc(sec.head)}</span>${code(sec.body, get(a, "lang") ?? "json")}</div>`;
+      return s + "</div>";
+    }
+    case "http":
+      return `<div class="blk blk-http">` + heads(c).map((sec) => {
+        const first = sec.body.split("\n")[0];
+        const st = first.startsWith("HTTP/") ? first.split(" ")[1] : "";
+        return `<div class="http-pane${st && st.length === 3 ? ` http-pane--${st[0]}xx` : ""}"><span class="ep-label">${esc(sec.head)}</span>${code(sec.body)}</div>`;
+      }).join("") + "</div>";
+    case "tests": {
+      const lines2 = nonEmpty(c).map((l) => l.trim()).filter((l) => l.length > 1 && "+-~".includes(l[0]));
+      const passed = numArg(a, "passed") ?? lines2.filter((l) => l[0] === "+").length;
+      const failed = numArg(a, "failed") ?? lines2.filter((l) => l[0] === "-").length;
+      const skipped = numArg(a, "skipped") ?? lines2.filter((l) => l[0] === "~").length;
+      const green = failed === 0;
+      let s = `<div class="blk blk-tests ${green ? "is-pass" : "is-fail"}"><div class="tests-head"><span class="tests-title">${icon("i-flask")}${esc(get(a, "title", 0) ?? "dotnet test")}</span>`;
+      if (get(a, "time")) s += `<span class="tests-time">${esc(get(a, "time"))}</span>`;
+      s += `</div><div class="tests-bar"><i class="t-pass" style="flex:${passed}"></i><i class="t-fail" style="flex:${failed}"></i><i class="t-skip" style="flex:${skipped}"></i></div>`;
+      s += `<p class="tests-sum"><b class="t-pass">${passed} ${T("block.passed")}</b><b class="t-fail">${failed} ${T("block.failed")}</b>`;
+      if (skipped > 0) s += `<b class="t-skip">${skipped} ${T("block.skipped")}</b>`;
+      s += `<span>${esc(green ? T("block.all-green") : T("block.needs-work"))}</span></p>`;
+      if (lines2.length) s += `<ul class="tests-list">` + lines2.map((l) => {
+        const [cls, mark] = l[0] === "+" ? ["t-pass", "\u2713"] : l[0] === "-" ? ["t-fail", "\u2717"] : ["t-skip", "\u2013"];
+        return `<li class="${cls}"><span aria-hidden="true">${mark}</span><code>${esc(l.slice(1).trim())}</code></li>`;
+      }).join("") + "</ul>";
+      return s + "</div>";
+    }
+    case "tree": {
+      const items = nonEmpty(trim(c)).map((l) => {
+        const depth = Math.floor((l.length - l.trimStart().length) / 2);
+        let text2 = l.trim();
+        const mark = text2.startsWith("*");
+        if (mark) text2 = text2.slice(1).trim();
+        let n = null;
+        const h = text2.indexOf(" #");
+        if (h > 0) {
+          n = text2.slice(h + 2).trim();
+          text2 = text2.slice(0, h).trim();
+        }
+        return { depth, name: text2, note: n, mark };
+      });
+      let s = `<div class="blk blk-tree">`;
+      if (get(a, "title", 0)) s += `<p class="tree-title">${icon("i-layers")}${esc(get(a, "title", 0))}</p>`;
+      s += `<pre class="tree-body">`;
+      items.forEach((it, i) => {
+        let prefix = "";
+        for (let d = 0; d < it.depth; d++) {
+          let more = false;
+          for (let j = i + 1; j < items.length && items[j].depth > d; j++) if (items[j].depth === d + 1) {
+            more = true;
+            break;
+          }
+          prefix += d === it.depth - 1 ? more ? "\u251C\u2500\u2500 " : "\u2514\u2500\u2500 " : more ? "\u2502   " : "    ";
+        }
+        s += `<span class="tree-line${it.mark ? " is-mark" : ""}"><span class="tree-guide">${prefix}</span><span class="${it.name.endsWith("/") ? "tree-dir" : "tree-file"}">${esc(it.name)}</span>` + (it.note !== null ? `<span class="tree-note">  # ${esc(it.note)}</span>` : "") + "</span>" + (i < items.length - 1 ? "\n" : "");
+      });
+      return s + "</pre></div>";
+    }
+    case "dbtable": {
+      let s = `<div class="blk blk-db"><p class="db-name">${icon("d-database")}<span>${esc(get(a, "name", 0) ?? "table")}</span>${get(a, "note") ? `<em>${esc(get(a, "note"))}</em>` : ""}</p><table class="db-cols"><tbody>`;
+      for (const raw of nonEmpty(c)) {
+        let line = raw.trim(), n = null;
+        const h = line.indexOf(" #");
+        if (h > 0) {
+          n = line.slice(h + 2).trim();
+          line = line.slice(0, h).trim();
+        }
+        const w = line.split(" ").filter(Boolean);
+        if (!w.length) continue;
+        const tags = [];
+        for (let i = 2; i < w.length; i++) {
+          const t = w[i].toLowerCase();
+          if (t === "fk" && i + 1 < w.length) {
+            tags.push(`<span class="db-tag db-fk">\u2192 ${esc(w[i + 1])}</span>`);
+            i++;
+          } else if (t === "pk") tags.push(`<span class="db-tag db-pk">PK</span>`);
+          else if (t === "null" || t === "nullable") tags.push(`<span class="db-tag">null</span>`);
+          else if (t === "unique") tags.push(`<span class="db-tag">unique</span>`);
+          else tags.push(`<span class="db-tag">${esc(w[i])}</span>`);
+        }
+        s += `<tr><th scope="row">${esc(w[0])}</th><td class="db-type">${esc(w[1] ?? "")}</td><td>${tags.join("")}${n === null ? "" : `<span class="db-note">${esc(n)}</span>`}</td></tr>`;
+      }
+      return s + "</tbody></table></div>";
+    }
+    case "diff": {
+      const lang = get(a, "lang", 0) ?? "plaintext";
+      const secs = heads(c);
+      let s = `<div class="blk blk-diff">`;
+      if (get(a, "title")) s += `<p class="diff-title">${esc(get(a, "title"))}</p>`;
+      if (secs.length >= 2) s += `<div class="diff-split">` + secs.map((sec, i) => `<div class="${i === 0 ? "diff-old" : "diff-new"}"><span class="ep-label">${esc(sec.head)}</span>${code(sec.body, lang)}</div>`).join("") + "</div>";
+      else s += `<pre class="blk-code diff-unified">` + trim(c).split("\n").map((l) => `<span class="${l.startsWith("+") ? "d-add" : l.startsWith("-") ? "d-del" : "d-ctx"}">${l ? esc(l) : " "}</span>`).join("") + "</pre>";
+      return s + "</div>";
+    }
+    case "bench": {
+      const unit = get(a, "unit") ?? "";
+      const lower = (get(a, "better") ?? "lower") === "lower";
+      const rows = nonEmpty(c).map((l) => splitPipe(l, 3)).map((p) => ({ label: p[0], value: tryNum(p[1] ?? "") ?? 0, raw: p[1] ?? "", note: p[2] }));
+      const max = rows.length ? Math.max(...rows.map((r) => r.value), 1e-9) : 1;
+      const best = rows.length ? lower ? Math.min(...rows.map((r) => r.value)) : Math.max(...rows.map((r) => r.value)) : 0;
+      let s = `<div class="blk blk-bench">`;
+      if (get(a, "title", 0)) s += `<p class="bench-title">${esc(get(a, "title", 0))}<span>${esc(lower ? T("block.lower-is-better") : T("block.higher-is-better"))}</span></p>`;
+      s += `<ul class="bench-rows">` + rows.map((r) => `<li class="${r.value === best ? "is-best" : ""}"><span class="bench-label">${inline2(r.label)}</span><span class="bench-track"><i style="width:${num(r.value / max * 100)}%"></i></span><span class="bench-val">${esc(r.raw)}${unit ? " " + esc(unit) : ""}</span>${r.note === void 0 ? "" : `<span class="bench-note">${esc(r.note)}</span>`}</li>`).join("");
+      return s + "</ul></div>";
+    }
+    case "error":
+      return `<div class="blk blk-error"><div class="err-head"><span class="err-x" aria-hidden="true">\u2717</span>${esc(get(a, "title", 0) ?? T("block.unhandled-exception"))}</div>` + sections(c).map((s) => s.head === null ? `<pre class="err-msg">${esc(s.body)}</pre>` : `<div class="err-part"><span class="hand">${esc(s.head)}</span><div class="blk-prose">${prose(s.body)}</div></div>`).join("") + "</div>";
+    case "commit": {
+      const lines2 = trim(c).split("\n");
+      const body = lines2.slice(1).join("\n").trim();
+      const h = get(a, "hash", 0) ?? "0000000";
+      let s = `<div class="blk blk-commit"><div class="commit-dot" aria-hidden="true"></div><div class="commit-main"><p class="commit-meta"><code>${esc(h.slice(0, 7))}</code>`;
+      if (get(a, "branch")) s += `<span class="commit-branch">${esc(get(a, "branch"))}</span>`;
+      if (get(a, "date")) s += `<span>${esc(get(a, "date"))}</span>`;
+      if (get(a, "add")) s += `<span class="d-add">+${esc(get(a, "add"))}</span>`;
+      if (get(a, "del")) s += `<span class="d-del">\u2212${esc(get(a, "del"))}</span>`;
+      s += `</p><p class="commit-subject">${esc(lines2[0] ?? "")}</p>`;
+      if (body) s += `<pre class="commit-body">${esc(body)}</pre>`;
+      return s + "</div></div>";
+    }
+    case "adr": {
+      const status = (get(a, "status") ?? "accepted").toLowerCase();
+      let s = `<div class="blk blk-adr"><div class="adr-head"><span class="adr-id">${esc(get(a, "id") ?? "ADR")}</span><span class="adr-title">${esc(get(a, "title", 0) ?? "")}</span><span class="adr-status adr-status--${esc(status)}">${esc(status)}</span></div>`;
+      if (get(a, "date")) s += `<p class="adr-date">${esc(get(a, "date"))}</p>`;
+      return s + `<dl class="adr-body">` + heads(c).map((sec) => `<div><dt>${esc(sec.head)}</dt><dd>${prose(sec.body)}</dd></div>`).join("") + "</dl></div>";
+    }
+    // ---- research
+    case "model":
+      return `<div class="blk blk-model"><div class="model-head"><span class="model-glyph" aria-hidden="true">${icon("b-huggingface", "m")}</span><div><p class="model-kicker">${esc(get(a, "kind") ?? T("block.model-card"))}</p><p class="model-name">${link2(get(a, "link"), esc(get(a, "name", 0) ?? "model"))}</p></div></div>${dl(facts(c), "facts facts--model")}</div>`;
+    case "results": {
+      const rows = nonEmpty(c).map((l) => l.trim().replace(/^\||\|$/g, "").split("|").map((v) => v.trim())).filter((r) => !r.every((v) => v.length > 0 && /^[-:]+$/.test(v)));
+      if (!rows.length) return "";
+      const [headRow, ...body] = rows;
+      const better = list2(a, "better");
+      const B = (col) => !better.length ? "higher" : better.length === 1 ? better[0] : better[col - 1] ?? "higher";
+      const baseRow = body.find((r) => r[0] === get(a, "baseline"));
+      const best = /* @__PURE__ */ new Map();
+      for (let col = 1; col < headRow.length; col++) {
+        const nums = body.map((r) => tryNum(r[col] ?? "")).filter((v) => v !== null);
+        if (nums.length > 1) best.set(col, B(col) === "lower" ? Math.min(...nums) : Math.max(...nums));
+      }
+      let s = `<div class="blk blk-results"><table>`;
+      if (get(a, "caption", 0)) s += `<caption>${inline2(get(a, "caption", 0))}</caption>`;
+      s += "<thead><tr>" + headRow.map((h, col) => `<th scope="col">${inline2(h)}${col === 0 || !best.has(col) ? "" : B(col) === "lower" ? ` <span class="res-dir">\u2193</span>` : ` <span class="res-dir">\u2191</span>`}</th>`).join("") + "</tr></thead><tbody>";
+      for (const r of body) {
+        const isBase = r === baseRow;
+        s += `<tr${isBase ? ` class="is-base"` : ""}><th scope="row">${inline2(r[0])}${isBase ? `<span class="res-tag">${T("block.baseline")}</span>` : ""}</th>`;
+        for (let col = 1; col < headRow.length; col++) {
+          const cell = r[col] ?? "";
+          const v = tryNum(cell);
+          const isBest = v !== null && best.get(col) === v;
+          let delta = "";
+          const bv = baseRow ? tryNum(baseRow[col] ?? "") : null;
+          if (v !== null && baseRow && !isBase && bv !== null && v !== bv) {
+            const d = v - bv;
+            delta = `<span class="res-delta ${(B(col) === "lower" ? d < 0 : d > 0) ? "is-up" : "is-down"}">${d > 0 ? "\u25B2" : "\u25BC"} ${num(Math.abs(d))}</span>`;
+          }
+          s += `<td${isBest ? ` class="is-best"` : ""}>${isBest ? "<strong>" : ""}${inline2(cell)}${isBest ? "</strong>" : ""}${delta}</td>`;
+        }
+        s += "</tr>";
+      }
+      return s + "</tbody></table></div>";
+    }
+    case "chat": {
+      const mine = /* @__PURE__ */ new Set(["user", "you", "me", "\u0986\u09AE\u09BF"]);
+      let s = `<div class="blk blk-chat">`;
+      if (get(a, "model", 0)) s += `<p class="chat-top">${icon("d-sparkles")}${esc(get(a, "model", 0))}</p>`;
+      return s + heads(c).map((sec) => `<div class="chat-msg ${mine.has(sec.head.toLowerCase()) ? "is-me" : "is-ai"}"><span class="chat-who">${esc(sec.head)}</span><div class="chat-bubble">${prose(sec.body)}</div></div>`).join("") + "</div>";
+    }
+    case "prompt":
+      return `<div class="blk blk-prompt"><p class="prompt-title"><span class="hand">${esc(T("block.prompt"))}</span>${esc(get(a, "title", 0) ?? "")}</p>` + sections(c).map((sec) => `<div class="prompt-part"><div class="prompt-bar"><span class="prompt-role">${esc(sec.head ?? "prompt")}</span></div><pre class="prompt-text">${esc(sec.body)}</pre></div>`).join("") + "</div>";
+    case "hypothesis": {
+      const verdict = get(a, "verdict", 0) ?? "";
+      const stamp = verdict === "right" || verdict === "confirmed" ? T("block.confirmed") : verdict === "wrong" ? T("block.wrong") : verdict === "mixed" ? T("block.partly") : "";
+      let s = `<div class="blk blk-hypo hypo--${esc(verdict)}">`;
+      if (get(a, "date")) s += `<p class="hypo-date">${esc(get(a, "date"))}</p>`;
+      s += heads(c).map((sec) => `<div class="hypo-row"><span class="hand">${esc(sec.head)}</span><div class="blk-prose">${prose(sec.body)}</div></div>`).join("");
+      return s + (stamp ? `<span class="stamp hypo-stamp">${esc(stamp)}</span>` : "") + "</div>";
+    }
+    case "confusion": {
+      const labels = list2(a, "labels");
+      const grid = nonEmpty(c).map((l) => l.split(/[ \t,]+/).filter(Boolean).map((v) => tryNum(v) ?? 0));
+      const max = Math.max(1, ...grid.flat());
+      let s = `<div class="blk blk-confusion"><table><caption>${esc(get(a, "caption") ?? T("block.rows-true-columns-predicted"))}</caption><thead><tr><td></td>`;
+      for (let col = 0; col < (grid[0]?.length ?? 0); col++) s += `<th scope="col">${esc(labels[col] ?? String(col + 1))}</th>`;
+      s += "</tr></thead><tbody>";
+      grid.forEach((row, r) => {
+        s += `<tr><th scope="row">${esc(labels[r] ?? String(r + 1))}</th>` + row.map((v, col) => `<td class="${r === col ? "is-diag" : "is-off"}" style="--v:${Math.round(v / max * 100)}%">${num(v)}</td>`).join("") + "</tr>";
+      });
+      return s + "</tbody></table></div>";
+    }
+    case "sparkline": {
+      const vals = (get(a, "values", 0) ?? c).split(/[, \n]+/).map((v) => tryNum(v)).filter((v) => v !== null);
+      if (vals.length < 2) return "";
+      const large = get(a, "size") === "large";
+      const w = large ? 560 : 96, h = large ? 120 : 22, pad2 = large ? 8 : 2;
+      const min = Math.min(...vals), span = Math.max(...vals) - min || 1;
+      const pts = vals.map((v, i) => `${num(pad2 + i * (w - 2 * pad2) / (vals.length - 1))},${num(h - pad2 - (v - min) / span * (h - 2 * pad2))}`);
+      const [lx, ly] = pts[pts.length - 1].split(",");
+      const label = get(a, "label") ?? "";
+      const svg = `<svg class="spark-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><polyline points="${pts.join(" ")}"/><circle cx="${lx}" cy="${ly}" r="${large ? 4 : 2.2}"/></svg>`;
+      if (!large) return `<span class="blk-spark">${svg}${label ? `<span class="spark-label">${esc(label)}</span>` : ""}</span>`;
+      return `<div class="blk blk-spark blk-spark--large"><p class="spark-head"><span>${esc(label)}</span><span class="spark-range">${num(vals[0])} \u2192 <b>${num(vals[vals.length - 1])}</b></span></p>${svg}</div>`;
+    }
+  }
+  return null;
+}
+
 // src/render.ts
 var MOODS2 = {
   travel: "boarding-pass",
@@ -2634,13 +3215,13 @@ var MOODS2 = {
   calm: "matted",
   cozy: "washi"
 };
-var esc = (s) => (s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var esc2 = (s) => (s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var text = (s) => s.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 var attr = (s) => text(s).replace(/"/g, "&quot;");
-var md = (s) => s && s.trim() ? marked.parse(dedent(s), { async: false, gfm: true }).trim() : "";
-var inline2 = (s) => s && s.trim() ? marked.parseInline(s.trim(), { async: false, gfm: true }) : "";
-var num = (v, places) => String(Number(v.toFixed(places)));
-function dedent(s) {
+var md = (s) => s && s.trim() ? marked.parse(dedent2(s), { async: false, gfm: true }).trim() : "";
+var inline3 = (s) => s && s.trim() ? marked.parseInline(s.trim(), { async: false, gfm: true }) : "";
+var num2 = (v, places) => String(Number(v.toFixed(places)));
+function dedent2(s) {
   const lines2 = s.replace(/\r/g, "").split("\n");
   const indent = Math.min(...lines2.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length), 99);
   return lines2.map((l) => l.slice(Math.min(indent, l.length - l.trimStart().length))).join("\n");
@@ -2664,7 +3245,7 @@ var Seeded = class {
 var deco = (cls, t) => `<span${cls ? ` class="${cls}"` : ""} data-t="${attr(t)}" aria-hidden="true"></span>`;
 var small = (t) => `<small data-t="${attr(t)}" aria-hidden="true"></small>`;
 var field = (name, value) => `<span>${small(name)}${value}</span>`;
-var icon = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
+var icon2 = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 function whereSpan(place, date) {
   const w = [place, date].filter((s) => s && s.trim()).map((s) => text(s)).join(" \xB7 ");
   return w ? `<span class="ph-where">${w}</span>` : "";
@@ -2674,8 +3255,8 @@ var capWrap = (cap, where) => !cap && !where ? "" : `<figcaption>${cap}${where}<
 function tornEdge(seed, depth = 7) {
   const r = new Seeded(seed);
   const n = 28;
-  const top = Array.from({ length: n + 1 }, (_, i) => `${num(i * 100 / n, 2)}% ${num(r.real() * depth, 1)}px`);
-  const bottom = Array.from({ length: n + 1 }, (_, i) => n - i).map((i) => `${num(i * 100 / n, 2)}% calc(100% - ${num(r.real() * depth, 1)}px)`);
+  const top = Array.from({ length: n + 1 }, (_, i) => `${num2(i * 100 / n, 2)}% ${num2(r.real() * depth, 1)}px`);
+  const bottom = Array.from({ length: n + 1 }, (_, i) => n - i).map((i) => `${num2(i * 100 / n, 2)}% calc(100% - ${num2(r.real() * depth, 1)}px)`);
   return "clip-path:polygon(" + [...top, ...bottom].join(",") + ")";
 }
 function route(place, home) {
@@ -2693,23 +3274,23 @@ function cracks(rnd) {
   const spokes = 11;
   for (let k = 0; k < spokes; k++) {
     let a = (k * 360 / spokes + rnd.int(-12, 12)) * Math.PI / 180, x = cx, y = cy;
-    d += `M${num(x, 1)} ${num(y, 1)}`;
+    d += `M${num2(x, 1)} ${num2(y, 1)}`;
     for (let s = 0; s < 24 && x > -2 && x < 102 && y > -2 && y < 102; s++) {
       const len = rnd.int(5, 13);
       a += rnd.int(-16, 16) * Math.PI / 180;
       x += Math.cos(a) * len;
       y += Math.sin(a) * len;
-      d += `L${num(x, 1)} ${num(y, 1)}`;
+      d += `L${num2(x, 1)} ${num2(y, 1)}`;
       if (s === 0) inner.push([x, y]);
       if (s === 1) ring.push([x, y]);
     }
   }
   for (let k = 0; k < inner.length; k++) {
     const [x1, y1] = inner[k], [x2, y2] = inner[(k + 1) % inner.length];
-    d += `M${num(x1, 1)} ${num(y1, 1)}L${num(x2, 1)} ${num(y2, 1)}`;
+    d += `M${num2(x1, 1)} ${num2(y1, 1)}L${num2(x2, 1)} ${num2(y2, 1)}`;
     if (k < ring.length && rnd.int(0, 3) > 0) {
       const [a1, b1] = ring[k], [a2, b2] = ring[(k + 1) % ring.length];
-      d += `M${num(a1, 1)} ${num(b1, 1)}L${num(a2, 1)} ${num(b2, 1)}`;
+      d += `M${num2(a1, 1)} ${num2(b1, 1)}L${num2(a2, 1)} ${num2(b2, 1)}`;
     }
   }
   return `<svg class="ck" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ck-s" d="${d}"/><path class="ck-l" d="${d}"/></svg><span class="ck-hit" style="left:${cx}%;top:${cy}%" aria-hidden="true"></span>`;
@@ -2722,16 +3303,16 @@ var Renderer = class {
     return this.input.strings[key] ?? key;
   }
   style(p) {
-    return `--ar:${num(p.aspect, 4)};--ph:${p.color}`;
+    return `--ar:${num2(p.aspect, 4)};--ph:${p.color}`;
   }
   zoom(p, alt) {
     return `<a class="ph-zoom" href="${p.src}"><img src="${p.src}" alt="${attr(alt)}" decoding="async"></a>`;
   }
   missing(file) {
-    return `<div class="hs-missing">${esc(file || "?")}: ${this.input.lang === "bn" ? "\u099B\u09AC\u09BF\u099F\u09BE \u09AB\u09CB\u09B2\u09CD\u09A1\u09BE\u09B0\u09C7 \u09A8\u09C7\u0987" : "not in the photo folder"}</div>`;
+    return `<div class="hs-missing">${esc2(file || "?")}: ${this.input.lang === "bn" ? "\u099B\u09AC\u09BF\u099F\u09BE \u09AB\u09CB\u09B2\u09CD\u09A1\u09BE\u09B0\u09C7 \u09A8\u09C7\u0987" : "not in the photo folder"}</div>`;
   }
-  item(p, alt, note, extra = "") {
-    return `<div class="ph-item" style="${this.style(p)}${extra}">${this.zoom(p, alt)}` + (note && note.trim() ? `<span class="ph-note">${text(note)}</span>` : "") + "</div>";
+  item(p, alt, note2, extra = "") {
+    return `<div class="ph-item" style="${this.style(p)}${extra}">${this.zoom(p, alt)}` + (note2 && note2.trim() ? `<span class="ph-note">${text(note2)}</span>` : "") + "</div>";
   }
   caption(caption, place, date) {
     const where = plain(place, date);
@@ -2829,7 +3410,7 @@ var Renderer = class {
     const size = get(a, "size")?.[0] ?? "m";
     const photos = items.map((i) => this.input.photo(i.file));
     const sum = photos.reduce((s, p) => s + (p?.aspect ?? 1.5), 0);
-    let html2 = `<figure class="ph ph--${layout} f-${frame} ph-${size}"><div class="ph-row" style="--sum:${num(sum, 3)}">`;
+    let html2 = `<figure class="ph ph--${layout} f-${frame} ph-${size}"><div class="ph-row" style="--sum:${num2(sum, 3)}">`;
     items.forEach((it, i) => {
       const p = photos[i];
       html2 += p ? this.item(p, it.alt, notes ? it.note : null, extra?.(i, items.length) ?? "") : this.missing(it.file);
@@ -2866,7 +3447,7 @@ var Renderer = class {
     const alt = get(a, "alt", 5) ?? "";
     const when = [date, time2].filter(Boolean).join(" \xB7 ");
     const p = file ? this.input.photo(file) : null;
-    const placeSpan = (pl) => `<span class="moment-place">${icon("i-pin")}${text(pl)}</span>`;
+    const placeSpan = (pl) => `<span class="moment-place">${icon2("i-pin")}${text(pl)}</span>`;
     let html2 = `<div class="moment"${look ? ` data-look="${look}"` : ""}><header class="moment-head">`;
     if (when) html2 += `<p class="moment-date">${text(when)}</p>`;
     html2 += `<h2 class="moment-h">${text(title)}</h2>`;
@@ -2882,60 +3463,60 @@ var Renderer = class {
     const T = (k) => this.T(k);
     switch (s.name) {
       case "tldr":
-        return `<div class="blk blk-tldr"><p class="tldr-h">${esc(get(a, "title", 0) ?? T("block.in-short"))}</p><div class="blk-prose">${md(c)}</div></div>`;
+        return `<div class="blk blk-tldr"><p class="tldr-h">${esc2(get(a, "title", 0) ?? T("block.in-short"))}</p><div class="blk-prose">${md(c)}</div></div>`;
       case "timeline":
         return `<ol class="blk blk-timeline">` + sections(c).filter((x) => x.head !== null).map((x) => {
           const p = splitPipe(x.head, 2);
           const [when, what] = p.length > 1 ? p : ["", p[0]];
-          return `<li><span class="tl-when">${esc(when)}</span><p class="tl-what">${inline2(what)}</p>${x.body ? `<div class="blk-prose">${md(x.body)}</div>` : ""}</li>`;
+          return `<li><span class="tl-when">${esc2(when)}</span><p class="tl-what">${inline3(what)}</p>${x.body ? `<div class="blk-prose">${md(x.body)}</div>` : ""}</li>`;
         }).join("") + "</ol>";
       case "steps":
         return `<ol class="blk blk-steps">` + sections(c).filter((x) => x.head !== null).map((x) => {
           let head = x.head;
           const done = /^\[x\]/i.test(head);
           if (done) head = head.slice(3).trim();
-          return `<li class="${done ? "is-done" : ""}"><p class="step-h">${inline2(head)}</p>${x.body ? `<div class="blk-prose">${md(x.body)}</div>` : ""}</li>`;
+          return `<li class="${done ? "is-done" : ""}"><p class="step-h">${inline3(head)}</p>${x.body ? `<div class="blk-prose">${md(x.body)}</div>` : ""}</li>`;
         }).join("") + "</ol>";
       case "proscons": {
         const secs = sections(c).filter((x) => x.head !== null);
-        return `<div class="blk blk-pc" style="--cols:${Math.max(1, secs.length)}">` + secs.map((x, i) => `<div class="${secs.length === 2 ? i === 0 ? "pc-pro" : "pc-con" : "pc-col"}"><p class="pc-h">${inline2(x.head)}</p><div class="blk-prose">${md(x.body)}</div></div>`).join("") + "</div>";
+        return `<div class="blk blk-pc" style="--cols:${Math.max(1, secs.length)}">` + secs.map((x, i) => `<div class="${secs.length === 2 ? i === 0 ? "pc-pro" : "pc-con" : "pc-col"}"><p class="pc-h">${inline3(x.head)}</p><div class="blk-prose">${md(x.body)}</div></div>`).join("") + "</div>";
       }
       case "stats":
         return `<dl class="blk blk-stats">` + lines(c).map((l) => {
           const p = splitPipe(l, 3);
-          return `<div><dt>${inline2(p[1] ?? "")}</dt><dd>${esc(p[0])}</dd>${p.length > 2 ? `<p class="stat-note">${inline2(p[2])}</p>` : ""}</div>`;
+          return `<div><dt>${inline3(p[1] ?? "")}</dt><dd>${esc2(p[0])}</dd>${p.length > 2 ? `<p class="stat-note">${inline3(p[2])}</p>` : ""}</div>`;
         }).join("") + "</dl>";
       case "receipt": {
-        let h = `<div class="blk blk-receipt"><div class="rc-paper"><p class="rc-shop">${esc(get(a, "title", 0) ?? T("block.what-it-cost"))}</p>`;
+        let h = `<div class="blk blk-receipt"><div class="rc-paper"><p class="rc-shop">${esc2(get(a, "title", 0) ?? T("block.what-it-cost"))}</p>`;
         const date = get(a, "date");
-        if (date) h += `<p class="rc-date">${esc(date)}</p>`;
-        h += `<dl class="rc-lines">` + facts(c).map(([k, v]) => `<div${/^total$/i.test(k) || k === "\u09AE\u09CB\u099F" ? ` class="rc-total"` : ""}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("") + "</dl>";
-        return h + `<p class="rc-foot">${esc(get(a, "footer") ?? T("block.thank-you-come-again"))}</p></div></div>`;
+        if (date) h += `<p class="rc-date">${esc2(date)}</p>`;
+        h += `<dl class="rc-lines">` + facts2(c).map(([k, v]) => `<div${/^total$/i.test(k) || k === "\u09AE\u09CB\u099F" ? ` class="rc-total"` : ""}><dt>${esc2(k)}</dt><dd>${esc2(v)}</dd></div>`).join("") + "</dl>";
+        return h + `<p class="rc-foot">${esc2(get(a, "footer") ?? T("block.thank-you-come-again"))}</p></div></div>`;
       }
       case "glossary":
-        return `<div class="blk blk-gloss"><p class="gloss-h"><span class="hand">${esc(get(a, "title", 0) ?? T("block.words-in-this-post"))}</span></p><dl>` + facts(c).map(([k, v]) => `<div><dt lang="en">${esc(k)}</dt><dd>${inline2(v)}</dd></div>`).join("") + "</dl></div>";
+        return `<div class="blk blk-gloss"><p class="gloss-h"><span class="hand">${esc2(get(a, "title", 0) ?? T("block.words-in-this-post"))}</span></p><dl>` + facts2(c).map(([k, v]) => `<div><dt lang="en">${esc2(k)}</dt><dd>${inline3(v)}</dd></div>`).join("") + "</dl></div>";
       case "flashcard":
-        return `<details class="blk blk-flash"><summary><span class="flash-q">${inline2(get(a, "q", 0) ?? "?")}</span><span class="flash-hint">${T("block.tap-for-the-answer")}</span></summary><div class="flash-a blk-prose">${md(c)}</div></details>`;
+        return `<details class="blk blk-flash"><summary><span class="flash-q">${inline3(get(a, "q", 0) ?? "?")}</span><span class="flash-hint">${T("block.tap-for-the-answer")}</span></summary><div class="flash-a blk-prose">${md(c)}</div></details>`;
       case "ticket": {
         const sev = (get(a, "severity") ?? "medium").toLowerCase();
         const st = get(a, "status");
-        return `<div class="blk blk-ticket sev--${esc(sev)}"><div class="tk-head"><span class="tk-id">${esc(get(a, "id") ?? "BUG")}</span><span class="tk-sev">${esc(sev)}</span>${st ? `<span class="tk-status">${esc(st)}</span>` : ""}</div><p class="tk-title">${inline2(get(a, "title", 0) ?? "")}</p><dl class="tk-body">` + sections(c).filter((x) => x.head !== null).map((x) => `<div><dt>${esc(x.head)}</dt><dd>${md(x.body)}</dd></div>`).join("") + "</dl></div>";
+        return `<div class="blk blk-ticket sev--${esc2(sev)}"><div class="tk-head"><span class="tk-id">${esc2(get(a, "id") ?? "BUG")}</span><span class="tk-sev">${esc2(sev)}</span>${st ? `<span class="tk-status">${esc2(st)}</span>` : ""}</div><p class="tk-title">${inline3(get(a, "title", 0) ?? "")}</p><dl class="tk-body">` + sections(c).filter((x) => x.head !== null).map((x) => `<div><dt>${esc2(x.head)}</dt><dd>${md(x.body)}</dd></div>`).join("") + "</dl></div>";
       }
       case "messages": {
         const title = get(a, "title", 0) ?? "";
-        return `<div class="blk blk-msgs"><p class="msgs-top"><span class="msgs-avatar" aria-hidden="true">${esc((title || "?")[0].toUpperCase())}</span>${esc(title)}</p><div class="msgs-list">` + sections(c).filter((x) => x.head !== null).map((x) => {
+        return `<div class="blk blk-msgs"><p class="msgs-top"><span class="msgs-avatar" aria-hidden="true">${esc2((title || "?")[0].toUpperCase())}</span>${esc2(title)}</p><div class="msgs-list">` + sections(c).filter((x) => x.head !== null).map((x) => {
           const [who, ...rest] = x.head.split(" ");
           const me = /^me$/i.test(who) || who === "\u0986\u09AE\u09BF";
-          return `<div class="msg ${me ? "is-me" : "is-them"}"><div class="msg-text">${inline2(x.body)}</div><span class="msg-time">${esc(rest.join(" "))}${me ? " \u2713\u2713" : ""}</span></div>`;
+          return `<div class="msg ${me ? "is-me" : "is-them"}"><div class="msg-text">${inline3(x.body)}</div><span class="msg-time">${esc2(rest.join(" "))}${me ? " \u2713\u2713" : ""}</span></div>`;
         }).join("") + "</div></div>";
       }
       case "keys": {
         const combo = get(a, "keys", 0) ?? c.trim();
-        return `<span class="blk-keys">${combo.split("+").map((k) => k.trim()).filter(Boolean).map((k) => `<kbd>${esc(k)}</kbd>`).join(`<span aria-hidden="true">+</span>`)}</span>`;
+        return `<span class="blk-keys">${combo.split("+").map((k) => k.trim()).filter(Boolean).map((k) => `<kbd>${esc2(k)}</kbd>`).join(`<span aria-hidden="true">+</span>`)}</span>`;
       }
       case "quote": {
         const by = get(a, "by", 0) ?? "", src = get(a, "source") ?? "";
-        return `<div class="blk blk-quote"><blockquote>${md(c)}</blockquote>` + (by ? `<p class="quote-by">\u2014 ${esc(by)}${src ? `, <cite>${esc(src)}</cite>` : ""}</p>` : "") + "</div>";
+        return `<div class="blk blk-quote"><blockquote>${md(c)}</blockquote>` + (by ? `<p class="quote-by">\u2014 ${esc2(by)}${src ? `, <cite>${esc2(src)}</cite>` : ""}</p>` : "") + "</div>";
       }
       case "divider": {
         const looks = ["stars", "wave", "pen", "stitch", "scissors", "holes", "torn", "ledger", "fleuron", "trail", "label", "fade"];
@@ -2943,11 +3524,14 @@ var Renderer = class {
         if (!looks.includes(look)) look = "stars";
         const t = get(a, "text", 1) ?? (c.trim() || void 0);
         if (look === "label" && !t) look = "fade";
-        const mark = look === "stars" ? `<span class="rule-mark" aria-hidden="true">\u273B \u273B \u273B</span>` : look === "fleuron" ? `<span class="rule-mark" aria-hidden="true">\u2766</span>` : look === "scissors" ? `<span class="rule-mark" aria-hidden="true">\u2702</span>` : look === "trail" ? `<span class="rule-mark" aria-hidden="true">${icon("i-pin")}</span>` : look === "label" ? `<span class="rule-mark">${inline2(t)}</span>` : "";
+        const mark = look === "stars" ? `<span class="rule-mark" aria-hidden="true">\u273B \u273B \u273B</span>` : look === "fleuron" ? `<span class="rule-mark" aria-hidden="true">\u2766</span>` : look === "scissors" ? `<span class="rule-mark" aria-hidden="true">\u2702</span>` : look === "trail" ? `<span class="rule-mark" aria-hidden="true">${icon2("i-pin")}</span>` : look === "label" ? `<span class="rule-mark">${inline3(t)}</span>` : "";
         return `<div class="blk blk-rule rule--${look}" role="separator">${mark}</div>`;
       }
-      default:
-        return `<div class="hs-other"><b>${esc(s.name)}</b> ${esc(s.args.map((x) => (x.key ? `${x.key}=` : "") + x.value).join(" ")).slice(0, 120)}</div>`;
+      default: {
+        const html2 = renderBlock(s.name, s.args, s.content, { T, author: this.input.author ?? "" });
+        if (html2 !== null) return html2;
+        return `<div class="hs-other"><b>${esc2(s.name)}</b> ${esc2(s.args.map((x) => (x.key ? `${x.key}=` : "") + x.value).join(" ")).slice(0, 120)}</div>`;
+      }
     }
   }
   shortcode(s) {
@@ -2986,7 +3570,7 @@ var Renderer = class {
         return this.row("stack", a, s.content, "none", (i, n2) => {
           const rest = i === 0 ? -1.5 : (i % 2 === 0 ? 1 : -1) * (3 + i * 7 % 6);
           const spread = n2 === 1 ? 0 : (i - (n2 - 1) / 2) * Math.min(42, 150 / n2);
-          return `;--z:${n2 - i};--rot:${num(rest, 1)}deg;--tx:${(i % 3 - 1) * 6}px;--ty:${i * 3}px;--spread:${num(spread, 1)}%`;
+          return `;--z:${n2 - i};--rot:${num2(rest, 1)}deg;--tx:${(i % 3 - 1) * 6}px;--ty:${i * 3}px;--spread:${num2(spread, 1)}%`;
         }, false, deco("ph-count", label));
       }
       case "collage": {
@@ -3011,42 +3595,66 @@ var Renderer = class {
   digits(n) {
     return this.input.lang === "bn" ? String(n).replace(/\d/g, (d) => "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF"[+d]) : String(n);
   }
-  /** The post's body, Markdown and shortcodes, as the site's HTML. */
+  /**
+   * The post's body, Markdown and shortcodes, as the site's HTML. Each top-level element
+   * carries data-line: the line of the body it came from, so the preview can follow the cursor.
+   */
   body() {
     const src = this.input.body;
+    const lineOf = (offset) => src.slice(0, offset).split("\n").length - 1;
     const codes = findAll(src);
     const html2 = [];
-    let out = "", at = 0;
+    let out = "";
+    const map = [0];
+    const add = (text2, l) => {
+      for (const ch of text2) if (ch === "\n") map.push(++l);
+      out += text2;
+    };
+    const glue = (text2, l) => {
+      for (const ch of text2) if (ch === "\n") map.push(l);
+      out += text2;
+    };
+    let at = 0;
     for (const s of codes) {
+      add(src.slice(at, s.from), lineOf(at));
       const lineStart = src.lastIndexOf("\n", s.from - 1) + 1;
       const lineEnd = src.indexOf("\n", s.to);
       const alone = !src.slice(lineStart, s.from).trim() && !src.slice(s.to, lineEnd < 0 ? void 0 : lineEnd).trim();
       const token = `HSCODE${html2.length}X`;
       html2.push(this.safe(s));
-      out += src.slice(at, s.from) + (alone ? `
-
-${token}
-
-` : token);
+      if (alone) {
+        glue("\n\n", lineOf(s.from));
+        out += token;
+        glue("\n\n", lineOf(s.to));
+      } else out += token;
       at = s.to;
     }
-    out += src.slice(at);
-    let result = marked.parse(out, { async: false, gfm: true });
-    result = result.replace(/<p>HSCODE(\d+)X<\/p>/g, (_, i) => html2[+i]).replace(/HSCODE(\d+)X/g, (_, i) => html2[+i]);
+    add(src.slice(at), lineOf(at));
+    const tokens = marked.lexer(out, { gfm: true });
+    let line = 0, result = "";
+    for (const t of tokens) {
+      const startLine = line;
+      line += (t.raw.match(/\n/g) ?? []).length;
+      if (t.type === "space") continue;
+      let chunk = marked.parser(Object.assign([t], { links: tokens.links }), { gfm: true });
+      chunk = chunk.replace(/<p>HSCODE(\d+)X<\/p>/g, (_, i) => html2[+i]).replace(/HSCODE(\d+)X/g, (_, i) => html2[+i]);
+      const n = map[Math.min(startLine, map.length - 1)] ?? 0;
+      result += chunk.replace(/^(\s*<[a-zA-Z][^>]*?)(\s*\/?>)/, `$1 data-line="${n}"$2`);
+    }
     return wrapMoments(result);
   }
   safe(s) {
     try {
       return this.shortcode(s);
     } catch (e) {
-      return `<div class="hs-missing">${esc(s.name)}: ${esc(String(e))}</div>`;
+      return `<div class="hs-missing">${esc2(s.name)}: ${esc2(String(e))}</div>`;
     }
   }
 };
 function lines(c) {
   return c.replace(/\r/g, "").split("\n").map((l) => l.trimEnd()).filter((l) => l.trim());
 }
-function facts(c) {
+function facts2(c) {
   return lines(c).map((l) => {
     const m = /^\s*([^:\n]{1,40}?)\s*:\s+(.*)$/.exec(l);
     return m ? [m[1].trim(), m[2].trim()] : ["", l.trim()];
@@ -3054,7 +3662,7 @@ function facts(c) {
 }
 function wrapMoments(html2) {
   const looks = ["polaroid", "split", "full", "taped"];
-  const re = /<div class="moment"(?: data-look="([a-z]+)")?>/g;
+  const re = /<div class="moment"(?: data-look="([a-z]+)")?(?: data-line="\d+")?>/g;
   const starts = [...html2.matchAll(re)];
   if (!starts.length) return html2;
   let out = html2.slice(0, starts[0].index);
@@ -3092,18 +3700,18 @@ function article(p) {
   try {
     body = r.body();
   } catch (e) {
-    body = `<div class="hs-missing">${esc(String(e))}</div>`;
+    body = `<div class="hs-missing">${esc2(String(e))}</div>`;
   }
   const d = p.published;
   const date = d && !isNaN(+d) ? p.lang === "bn" ? `${r.digits(d.getDate())} ${BN[d.getMonth()]} ${r.digits(d.getFullYear())}` : `${d.getDate()} ${EN[d.getMonth()]} ${d.getFullYear()}` : "";
   const moments = body.includes(`class="leg `);
-  return `<article class="sheet post post--${esc(p.section)}${moments ? " post--moments" : ""}" lang="${p.lang}">
+  return `<article class="sheet post post--${esc2(p.section)}${moments ? " post--moments" : ""}" lang="${p.lang}">
 <aside class="sheet-margin"></aside>
 <div class="sheet-main"><header class="post-head">
-<p class="kicker"><span class="cat cat--${esc(p.section)}">${esc(r.T("sec." + p.section))}</span>${p.draft ? ` <span class="pill pill--draft">${esc(r.T("post.draft"))}</span>` : ""}</p>
-<h1>${esc(p.title)}</h1>
+<p class="kicker"><span class="cat cat--${esc2(p.section)}">${esc2(r.T("sec." + p.section))}</span>${p.draft ? ` <span class="pill pill--draft">${esc2(r.T("post.draft"))}</span>` : ""}</p>
+<h1>${esc2(p.title)}</h1>
 ${date ? `<p class="post-date"><time>${date}</time></p>` : ""}
-${p.description ? `<p class="post-desc">${esc(p.description)}</p>` : ""}
+${p.description ? `<p class="post-desc">${esc2(p.description)}</p>` : ""}
 </header>
 <div class="prose">${body}</div></div></article>`;
 }
@@ -3139,6 +3747,9 @@ var PreviewView = class _PreviewView extends import_obsidian2.ItemView {
     this.strings = {};
     this.narrow = false;
     this.lang = "";
+    /** The line the post's body starts on (after the front matter), for matching preview and editor lines. */
+    this.bodyStart = 0;
+    this.lastLine = -1;
     this.theme = "auto";
   }
   getViewType() {
@@ -3211,20 +3822,18 @@ var PreviewView = class _PreviewView extends import_obsidian2.ItemView {
   async loadShell(lang) {
     const path = (p) => this.plugin.path(p);
     const site = await this.read(path("output/css/site.css")) ?? await this.read(`${this.plugin.manifest.dir}/site.css`) ?? "";
-    let fonts = await this.read(path("input/css/fonts.css")) ?? "";
-    for (const f of new Set([...fonts.matchAll(/url\((["']?)\/fonts\/([^)"']+)\1\)/g)].map((m) => m[2]))) {
-      const file = path(`input/fonts/${f}`);
-      if (!await this.app.vault.adapter.exists(file)) continue;
-      const data = (0, import_obsidian2.arrayBufferToBase64)(await this.app.vault.adapter.readBinary(file));
-      fonts = fonts.split(`/fonts/${f}`).join(`data:font/woff2;base64,${data}`);
-    }
+    const fonts = await this.plugin.siteFonts();
     const blocks = await this.read(path("input/css/blocks.css")) ?? "";
-    const icons = (await this.read(path("input/_partials/_Icons.cshtml")) ?? "").replace(/@\*[\s\S]*?\*@/g, "");
+    const icons = await this.plugin.siteIcons();
     const strings = await this.stringsFor(lang);
     const html2 = shell(fonts + "\n" + site + "\n" + blocks + "\n" + styleText(strings), icons);
     await new Promise((done) => {
       this.frame.onload = () => done();
       this.frame.srcdoc = html2;
+    });
+    this.frame.contentDocument?.addEventListener("dblclick", (e) => {
+      const el = e.target.closest("[data-line]");
+      if (el && this.file) void this.plugin.jumpTo(this.file, +el.getAttribute("data-line") + this.bodyStart);
     });
   }
   async stringsFor(lang) {
@@ -3289,6 +3898,7 @@ var PreviewView = class _PreviewView extends import_obsidian2.ItemView {
     } catch {
     }
     const body = m ? text2.slice(m[0].length) : text2;
+    this.bodyStart = m ? (m[0].match(/\n/g) ?? []).length : 0;
     const folder = this.plugin.photoFolder({ ...post, folder: String(fm.Photos ?? post.folder) });
     await Promise.all(photosNamed(body).map((n) => this.photo(folder, n)));
     const html2 = article({
@@ -3301,7 +3911,8 @@ var PreviewView = class _PreviewView extends import_obsidian2.ItemView {
       description: String(fm.Description ?? ""),
       published: fm.Published ? new Date(String(fm.Published)) : null,
       section: post.section || "life",
-      draft: !!fm.Draft
+      draft: !!fm.Draft,
+      author: this.plugin.author
     });
     const doc = this.frame.contentDocument;
     if (!doc) return;
@@ -3309,6 +3920,27 @@ var PreviewView = class _PreviewView extends import_obsidian2.ItemView {
     doc.documentElement.dataset.section = post.section;
     this.applyTheme();
     doc.getElementById("main").innerHTML = html2;
+    if (this.lastLine >= 0) this.follow(file, this.lastLine, false);
+  }
+  /** Scrolls the preview to what the cursor is on, unless it's already in view. */
+  follow(file, line, smooth = true) {
+    if (file !== this.file) return;
+    this.lastLine = line;
+    const doc = this.frame.contentDocument, win = this.frame.contentWindow;
+    if (!doc || !win) return;
+    const target = line - this.bodyStart;
+    let best = null;
+    for (const el of Array.from(doc.querySelectorAll("[data-line]"))) {
+      if (+el.dataset.line <= target) best = el;
+      else break;
+    }
+    if (!best) {
+      if (target < 0) win.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+      return;
+    }
+    const top = best.getBoundingClientRect().top;
+    if (top > win.innerHeight * 0.12 && top < win.innerHeight * 0.7) return;
+    win.scrollTo({ top: Math.max(0, top + win.scrollY - win.innerHeight * 0.25), behavior: smooth ? "smooth" : "auto" });
   }
   static async open(plugin, file) {
     const { workspace } = plugin.app;
@@ -3322,10 +3954,474 @@ var PreviewView = class _PreviewView extends import_obsidian2.ItemView {
   }
 };
 
-// src/suggest.ts
+// src/dashboard.ts
 var import_obsidian3 = require("obsidian");
+var DASHBOARD = "hs-dashboard";
+var DashboardView = class extends import_obsidian3.ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    this.filter = "all";
+    this.busy = false;
+  }
+  getViewType() {
+    return DASHBOARD;
+  }
+  getDisplayText() {
+    return "Posts";
+  }
+  getIcon() {
+    return "layout-list";
+  }
+  async onOpen() {
+    const soon = (0, import_obsidian3.debounce)(() => void this.draw(), 1500, true);
+    this.registerEvent(this.app.vault.on("modify", (f) => {
+      if (f.path.startsWith(this.plugin.path("input/"))) soon();
+    }));
+    this.registerEvent(this.app.vault.on("create", soon));
+    this.registerEvent(this.app.vault.on("delete", soon));
+    this.registerEvent(this.app.vault.on("rename", soon));
+    await this.draw();
+  }
+  /** Every tech and life post, English and Bangla. */
+  posts() {
+    return this.app.vault.getMarkdownFiles().filter((f) => {
+      const p = this.plugin.post(f);
+      return p && ["tech", "life"].includes(p.section) && !f.name.startsWith("_");
+    });
+  }
+  async row(file, keys) {
+    const post = this.plugin.post(file);
+    const text2 = await this.app.vault.cachedRead(file);
+    const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text2);
+    let fm = {};
+    try {
+      fm = m ? (0, import_obsidian3.parseYaml)(m[1]) ?? {} : {};
+    } catch {
+    }
+    const body = m ? text2.slice(m[0].length) : text2;
+    const issues = check(fm, body, this.plugin.photosIn({ ...post, folder: String(fm.Photos ?? post.folder) }).map((f) => f.name), await this.plugin.knownShortcodes(), true);
+    const warnings = issues.filter((i) => i.level === "warn").map((i) => i.cover ? "no cover" : i.unused ? "unused photo" : "description").filter((v, i, a) => a.indexOf(v) === i);
+    return {
+      file,
+      lang: post.lang,
+      section: post.section,
+      title: String(fm.Title ?? file.basename),
+      published: String(fm.Published ?? ""),
+      draft: !!fm.Draft,
+      pinned: !!fm.Pinned,
+      errors: issues.filter((i) => i.level === "error").length + (m ? 0 : 1),
+      warnings,
+      translated: !!fm.Translation && keys.has(`${fm.Translation}|${post.lang === "bn" ? "en" : "bn"}`)
+    };
+  }
+  async draw() {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      const files = this.posts();
+      const keys = /* @__PURE__ */ new Set();
+      for (const f of files) {
+        const t = this.app.metadataCache.getFileCache(f)?.frontmatter?.Translation;
+        if (t) keys.add(`${t}|${this.plugin.post(f).lang}`);
+      }
+      const rows = await Promise.all(files.map((f) => this.row(f, keys)));
+      rows.sort((a, b) => b.published.localeCompare(a.published));
+      this.render(rows);
+    } finally {
+      this.busy = false;
+    }
+  }
+  render(rows) {
+    const el = this.contentEl;
+    el.empty();
+    el.addClass("hs-dash");
+    const bar = el.createDiv("hs-dash-bar");
+    for (const [k, label] of [["all", "All"], ["bn", "\u09AC\u09BE\u0982\u09B2\u09BE"], ["en", "English"]]) {
+      const b = bar.createEl("button", { text: label, cls: this.filter === k ? "is-on" : "" });
+      b.onclick = () => {
+        this.filter = k;
+        this.render(rows);
+      };
+    }
+    bar.createEl("button", { text: "+ New post" }).onclick = () => this.plugin.newPost();
+    const shown = rows.filter((r) => this.filter === "all" || r.lang === this.filter);
+    for (const [title, list3] of [["Drafts", shown.filter((r) => r.draft)], ["Published", shown.filter((r) => !r.draft)]]) {
+      el.createEl("h4", { text: `${title} (${list3.length})` });
+      if (!list3.length) el.createDiv({ cls: "hs-hint", text: title === "Drafts" ? "No drafts." : "Nothing published yet." });
+      const ul = el.createEl("ul", { cls: "hs-dash-list" });
+      for (const r of list3) {
+        const li = ul.createEl("li");
+        li.onclick = () => void this.app.workspace.getLeaf(false).openFile(r.file);
+        const top = li.createDiv("hs-dash-top");
+        top.createSpan({ cls: "hs-dash-title", text: r.title });
+        const meta2 = li.createDiv("hs-dash-meta");
+        meta2.createSpan({ cls: `hs-tag is-${r.section}`, text: `${r.lang === "bn" ? "\u09AC\u09BE\u0982\u09B2\u09BE" : "EN"} \xB7 ${r.section}` });
+        if (r.published) meta2.createSpan({ text: r.published });
+        if (r.pinned) meta2.createSpan({ cls: "hs-tag", text: "\u{1F4CC} pinned" });
+        meta2.createSpan({ cls: "hs-tag" + (r.translated ? " is-ok" : ""), text: r.translated ? "translated" : "no translation" });
+        if (r.errors) meta2.createSpan({ cls: "hs-tag is-error", text: `${r.errors} to fix` });
+        for (const w of r.warnings) meta2.createSpan({ cls: "hs-tag is-warn", text: w });
+        if (!r.errors && !r.warnings.length) meta2.createSpan({ cls: "hs-tag is-ok", text: "\u2713 ready" });
+      }
+    }
+  }
+  static async open(plugin) {
+    const { workspace } = plugin.app;
+    let leaf = workspace.getLeavesOfType(DASHBOARD)[0];
+    if (!leaf) {
+      leaf = workspace.getLeaf("tab");
+      await leaf.setViewState({ type: DASHBOARD, active: true });
+    }
+    await workspace.revealLeaf(leaf);
+  }
+};
+
+// src/sync.ts
+var import_obsidian4 = require("obsidian");
+var commands = (app) => app.commands;
+function gitCommand(app, kind2) {
+  const all = Object.values(commands(app).commands).filter((c) => c.id.startsWith("obsidian-git:"));
+  const name = (c) => c.name.replace(/^[^:]*:\s*/, "").toLowerCase();
+  if (kind2 === "pull") return all.find((c) => name(c) === "pull")?.id ?? null;
+  const sync = all.find((c) => name(c) === "commit-and-sync") ?? all.find((c) => name(c) === "create backup") ?? all.find((c) => /commit.*(sync|push)/.test(name(c)) && !/close|message|specific|staged/.test(name(c))) ?? all.find((c) => name(c) === "push");
+  return sync?.id ?? null;
+}
+function runGit(app, kind2, quiet = false) {
+  const id = gitCommand(app, kind2);
+  if (!id) {
+    if (!quiet) new import_obsidian4.Notice("The Git plugin isn't on. Settings \u2192 Community plugins \u2192 Git.");
+    return false;
+  }
+  commands(app).executeCommandById(id);
+  return true;
+}
+async function repoFromGit(app, root) {
+  try {
+    const config = await app.vault.adapter.read((root ? root + "/" : "") + ".git/config");
+    const m = /\[remote "origin"\][^[]*?url\s*=\s*(\S+)/.exec(config);
+    const r = m && /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(m[1]);
+    return r ? r[1] : null;
+  } catch {
+    return null;
+  }
+}
+async function latestRun(repo, token) {
+  const res = await (0, import_obsidian4.requestUrl)({
+    url: `https://api.github.com/repos/${repo}/actions/runs?branch=master&per_page=1`,
+    headers: { Accept: "application/vnd.github+json", ...token ? { Authorization: `Bearer ${token}` } : {} },
+    throw: false
+  });
+  if (res.status !== 200) throw new Error(res.status === 404 ? "GitHub can't see the repo: it may be private, so add a token in the settings." : `GitHub said ${res.status}.`);
+  const run = res.json.workflow_runs?.[0];
+  return run ? { status: run.status, conclusion: run.conclusion, url: run.html_url, created: Date.parse(run.created_at) } : null;
+}
+var DeployWatch = class {
+  constructor(bar, repo, token, register) {
+    this.bar = bar;
+    this.repo = repo;
+    this.token = token;
+    this.register = register;
+    this.timer = null;
+    bar.addClass("hs-deploy");
+    bar.hide();
+  }
+  set(text2, cls, open) {
+    this.bar.show();
+    this.bar.setText(text2);
+    this.bar.className = `status-bar-item hs-deploy ${cls}`;
+    this.bar.onclick = open ? () => window.open(open) : null;
+    this.bar.setAttr("aria-label", open ? "Tap to open" : "");
+  }
+  /** Watches the run started at or after `since` (ms). `then` is the post's address on the site. */
+  async watch(since, then) {
+    if (this.timer !== null) window.clearInterval(this.timer);
+    const repo = await this.repo();
+    if (!repo) return new import_obsidian4.Notice("Can't tell which GitHub repo this is (no .git/config). Set it in the plugin's settings.");
+    this.set("Deploy: waiting for GitHub\u2026", "is-wait");
+    const started = Date.now();
+    const tick = async () => {
+      try {
+        const run = await latestRun(repo, this.token());
+        if (!run || run.created < since - 9e4) {
+          if (Date.now() - started > 3 * 6e4) {
+            this.set("Deploy: no run started", "is-fail");
+            this.stop();
+          }
+          return;
+        }
+        if (run.status !== "completed") return this.set("Deploy: building\u2026", "is-wait", run.url);
+        this.stop();
+        if (run.conclusion === "success") {
+          this.set(then ? "Deploy: live \u2713 (tap to open)" : "Deploy: live \u2713", "is-ok", then);
+          new import_obsidian4.Notice(then ? "The site is updated. Tap the status bar to open the post." : "The site is updated.");
+        } else {
+          this.set(`Deploy: ${run.conclusion ?? "failed"} \u2717 (tap for why)`, "is-fail", run.url);
+          new import_obsidian4.Notice("The site's build failed. Tap the status bar to see why on GitHub.", 1e4);
+        }
+      } catch (e) {
+        this.set("Deploy: can't reach GitHub", "is-fail");
+        this.stop();
+        new import_obsidian4.Notice(String(e.message ?? e));
+      }
+      if (Date.now() - started > 20 * 6e4) this.stop();
+    };
+    this.timer = window.setInterval(tick, 15e3);
+    this.register(this.timer);
+    window.setTimeout(tick, 8e3);
+  }
+  stop() {
+    if (this.timer !== null) window.clearInterval(this.timer);
+    this.timer = null;
+  }
+};
+
+// src/sharecard.ts
+var TILTS = [[0, 0, -3], [-14, 10, -7], [18, 14, 6]];
+function cardHtml(c) {
+  const bn = c.lang === "bn";
+  const pile = c.photos.slice(0, 3).map((src, i) => ({ src, i })).reverse().map(({ src, i }) => {
+    const [x, y, r] = TILTS[i];
+    return `<div class="pol" style="transform:translate(${x}px,${y}px) rotate(${r}deg);z-index:${3 - i}"><div class="pol-img" style="background-image:url('${src}')"></div>` + (i === 0 && c.caption ? `<div class="pol-cap">${esc2(c.caption)}</div>` : "") + (i === 0 ? `<i class="tape t1"></i><i class="tape t2"></i>` : "") + `</div>`;
+  }).join("");
+  const right = c.photos.length ? `<div class="pile">${pile}</div>` : `<div class="sticker" style="color:${c.accent}"><i class="tape t1"></i><svg aria-hidden="true"><use href="#${esc2(c.icon.replace(/^#/, ""))}"/></svg></div>`;
+  return `<div class="og ${c.warm ? "warm" : ""} ${bn ? "bn" : ""}">
+<div class="lines"></div>
+<div class="col">
+  <div class="label" style="color:${c.accent}">${esc2(c.label)}</div>
+  <div class="title">${esc2(c.title)}</div>
+  <div class="desc">${esc2(c.description)}</div>
+</div>
+${right}
+<div class="foot"><span class="mark"><i></i><b>\u2713</b></span><b class="brand">${esc2(c.brand)}</b><span class="host">${esc2(c.host)}</span><span class="meta">${esc2(c.meta)}</span></div>
+</div>`;
+}
+var CSS = `
+body{margin:0;padding:16px;background:#eceae6;font-family:"IBM Plex Sans","Hind Siliguri",system-ui,sans-serif;color:#23201b}
+h3{font:600 13px system-ui;letter-spacing:.02em;color:#6b655c;margin:22px 0 8px}
+h3:first-child{margin-top:0}
+.scale{width:100%;max-width:600px;aspect-ratio:1200/630;position:relative;overflow:hidden;border-radius:6px;box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.scale>.og,.scale>img{position:absolute;inset:0;width:1200px;height:630px;transform-origin:0 0}
+.scale>img{width:100%;height:100%;object-fit:cover}
+.og{background:#faf6ee radial-gradient(circle,rgb(35 32 27/.09) 1.4px,transparent 1.6px) 0 0/28px 28px;font-family:"IBM Plex Sans","Hind Siliguri",sans-serif}
+.og.warm{background-color:#f7ede0}
+.og .lines{position:absolute;left:98px;top:0;bottom:0;width:7px;border-left:2px solid rgb(212 87 74/.45);border-right:2px solid rgb(212 87 74/.45)}
+.og .col{position:absolute;left:150px;top:84px;width:560px}
+.og .label{font:600 38px/1 "Caveat","Hind Siliguri",cursive;margin-bottom:22px}
+.og.bn .label{font:700 30px/1.2 "Hind Siliguri",sans-serif}
+.og .title{font:640 62px/1.08 "Fraunces",Georgia,serif;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.og.bn .title{font:700 56px/1.3 "Hind Siliguri",sans-serif}
+.og .desc{margin-top:26px;font-size:25px;max-width:500px;line-height:1.4;color:#57514a;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.og .pile{position:absolute;right:92px;top:140px;width:350px;height:330px}
+.og .pol{position:absolute;left:0;top:0;width:350px;padding:16px 16px 0;background:#fffdf8;box-shadow:6px 14px 24px -8px rgb(35 32 27/.35)}
+.og .pol-img{height:232px;background:#ccc center 40%/cover}
+.og .pol-cap{font:600 30px/1 "Caveat","Hind Siliguri",cursive;text-align:center;padding:14px 0 18px;color:#2b2722}
+.og.bn .pol-cap{font:600 24px/1.2 "Hind Siliguri",sans-serif}
+.og .pol:not(:has(.pol-cap)){padding-bottom:46px}
+.og .tape{position:absolute;width:108px;height:30px;background:rgb(214 87 74/.28);top:-10px}
+.og:not(.warm) .tape{background:rgb(38 82 184/.2)}
+.og .tape.t1{left:-40px;rotate:-30deg}.og .tape.t2{right:-40px;rotate:30deg}
+.og .sticker{position:absolute;right:120px;top:120px;width:260px;height:260px;background:#fffdf8;border-radius:26px;box-shadow:0 14px 30px -10px rgb(35 32 27/.3);rotate:4deg;display:grid;place-items:center}
+.og .sticker svg{width:150px;height:150px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.og .foot{position:absolute;left:150px;right:92px;bottom:46px;display:flex;align-items:center;gap:14px;font-size:26px;color:#706a60}
+.og .mark{width:34px;height:40px;border:3px solid #23201b;border-radius:6px;position:relative}
+.og .mark i{position:absolute;left:8px;top:0;bottom:0;border-left:2px solid #d4574a}
+.og .mark b{position:absolute;left:10px;top:2px;color:#1d7f45;font-size:24px}
+.og .brand{font:700 32px "Fraunces",serif;color:#23201b}
+.og .host{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:22px}
+.og .meta{margin-left:auto}
+/* the platforms */
+.fb,.wa,.x{max-width:600px;font-family:system-ui,sans-serif}
+.fb{background:#fff;border:1px solid #dadde1}
+.fb .scale,.x .scale{border-radius:0;box-shadow:none;max-width:none}
+.fb .t{background:#f0f2f5;padding:10px 12px}
+.fb .d{font-size:12px;text-transform:uppercase;color:#65676b}
+.fb .h{font-weight:600;font-size:16px;color:#050505;margin:3px 0}
+.fb .s{font-size:14px;color:#65676b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa{background:#e5ddd5;padding:12px;border-radius:8px}
+.wa .b{background:#d9fdd3;border-radius:8px;padding:4px;max-width:340px;margin-left:auto;box-shadow:0 1px .5px rgb(0 0 0/.13)}
+.wa .p{background:#cfe9c7;border-radius:6px;overflow:hidden}
+.wa .p .scale{border-radius:0;box-shadow:none}
+.wa .p .t{padding:6px 8px}
+.wa .h{font-weight:600;font-size:14px}.wa .s{font-size:12.5px;color:#4a5a4a;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wa .d{font-size:12px;color:#667}
+.wa .u{color:#027eb5;font-size:14px;padding:6px 6px 2px;word-break:break-all}
+.wa .tm{text-align:right;font-size:11px;color:#667;padding:0 6px 2px}
+.x{border:1px solid #cfd9de;border-radius:16px;overflow:hidden;position:relative;background:#fff}
+.x .tag{position:absolute;left:12px;bottom:12px;background:rgb(0 0 0/.77);color:#fff;font-size:13px;padding:2px 6px;border-radius:4px;max-width:80%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.x .src{padding:4px 2px 0;font-size:13px;color:#536471}
+.note{font:13px system-ui;color:#6b655c;margin:6px 0 0}
+`;
+function sharePage(c, fonts, icons) {
+  const card = c.built ? `<img src="${c.built}" alt="">` : cardHtml(c);
+  const domain = c.host;
+  const scaled = `<div class="scale">${card}</div>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${fonts}${CSS}</style></head><body>${icons}
+<h3>THE CARD</h3>${scaled}
+<p class="note">${c.built ? "The card from the last build." : "A close likeness: the real card is drawn when the site builds."}</p>
+<h3>FACEBOOK</h3><div class="fb">${scaled}<div class="t"><div class="d">${esc2(domain)}</div><div class="h">${esc2(c.title)}</div><div class="s">${esc2(c.description)}</div></div></div>
+<h3>WHATSAPP</h3><div class="wa"><div class="b"><div class="p">${scaled}<div class="t"><div class="h">${esc2(c.title)}</div><div class="s">${esc2(c.description)}</div><div class="d">${esc2(domain)}</div></div></div><div class="u">${esc2(c.url)}</div><div class="tm">10:42 \u2713\u2713</div></div></div>
+<h3>X</h3><div class="x">${scaled}<span class="tag">${esc2(c.title)}</span></div><div class="src">From ${esc2(domain)}</div>
+<script>
+const fit = () => document.querySelectorAll(".scale").forEach(s => { const og = s.querySelector(".og"); if (og) og.style.transform = "scale(" + s.clientWidth / 1200 + ")"; });
+fit(); addEventListener("resize", fit);
+<\/script></body></html>`;
+}
+
+// src/templates.ts
+var KINDS = [
+  { id: "blank", name: "Blank", hint: "Just the front matter." },
+  { id: "trip", name: "Trip", section: "life", hint: "An opening, three moments (stops on the way) and a closing after a divider. Add a photo to each moment with \u270E." },
+  { id: "book", name: "Book", section: "life", hint: "A book card, then what it's about, what stayed with you and who should read it." },
+  { id: "reflection", name: "Reflection", section: "life", hint: "What happened, what you thought, and what you'd tell yourself: with a pull quote." },
+  { id: "tutorial", name: "Tutorial", section: "tech", hint: "The point first, what you need, the steps, the code, and what can go wrong." }
+];
+var C = CURSOR;
+var TEXT = {
+  blank: { en: C, bn: C },
+  trip: {
+    en: `${C}Where we went, who with, and why.
+
+<?! moment "The first stop" date="" time="" place="" /?>
+
+What happened here.
+
+<?! moment "On the way" date="" time="" place="" /?>
+
+What happened here.
+
+<?! moment "The last stop" date="" time="" place="" /?>
+
+What happened here.
+
+<?! divider /?>
+
+What I'd do again, and what I wouldn't.
+`,
+    bn: `${C}\u0995\u09CB\u09A5\u09BE\u09AF\u09BC \u0997\u09C7\u09B2\u09BE\u09AE, \u0995\u09BE\u09B0 \u09B8\u09BE\u09A5\u09C7, \u0995\u09C7\u09A8\u0964
+
+<?! moment "\u09AA\u09CD\u09B0\u09A5\u09AE \u09A5\u09BE\u09AE\u09BE" date="" time="" place="" /?>
+
+\u098F\u0996\u09BE\u09A8\u09C7 \u0995\u09C0 \u09B9\u09B2\u09CB\u0964
+
+<?! moment "\u09AA\u09A5\u09C7" date="" time="" place="" /?>
+
+\u098F\u0996\u09BE\u09A8\u09C7 \u0995\u09C0 \u09B9\u09B2\u09CB\u0964
+
+<?! moment "\u09B6\u09C7\u09B7 \u09A5\u09BE\u09AE\u09BE" date="" time="" place="" /?>
+
+\u098F\u0996\u09BE\u09A8\u09C7 \u0995\u09C0 \u09B9\u09B2\u09CB\u0964
+
+<?! divider /?>
+
+\u0986\u09AC\u09BE\u09B0 \u0997\u09C7\u09B2\u09C7 \u0995\u09C0 \u0995\u09B0\u09AC, \u0995\u09C0 \u0995\u09B0\u09AC \u09A8\u09BE\u0964
+`
+  },
+  book: {
+    en: `<?! book "${C}" author="" year="" status="read" /?>
+
+## What it's about
+
+## What stayed with me
+
+<?! quote by="" ?>
+
+<?!/ quote ?>
+
+## Who should read it
+`,
+    bn: `<?! book "${C}" author="" year="" status="read" /?>
+
+## \u09AC\u0987\u099F\u09BE \u0995\u09C0 \u09A8\u09BF\u09AF\u09BC\u09C7
+
+## \u09AF\u09BE \u09AE\u09A8\u09C7 \u09B0\u09AF\u09BC\u09C7 \u0997\u09C7\u09B2
+
+<?! quote by="" ?>
+
+<?!/ quote ?>
+
+## \u0995\u09BE\u09B0 \u09AA\u09A1\u09BC\u09BE \u0989\u099A\u09BF\u09A4
+`
+  },
+  reflection: {
+    en: `${C}
+
+## What happened
+
+## What I thought
+
+<?! quote ?>
+
+<?!/ quote ?>
+
+## What I'd tell myself
+`,
+    bn: `${C}
+
+## \u0995\u09C0 \u09B9\u09AF\u09BC\u09C7\u099B\u09BF\u09B2
+
+## \u0995\u09C0 \u09AD\u09BE\u09AC\u09B2\u09BE\u09AE
+
+<?! quote ?>
+
+<?!/ quote ?>
+
+## \u09A8\u09BF\u099C\u09C7\u0995\u09C7 \u09AF\u09BE \u09AC\u09B2\u09AC
+`
+  },
+  tutorial: {
+    en: `<?! tldr ?>
+- ${C}
+<?!/ tldr ?>
+
+## What you need
+
+## Steps
+
+<?! steps ?>
+@
+
+@
+<?!/ steps ?>
+
+## The code
+
+\`\`\`csharp
+\`\`\`
+
+## What can go wrong
+`,
+    bn: `<?! tldr ?>
+- ${C}
+<?!/ tldr ?>
+
+## \u09AF\u09BE \u09B2\u09BE\u0997\u09AC\u09C7
+
+## \u09A7\u09BE\u09AA\u0997\u09C1\u09B2\u09CB
+
+<?! steps ?>
+@
+
+@
+<?!/ steps ?>
+
+## \u0995\u09CB\u09A1
+
+\`\`\`csharp
+\`\`\`
+
+## \u09AF\u09C7\u0996\u09BE\u09A8\u09C7 \u09AD\u09C1\u09B2 \u09B9\u09A4\u09C7 \u09AA\u09BE\u09B0\u09C7
+`
+  }
+};
+function template(kind2, lang) {
+  return (TEXT[kind2] ?? TEXT.blank)[lang];
+}
+
+// src/suggest.ts
+var import_obsidian5 = require("obsidian");
 var PHOTO_ROWS = ["pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story"];
-var ShortcodeSuggest = class extends import_obsidian3.EditorSuggest {
+var ShortcodeSuggest = class extends import_obsidian5.EditorSuggest {
   constructor(plugin) {
     super(plugin.app);
     this.plugin = plugin;
@@ -3429,6 +4525,9 @@ var ShortcodeSuggest = class extends import_obsidian3.EditorSuggest {
   }
 };
 
+// src/main.ts
+var import_view2 = require("@codemirror/view");
+
 // src/exif.ts
 async function takenAt(file) {
   if (!/jpe?g$/i.test(file.type) && !/\.jpe?g$/i.test(file.name)) return null;
@@ -3464,10 +4563,10 @@ function fromTiff(v, tiff) {
   const exifPtr = find(ifd0, 34665);
   const read = (entry) => {
     if (entry === null) return null;
-    const count = u32(entry + 4);
-    const off = count > 4 ? u32(entry + 8) : entry + 8;
+    const count2 = u32(entry + 4);
+    const off = count2 > 4 ? u32(entry + 8) : entry + 8;
     let s = "";
-    for (let i = 0; i < count - 1; i++) s += String.fromCharCode(v.getUint8(tiff + off + i));
+    for (let i = 0; i < count2 - 1; i++) s += String.fromCharCode(v.getUint8(tiff + off + i));
     return s;
   };
   const raw = (exifPtr !== null ? read(find(u32(exifPtr + 8), 36867)) : null) ?? read(find(ifd0, 306));
@@ -3542,29 +4641,58 @@ function goodName(original) {
 }
 
 // src/main.ts
-var DEFAULTS = { siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85 };
+var DEFAULTS = {
+  siteRoot: "",
+  defaultLang: "bn",
+  maxSize: 2400,
+  quality: 0.85,
+  pullOnOpen: true,
+  pushAfterPublish: true,
+  githubRepo: "",
+  githubToken: ""
+};
 var IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 var q = (s) => `"${s.replace(/"/g, "\u201D")}"`;
 var attr2 = (k, v) => v.trim() ? ` ${k}=${q(v.trim())}` : "";
-var SitePlugin = class extends import_obsidian4.Plugin {
+var SitePlugin = class extends import_obsidian6.Plugin {
   constructor() {
     super(...arguments);
     this.settings = DEFAULTS;
     /** The post last open in an editor, for the preview to fall back on. */
     this.lastPost = null;
+    /** The site owner's name, for blocks that sign things (receipts, comments …). */
+    this.author = "";
     this.known = null;
+    this.fonts = null;
+    this.brand = "";
+    this.host = "";
   }
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
     this.addSettingTab(new SiteSettings(this.app, this));
     this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo), (view, at) => this.editAt(view, at)));
+    const follow = (0, import_obsidian6.debounce)((file, line) => {
+      for (const l of this.app.workspace.getLeavesOfType(PREVIEW)) l.view.follow(file, line);
+    }, 250, true);
+    this.registerEditorExtension(import_view2.EditorView.updateListener.of((u) => {
+      if (!u.selectionSet && !u.docChanged) return;
+      const file = u.state.field(import_obsidian6.editorInfoField, false)?.file;
+      if (file && this.app.workspace.getLeavesOfType(PREVIEW).length) follow(file, u.state.doc.lineAt(u.state.selection.main.head).number - 1);
+    }));
     this.registerEditorSuggest(new ShortcodeSuggest(this));
     this.registerView(PREVIEW, (leaf) => new PreviewView(leaf, this));
+    this.registerView(DASHBOARD, (leaf) => new DashboardView(leaf, this));
+    this.deploy = new DeployWatch(this.addStatusBarItem(), () => this.repo(), () => this.settings.githubToken, (id) => this.registerInterval(id));
+    void this.readProfile();
+    this.app.workspace.onLayoutReady(() => {
+      if (this.settings.pullOnOpen) window.setTimeout(() => runGit(this.app, "pull", true), 3e3);
+    });
     this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
-      if (leaf?.view instanceof import_obsidian4.MarkdownView && this.post(leaf.view.file)) this.lastPost = leaf.view.file;
+      if (leaf?.view instanceof import_obsidian6.MarkdownView && this.post(leaf.view.file)) this.lastPost = leaf.view.file;
     }));
     const actions = [
-      { id: "new-post", name: "New post", icon: "file-plus", run: () => new NewPostModal(this).open() },
+      { id: "new-post", name: "New post", icon: "file-plus", run: () => this.newPost() },
+      { id: "dashboard", name: "All posts (drafts and published)", icon: "layout-list", run: () => DashboardView.open(this) },
       { id: "add-photos", name: "Add photos from the phone", icon: "image-plus", editor: true, run: (e) => this.addPhotos(e) },
       { id: "use-photos", name: "Use photos already in the post's folder", icon: "images", editor: true, run: (e) => this.usePhotos(e) },
       { id: "moment", name: "Add a moment (trip stop)", icon: "map-pin", editor: true, run: (e) => this.addMoment(e) },
@@ -3576,8 +4704,12 @@ var SitePlugin = class extends import_obsidian4.Plugin {
       { id: "cover", name: "Choose the cover photo", icon: "image", editor: true, run: () => this.chooseCover() },
       { id: "pinned", name: "Pin or unpin this post", icon: "pin", editor: true, run: () => this.togglePinned() },
       { id: "updated", name: "Mark as updated today", icon: "calendar-check", editor: true, run: () => this.markUpdated() },
+      { id: "translate", name: "Make or open the translation (\u09AC\u09BE\u0982\u09B2\u09BE \u21C4 English)", icon: "languages", editor: true, run: () => this.translation() },
+      { id: "share", name: "How it looks when shared (Facebook, WhatsApp)", icon: "share-2", editor: true, run: () => this.shareCard() },
       { id: "publish", name: "Check and publish (remove Draft)", icon: "send", editor: true, run: () => this.checkPost(true) },
-      { id: "push", name: "Commit and push (Obsidian Git)", icon: "upload-cloud", run: () => this.push() }
+      { id: "push", name: "Commit and push (Git)", icon: "upload-cloud", run: () => this.push() },
+      { id: "pull", name: "Pull the latest (Git)", icon: "download-cloud", run: () => runGit(this.app, "pull") },
+      { id: "deploy", name: "Check the deploy on GitHub", icon: "activity", run: () => this.deploy.watch(Date.now() - 30 * 6e4) }
     ];
     for (const a of actions) {
       if (a.editor) this.addCommand({ id: a.id, name: a.name, icon: a.icon, editorCallback: (e) => a.run(e) });
@@ -3586,6 +4718,7 @@ var SitePlugin = class extends import_obsidian4.Plugin {
     this.addCommand({ id: "menu", name: "All post tools", icon: "pen-line", callback: () => this.openMenu(actions) });
     this.addRibbonIcon("pen-line", "Post tools", () => this.openMenu(actions));
     this.addRibbonIcon("eye", "Site preview", () => PreviewView.open(this, this.app.workspace.getActiveFile() ?? this.lastPost));
+    this.addRibbonIcon("layout-list", "All posts", () => DashboardView.open(this));
     this.registerEvent(this.app.workspace.on("editor-menu", (menu, editor) => {
       if (!this.post()) return;
       for (const a of actions.filter((x) => x.editor)) menu.addItem((i) => i.setTitle(a.name).setIcon(a.icon).setSection("site").onClick(() => a.run(editor)));
@@ -3596,7 +4729,7 @@ var SitePlugin = class extends import_obsidian4.Plugin {
   }
   // ------------------------------------------------------------------ paths
   path(p) {
-    return (0, import_obsidian4.normalizePath)(this.settings.siteRoot ? `${this.settings.siteRoot}/${p}` : p);
+    return (0, import_obsidian6.normalizePath)(this.settings.siteRoot ? `${this.settings.siteRoot}/${p}` : p);
   }
   post(file = this.app.workspace.getActiveFile()) {
     if (!file || file.extension !== "md") return null;
@@ -3610,7 +4743,7 @@ var SitePlugin = class extends import_obsidian4.Plugin {
   }
   needPost() {
     const p = this.post();
-    if (!p) new import_obsidian4.Notice("Open a post first (a file under input/).");
+    if (!p) new import_obsidian6.Notice("Open a post first (a file under input/).");
     return p;
   }
   photoFolder(post) {
@@ -3620,11 +4753,11 @@ var SitePlugin = class extends import_obsidian4.Plugin {
     const post = this.post(file);
     if (!post) return null;
     const f = this.app.vault.getAbstractFileByPath(`${this.photoFolder(post)}/${photo}`);
-    return f instanceof import_obsidian4.TFile ? this.app.vault.getResourcePath(f) : null;
+    return f instanceof import_obsidian6.TFile ? this.app.vault.getResourcePath(f) : null;
   }
   shot(name) {
     const f = this.app.vault.getAbstractFileByPath(this.path(`docs/guidebook/shots/${name}.jpg`));
-    return f instanceof import_obsidian4.TFile ? this.app.vault.getResourcePath(f) : null;
+    return f instanceof import_obsidian6.TFile ? this.app.vault.getResourcePath(f) : null;
   }
   photosIn(post) {
     const prefix = this.photoFolder(post) + "/";
@@ -3649,13 +4782,13 @@ var SitePlugin = class extends import_obsidian4.Plugin {
   }
   // ------------------------------------------------------------------ actions
   openMenu(actions) {
-    const editor = this.app.workspace.getActiveViewOfType(import_obsidian4.MarkdownView)?.editor ?? null;
+    const editor = this.app.workspace.getActiveViewOfType(import_obsidian6.MarkdownView)?.editor ?? null;
     new ActionModal(this.app, actions.filter((a) => !a.editor || editor && this.post()), (a) => a.run(editor)).open();
   }
   async importFromPhone(post, multiple = true) {
     const files = await pickFiles(multiple);
     if (!files.length) return [];
-    const note = new import_obsidian4.Notice(`Getting ${files.length} photo${files.length > 1 ? "s" : ""} ready\u2026`, 0);
+    const note2 = new import_obsidian6.Notice(`Getting ${files.length} photo${files.length > 1 ? "s" : ""} ready\u2026`, 0);
     const picks = [];
     try {
       for (const f of files) {
@@ -3664,9 +4797,9 @@ var SitePlugin = class extends import_obsidian4.Plugin {
         picks.push({ name: goodName(f.name), thumb: p.thumb, alt: "", note: "", data: p.data, taken });
       }
     } catch (e) {
-      new import_obsidian4.Notice(String(e.message ?? e));
+      new import_obsidian6.Notice(String(e.message ?? e));
     } finally {
-      note.hide();
+      note2.hide();
     }
     return picks;
   }
@@ -3680,7 +4813,7 @@ var SitePlugin = class extends import_obsidian4.Plugin {
     const post = this.needPost();
     if (!post) return;
     const files = this.photosIn(post);
-    if (!files.length) return new import_obsidian4.Notice(`No photos in ${this.photoFolder(post)} yet. Use "Add photos from the phone".`);
+    if (!files.length) return new import_obsidian6.Notice(`No photos in ${this.photoFolder(post)} yet. Use "Add photos from the phone".`);
     new PhotoChooser(this, files, true, (chosen) => {
       const picks = chosen.map((f) => ({ name: f.name, thumb: this.app.vault.getResourcePath(f), alt: "", note: "" }));
       new PhotoModal(this, editor, post, picks).open();
@@ -3694,14 +4827,14 @@ var SitePlugin = class extends import_obsidian4.Plugin {
     const post = this.needPost();
     if (!post) return;
     const files = this.photosIn(post);
-    if (!files.length) return new import_obsidian4.Notice("Add photos to the post first.");
+    if (!files.length) return new import_obsidian6.Notice("Add photos to the post first.");
     new PhotoChooser(this, files, false, ([f]) => this.setCover(post, f.name)).open();
   }
   async setCover(post, name) {
     await this.app.fileManager.processFrontMatter(post.file, (fm) => {
       fm.CoverPhoto = name;
     });
-    new import_obsidian4.Notice(`Cover: ${name}`);
+    new import_obsidian6.Notice(`Cover: ${name}`);
   }
   async togglePinned() {
     const post = this.needPost();
@@ -3712,7 +4845,7 @@ var SitePlugin = class extends import_obsidian4.Plugin {
       if (now) fm.Pinned = true;
       else delete fm.Pinned;
     });
-    new import_obsidian4.Notice(now ? "Pinned: it shows in the remembered section." : "Not pinned any more.");
+    new import_obsidian6.Notice(now ? "Pinned: it shows in the remembered section." : "Not pinned any more.");
   }
   async markUpdated() {
     const post = this.needPost();
@@ -3720,7 +4853,7 @@ var SitePlugin = class extends import_obsidian4.Plugin {
     await this.app.fileManager.processFrontMatter(post.file, (fm) => {
       fm.Updated = iso(/* @__PURE__ */ new Date());
     });
-    new import_obsidian4.Notice("Updated date set to today.");
+    new import_obsidian6.Notice("Updated date set to today.");
   }
   /** The names of every shortcode the site has, read from its C# sources (class XShortcode). */
   async knownShortcodes() {
@@ -3741,14 +4874,14 @@ var SitePlugin = class extends import_obsidian4.Plugin {
   async checkPost(publish) {
     const post = this.needPost();
     if (!post) return;
-    const view = this.app.workspace.getActiveViewOfType(import_obsidian4.MarkdownView);
+    const view = this.app.workspace.getActiveViewOfType(import_obsidian6.MarkdownView);
     const text2 = view?.file === post.file ? view.editor.getValue() : await this.app.vault.read(post.file);
     const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text2);
     let fm = {};
     try {
-      fm = m ? (0, import_obsidian4.parseYaml)(m[1]) ?? {} : {};
+      fm = m ? (0, import_obsidian6.parseYaml)(m[1]) ?? {} : {};
     } catch {
-      return new import_obsidian4.Notice("The front matter (between the --- lines) has a mistake in it.");
+      return new import_obsidian6.Notice("The front matter (between the --- lines) has a mistake in it.");
     }
     const body = m ? text2.slice(m[0].length) : text2;
     const issues = check(fm, body, this.photosIn(post).map((f) => f.name), await this.knownShortcodes(), ["tech", "life"].includes(post.section));
@@ -3758,7 +4891,147 @@ var SitePlugin = class extends import_obsidian4.Plugin {
     await this.app.fileManager.processFrontMatter(post.file, (f) => {
       delete f.Draft;
     });
-    new import_obsidian4.Notice("Draft removed. Commit and push to put it on the site.");
+    if (!this.settings.pushAfterPublish) return new import_obsidian6.Notice("Draft removed. Commit and push to put it on the site.");
+    new import_obsidian6.Notice("Draft removed. Pushing it to the site\u2026");
+    window.setTimeout(() => this.push(this.postUrl(post)), 1500);
+  }
+  newPost() {
+    new NewPostModal(this).open();
+  }
+  // ------------------------------------------------------------------ the site
+  async readProfile() {
+    try {
+      const p = (0, import_obsidian6.parseYaml)(await this.app.vault.adapter.read(this.path("data/profile.yml"))) ?? {};
+      this.author = String(p.name ?? "");
+      this.brand = String(p.wordmark || String(p.shortName ?? "").toLowerCase());
+    } catch {
+    }
+    try {
+      this.host = /^Host:\s*(\S+)/m.exec(await this.app.vault.adapter.read(this.path("settings.yml")))?.[1] ?? "";
+    } catch {
+    }
+  }
+  /** The post's address on the live site. */
+  postUrl(post) {
+    if (!this.host || !post.section) return void 0;
+    return `https://${this.host}/${post.lang === "bn" ? "bn/" : ""}${post.section}/${post.file.basename}`;
+  }
+  async repo() {
+    return this.settings.githubRepo.trim() || await repoFromGit(this.app, this.settings.siteRoot);
+  }
+  /** The site's @font-face rules, with the fonts inside as data: URLs (an iframe can't always load them from the vault). */
+  siteFonts() {
+    return this.fonts ?? (this.fonts = (async () => {
+      const read = async (p) => await this.app.vault.adapter.exists(p) ? this.app.vault.adapter.read(p) : "";
+      let css = await read(this.path("input/css/fonts.css"));
+      for (const f of new Set([...css.matchAll(/url\((["']?)\/fonts\/([^)"']+)\1\)/g)].map((m) => m[2]))) {
+        const file = this.path(`input/fonts/${f}`);
+        if (!await this.app.vault.adapter.exists(file)) continue;
+        const data = (0, import_obsidian6.arrayBufferToBase64)(await this.app.vault.adapter.readBinary(file));
+        css = css.split(`/fonts/${f}`).join(`data:font/woff2;base64,${data}`);
+      }
+      return css;
+    })());
+  }
+  /** The site's icon sprite (an svg of <symbol>s). */
+  async siteIcons() {
+    const p = this.path("input/_partials/_Icons.cshtml");
+    return await this.app.vault.adapter.exists(p) ? (await this.app.vault.adapter.read(p)).replace(/@\*[\s\S]*?\*@/g, "") : "";
+  }
+  /** Puts the cursor on a line of a note (from a double-tap in the preview). */
+  async jumpTo(file, line) {
+    const leaf = this.app.workspace.getLeavesOfType("markdown").find((l) => l.view.file === file) ?? this.app.workspace.getLeaf(false);
+    if (leaf.view.file !== file) await leaf.openFile(file);
+    this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    const editor = leaf.view.editor;
+    const pos = { line: Math.min(line, editor.lastLine()), ch: 0 };
+    editor.setCursor(pos);
+    editor.scrollIntoView({ from: pos, to: pos }, true);
+    editor.focus();
+  }
+  // ------------------------------------------------------------------ translation
+  /** The same post in the other language: opened beside this one, made first if there isn't one. */
+  async translation() {
+    const post = this.needPost();
+    if (!post) return;
+    if (!["tech", "life"].includes(post.section)) return new import_obsidian6.Notice("Only tech and life posts have translations.");
+    const other2 = post.lang === "bn" ? "en" : "bn";
+    const path = this.path(`input/${other2 === "bn" ? "bn/" : ""}${post.section}/${post.file.basename}.md`);
+    let file = this.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof import_obsidian6.TFile)) {
+      const text2 = await this.app.vault.read(post.file);
+      const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text2);
+      let fm = {};
+      try {
+        fm = m ? (0, import_obsidian6.parseYaml)(m[1]) ?? {} : {};
+      } catch {
+        return new import_obsidian6.Notice("The front matter has a mistake in it: fix it first.");
+      }
+      const key = String(fm.Translation ?? post.file.basename);
+      const keep = ["Title", "Description", "Published", "Topic", "Tags", "CoverPhoto", "CoverAlt", "PilePhotos", "Place", "When", "Series"];
+      const lines2 = ["---"];
+      for (const k of keep) if (fm[k] !== void 0) lines2.push(yamlLine(k, fm[k]));
+      lines2.push(`Photos: ${post.folder}`, `Translation: ${key}`, "Draft: true", "---", "");
+      const body = m ? text2.slice(m[0].length) : text2;
+      await this.ensureFolder(path.slice(0, path.lastIndexOf("/")));
+      file = await this.app.vault.create(path, lines2.join("\n") + "\n" + body);
+      await this.app.fileManager.processFrontMatter(post.file, (f) => {
+        f.Translation = key;
+        if (!f.Photos) f.Photos = post.folder;
+      });
+      new import_obsidian6.Notice(`Made ${path} as a draft, with the same photos. Translate the words, the photos stay.`);
+    }
+    const open = this.app.workspace.getLeavesOfType("markdown").find((l) => l.view.file === file);
+    if (open) return this.app.workspace.revealLeaf(open);
+    const leaf = this.app.workspace.getLeaf("split", "vertical");
+    await leaf.openFile(file);
+  }
+  // ------------------------------------------------------------------ share card
+  async shareCard() {
+    const post = this.needPost();
+    if (!post) return;
+    const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
+    const text2 = await this.app.vault.read(post.file);
+    const bn = post.lang === "bn";
+    const strings = await this.strings(post.lang);
+    const topics = await this.yaml("data/topics.yml");
+    const topic = topics?.[post.section]?.find((t) => t.key === fm.Topic);
+    const section = String(strings[`sec.${post.section}`] ?? post.section).toLowerCase();
+    const label = topic ? `${section} \xB7 ${bn && topic.nameBn ? topic.nameBn : topic.name}` : section;
+    const published = fm.Published ? new Date(String(fm.Published)) : /* @__PURE__ */ new Date();
+    const month = String(strings[`month.${published.getMonth() + 1}`] ?? published.toLocaleString("en", { month: "long" }));
+    const meta2 = String(strings["date.monthYear"] ?? "{month} {year}").replace("{month}", month).replace("{year}", digits(published.getFullYear(), post.lang));
+    const names = Array.isArray(fm.PilePhotos) && fm.PilePhotos.length ? fm.PilePhotos.map(String) : [...fm.CoverPhoto ? [String(fm.CoverPhoto)] : [], ...photosNamed(text2)].filter((v, i, a) => a.indexOf(v) === i);
+    const photos = names.map((n) => this.photoUrl(post.file, n)).filter((u) => !!u).slice(0, 3);
+    const built = this.path(`output/og/${post.lang === "bn" ? "bn/" : ""}${post.section}/${post.file.basename}.png`);
+    const theme = await this.yaml("data/theme.yml");
+    const card = {
+      title: String(fm.Title ?? post.file.basename),
+      description: String(fm.Description ?? ""),
+      lang: post.lang,
+      label,
+      accent: accentOf(theme, post.section),
+      warm: post.section === "life",
+      meta: meta2,
+      photos,
+      caption: String(fm.Place ?? ""),
+      icon: post.section === "tech" ? "d-terminal" : "d-coffee",
+      brand: this.brand || "hasib",
+      host: this.host,
+      built: await this.app.vault.adapter.exists(built) ? this.app.vault.adapter.getResourcePath(built) : null,
+      url: this.postUrl(post) ?? ""
+    };
+    new ShareModal(this.app, sharePage(card, await this.siteFonts(), await this.siteIcons())).open();
+  }
+  async yaml(p) {
+    try {
+      return (0, import_obsidian6.parseYaml)(await this.app.vault.adapter.read(this.path(p))) ?? null;
+    } catch {
+      return null;
+    }
+  }
+  async strings(lang) {
+    return await this.yaml(`data/strings/${lang}.yml`) ?? {};
   }
   // ------------------------------------------------------------------ editing what's there
   /** The shortcode at an offset in the open note, with its text range. */
@@ -3768,7 +5041,7 @@ var SitePlugin = class extends import_obsidian4.Plugin {
   }
   editAtCursor(editor) {
     const s = this.shortcodeAt(editor, editor.posToOffset(editor.getCursor()));
-    if (!s) return new import_obsidian4.Notice("Put the cursor inside a photo, moment or divider first.");
+    if (!s) return new import_obsidian6.Notice("Put the cursor inside a photo, moment or divider first.");
     this.edit(editor, s);
   }
   /** From the ✎ button in the editor. */
@@ -3785,7 +5058,7 @@ var SitePlugin = class extends import_obsidian4.Plugin {
     if (s.name === "divider") return new DividerModal(this.app, editor, range).open();
     if (s.name === "moment") return new MomentModal(this, editor, post, s.args, range).open();
     const layout = LAYOUTS.find((l) => l.id === s.name);
-    if (!layout) return new import_obsidian4.Notice(`A ${s.name} block is plain text: change it right in the note.`);
+    if (!layout) return new import_obsidian6.Notice(`A ${s.name} block is plain text: change it right in the note.`);
     const url = (name) => this.photoUrl(post.file, name) ?? "";
     const picks = s.name === "photo" || s.name === "wide" ? [{ name: get(s.args, "src", 0) ?? "", alt: get(s.args, "alt", 1) ?? "", note: "", thumb: "" }] : s.name === "story" ? storySteps(s.content).map((st) => ({ name: st.file, alt: st.alt, note: st.text.trim(), thumb: "" })) : photoLines(s.content).map((l) => ({ name: l.file, alt: l.alt, note: l.note, thumb: "" }));
     for (const p of picks) p.thumb = url(p.name);
@@ -3806,13 +5079,35 @@ var SitePlugin = class extends import_obsidian4.Plugin {
       ["From the post's folder", () => new PhotoChooser(this, files, layout !== "photo" && layout !== "wide", (chosen) => new PhotoModal(this, editor, post, chosen.map((f) => ({ name: f.name, thumb: this.app.vault.getResourcePath(f), alt: "", note: "" })), { layout }).open()).open()]
     ]).open();
   }
-  push() {
-    const commands = this.app.commands;
-    const id = ["obsidian-git:push", "obsidian-git:commit-push-specified-message"].find((c) => c in commands.commands);
-    if (!id) return new import_obsidian4.Notice("Install and set up the Obsidian Git plugin first.");
-    commands.executeCommandById(id);
+  /** Commit and push with the Git plugin, then watch the deploy; `then` is opened from the status bar once it's live. */
+  push(then) {
+    const since = Date.now();
+    if (runGit(this.app, "sync")) void this.deploy.watch(since, then);
   }
 };
+function yamlLine(k, v) {
+  if (Array.isArray(v)) return `${k}: [${v.map((x) => String(x)).join(", ")}]`;
+  if (v instanceof Date) return `${k}: ${iso(v)}`;
+  if (typeof v === "string") return /^[\w./-]+$/.test(v) && !/^(true|false|null|yes|no)$/i.test(v) ? `${k}: ${v}` : `${k}: ${q(v)}`;
+  return `${k}: ${String(v)}`;
+}
+function accentOf(theme, section) {
+  const fallback = section === "tech" ? "#2652b8" : section === "life" ? "#b5533c" : "#2652b8";
+  const find = (o) => {
+    if (!o || typeof o !== "object") return null;
+    for (const [k, v] of Object.entries(o)) {
+      if (k === section) {
+        if (typeof v === "string" && v.startsWith("#")) return v;
+        const light = v?.light;
+        if (typeof light === "string") return light;
+      }
+      const deeper = find(v);
+      if (deeper) return deeper;
+    }
+    return null;
+  };
+  return find(theme) ?? fallback;
+}
 function insert(editor, text2, range) {
   if (range) {
     const clean2 = text2.replace(CURSOR, "");
@@ -3833,7 +5128,7 @@ function insert(editor, text2, range) {
   editor.setCursor(editor.offsetToPos(editor.posToOffset(cur) + target));
   editor.focus();
 }
-var ActionModal = class extends import_obsidian4.FuzzySuggestModal {
+var ActionModal = class extends import_obsidian6.FuzzySuggestModal {
   constructor(app, actions, pick) {
     super(app);
     this.actions = actions;
@@ -3850,7 +5145,7 @@ var ActionModal = class extends import_obsidian4.FuzzySuggestModal {
     this.pick(a);
   }
 };
-var DividerModal = class extends import_obsidian4.FuzzySuggestModal {
+var DividerModal = class extends import_obsidian6.FuzzySuggestModal {
   constructor(app, editor, range) {
     super(app);
     this.editor = editor;
@@ -3868,7 +5163,7 @@ var DividerModal = class extends import_obsidian4.FuzzySuggestModal {
     else insert(this.editor, id === "stars" ? "<?! divider /?>" : `<?! divider ${id} /?>`, this.range);
   }
 };
-var BlockModal = class extends import_obsidian4.FuzzySuggestModal {
+var BlockModal = class extends import_obsidian6.FuzzySuggestModal {
   constructor(app, editor) {
     super(app);
     this.editor = editor;
@@ -3884,7 +5179,7 @@ var BlockModal = class extends import_obsidian4.FuzzySuggestModal {
     insert(this.editor, b.text);
   }
 };
-var TextModal = class extends import_obsidian4.Modal {
+var TextModal = class extends import_obsidian6.Modal {
   constructor(app, title, placeholder, done) {
     super(app);
     this.title = title;
@@ -3894,7 +5189,7 @@ var TextModal = class extends import_obsidian4.Modal {
   onOpen() {
     this.setTitle(this.title);
     let value = "";
-    new import_obsidian4.Setting(this.contentEl).addText((t) => {
+    new import_obsidian6.Setting(this.contentEl).addText((t) => {
       t.setPlaceholder(this.placeholder).onChange((v) => value = v);
       t.inputEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && value.trim()) {
@@ -3904,7 +5199,7 @@ var TextModal = class extends import_obsidian4.Modal {
       });
       setTimeout(() => t.inputEl.focus(), 50);
     });
-    new import_obsidian4.Setting(this.contentEl).addButton((b) => b.setButtonText("Add").setCta().onClick(() => {
+    new import_obsidian6.Setting(this.contentEl).addButton((b) => b.setButtonText("Add").setCta().onClick(() => {
       if (!value.trim()) return;
       this.close();
       this.done(value.trim());
@@ -3914,7 +5209,7 @@ var TextModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var PhotoChooser = class extends import_obsidian4.Modal {
+var PhotoChooser = class extends import_obsidian6.Modal {
   constructor(plugin, files, many, done) {
     super(plugin.app);
     this.plugin = plugin;
@@ -3948,8 +5243,8 @@ var PhotoChooser = class extends import_obsidian4.Modal {
         });
       };
     }
-    if (this.many) new import_obsidian4.Setting(this.contentEl).addButton((b) => b.setButtonText("Next").setCta().onClick(() => {
-      if (!this.chosen.length) return new import_obsidian4.Notice("Tap at least one photo.");
+    if (this.many) new import_obsidian6.Setting(this.contentEl).addButton((b) => b.setButtonText("Next").setCta().onClick(() => {
+      if (!this.chosen.length) return new import_obsidian6.Notice("Tap at least one photo.");
       this.close();
       this.done(this.chosen);
     }));
@@ -3958,7 +5253,7 @@ var PhotoChooser = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var PhotoModal = class extends import_obsidian4.Modal {
+var PhotoModal = class extends import_obsidian6.Modal {
   constructor(plugin, editor, post, picks, opts = {}) {
     super(plugin.app);
     this.plugin = plugin;
@@ -3997,9 +5292,9 @@ var PhotoModal = class extends import_obsidian4.Modal {
     this.setTitle(`${this.opts.range ? "Change: " : ""}${this.picks.length} photo${this.picks.length > 1 ? "s" : ""}`);
     this.modalEl.addClass("hs-modal");
     const { contentEl } = this;
-    const list2 = contentEl.createDiv("hs-picks");
+    const list3 = contentEl.createDiv("hs-picks");
     this.picks.forEach((p, i) => {
-      const row = list2.createDiv("hs-pick");
+      const row = list3.createDiv("hs-pick");
       row.createEl("img", { attr: { src: p.thumb, alt: "" } });
       const fields = row.createDiv("hs-pick-fields");
       if (p.data) {
@@ -4009,12 +5304,12 @@ var PhotoModal = class extends import_obsidian4.Modal {
       const alt = fields.createEl("textarea", { attr: { rows: "2", placeholder: "What's in it, for someone who can't see it (alt)" } });
       alt.value = p.alt;
       alt.oninput = () => p.alt = alt.value;
-      const note = fields.createEl("textarea", { cls: "hs-note", attr: { rows: "1", placeholder: "" } });
-      note.value = p.note;
-      note.oninput = () => p.note = note.value;
+      const note2 = fields.createEl("textarea", { cls: "hs-note", attr: { rows: "1", placeholder: "" } });
+      note2.value = p.note;
+      note2.oninput = () => p.note = note2.value;
       row.dataset.i = String(i);
     });
-    new import_obsidian4.Setting(contentEl).setName("Layout").addDropdown((d) => {
+    new import_obsidian6.Setting(contentEl).setName("Layout").addDropdown((d) => {
       for (const l of LAYOUTS) d.addOption(l.id, l.name);
       d.setValue(this.layout).onChange((v) => {
         this.layout = v;
@@ -4024,7 +5319,7 @@ var PhotoModal = class extends import_obsidian4.Modal {
     });
     this.options = contentEl.createDiv();
     this.draw();
-    new import_obsidian4.Setting(contentEl).addButton((b) => b.setButtonText(this.opts.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
+    new import_obsidian6.Setting(contentEl).addButton((b) => b.setButtonText(this.opts.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
   }
   draw() {
     const el = this.options;
@@ -4041,7 +5336,7 @@ var PhotoModal = class extends import_obsidian4.Modal {
       i.toggle(!!notePh);
     });
     if (layout.frames.length > 1) {
-      new import_obsidian4.Setting(el).setName("Frame").setDesc("How the photo is dressed. A mood name works too.").addDropdown((d) => {
+      new import_obsidian6.Setting(el).setName("Frame").setDesc("How the photo is dressed. A mood name works too.").addDropdown((d) => {
         for (const f2 of layout.frames) d.addOption(f2, frameName(f2));
         d.setValue(this.frame).onChange((v) => {
           this.frame = v;
@@ -4050,11 +5345,11 @@ var PhotoModal = class extends import_obsidian4.Modal {
       });
       if (this.frame) this.preview(el, `frame-${this.frame}`);
     }
-    new import_obsidian4.Setting(el).setName("Caption").addText((t) => t.setValue(this.caption).onChange((v) => this.caption = v));
+    new import_obsidian6.Setting(el).setName("Caption").addText((t) => t.setValue(this.caption).onChange((v) => this.caption = v));
     if (this.layout === "photo") {
-      new import_obsidian4.Setting(el).setName("Size").addDropdown((d) => d.addOptions({ "": "Normal", s: "Small", l: "Large" }).setValue(this.size).onChange((v) => this.size = v));
+      new import_obsidian6.Setting(el).setName("Size").addDropdown((d) => d.addOptions({ "": "Normal", s: "Small", l: "Large" }).setValue(this.size).onChange((v) => this.size = v));
       if (!["boarding-pass", "postcard"].includes(this.frame))
-        new import_obsidian4.Setting(el).setName("Beside the text").setDesc("The text wraps around it; on a phone it sits on its own.").addDropdown((d) => d.addOptions({ "": "No", left: "Left", right: "Right" }).setValue(this.side).onChange((v) => this.side = v));
+        new import_obsidian6.Setting(el).setName("Beside the text").setDesc("The text wraps around it; on a phone it sits on its own.").addDropdown((d) => d.addOptions({ "": "No", left: "Left", right: "Right" }).setValue(this.side).onChange((v) => this.side = v));
     }
     const f = FRAMES.find((x) => x.id === this.frame);
     const wants = new Set(f?.wants ?? []);
@@ -4063,10 +5358,10 @@ var PhotoModal = class extends import_obsidian4.Modal {
       wants.add("date");
     }
     if (f?.hint) el.createDiv({ cls: "hs-hint", text: f.hint });
-    if (wants.has("place")) new import_obsidian4.Setting(el).setName("Place").addText((t) => t.setValue(this.place).onChange((v) => this.place = v));
-    if (wants.has("date")) new import_obsidian4.Setting(el).setName("Date").addText((t) => t.setValue(this.date).onChange((v) => this.date = v));
-    if (wants.has("label")) new import_obsidian4.Setting(el).setName("Label").addText((t) => t.setValue(this.label).onChange((v) => this.label = v));
-    if (!this.opts.range) new import_obsidian4.Setting(el).setName("Make the first photo the cover").setDesc("Shown in the lists, the share card and Google; not on the page.").addToggle((t) => t.setValue(this.cover).onChange((v) => this.cover = v));
+    if (wants.has("place")) new import_obsidian6.Setting(el).setName("Place").addText((t) => t.setValue(this.place).onChange((v) => this.place = v));
+    if (wants.has("date")) new import_obsidian6.Setting(el).setName("Date").addText((t) => t.setValue(this.date).onChange((v) => this.date = v));
+    if (wants.has("label")) new import_obsidian6.Setting(el).setName("Label").addText((t) => t.setValue(this.label).onChange((v) => this.label = v));
+    if (!this.opts.range) new import_obsidian6.Setting(el).setName("Make the first photo the cover").setDesc("Shown in the lists, the share card and Google; not on the page.").addToggle((t) => t.setValue(this.cover).onChange((v) => this.cover = v));
   }
   preview(el, shot) {
     const src = this.plugin.shot(shot);
@@ -4074,12 +5369,12 @@ var PhotoModal = class extends import_obsidian4.Modal {
   }
   async finish() {
     const missing = this.picks.filter((p) => !p.alt.trim()).length;
-    if (missing) return new import_obsidian4.Notice(`Write the alt text for ${missing === 1 ? "the photo" : `all ${missing} photos`}: it's what a screen reader says, and what Google reads.`);
+    if (missing) return new import_obsidian6.Notice(`Write the alt text for ${missing === 1 ? "the photo" : `all ${missing} photos`}: it's what a screen reader says, and what Google reads.`);
     this.close();
     try {
       await this.plugin.save(this.post, this.picks);
     } catch (e) {
-      return new import_obsidian4.Notice(`Couldn't save the photos: ${e.message}`);
+      return new import_obsidian6.Notice(`Couldn't save the photos: ${e.message}`);
     }
     insert(this.editor, this.code(), this.opts.range);
     if (this.cover) await this.plugin.setCover(this.post, this.picks[0].name);
@@ -4110,7 +5405,7 @@ ${lines2.join(l === "story" ? "\n\n" : "\n")}
     this.contentEl.empty();
   }
 };
-var MomentModal = class extends import_obsidian4.Modal {
+var MomentModal = class extends import_obsidian6.Modal {
   constructor(plugin, editor, post, args, range) {
     super(plugin.app);
     this.plugin = plugin;
@@ -4145,8 +5440,8 @@ var MomentModal = class extends import_obsidian4.Modal {
     const el = this.contentEl;
     el.empty();
     const bn = this.post.lang === "bn";
-    new import_obsidian4.Setting(el).setName("Heading").addText((t) => t.setPlaceholder(bn ? "\u09AC\u09BE\u0981\u09B6\u09C7\u09B0 \u09AD\u09C7\u09B2\u09BE\u09AF\u09BC \u0995\u09AF\u09BC\u09C7\u0995 \u09AE\u09BF\u09A8\u09BF\u099F" : "A few minutes on a raft").setValue(this.title).onChange((v) => this.title = v));
-    const photo = new import_obsidian4.Setting(el).setName("Photo");
+    new import_obsidian6.Setting(el).setName("Heading").addText((t) => t.setPlaceholder(bn ? "\u09AC\u09BE\u0981\u09B6\u09C7\u09B0 \u09AD\u09C7\u09B2\u09BE\u09AF\u09BC \u0995\u09AF\u09BC\u09C7\u0995 \u09AE\u09BF\u09A8\u09BF\u099F" : "A few minutes on a raft").setValue(this.title).onChange((v) => this.title = v));
+    const photo = new import_obsidian6.Setting(el).setName("Photo");
     if (this.photo) {
       photo.controlEl.createEl("img", { cls: "hs-moment-thumb", attr: { src: this.photo.thumb, alt: "" } });
       photo.setDesc(this.photo.data ? "New, from the phone" : this.photo.name);
@@ -4167,14 +5462,14 @@ var MomentModal = class extends import_obsidian4.Modal {
       this.draw();
     }).open()));
     if (this.photo?.data) {
-      new import_obsidian4.Setting(el).setName("File name").setDesc("English, with dashes").addText((t) => t.setPlaceholder("bamboo-raft").setValue(this.photo.name).onChange((v) => this.photo.name = v));
+      new import_obsidian6.Setting(el).setName("File name").setDesc("English, with dashes").addText((t) => t.setPlaceholder("bamboo-raft").setValue(this.photo.name).onChange((v) => this.photo.name = v));
     }
-    if (this.photo) new import_obsidian4.Setting(el).setName("Alt text").addTextArea((t) => t.setValue(this.alt).onChange((v) => this.alt = v));
-    new import_obsidian4.Setting(el).setName("Date").setDesc(this.photo?.taken ? "From the photo" : "").addText((t) => t.setValue(this.date).onChange((v) => this.date = v));
-    new import_obsidian4.Setting(el).setName("Time").addText((t) => t.setValue(this.time).onChange((v) => this.time = v));
-    new import_obsidian4.Setting(el).setName("Place").addText((t) => t.setValue(this.place).onChange((v) => this.place = v));
+    if (this.photo) new import_obsidian6.Setting(el).setName("Alt text").addTextArea((t) => t.setValue(this.alt).onChange((v) => this.alt = v));
+    new import_obsidian6.Setting(el).setName("Date").setDesc(this.photo?.taken ? "From the photo" : "").addText((t) => t.setValue(this.date).onChange((v) => this.date = v));
+    new import_obsidian6.Setting(el).setName("Time").addText((t) => t.setValue(this.time).onChange((v) => this.time = v));
+    new import_obsidian6.Setting(el).setName("Place").addText((t) => t.setValue(this.place).onChange((v) => this.place = v));
     if (this.photo) {
-      new import_obsidian4.Setting(el).setName("Look").addDropdown((d) => {
+      new import_obsidian6.Setting(el).setName("Look").addDropdown((d) => {
         for (const [id, name] of MOMENT_LOOKS) d.addOption(id, name);
         d.setValue(this.look).onChange((v) => {
           this.look = v;
@@ -4184,11 +5479,11 @@ var MomentModal = class extends import_obsidian4.Modal {
       const src = this.plugin.shot(`moment-${this.look || "polaroid"}`);
       if (src) el.createEl("img", { cls: "hs-preview", attr: { src, alt: "" } });
     }
-    new import_obsidian4.Setting(el).addButton((b) => b.setButtonText(this.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
+    new import_obsidian6.Setting(el).addButton((b) => b.setButtonText(this.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
   }
   async finish() {
-    if (!this.title.trim()) return new import_obsidian4.Notice("Give the moment a heading.");
-    if (this.photo && !this.alt.trim()) return new import_obsidian4.Notice("Write the alt text for the photo.");
+    if (!this.title.trim()) return new import_obsidian6.Notice("Give the moment a heading.");
+    if (this.photo && !this.alt.trim()) return new import_obsidian6.Notice("Write the alt text for the photo.");
     this.close();
     if (this.photo?.data) await this.plugin.save(this.post, [this.photo]);
     const photo = this.photo ? attr2("photo", this.photo.name) + attr2("alt", this.alt) + attr2("look", this.look) : "";
@@ -4198,7 +5493,7 @@ var MomentModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var ChoiceModal = class extends import_obsidian4.Modal {
+var ChoiceModal = class extends import_obsidian6.Modal {
   constructor(app, title, choices) {
     super(app);
     this.title = title;
@@ -4206,7 +5501,7 @@ var ChoiceModal = class extends import_obsidian4.Modal {
   }
   onOpen() {
     this.setTitle(this.title);
-    const s = new import_obsidian4.Setting(this.contentEl);
+    const s = new import_obsidian6.Setting(this.contentEl);
     for (const [label, run] of this.choices) s.addButton((b) => b.setButtonText(label).onClick(() => {
       this.close();
       run();
@@ -4216,7 +5511,7 @@ var ChoiceModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var CheckModal = class extends import_obsidian4.Modal {
+var CheckModal = class extends import_obsidian6.Modal {
   constructor(plugin, post, issues, publish, draft) {
     super(plugin.app);
     this.plugin = plugin;
@@ -4236,9 +5531,9 @@ var CheckModal = class extends import_obsidian4.Modal {
     el.empty();
     if (!this.issues.length) el.createDiv({ cls: "hs-ok", text: "No problems found: the alt text, photos, frames and front matter all check out." });
     if (this.issues.some((i) => i.level === "error")) el.createDiv({ cls: "hs-hint", text: "The red ones would stop the site's build." });
-    const list2 = el.createEl("ul", { cls: "hs-issues" });
+    const list3 = el.createEl("ul", { cls: "hs-issues" });
     for (const issue of this.issues) {
-      const li = list2.createEl("li", { cls: `hs-issue is-${issue.level}` });
+      const li = list3.createEl("li", { cls: `hs-issue is-${issue.level}` });
       li.createSpan({ text: issue.text });
       if (issue.unused) {
         const thumb = this.plugin.photoUrl(this.post.file, issue.unused);
@@ -4255,7 +5550,7 @@ var CheckModal = class extends import_obsidian4.Modal {
         this.plugin.chooseCover();
       };
     }
-    const actions = new import_obsidian4.Setting(el);
+    const actions = new import_obsidian6.Setting(el);
     const errors = this.issues.some((i) => i.level === "error");
     if (this.publish && this.draft) {
       actions.addButton((b) => {
@@ -4276,7 +5571,23 @@ var CheckModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var NewPostModal = class extends import_obsidian4.Modal {
+var ShareModal = class extends import_obsidian6.Modal {
+  constructor(app, html2) {
+    super(app);
+    this.html = html2;
+  }
+  onOpen() {
+    this.setTitle("When it's shared");
+    this.modalEl.addClass("hs-modal", "hs-share");
+    const frame = this.contentEl.createEl("iframe", { cls: "hs-share-frame" });
+    frame.setAttr("sandbox", "allow-scripts");
+    frame.srcdoc = this.html;
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+var NewPostModal = class extends import_obsidian6.Modal {
   constructor(plugin) {
     super(plugin.app);
     this.plugin = plugin;
@@ -4287,6 +5598,7 @@ var NewPostModal = class extends import_obsidian4.Modal {
     this.description = "";
     this.topic = "";
     this.tags = "";
+    this.kind = "blank";
     this.topics = {};
     this.lang = plugin.settings.defaultLang;
   }
@@ -4295,7 +5607,7 @@ var NewPostModal = class extends import_obsidian4.Modal {
     this.modalEl.addClass("hs-modal");
     try {
       const yml = await this.app.vault.adapter.read(this.plugin.path("data/topics.yml"));
-      this.topics = (0, import_obsidian4.parseYaml)(yml) ?? {};
+      this.topics = (0, import_obsidian6.parseYaml)(yml) ?? {};
     } catch {
       this.topics = {};
     }
@@ -4304,47 +5616,53 @@ var NewPostModal = class extends import_obsidian4.Modal {
   draw() {
     const el = this.contentEl;
     el.empty();
-    new import_obsidian4.Setting(el).setName("Language").addDropdown((d) => d.addOptions({ bn: "\u09AC\u09BE\u0982\u09B2\u09BE", en: "English" }).setValue(this.lang).onChange((v) => {
+    new import_obsidian6.Setting(el).setName("Language").addDropdown((d) => d.addOptions({ bn: "\u09AC\u09BE\u0982\u09B2\u09BE", en: "English" }).setValue(this.lang).onChange((v) => {
       this.lang = v;
       this.draw();
     }));
-    new import_obsidian4.Setting(el).setName("Section").addDropdown((d) => d.addOptions({ life: "Life", tech: "Tech" }).setValue(this.section).onChange((v) => {
+    new import_obsidian6.Setting(el).setName("Section").addDropdown((d) => d.addOptions({ life: "Life", tech: "Tech" }).setValue(this.section).onChange((v) => {
       this.section = v;
       this.topic = "";
       this.draw();
     }));
+    new import_obsidian6.Setting(el).setName("Kind").setDesc(KINDS.find((k) => k.id === this.kind)?.hint ?? "").addDropdown((d) => d.addOptions(Object.fromEntries(KINDS.map((k) => [k.id, k.name]))).setValue(this.kind).onChange((v) => {
+      this.kind = v;
+      const k = KINDS.find((x) => x.id === v);
+      if (k?.section) this.section = k.section;
+      this.draw();
+    }));
     let slugInput;
-    new import_obsidian4.Setting(el).setName("Title").addText((t) => t.setValue(this.title).onChange((v) => {
+    new import_obsidian6.Setting(el).setName("Title").addText((t) => t.setValue(this.title).onChange((v) => {
       this.title = v;
       if (!this.slugTouched) {
         this.slug = slugify(v);
         slugInput?.setValue(this.slug);
       }
     }));
-    new import_obsidian4.Setting(el).setName("Address").setDesc("English, with dashes: it becomes the link and the photo folder, e.g. thanchi-november-2026").addText((t) => {
+    new import_obsidian6.Setting(el).setName("Address").setDesc("English, with dashes: it becomes the link and the photo folder, e.g. thanchi-november-2026").addText((t) => {
       slugInput = t;
       t.setValue(this.slug).onChange((v) => {
         this.slug = v;
         this.slugTouched = true;
       });
     });
-    new import_obsidian4.Setting(el).setName("Description").setDesc("One or two lines: shown in lists and on Google.").addTextArea((t) => t.setValue(this.description).onChange((v) => this.description = v));
+    new import_obsidian6.Setting(el).setName("Description").setDesc("One or two lines: shown in lists and on Google.").addTextArea((t) => t.setValue(this.description).onChange((v) => this.description = v));
     const topics = this.topics[this.section] ?? [];
-    if (topics.length) new import_obsidian4.Setting(el).setName("Topic").addDropdown((d) => {
+    if (topics.length) new import_obsidian6.Setting(el).setName("Topic").addDropdown((d) => {
       d.addOption("", "\u2014");
       for (const t of topics) d.addOption(t.key, this.lang === "bn" && t.nameBn ? t.nameBn : t.name);
       d.setValue(this.topic).onChange((v) => this.topic = v);
     });
-    new import_obsidian4.Setting(el).setName("Tags").setDesc("Comma separated, in English").addText((t) => t.setValue(this.tags).onChange((v) => this.tags = v));
-    new import_obsidian4.Setting(el).addButton((b) => b.setButtonText("Create").setCta().onClick(() => this.create()));
+    new import_obsidian6.Setting(el).setName("Tags").setDesc("Comma separated, in English").addText((t) => t.setValue(this.tags).onChange((v) => this.tags = v));
+    new import_obsidian6.Setting(el).addButton((b) => b.setButtonText("Create").setCta().onClick(() => this.create()));
   }
   async create() {
     const slug = slugify(this.slug);
-    if (!this.title.trim()) return new import_obsidian4.Notice("Give it a title.");
-    if (!slug) return new import_obsidian4.Notice("Give it an address in English letters.");
+    if (!this.title.trim()) return new import_obsidian6.Notice("Give it a title.");
+    if (!slug) return new import_obsidian6.Notice("Give it an address in English letters.");
     const dir = this.plugin.path(`input/${this.lang === "bn" ? "bn/" : ""}${this.section}`);
     const path = `${dir}/${slug}.md`;
-    if (await this.app.vault.adapter.exists(path)) return new import_obsidian4.Notice(`${path} already exists.`);
+    if (await this.app.vault.adapter.exists(path)) return new import_obsidian6.Notice(`${path} already exists.`);
     const tags = this.tags.split(",").map((t) => slugify(t)).filter(Boolean);
     const fm = [
       "---",
@@ -4353,23 +5671,26 @@ var NewPostModal = class extends import_obsidian4.Modal {
       `Published: ${iso(/* @__PURE__ */ new Date())}`,
       this.topic ? `Topic: ${this.topic}` : "",
       tags.length ? `Tags: [${tags.join(", ")}]` : "",
+      ...this.kind === "trip" ? ['Place: ""', 'When: ""'] : [],
       "Draft: true",
       "---"
     ].filter(Boolean).join("\n") + "\n\n";
+    const body = template(this.kind, this.lang);
+    const mark = body.indexOf(CURSOR);
     await this.plugin.ensureFolder(dir);
-    const file = await this.app.vault.create(path, fm);
+    const file = await this.app.vault.create(path, fm + body.replace(CURSOR, ""));
     this.close();
     const leaf = this.app.workspace.getLeaf(false);
     await leaf.openFile(file);
-    const editor = this.app.workspace.getActiveViewOfType(import_obsidian4.MarkdownView)?.editor;
-    editor?.setCursor(editor.lastLine(), 0);
-    new import_obsidian4.Notice("Created as a draft. Photos go into photos/" + slug + "/");
+    const editor = this.app.workspace.getActiveViewOfType(import_obsidian6.MarkdownView)?.editor;
+    if (editor) editor.setCursor(mark >= 0 ? editor.offsetToPos(fm.length + mark) : { line: editor.lastLine(), ch: 0 });
+    new import_obsidian6.Notice("Created as a draft. Photos go into photos/" + slug + "/");
   }
   onClose() {
     this.contentEl.empty();
   }
 };
-var SiteSettings = class extends import_obsidian4.PluginSettingTab {
+var SiteSettings = class extends import_obsidian6.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -4379,24 +5700,44 @@ var SiteSettings = class extends import_obsidian4.PluginSettingTab {
     el.empty();
     const s = this.plugin.settings;
     const save = () => this.plugin.saveSettings();
-    new import_obsidian4.Setting(el).setName("Site folder").setDesc("Where the site's repo is in this vault. Empty when the vault is the repo itself.").addText((t) => t.setPlaceholder("portfolio").setValue(s.siteRoot).onChange((v) => {
+    new import_obsidian6.Setting(el).setName("Site folder").setDesc("Where the site's repo is in this vault. Empty when the vault is the repo itself.").addText((t) => t.setPlaceholder("portfolio").setValue(s.siteRoot).onChange((v) => {
       s.siteRoot = v.trim().replace(/^\/+|\/+$/g, "");
       save();
     }));
-    new import_obsidian4.Setting(el).setName("New posts in").addDropdown((d) => d.addOptions({ bn: "\u09AC\u09BE\u0982\u09B2\u09BE", en: "English" }).setValue(s.defaultLang).onChange((v) => {
+    new import_obsidian6.Setting(el).setName("New posts in").addDropdown((d) => d.addOptions({ bn: "\u09AC\u09BE\u0982\u09B2\u09BE", en: "English" }).setValue(s.defaultLang).onChange((v) => {
       s.defaultLang = v;
       save();
     }));
-    new import_obsidian4.Setting(el).setName("Longest side of a photo").setDesc("Photos are shrunk to this before they're saved. The site makes its own sizes from it; 2400 is plenty.").addText((t) => t.setValue(String(s.maxSize)).onChange((v) => {
+    new import_obsidian6.Setting(el).setName("Longest side of a photo").setDesc("Photos are shrunk to this before they're saved. The site makes its own sizes from it; 2400 is plenty.").addText((t) => t.setValue(String(s.maxSize)).onChange((v) => {
       const n = parseInt(v);
       if (n >= 800) {
         s.maxSize = n;
         save();
       }
     }));
-    new import_obsidian4.Setting(el).setName("JPEG quality").setDesc("0.5 to 1. 0.85 looks the same and is a third of the size.").addSlider((sl) => sl.setLimits(0.5, 1, 0.05).setValue(s.quality).setDynamicTooltip().onChange((v) => {
+    new import_obsidian6.Setting(el).setName("JPEG quality").setDesc("0.5 to 1. 0.85 looks the same and is a third of the size.").addSlider((sl) => sl.setLimits(0.5, 1, 0.05).setValue(s.quality).setDynamicTooltip().onChange((v) => {
       s.quality = v;
       save();
     }));
+    new import_obsidian6.Setting(el).setName("Git and the deploy").setHeading();
+    new import_obsidian6.Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.").addToggle((t) => t.setValue(s.pullOnOpen).onChange((v) => {
+      s.pullOnOpen = v;
+      save();
+    }));
+    new import_obsidian6.Setting(el).setName("Push after Publish").setDesc("Publish also commits, pushes and shows the deploy in the status bar.").addToggle((t) => t.setValue(s.pushAfterPublish).onChange((v) => {
+      s.pushAfterPublish = v;
+      save();
+    }));
+    new import_obsidian6.Setting(el).setName("GitHub repo").setDesc("owner/name. Empty: read from the vault's .git/config.").addText((t) => t.setPlaceholder("SMHasibHasnain/portfolio").setValue(s.githubRepo).onChange((v) => {
+      s.githubRepo = v.trim();
+      save();
+    }));
+    new import_obsidian6.Setting(el).setName("GitHub token").setDesc("Only if the repo is private: a fine-grained token with Actions: read. Kept on this device (data.json is not committed).").addText((t) => {
+      t.inputEl.type = "password";
+      t.setValue(s.githubToken).onChange((v) => {
+        s.githubToken = v.trim();
+        save();
+      });
+    });
   }
 };
