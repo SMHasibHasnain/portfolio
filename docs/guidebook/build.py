@@ -4,6 +4,9 @@ Builds the Bangla guidebook (docs/guidebook/guidebook-bn.pdf) from content.py.
 
     python3 docs/guidebook/build.py      (needs: pip install weasyprint)
 
+The pictures in shots/ come from shots.py (pages, a drafts build, shoot, clean); rerun it after
+changing a frame, layout or divider.
+
 The page uses the site's own fonts (og/fonts/), so Bangla conjuncts join properly.
 """
 import os, re, sys
@@ -38,8 +41,8 @@ page = f"""<!doctype html>
 <section class="cover">
   <p class="cover-kicker">hasibhasnain.com</p>
   <h1>সাইট চালানোর গাইডবুক</h1>
-  <p class="cover-sub">পোস্ট লেখা, ছবি বসানো, ব্লক, প্রজেক্ট, আর পুরো সাইট নিজের মতো সাজানো: ধাপে ধাপে, উদাহরণসহ।</p>
-  <p class="cover-meta">নভেম্বর ২০২৬ · Statiq + C# · শুধু নিজের জন্য</p>
+  <p class="cover-sub">পোস্ট লেখা, ছবি বসানো, ফ্রেম, ভ্রমণের মুহূর্ত, ব্লক, প্রজেক্ট, আর পুরো সাইট নিজের মতো সাজানো: ধাপে ধাপে, উদাহরণসহ।</p>
+  <p class="cover-meta">ডিসেম্বর ২০২৬ · Statiq + C# · শুধু নিজের জন্য</p>
 </section>
 <nav class="toc"><h2 class="toc-h">সূচিপত্র</h2><ol>{''.join(toc)}</ol></nav>
 {BODY}

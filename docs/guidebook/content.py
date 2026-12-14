@@ -1,5 +1,6 @@
 """The guidebook's text. build.py wraps it in the cover, the table of contents and the styles."""
 import html
+from shots import LAYOUTS, FRAMES, DIVIDERS, MOMENT_LOOKS
 
 def c(text, file=None):
     """A code block, escaped. A line starting with '#!' is shown dimmed as a comment."""
@@ -19,6 +20,15 @@ def step(n, body):
 
 def box(kind, title, body):
     return f'<div class="box {kind}"><span class="box-t">{title}</span>{body}</div>'
+
+def shot(name, note=None):
+    """A screenshot from shots/ (made by shots.py), with an optional line under it."""
+    cap = f'<figcaption>{note}</figcaption>' if note else ""
+    return f'<figure class="shot"><img src="shots/{name}.jpg" alt="">{cap}</figure>'
+
+def demo(code, name, note=None):
+    """Code, then what it draws."""
+    return f'<div class="demo">{c(code)}{shot(name, note)}</div>'
 
 def table(head, rows):
     th = "".join(f"<th>{h}</th>" for h in head)
@@ -56,6 +66,8 @@ BODY += f"""
     [i("input/work/"), "প্রজেক্ট: প্রতিটা ফাইল একটা কেস স্টাডি পাতা"],
     [i("photos/<পোস্টের-ফাইলের-নাম>/"), "পোস্টের ছবির আসল ফাইল"],
     [i("input/assets/"), "সিভি, প্রোফাইল ছবি, আইকন, প্রজেক্টের স্ক্রিনশট"],
+    [i("input/resources/") + ", " + i("input/bn/resources/"), "বই, নোট বা যেকোনো ফাইল, ডাউনলোডের জন্য (অধ্যায় ৩.১০)"],
+    [i("docs/guidebook/"), "এই গাইডবুক: লেখা <code>content.py</code>-তে, ছবি <code>shots/</code>-এ"],
     [i("data/profile.yml"), "আপনার নাম, পরিচয়, যোগাযোগ, লিংক"],
     [i("data/strings/en.yml") + ", " + i("bn.yml"), "সাইটের সব লেখা: বোতাম, শিরোনাম, লেবেল"],
     [i("data/theme.yml"), "রং, ফন্ট, পাতার মাপ"],
@@ -83,7 +95,7 @@ Tags: [efcore, postgres, performance]
 Draft: true
 ---''', "input/bn/tech/ef-core-e-index.md"))}
 {step(3, "<p><strong>নিচে লেখা শুরু করুন</strong>, সাধারণ Markdown-এ। <code>## </code> দিয়ে বড় শিরোনাম, <code>### </code> দিয়ে ছোট। টেক লেখায় শিরোনামগুলো নিজে থেকেই নম্বর পায় (১, ১.১, ২ …) আর পাশে সূচিপত্র তৈরি হয়।</p>")}
-{step(4, "<p><strong>খসড়া হিসেবে দেখুন।</strong> <code>dotnet run -- preview --setting ShowDrafts=true</code> চালিয়ে ব্রাউজারে পাতাটা খুলুন। উপরে লাল “খসড়া, প্রকাশিত নয়” লেখা থাকবে।</p>")}
+{step(4, "<p><strong>খসড়া হিসেবে দেখুন।</strong> <code>dotnet run -- preview --setting ShowDrafts=true</code> চালিয়ে ব্রাউজারে পাতাটা খুলুন। উপরে লাল “খসড়া, প্রকাশিত নয়” লেখা থাকবে। শিরোনামের ঠিক নিচে প্রকাশের তারিখ হাতের লেখার মতো লাল কালিতে বসে; পরে <code>Updated</code> দিলে তার পাশে হালকা করে “~ হালনাগাদ …”।</p>")}
 {step(5, "<p><strong>প্রকাশ করুন।</strong> front matter থেকে <code>Draft: true</code> লাইনটা মুছে দিন। <code>Published</code> তারিখটা আজকের বা আগের হতে হবে।</p>")}
 {step(6, "<p><strong>শেষবার দেখুন</strong> <code>dotnet run</code> দিয়ে। কোনো ভুল থাকলে বিল্ড থেমে যাবে আর ঠিক কোথায় ভুল সেটা বলবে (অধ্যায় ১১ দেখুন)।</p>")}
 {step(7, "<p><strong>Git-এ commit করে <code>master</code> ব্রাঞ্চে push করুন।</strong> GitHub Actions নিজেই সাইট বানিয়ে Vercel-এ তুলে দেয়। কয়েক মিনিটের মধ্যে লেখাটা লাইভ।</p>")}
@@ -156,19 +168,44 @@ PaperCode: https://github.com/tensorflow/tensor2tensor''')}
 <p><code>PaperLink</code>-এ arXiv নম্বর, DOI (<code>10.1145/...</code>) বা যেকোনো লিংক দেওয়া যায়। তিনজনের বেশি লেখক থাকলে কার্ডে দেখায় “A, B ও আরও ২ জন”।</p>
 
 <h3>৩.৮ ছবির গল্প (ভ্রমণ, কোনো দিনের গল্প)</h3>
-<p>জীবনের লেখায় ছবি দিয়ে পুরো গল্প বলা যায়। front matter-এ একটা কভার ছবি আর জায়গা-সময় দিন:</p>
+<p>জীবনের লেখায় ছবি দিয়ে পুরো গল্প বলা যায়। front matter-এ কভার, জায়গা আর সময় দিন:</p>
 {c('''---
-Title: "Three days in Bandarban"
-Description: "Clouds, a river boat and a lot of stairs."
-Published: 2026-12-10
+Title: "অমিয়াখুমের সন্ধানে থানচির পথে"
+Description: "নভেম্বরের দুই দিন বান্দরবানের গভীরে।"
+Published: 2026-12-14
 Topic: travel
-Tags: [travel, photos]
-CoverPhoto: boat-on-the-river.jpg
-CoverAlt: "A wooden boat crossing a wide, still river"
-Place: "Bandarban, Bangladesh"
-When: "August 2026"
----''', "input/life/three-days-in-bandarban.md")}
-<p>ছবিগুলো রাখুন <code>photos/three-days-in-bandarban/</code> ফোল্ডারে (ফাইলের নামের সাথে মিলিয়ে)। কভার ছবিটা শিরোনামের নিচে বড় করে বসে, শেয়ার কার্ডে পোলারয়েড হয়, আর তালিকায় ছোট করে দেখায়। কীভাবে ছবি বসাবেন, সেটা অধ্যায় ৬-এ।</p>
+Tags: [travel, bandarban, thanchi]
+CoverPhoto: hilltop-sunset.png
+PilePhotos: [hilltop-sunset.png, bamboo-raft-in-the-gorge.jpg, boulder-in-the-gorge.jpg]
+Place: "থানচি, বান্দরবান"
+When: "১৪–১৫ নভেম্বর ২০২৬"
+---''', "input/bn/life/thanchi-november-2026.md")}
+<p>ছবিগুলো রাখুন <code>photos/thanchi-november-2026/</code> ফোল্ডারে (পোস্টের ফাইলের নামে)। <code>Place</code> আর <code>When</code> শিরোনামের নিচের ছোট লাইনে বসে, আর <code>Place</code> Google-কে ছবিগুলোর জায়গা হিসেবেও জানানো হয়।</p>
+{box("note", "কভার পাতার ওপরে দেখায় না", "<p><code>CoverPhoto</code> শুধু বলে দেয় কোন ছবিটা পোস্টের মুখ। পোস্টের পাতার ওপরে আলাদা করে বড় ছবি বসে না; কভারটা দেখা যায় তালিকার ছবির স্তূপে, শেয়ার কার্ডে আর Google-এ। লেখার ভেতরের যেকোনো ছবিকেই কভার বানাতে পারেন, ফোল্ডারের এমন ছবিও যেটা লেখায় নেই। কভার লেখার ভেতরেও থাকলে <code>CoverAlt</code> না দিলেও চলে: সেই ছবির alt-ই ব্যবহার হয়। বিস্তারিত ৬.৬-এ।</p>")}
+
+<h3>৩.৯ ভ্রমণ, মুহূর্তে মুহূর্তে</h3>
+<p>একটা ট্যুরে অনেক ছোট ছোট ঘটনা থাকে। পুরো ট্যুর এক পোস্টে রাখুন, আর প্রতিটা ঘটনা একটা <code>moment</code>: তারিখ, ছোট শিরোনাম, একটা ছবি, ছবির নিচে জায়গার নাম, তারপর দুই-তিন লাইন। পরে নতুন কিছু বলার থাকলে শেষে আরেকটা যোগ করুন। পুরো নিয়ম আর প্রতিটা চেহারার ছবি অধ্যায় ৬.৭-এ।</p>
+{c('''<?! moment "বাঁশের ভেলায় কয়েক মিনিট" date="১৪ নভেম্বর ২০২৬" time="দুপুর ১২:৪৫" place="সাতভাইখুম, থানচি" photo="bamboo-raft-in-the-gorge.jpg" alt="..." /?>
+
+ভেলাটা থামতেই চোখ বন্ধ করলাম।''')}
+
+<h3>৩.১০ বই, নোট বা যেকোনো ফাইল শেয়ার করা</h3>
+<p>পোস্টের মতোই কাজ করে। ইংরেজি হলে <code>input/resources/</code>, বাংলা হলে <code>input/bn/resources/</code>; তালিকা দেখায় <code>/resources/</code> আর <code>/bn/resources/</code>-এ।</p>
+{step(1, "<p><strong>ফাইলটা রাখুন</strong> সেই ভাষার ফোল্ডারে, যেমন <code>input/bn/resources/ef-core.pdf</code>।</p>")}
+{step(2, "<p><strong>পাশে একই নামের .md লিখুন:</strong></p>" + c('''---
+Title: বাংলায় EF Core
+Type: book          #! book, notes, slides, sheet, template, code, বা অন্য যেকোনো
+Summary: দুই-তিন লাইন, তালিকায় আর পাতার ওপরে দেখাবে।
+Published: 2026-12-03
+---
+ভেতরে কী আছে, কার জন্য, সূচি। সাধারণ Markdown।''', "input/bn/resources/ef-core.md"))}
+{step(3, "<p><strong>বিল্ড করুন।</strong> PDF-এর প্রথম পাতা নিজে থেকে কভার হয়; পাতা, মাপ, ফরম্যাট ফাইল থেকে গোনা হয়; পাতা, শেয়ার কার্ড, Google-এর তথ্য আর sitemap সব আসে। কভার আঁকতে poppler লাগে (<code>sudo dnf install poppler-utils</code>); না থাকলে সাদামাটা কভার আঁকে। নিজের ছবি চাইলে <code>Cover:</code> দিন।</p>")}
+<ul>
+  <li>দুই ভাষায় হলে দুটো পাতা লিখে একই <code>Translation:</code> দিন। বাংলা পাতা ইংরেজির ফাইলটাই নিতে পারে: <code>File: /resources/ef-core.pdf</code>।</li>
+  <li>ফাইল খুব বড় হলে GitHub release বা Google Drive-এ রেখে <code>File:</code>-এ লিংক দিন।</li>
+  <li>হোম পেজে সবচেয়ে বেশি তিনটা দেখায় (<code>Featured: true</code> আগে)। সব চাবি <code>input/resources/_directory.yml</code>-এ লেখা।</li>
+  <li>নতুন ধরনের নাম strings ফাইলে <code>rtype.&lt;ধরন&gt;</code>।</li>
+</ul>
 """
 
 # ---------------------------------------------------------------- 4
@@ -179,7 +216,7 @@ BODY += f"""
     [i("Title"), i('"Why I stopped mocking"'), "<strong>আবশ্যিক।</strong> পোস্টের শিরোনাম"],
     [i("Description"), i('"এক-দুই বাক্য"'), "তালিকা, Google, শেয়ার কার্ড আর RSS-এ দেখায়"],
     [i("Published"), i("2026-12-02"), "প্রকাশের তারিখ; ভবিষ্যতের হলে ততদিন লুকানো"],
-    [i("Updated"), i("2026-12-20"), "পরে বদলালে; “হালনাগাদ” তারিখ দেখায়"],
+    [i("Updated"), i("2026-12-20"), "পরে বদলালে; শিরোনামের নিচে “~ হালনাগাদ” তারিখ"],
     [i("Topic"), i("databases"), "বিষয়, <code>data/topics.yml</code> থেকে একটা চাবি"],
     [i("Tags"), i("[efcore, testing]"), "ট্যাগ; প্রথম যে ট্যাগের লোগো আছে সেটাই পোস্টের আইকন"],
     [i("Icon"), i("postgresql.svg") + " বা " + i('"#d-coffee"'), "আইকন নিজে বেছে নিতে"],
@@ -188,8 +225,11 @@ BODY += f"""
     [i("PaperTitle") + " …", "অধ্যায় ৩.৭", "পেপারের কার্ড"],
     [i("Translation"), i("ef-n-plus-1"), "দুই ভাষার সংস্করণকে জোড়া লাগায়"],
     [i("TranslatedFrom"), i("en") + " বা " + i("bn"), "শুধু অনুবাদের ফাইলে"],
-    [i("CoverPhoto") + ", " + i("CoverAlt"), i("boat.jpg"), "কভার ছবি আর তার বর্ণনা"],
-    [i("Place") + ", " + i("When"), i('"Bandarban"') + ", " + i('"August 2026"'), "শিরোনামের নিচে জায়গা আর সময়"],
+    [i("CoverPhoto"), i("hilltop-sunset.png"), "পোস্টের মুখ: তালিকা, শেয়ার কার্ড আর Google-এ (পাতার ওপরে দেখায় না)"],
+    [i("CoverAlt"), i('"..."'), "কভারের বর্ণনা; কভার লেখার ভেতরেও থাকলে না দিলেও চলে"],
+    [i("PilePhotos"), i("[a.jpg, b.jpg, c.jpg]"), "তালিকা আর শেয়ার কার্ডের ছবির স্তূপে কোন তিনটা (প্রথমটা ওপরে)"],
+    [i("Pinned"), i("true"), "বিভাগের পাতার “মনে রাখার মতো” ইনডেক্স কার্ডে তোলে"],
+    [i("Place") + ", " + i("When"), i('"থানচি, বান্দরবান"') + ", " + i('"১৪–১৫ নভেম্বর ২০২৬"'), "শিরোনামের নিচের লাইনে জায়গা আর সময়; Place ছবির জায়গাও"],
     [i("Photos"), i("sample-photo-story"), "অন্য ফোল্ডারের ছবি ব্যবহার (অনুবাদে কাজে লাগে)"],
     [i("PhotoFrame"), i("travel"), "এই পোস্টের সব <code>photo</code>-এর ডিফল্ট ফ্রেম"],
     [i("PhotoSize"), i("s"), "এই পোস্টের সব ছবির ডিফল্ট মাপ"],
@@ -250,6 +290,47 @@ app.Run();
 """
 
 # ---------------------------------------------------------------- 6
+
+LAYOUT_NOTES = {
+    "photo": "অপশন: <code>caption</code> (নিচের লেখা), <code>frame</code>, <code>size</code>, <code>side</code>, আর ফ্রেম অনুযায়ী <code>place</code>, <code>date</code>, <code>label</code>। ফ্রেম না দিলে নরম কোনায় একা দাঁড়ায়।",
+    "size-s": "<code>size=\"s\"</code>: প্রায় ২৬০ পিক্সেল উঁচু।",
+    "size-l": "<code>size=\"l\"</code>: পর্দার বেশিরভাগ। ডিফল্ট <code>m</code>, প্রায় ৪২০ পিক্সেল।",
+    "side": "<code>side=\"left\"</code> বা <code>\"right\"</code>: লেখা ছবির চারপাশে ঘোরে; ছবি নিজে থেকে ছোট হয়। শুধু <code>photo</code>-তে চলে। ফোনে ছবি নিজের লাইনে চলে যায়।",
+    "wide": "লেখার কলামের চেয়ে চওড়া, প্রায় পুরো পাতা জুড়ে।",
+    "pair": "ভেতরে প্রতি লাইনে একটা ছবি: <code>ফাইল | alt</code>, শেষে <code>&lt;?!/ pair ?&gt;</code>।",
+    "grid": "যত খুশি ছবি, সমান উচ্চতার সারিতে। <code>size</code> সারির উচ্চতা ঠিক করে।",
+    "scatter": "তৃতীয় ঘরটা (<code>| প্রথম দিন</code>) প্রিন্টের নিচে হাতে লেখা নোট হয়। ফ্রেম ডিফল্ট <code>deckle</code>।",
+    "mosaic": "প্রথম ছবিটা বড় হয়, বাকিরা পাশে সাজে।",
+    "stack": "এক জায়গায় প্রিন্টের স্তূপ; কার্সর রাখলে (ফোনে চাপলে) ছড়িয়ে যায়। নিচে কয়টা ছবি তা লেখা থাকে।",
+    "booth": "ফটো বুথের লম্বা স্ট্রিপ; নিচে <code>place</code> আর <code>date</code> ছাপা হয়।",
+    "collage": "স্ক্র্যাপবুকে টেপ দিয়ে লাগানো; ২ থেকে ৬টা ছবি।",
+}
+LAYOUT_DEMOS = ""
+for id_, title, code in LAYOUTS:
+    LAYOUT_DEMOS += f"<h4>{html.escape(title)}</h4>"
+    if id_ == "story":
+        LAYOUT_DEMOS += c(code) + "<p>প্রতিটা ধাপ শুরু হয় <code>@ ফাইল | alt</code> দিয়ে, নিচে সেই ধাপের লেখা। বড় পর্দায় ছবি পাশে আটকে থাকে আর লেখা স্ক্রল করলে ছবি বদলায়; ফোনে প্রতিটা ধাপ ছবি আর লেখা, একটার পর একটা। চলমান জিনিস, তাই এখানে স্থির ছবি দেওয়া হলো না।</p>"
+    else:
+        LAYOUT_DEMOS += demo(code, f"layout-{id_}", LAYOUT_NOTES.get(id_))
+
+FRAME_DEMOS = ""
+for frame, mood, look, needs, code in FRAMES:
+    head = f"{frame}" + (f" · মুড: {mood}" if mood else "")
+    FRAME_DEMOS += f'<div class="frame-demo"><h4>{head}</h4><p class="frame-what">{look}। লাগে: {html.escape(needs)}</p>{c(code)}{shot("frame-" + frame)}</div>'
+
+DIVIDER_DEMOS = "".join(
+    f'<div class="div-demo"><p><code>{html.escape(code)}</code> <span class="dim">{look}</span></p>{shot("divider-" + name)}</div>'
+    for name, look, code in DIVIDERS)
+
+MOMENT_DEMOS = ""
+MOMENT_NOTES = {
+    "polaroid": "<strong>polaroid</strong>: মাঝখানে একটু হেলানো পোলারয়েড প্রিন্ট, নিচে হাতে লেখা জায়গা।",
+    "split": "<strong>split</strong>: বড় পর্দায় বামে ছবি, ডানে তারিখ, শিরোনাম আর লেখা।",
+    "full": "<strong>full</strong>: চওড়া ছবি, জায়গার নাম ছবির ওপরেই।",
+    "taped": "<strong>taped</strong>: বামে লেখা, ডানে টেপ দিয়ে লাগানো প্রিন্ট।",
+}
+for look, code in MOMENT_LOOKS:
+    MOMENT_DEMOS += f"<h4>{look}</h4>" + demo(code, f"moment-{look}", MOMENT_NOTES[look])
 frames = [
     ("travel", "boarding-pass", "বোর্ডিং পাস: রুট, সিট, বারকোড", 'place="Dhaka → Bandarban", date'),
     ("arrival", "postcard", "পোস্টকার্ড: স্ট্যাম্প, পোস্টমার্ক", "place, date"),
@@ -282,6 +363,7 @@ BODY += f"""
 {step(1, "<p><strong>ফোল্ডার বানান</strong> পোস্টের ফাইলের নামে: <code>input/life/three-days-in-bandarban.md</code> হলে ছবি যাবে <code>photos/three-days-in-bandarban/</code>-এ।</p>")}
 {step(2, "<p><strong>ছবির নাম দিন ভেতরে কী আছে সেই অনুযায়ী</strong>, ইংরেজিতে, হাইফেন দিয়ে: <code>nafakhum-waterfall-monsoon.jpg</code>। <code>IMG_2034.jpg</code> নয়: নামটাই ঠিকানা হয় আর Google পড়ে। ক্যামেরার নাম থাকলে বিল্ড সতর্ক করবে।</p>")}
 {step(3, "<p><strong>ছোট করুন</strong> commit করার আগে, যাতে রিপোজিটরি হালকা থাকে:</p>" + c("magick mogrify -auto-orient -resize '2400x2400>' -quality 85 photos/three-days-in-bandarban/*.jpg"))}
+{box("tip", "ফাইলের নাম ইংরেজিতে, বাংলা পোস্টের জন্যও", "<p>বাংলা বা বাংলিশ নাম দেবেন না। একটা ফোল্ডারের ছবি দুই ভাষার পোস্টই ব্যবহার করে, আর বাংলা নাম ঠিকানায় <code>%E0%A6...</code> হয়ে যায়। নিয়ম: জায়গা + কী আছে, ছোট হাতে, হাইফেন দিয়ে: <code>nafakhum-waterfall.jpg</code>, <code>sangu-river-boat.jpg</code>। জায়গার নাম সেই বানানে লিখুন যেটা মানুষ সার্চ করে (Bandarban, Thanchi)। বাংলা খোঁজার জন্য কাজ করে বাংলা পোস্টের বাংলা alt লেখা।</p>")}
 {step(4, "<p><strong>প্রতিটা ছবির জন্য alt লেখা ভাবুন</strong>: ছবিতে কী আছে, এক সরল বাক্যে। এটা ছাড়া বিল্ড থেমে যায়। স্ক্রিন রিডার এটা পড়ে, Google Images-ও।</p>")}
 {box("note", "বিল্ড নিজে যা করে", "<p>প্রতিটা ছবির ৪৮০ থেকে ২৪০০ পিক্সেলের কয়েকটা WebP কপি বানায়, ফোনের ছবি সোজা করে, আর GPS-সহ সব EXIF তথ্য মুছে দেয়। শুধু প্রকাশিত পাতার ছবিই সাইটে যায়; খসড়ার ছবি গোপন থাকে।</p>")}
 
@@ -301,47 +383,8 @@ BODY += f"""
 ])}
 
 <h3>৬.৩ প্রতিটা লেআউটের উদাহরণ</h3>
-<h4>photo: একটা ছবি</h4>
-{c('''<?! photo hills-at-sunrise.jpg alt="Orange sky over blue hills" caption="5:40 am" /?>''')}
-<p>অপশন: <code>caption</code> (নিচের লেখা), <code>frame</code>, <code>size</code>, <code>side</code>, আর ফ্রেম অনুযায়ী <code>place</code>, <code>date</code>, <code>label</code>।</p>
-
-<h4>wide: পুরো চওড়া</h4>
-{c('''<?! wide boat-to-remakri.jpg alt="A boat on the Sangu river" /?>''')}
-
-<h4>pair আর grid: একাধিক ছবি</h4>
-<p>ভেতরে প্রতি লাইনে একটা ছবি: <code>ফাইল | alt লেখা</code>। শেষে বন্ধ করতে হয়।</p>
-{c('''<?! pair caption="Same road, two hours apart" ?>
-road-morning.jpg | The market road in the morning
-road-dusk.jpg | The same road at dusk
-<?!/ pair ?>
-
-<?! grid frame="nostalgia" caption="Roll 1" ?>
-tea-stall.jpg | A tea stall by the road
-bus-window.jpg | Hills seen through a bus window
-river-bank.jpg | Children on the river bank
-<?!/ grid ?>''')}
-
-<h4>scatter: হাতে লেখা নোটসহ</h4>
-{c('''<?! scatter ?>
-hills.jpg | Orange sky over blue hills | day one
-boat.jpg | A wooden boat on the river | the slow way
-<?!/ scatter ?>''')}
-
-<h4>mosaic, stack, booth, collage</h4>
-<p>চারটার লেখার নিয়ম একই: প্রতি লাইনে <code>ফাইল | alt</code>, শেষে <code>&lt;?!/ নাম ?&gt;</code>। <code>booth</code>-এ <code>place</code> আর <code>date</code> দেওয়া যায়।</p>
-{c('''<?! booth place="Cox's Bazar" date="Dec 2026" ?>
-us-1.jpg | Four friends squeezed into the frame
-us-2.jpg | The same four, laughing
-<?!/ booth ?>''')}
-
-<h4>story: ধাপে ধাপে গল্প</h4>
-<p>প্রতিটা ধাপ শুরু হয় <code>@ ফাইল | alt</code> দিয়ে, তার নিচে সেই ধাপের লেখা।</p>
-{c('''<?! story ?>
-@ night-bus.jpg | The night bus at the counter
-রাত ১১টায় বাস ছাড়ল। পুরো রাস্তা ঘুম হয়নি।
-@ hills.jpg | Hills at sunrise
-ভোরে জানালা খুলে দেখি মেঘ পাহাড়ের নিচে।
-<?!/ story ?>''')}
+<p>প্রতিটার নিচে কোড, তার নিচে সাইটে ঠিক যেমন দেখায়। ছবিগুলো এই সাইট থেকেই তোলা (<code>docs/guidebook/shots.py</code>)।</p>
+{LAYOUT_DEMOS}
 
 <h3>৬.৪ মাপ আর পাশে বসানো</h3>
 {table(["অপশন", "মান", "ফল"], [
@@ -358,6 +401,9 @@ us-2.jpg | The same four, laughing
 {c('''<?! photo boat.jpg frame="postcard" alt="A boat at the jetty" caption="Made it." place="Remakri" date="14 Aug 2026" /?>
 <?! photo bus.jpg frame="travel" alt="Our bus at dawn" place="Dhaka → Bandarban" /?>''')}
 {table(["মুড", "ফ্রেম", "দেখতে", "যা লাগে"], [[i(m) if m else "", i(f), d, html.escape(u)] for m, f, d, u in frames])}
+<h4>প্রতিটা ফ্রেম, কোড আর ফল</h4>
+<p><code>frame="..."</code>-এ ফ্রেমের নাম বা মুড, দুটোই চলে। নিচের উদাহরণে নাম দেওয়া; পাশে লেখা মুড দিলেও একই ফ্রেম আসে।</p>
+{FRAME_DEMOS}
 <h4>কোন লেআউটে কোন ফ্রেম</h4>
 {table(["লেআউট", "যে ফ্রেম চলে"], [
     [i("photo"), "সবগুলো"],
@@ -368,6 +414,56 @@ us-2.jpg | The same four, laughing
 ])}
 <p>পুরো পোস্টের <code>photo</code>-গুলোর জন্য একটা ডিফল্ট: front matter-এ <code>PhotoFrame: travel</code>। ফ্রেমের ছাপা লেখা (স্ট্যাম্প, পত্রিকার নাম) বাংলা পাতায় নিজে বাংলা হয়।</p>
 {box("tip", "আসল তথ্য অ্যাট্রিবিউটে দিন", "<p>স্ট্যাম্প, সিট নম্বর, টেপের মতো সাজসজ্জার লেখা শুধু দেখানোর জন্য; Google বা স্ক্রিন রিডার সেগুলো পড়ে না। জায়গা, তারিখ, ক্যাপশনের মতো আসল তথ্য <code>place</code>, <code>date</code>, <code>caption</code>-এ লিখুন।</p>")}
+
+<h3>৬.৬ কভার, ছবির স্তূপ আর শেয়ার কার্ড</h3>
+<p><code>CoverPhoto</code> পোস্টের মুখ, কিন্তু পোস্টের পাতার ওপরে বসে না। এটা তিন জায়গায় দেখা যায়:</p>
+<ul>
+  <li><strong>তালিকায়:</strong> প্রতিটা পোস্টের পাশে সবচেয়ে বেশি তিনটা ছবির একটা ছোট স্তূপ; কভার সবার ওপরে, তারপর লেখার ছবিগুলো ক্রমানুসারে। নিজে বাছতে চাইলে <code>PilePhotos: [a.jpg, b.jpg, c.jpg]</code> (প্রথমটা ওপরে)। প্রতিবার পাতা খুললে স্তূপটা একটু অন্যভাবে পড়ে।</li>
+  <li><strong>শেয়ার কার্ডে (og:image):</strong> একই স্তূপ, ওপরেরটায় <code>Place</code> লেখা। প্রতিটা পোস্টের কার্ড নিজের মতো পড়ে, আর সবসময় একই থাকে।</li>
+  <li><strong>Google-এ:</strong> পাতার ছবির তালিকায় কভার প্রথমে।</li>
+</ul>
+{shot("list-pile", "তালিকায় পোস্টের পাশে ছবির স্তূপ")}
+{shot("og-card", "শেয়ার কার্ড: ফেসবুক, লিংকডইন, হোয়াটসঅ্যাপে লিংক দিলে এটা দেখায়")}
+<h4>কভারের মাপ</h4>
+{table(["", "পরামর্শ"], [
+    ["অনুপাত", "<strong>৩:২ আড়াআড়ি</strong> সবচেয়ে ভালো (৩০০০×২০০০)। ক্যামেরা এভাবেই তোলে। ফোনের ৪:৩ (৪০০০×৩০০০) চলে। ১৬:৯-ও চলে।"],
+    ["মাপ", "চওড়ায় অন্তত ২৪০০ পিক্সেল। সাইট নিজে ছোট কপি বানায়, তাই বড় দিলে পাতা ভারী হয় না।"],
+    ["খাড়া ছবি", "২:৩, ৩:৪, ৯:১৬ কভারে না দেওয়াই ভালো: স্তূপের প্রিন্টে আর শেয়ার কার্ডে ওপর-নিচ কাটা পড়ে। খাড়া ছবি লেখার ভেতরে বা moment-এ দিন।"],
+    ["বিষয়", "মূল জিনিস (মানুষ, পাহাড়, সূর্য) মাঝখানে বা ওপরে-মাঝে রাখুন, যাতে ছোট প্রিন্টে কাটা না পড়ে।"],
+])}
+
+<h3>৬.৭ ভ্রমণ মুহূর্তে মুহূর্তে: moment</h3>
+<p>পুরো ট্যুর এক পোস্টে, প্রতিটা ঘটনা একটা <code>moment</code>। প্রতিটার পরে একটা ফাঁকা লাইন, তারপর যা হলো। নতুন ঘটনা যোগ করতে শুধু শেষে আরেকটা লিখুন।</p>
+{c('''<?! moment "রাতের বাস" date="১৪ নভেম্বর ২০২৬" time="রাত ১১:৪০" place="সায়েদাবাদ, ঢাকা" photo="night-bus.jpg" alt="..." /?>
+
+যা হলো, দুই-তিন লাইনে।''')}
+{table(["অপশন", "কাজ"], [
+    [i('"শিরোনাম"'), "প্রথম মান: ঘটনার ছোট শিরোনাম (আবশ্যিক)"],
+    [i("date") + ", " + i("time"), "তারিখ আর সময়, শিরোনামের ওপরে লাল কালিতে; সময় না দিলেও চলে"],
+    [i("place"), "ছবির নিচে পিনসহ জায়গার নাম; Google-কে এই ঘটনার ছবির জায়গা হিসেবে জানানো হয়"],
+    [i("photo") + ", " + i("alt"), "পোস্টের ফোল্ডারের ছবি আর তার বর্ণনা; ছবি ছাড়াও ঘটনা লেখা যায়"],
+    [i("look"), "চেহারা: polaroid, split, full, taped। না দিলে পালা করে আসে, তাই পাশাপাশি দুটো এক রকম দেখায় না"],
+    [i("id"), "ঘটনার নিজের লিংক (<code>#night-bus</code>); না দিলে শিরোনাম থেকে বানায়"],
+])}
+<h4>চারটা চেহারা</h4>
+{MOMENT_DEMOS}
+<h4>পাতার বাকি অংশ</h4>
+<p>moment থাকলে পোস্টের পাতা নিজে বদলে যায়: শিরোনামের নিচে হাতে লেখা প্রকাশের তারিখ, তারপর বিবরণ, তারপর <code>Place · When</code>। পড়ার সময় আর ঘটনার সংখ্যা ওপরে দেখায় না (তালিকায় “৭টি মুহূর্ত” দেখায়)। শিরোনামে নম্বর বসে না।</p>
+{shot("post-head", "শিরোনাম, হাতে লেখা তারিখ, বিবরণ, জায়গা আর সময়")}
+<p><strong>বড় পর্দায়</strong> বাম পাশের মার্জিনে সব ঘটনার তালিকা: ছোট ছবি আর শিরোনাম। যে ঘটনা পড়ছেন সেটা উজ্জ্বল হয়, চাপলে সেখানে যায়।</p>
+{shot("entries-side")}
+<p><strong>ফোনে</strong> একই তালিকা বিবরণের ঠিক নিচে পাশাপাশি কার্ডে, আঙুলে টেনে দেখা যায়।</p>
+{shot("entries-nav")}
+
+<h3>৬.৮ মনে রাখার মতো: পিন করা গল্প</h3>
+<p>front matter-এ <code>Pinned: true</code> দিলে পোস্টটা তার বিভাগের পাতার ওপরে “মনে রাখার মতো” অংশে ইনডেক্স কার্ড হয়ে ওঠে: নম্বর, শিরোনাম, <code>When</code>, <code>Place</code> আর পেপারক্লিপে আটকানো কভার। নতুনটা আগে।</p>
+<ul>
+  <li>অংশটা শুরুতে <strong>বন্ধ</strong> থাকে, শুধু হাতে লেখা শিরোনাম আর “দেখুন (৪)” বোতাম। পাঠক খুললে বা বন্ধ করলে ব্রাউজার মনে রাখে।</li>
+  <li>খোলা অবস্থায় প্রথম তিনটা কার্ড দেখায়; তার বেশি হলে “সবগুলো (n) →” বোতাম সব কার্ড একটা জানালায় খোলে।</li>
+  <li>রাতের থিমে কার্ড গাঢ় কাগজের হয়। বিভাগের শেয়ার কার্ডে পিন করা পোস্টের ছবি আগে আসে।</li>
+</ul>
+{shot("pinned-closed", "শুরুতে: বন্ধ")}
+{shot("pinned-open", "“দেখুন” চাপার পরে")}
 """
 
 # ---------------------------------------------------------------- 7
@@ -387,7 +483,7 @@ Key: Value          #! তথ্যের তালিকা চায় এম
   <li>“passed”, “watched”-এর মতো লেবেল বাংলা পাতায় নিজে বাংলা হয়।</li>
 </ul>
 {box("warn", "ব্লকের ট্যাগ ব্যাকটিকের ভেতরে লিখবেন না", "<p>পোস্টে <code>`&lt;?! ... ?&gt;`</code> লিখলেও Statiq সেটা চালিয়ে দেয়। কোনো ব্লকের কথা লিখতে হলে কথায় বর্ণনা দিন।</p>")}
-{box("tip", "সব ব্লক একসাথে দেখতে", "<p><code>dotnet run -- preview --setting ShowDrafts=true</code> চালিয়ে <code>http://localhost:5080/tech/sample-blocks</code> খুলুন। প্রতিটা ব্লকের পুরো রেফারেন্স আছে প্রজেক্টের <code>BLOCKS.md</code> ফাইলে।</p>")}
+{box("tip", "সব ব্লক একসাথে দেখতে", "<code>dotnet run -- preview --setting ShowDrafts=true</code> চালিয়ে <code>http://localhost:5080/tech/sample-blocks</code> খুলুন। প্রতিটা ব্লকের পুরো রেফারেন্স আছে প্রজেক্টের <code>BLOCKS.md</code> ফাইলে।</p>")}
 
 <h3>৭.১ ব্যাকএন্ড আর কোড</h3>
 <h4>endpoint: একটা API endpoint</h4>
@@ -486,6 +582,13 @@ Total: 2,400
     [i("keys"), "কিবোর্ডের বোতাম: <code>&lt;?! keys Ctrl+Shift+P /?&gt;</code>"],
     [i("quote"), "বড় উদ্ধৃতি; <code>by</code>, <code>source</code>, <code>link</code>"],
 ])}
+
+<h3>৭.৪ লেখার মাঝে ভাগ করার লাইন: divider</h3>
+<p>লেখার দুই অংশের মাঝে একটা লাইন। Markdown-এর সাধারণ <code>---</code> দিলে ✻ ✻ ✻ আসে; অন্য চেহারা চাইলে <code>divider</code> দিন। চেহারার নাম না দিলে <code>stars</code>; ভুল নাম দিলেও <code>stars</code>। <code>label</code>-এ লেখা না দিলে সেটা <code>fade</code> হয়ে যায়।</p>
+{c('''<?! divider wave /?>
+<?! divider label "পরের দিন" /?>''')}
+{DIVIDER_DEMOS}
+{box("tip", "কোনটা কখন", "<p>ট্যুরের দিন বদলাতে <code>label</code> (“পরের দিন”, “ফেরার পথে”), এক জায়গা থেকে আরেক জায়গায় যেতে <code>trail</code>, প্রবন্ধে নরম বিরতিতে <code>fade</code> বা <code>fleuron</code>, মজার লেখায় <code>scissors</code> বা <code>torn</code>।</p>")}
 """
 
 # ---------------------------------------------------------------- 8
@@ -576,8 +679,9 @@ Featured: true
 Order: 1
 ---
 এখানে কেস স্টাডির লেখা, সাধারণ Markdown আর ব্লকসহ।''', "input/work/servicehub-bd.md"))}
-{step(3, "<p><strong>ধরন অনুযায়ী বাড়তি জিনিস দিন:</strong> <code>webapp</code>-এ <code>Live</code> আর <code>Cover: /assets/work/&lt;নাম&gt;.png</code>; <code>tool</code>-এ <code>Command: \"dotnet tool install -g foo\"</code>; <code>client</code> বা <code>creative</code>-এ <code>Quote</code> আর <code>QuoteBy</code>।</p>")}
-{step(4, "<p><strong>গবেষণা হলে</strong> পেপারের তথ্য দিন: <code>Venue</code>, <code>Status</code> (in-progress, under-review, accepted, published, preprint), <code>Abstract</code>, <code>Pdf</code>, <code>Arxiv</code>, <code>Doi</code>, <code>Code</code>, <code>Dataset</code>, <code>Bibtex</code>। BibTeX দিলে “Cite this” অংশ আসে, কপি বোতামসহ।</p>")}
+{step(3, "<p><strong>কার্ডে স্ক্রিনশট দিন</strong> (ঐচ্ছিক): <code>Images: [/assets/work/servicehub.webp, /assets/work/servicehub-2.webp]</code>। /work পাতার কার্ডে একটা ফ্রেমে দেখায়; একাধিক হলে কার্সর রাখলে একটার পর একটা সরে। ফোনের জন্য পাশে একই নামে <code>-640.webp</code> একটা ছোট কপি রাখুন (<code>servicehub-640.webp</code>)। বর্ণনা: <code>ImageAlts: [\"...\", \"...\"]</code>, না দিলে “নাম, screenshot”।</p>")}
+{step(4, "<p><strong>ধরন অনুযায়ী বাড়তি জিনিস দিন:</strong> <code>webapp</code>-এ <code>Live</code> আর <code>Cover: /assets/work/&lt;নাম&gt;.png</code>; <code>tool</code>-এ <code>Command: \"dotnet tool install -g foo\"</code>; <code>client</code> বা <code>creative</code>-এ <code>Quote</code> আর <code>QuoteBy</code>।</p>")}
+{step(5, "<p><strong>গবেষণা হলে</strong> পেপারের তথ্য দিন: <code>Venue</code>, <code>Status</code> (in-progress, under-review, accepted, published, preprint), <code>Abstract</code>, <code>Pdf</code>, <code>Arxiv</code>, <code>Doi</code>, <code>Code</code>, <code>Dataset</code>, <code>Bibtex</code>। BibTeX দিলে “Cite this” অংশ আসে, কপি বোতামসহ।</p>")}
 {table(["চাবি", "কাজ"], [
     [i("Featured: true"), "হোম পেজে দেখায়"],
     [i("Order"), "ছোট সংখ্যা আগে"],
@@ -586,6 +690,7 @@ Order: 1
     [i("Draft: true"), "লুকিয়ে রাখে"],
 ])}
 <p>প্রজেক্টে কাজের ডায়েরি যোগ করতে পোস্টে <code>Project: servicehub-bd</code> দিন (অধ্যায় ৩.৬)।</p>
+{box("note", "/work পাতার যোগাযোগ ফর্ম", "<p>/work-এর নিচে একটা মেসেজ ফর্ম আছে। <code>data/profile.yml</code>-এ <code>contactFormKey</code>-এ Web3Forms-এর key (web3forms.com থেকে বিনা খরচে) দিলে মেসেজ সরাসরি ইমেইলে আসে। key-টা ইচ্ছে করেই পাবলিক: এটা দিয়ে শুধু আপনাকে মেইল পাঠানো যায়। খালি রাখলে ফর্মটা পাঠকের নিজের ইমেইল অ্যাপ খোলে। একই কার্ডে <code>whatsapp</code>, <code>facebook</code>: খালি রাখলে লুকায়।</p>")}
 """
 
 # ---------------------------------------------------------------- 10
@@ -606,6 +711,7 @@ bn:
 
 <h3>১০.২ ডোমেইন আর সাইটের নাম: settings.yml</h3>
 <p><code>Host</code> বদলালে সব লিংক, sitemap, robots.txt, শেয়ার কার্ড নতুন ডোমেইন নেয়। এখানে ফোনে ফুটারের ভাষার লিংক আর “উপরে ফিরুন” দেখাবে কিনা তার সুইচও আছে।</p>
+<p><code>Pwa: true</code> (ডিফল্ট): সাইটটা ফোনে অ্যাপের মতো ইনস্টল করা যায় আর একবার পড়া পাতা ইন্টারনেট ছাড়াও খোলে। বন্ধ করতে <code>false</code>। অফলাইন পাতার লেখা strings ফাইলের <code>offline.*</code> চাবিতে, অ্যাপের আইকন <code>input/_favicon.svg</code>।</p>
 
 <h3>১০.৩ সাইটের সব লেখা: data/strings/en.yml আর bn.yml</h3>
 <p>প্রতিটা বোতাম, শিরোনাম, খালি তালিকার বার্তা, মাসের নাম, ছবির ফ্রেমের লেখা, শেয়ার কার্ডের শব্দ। প্রতিটা লাইন <code>চাবি: "লেখা"</code>।</p>
@@ -618,6 +724,7 @@ og.posts.one: "{n} post"''')}
   <li><code>.one</code> দিয়ে শেষ হওয়া চাবি সংখ্যা ১ হলে ব্যবহার হয় (“1 post”, “2 posts”)।</li>
   <li>লেখা সবসময় ডাবল কোটে। ভেতরে কোট লাগলে <code>\\"</code> লিখুন।</li>
 </ul>
+<p>ছবির গল্পের নতুন লেখাগুলোর চাবি: <code>moments.count</code> (“৭টি মুহূর্ত”), <code>moments.aria</code> (“এই গল্পের মুহূর্তগুলো”), <code>pinned.hand</code> (“মনে রাখার মতো”), <code>pinned.show</code>, <code>pinned.hide</code>, <code>pinned.more</code>, <code>pinned.close</code>, <code>pinned.no</code> (“নং ০১”)।</p>
 {box("warn", "দুই ফাইলে একই চাবি", "<p>en.yml-এ কোনো চাবি যোগ করলে bn.yml-এও করতে হবে (আর উল্টোটা)। না করলে বিল্ড থেমে যাবে আর কোন চাবি নেই সেটা বলে দেবে।</p>")}
 
 <h3>১০.৪ রং আর ফন্ট: data/theme.yml</h3>
@@ -668,6 +775,11 @@ css: ".hello h1 { letter-spacing: -0.03em; }"''')}
 {c('''show: [hello, doors, writing, otherLanguage, seriesAndNow, projects]
 latest: { tech: 5, life: 4 }
 series: 3''')}
+{c('''proof:
+  show: true             #! ডিফল্ট false: পরিচয়ের নিচে প্রমাণের লাইন বন্ধ
+  items: [56 integration tests on a real PostgreSQL, 200+ tech articles in Bangla]
+  itemsBn: [আসল PostgreSQL-এ ৫৬টা ইন্টিগ্রেশন টেস্ট, বাংলায় ২০০+ টেক আর্টিকেল]''')}
+<p><code>proof</code>: হোম পেজের পরিচয়ের নিচে ছোট এক লাইন প্রমাণ, এমন তথ্য যা শুধু আপনার। </p>
 <p>কোনো অংশ বাদ দিলে লুকায়, জায়গা বদলালে ক্রম বদলায়। অংশগুলো: <code>hello</code> (শুভেচ্ছা আর ছবি), <code>doors</code> (দুটো কার্ড), <code>writing</code> (সাম্প্রতিক লেখা), <code>otherLanguage</code> (অন্য ভাষার লেখার ফিতা), <code>seriesAndNow</code> (সিরিজ আর /now নোট), <code>projects</code>।</p>
 
 <h3>১০.৮ বাকি ডেটা ফাইল</h3>
@@ -677,7 +789,7 @@ series: 3''')}
     [i("icons.yml"), "ট্যাগ থেকে আইকন", i("postgres: postgresql.svg")],
     [i("now.yml"), "/now পাতা আর হোমের স্টিকি নোট", i("updated: 2026-11-29")],
     [i("skills.yml"), "/work-এর স্কিলের দল", i("- { name: C#, icon: csharp.svg }")],
-    [i("practice.yml"), "প্র্যাকটিস রিপোর তালিকা", i("- name: ...") + "<br>" + i("  url: ...")],
+    [i("practice.yml"), "প্র্যাকটিস রিপোর তালিকা; <code>show: false</code> দিলে /work-এ লুকায়", i("- name: ...") + "<br>" + i("  url: ...")],
 ])}
 
 <h3>১০.৯ নতুন বিভাগ যোগ করা (যেমন “notes”)</h3>
@@ -727,7 +839,9 @@ BODY += f"""
     [i("colors.dark has no ..."), "light আর dark-এ রঙের নাম মিলছে না", "দুই জায়গায় একই নাম দিন"],
     [i("data/home.yml shows ..."), "home.yml-এ অচেনা অংশের নাম", "১০.৭-এর নামগুলো ব্যবহার করুন"],
     [i("profile.yml has no field"), "লিংকে ভুল {ঘর}", "profile.yml-এর আসল ঘরের নাম দিন"],
+    [i("Could not find file '.../cache/razor/....dll'"), "দুটো বিল্ড একসাথে চলেছে (যেমন <code>preview</code> চলার সময় আরেকটা <code>dotnet run</code>), Razor-এর ক্যাশ নষ্ট", "সব বিল্ড থামান, <code>rm -rf cache/razor cache/razorcache.json</code>, তারপর একটা বিল্ড চালান"],
 ])}
+{box("warn", "একসাথে দুটো বিল্ড নয়", "<p><code>preview</code> চলার সময় আরেক টার্মিনালে <code>dotnet run</code> চালাবেন না: দুটো একই <code>cache/</code> ফোল্ডারে লেখে আর একে অপরের ফাইল নষ্ট করে। প্রকাশের আগে শেষ বিল্ড দিতে আগে <code>preview</code> থামান (Ctrl+C)। <code>preview</code> ফাইল বদলানো আর না ধরলে সেটাও থামিয়ে আবার চালান।</p>")}
 {box("tip", "সন্দেহ হলে", "<p>শেষে যে ফাইল বদলেছেন সেখানে ফিরে যান। YAML-এ ফাঁকা জায়গা (indent) আর কোলন <code>:</code>-এর পরের ফাঁকাটা প্রায়ই ভুলের কারণ।</p>")}
 """
 
@@ -741,6 +855,8 @@ BODY += f"""
   <li><code>Published</code> আজকের বা আগের তারিখ; <code>Draft: true</code> মুছে দিয়েছেন।</li>
   <li><code>Topic</code> topics.yml-এর একটা চাবি; ট্যাগগুলো ঠিক।</li>
   <li>প্রতিটা ছবির alt লেখা আছে, নাম ছবির বিষয় অনুযায়ী, ছবি ছোট করা।</li>
+  <li>ছবির গল্পে <code>CoverPhoto</code> ঠিক করেছেন (আড়াআড়ি, অন্তত ২৪০০ পিক্সেল), <code>Place</code> আর প্রতিটা <code>moment</code>-এর <code>place</code> সঠিক।</li>
+  <li>ছবিতে অন্য কেউ থাকলে তার অনুমতি নিয়েছেন।</li>
   <li>অনুবাদ হলে দুই ফাইলে একই <code>Translation</code>, অনুবাদেরটায় <code>TranslatedFrom</code>।</li>
   <li>সিরিজ হলে নাম হুবহু এক, <code>SeriesPart</code> ঠিক।</li>
   <li><code>preview</code>-এ পাতাটা ফোনের মাপেও দেখেছেন (ব্রাউজারের ছোট জানালায়)।</li>

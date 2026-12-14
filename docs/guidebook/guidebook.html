@@ -72,13 +72,29 @@ td code, th code { font-size: 8.2pt; }
 .lede { font-size: 11.5pt; color: #57514a; margin-bottom: 5mm; }
 .check li { list-style: none; margin-left: -6mm; }
 .check li::before { content: "☐  "; color: #2652b8; }
+
+/* screenshots from shots.py: code, then what it draws */
+.shot { margin: 0 0 4mm; page-break-inside: avoid; text-align: center; }
+.shot img { max-width: 100%; max-height: 105mm; width: auto; height: auto; border: 1px solid #e3dccd; border-radius: 1.5mm; }
+.shot figcaption { font-size: 9pt; color: #7d766b; margin-top: 1.2mm; }
+.demo { page-break-inside: avoid; margin-bottom: 5mm; }
+.demo pre { margin-bottom: 2mm; }
+.frame-demo { page-break-inside: avoid; margin-bottom: 6mm; }
+.frame-demo h4 { margin-top: 2mm; }
+.frame-demo .shot img { max-height: 70mm; }
+.frame-what { color: #57514a; font-size: 9.6pt; }
+.div-demo { page-break-inside: avoid; margin-bottom: 2mm; }
+.div-demo p { margin: 0 0 1mm; }
+.div-demo .shot { margin-bottom: 2.5mm; }
+.div-demo .shot img { border: 0; }
+.dim { color: #7d766b; font-size: 9.3pt; }
 </style></head>
 <body>
 <section class="cover">
   <p class="cover-kicker">hasibhasnain.com</p>
   <h1>সাইট চালানোর গাইডবুক</h1>
-  <p class="cover-sub">পোস্ট লেখা, ছবি বসানো, ব্লক, প্রজেক্ট, আর পুরো সাইট নিজের মতো সাজানো: ধাপে ধাপে, উদাহরণসহ।</p>
-  <p class="cover-meta">নভেম্বর ২০২৬ · Statiq + C# · শুধু নিজের জন্য</p>
+  <p class="cover-sub">পোস্ট লেখা, ছবি বসানো, ফ্রেম, ভ্রমণের মুহূর্ত, ব্লক, প্রজেক্ট, আর পুরো সাইট নিজের মতো সাজানো: ধাপে ধাপে, উদাহরণসহ।</p>
+  <p class="cover-meta">ডিসেম্বর ২০২৬ · Statiq + C# · শুধু নিজের জন্য</p>
 </section>
 <nav class="toc"><h2 class="toc-h">সূচিপত্র</h2><ol><li><a href="#start">১. শুরুর আগে</a></li><li><a href="#first-post">২. প্রথম পোস্ট, ধাপে ধাপে</a></li><li><a href="#post-types">৩. পোস্টের ধরন</a></li><li><a href="#front-matter">৪. Front matter-এর সব অপশন</a></li><li><a href="#writing">৫. লেখার ভেতরে: Markdown</a></li><li><a href="#photos">৬. ছবি: প্রস্তুতি থেকে ফ্রেম পর্যন্ত</a></li><li><a href="#blocks">৭. তৈরি ব্লক</a></li><li><a href="#media">৮. মিডিয়া কার্ড, সোশ্যাল পোস্ট আর এমবেড</a></li><li><a href="#projects">৯. প্রজেক্ট আর কেস স্টাডি</a></li><li><a href="#customize">১০. পুরো সাইট নিজের মতো সাজানো</a></li><li><a href="#errors">১১. বিল্ড থেমে গেলে</a></li><li><a href="#checklist">১২. প্রকাশের আগে চেকলিস্ট</a></li></ol></nav>
 
@@ -97,7 +113,7 @@ td code, th code { font-size: 8.2pt; }
 <div class="box tip"><span class="box-t">অভ্যাস করে নিন</span><p>লেখার সময় একটা টার্মিনালে <code>preview</code> চালিয়ে রাখুন, আর ব্রাউজারে পাতাটা খুলে রাখুন। ফাইল সেভ করলেই পাতা নিজে রিফ্রেশ হবে। <code>data/</code> ফোল্ডারের কোনো ফাইল বদলালে পুরো সাইট আবার বানাতে একটু বেশি সময় লাগে, সেটা স্বাভাবিক।</p></div>
 
 <h3>কোথায় কী থাকে</h3>
-<table><thead><tr><th>ফোল্ডার / ফাইল</th><th>এখানে কী</th></tr></thead><tbody><tr><td><code>input/tech/</code></td><td>ইংরেজি টেক লেখা</td></tr><tr><td><code>input/life/</code></td><td>ইংরেজি জীবনের লেখা (প্রবন্ধ, ভ্রমণ, ছবির গল্প)</td></tr><tr><td><code>input/bn/tech/</code>, <code>input/bn/life/</code></td><td>বাংলা লেখা</td></tr><tr><td><code>input/work/</code></td><td>প্রজেক্ট: প্রতিটা ফাইল একটা কেস স্টাডি পাতা</td></tr><tr><td><code>photos/&lt;পোস্টের-ফাইলের-নাম&gt;/</code></td><td>পোস্টের ছবির আসল ফাইল</td></tr><tr><td><code>input/assets/</code></td><td>সিভি, প্রোফাইল ছবি, আইকন, প্রজেক্টের স্ক্রিনশট</td></tr><tr><td><code>data/profile.yml</code></td><td>আপনার নাম, পরিচয়, যোগাযোগ, লিংক</td></tr><tr><td><code>data/strings/en.yml</code>, <code>bn.yml</code></td><td>সাইটের সব লেখা: বোতাম, শিরোনাম, লেবেল</td></tr><tr><td><code>data/theme.yml</code></td><td>রং, ফন্ট, পাতার মাপ</td></tr><tr><td><code>data/nav.yml</code>, <code>footer.yml</code>, <code>home.yml</code></td><td>উপরের ট্যাব, ফুটারের লিংক, হোম পেজের অংশ</td></tr><tr><td><code>data/sections.yml</code>, <code>project-types.yml</code></td><td>লেখার বিভাগ (tech, life) আর প্রজেক্টের ধরন</td></tr><tr><td><code>data/topics.yml</code>, <code>series.yml</code>, <code>icons.yml</code></td><td>বিষয়, সিরিজের বিবরণ, ট্যাগের আইকন</td></tr><tr><td><code>data/now.yml</code>, <code>skills.yml</code>, <code>practice.yml</code></td><td>/now পাতা, স্কিল, প্র্যাকটিস রিপো</td></tr><tr><td><code>settings.yml</code></td><td>ডোমেইন, সাইটের নাম, কিছু ছোট সুইচ</td></tr></tbody></table>
+<table><thead><tr><th>ফোল্ডার / ফাইল</th><th>এখানে কী</th></tr></thead><tbody><tr><td><code>input/tech/</code></td><td>ইংরেজি টেক লেখা</td></tr><tr><td><code>input/life/</code></td><td>ইংরেজি জীবনের লেখা (প্রবন্ধ, ভ্রমণ, ছবির গল্প)</td></tr><tr><td><code>input/bn/tech/</code>, <code>input/bn/life/</code></td><td>বাংলা লেখা</td></tr><tr><td><code>input/work/</code></td><td>প্রজেক্ট: প্রতিটা ফাইল একটা কেস স্টাডি পাতা</td></tr><tr><td><code>photos/&lt;পোস্টের-ফাইলের-নাম&gt;/</code></td><td>পোস্টের ছবির আসল ফাইল</td></tr><tr><td><code>input/assets/</code></td><td>সিভি, প্রোফাইল ছবি, আইকন, প্রজেক্টের স্ক্রিনশট</td></tr><tr><td><code>input/resources/</code>, <code>input/bn/resources/</code></td><td>বই, নোট বা যেকোনো ফাইল, ডাউনলোডের জন্য (অধ্যায় ৩.১০)</td></tr><tr><td><code>docs/guidebook/</code></td><td>এই গাইডবুক: লেখা <code>content.py</code>-তে, ছবি <code>shots/</code>-এ</td></tr><tr><td><code>data/profile.yml</code></td><td>আপনার নাম, পরিচয়, যোগাযোগ, লিংক</td></tr><tr><td><code>data/strings/en.yml</code>, <code>bn.yml</code></td><td>সাইটের সব লেখা: বোতাম, শিরোনাম, লেবেল</td></tr><tr><td><code>data/theme.yml</code></td><td>রং, ফন্ট, পাতার মাপ</td></tr><tr><td><code>data/nav.yml</code>, <code>footer.yml</code>, <code>home.yml</code></td><td>উপরের ট্যাব, ফুটারের লিংক, হোম পেজের অংশ</td></tr><tr><td><code>data/sections.yml</code>, <code>project-types.yml</code></td><td>লেখার বিভাগ (tech, life) আর প্রজেক্টের ধরন</td></tr><tr><td><code>data/topics.yml</code>, <code>series.yml</code>, <code>icons.yml</code></td><td>বিষয়, সিরিজের বিবরণ, ট্যাগের আইকন</td></tr><tr><td><code>data/now.yml</code>, <code>skills.yml</code>, <code>practice.yml</code></td><td>/now পাতা, স্কিল, প্র্যাকটিস রিপো</td></tr><tr><td><code>settings.yml</code></td><td>ডোমেইন, সাইটের নাম, কিছু ছোট সুইচ</td></tr></tbody></table>
 <div class="box note"><span class="box-t">একটা নিয়ম মনে রাখুন</span><p>ফোল্ডারই ঠিক করে পোস্টটা কোন বিভাগের আর কোন ভাষার। <code>input/bn/life/</code> এ রাখা ফাইল সবসময় বাংলা জীবনের লেখা। ইংরেজি আর বাংলা লেখা কখনো এক তালিকায় মেশে না।</p></div>
 
 <h2 id="first-post">২. প্রথম পোস্ট, ধাপে ধাপে</h2>
@@ -113,7 +129,7 @@ Tags: [efcore, postgres, performance]
 Draft: true
 ---</code></pre></div></div>
 <div class="step"><span class="step-n">3</span><div class="step-b"><p><strong>নিচে লেখা শুরু করুন</strong>, সাধারণ Markdown-এ। <code>## </code> দিয়ে বড় শিরোনাম, <code>### </code> দিয়ে ছোট। টেক লেখায় শিরোনামগুলো নিজে থেকেই নম্বর পায় (১, ১.১, ২ …) আর পাশে সূচিপত্র তৈরি হয়।</p></div></div>
-<div class="step"><span class="step-n">4</span><div class="step-b"><p><strong>খসড়া হিসেবে দেখুন।</strong> <code>dotnet run -- preview --setting ShowDrafts=true</code> চালিয়ে ব্রাউজারে পাতাটা খুলুন। উপরে লাল “খসড়া, প্রকাশিত নয়” লেখা থাকবে।</p></div></div>
+<div class="step"><span class="step-n">4</span><div class="step-b"><p><strong>খসড়া হিসেবে দেখুন।</strong> <code>dotnet run -- preview --setting ShowDrafts=true</code> চালিয়ে ব্রাউজারে পাতাটা খুলুন। উপরে লাল “খসড়া, প্রকাশিত নয়” লেখা থাকবে। শিরোনামের ঠিক নিচে প্রকাশের তারিখ হাতের লেখার মতো লাল কালিতে বসে; পরে <code>Updated</code> দিলে তার পাশে হালকা করে “~ হালনাগাদ …”।</p></div></div>
 <div class="step"><span class="step-n">5</span><div class="step-b"><p><strong>প্রকাশ করুন।</strong> front matter থেকে <code>Draft: true</code> লাইনটা মুছে দিন। <code>Published</code> তারিখটা আজকের বা আগের হতে হবে।</p></div></div>
 <div class="step"><span class="step-n">6</span><div class="step-b"><p><strong>শেষবার দেখুন</strong> <code>dotnet run</code> দিয়ে। কোনো ভুল থাকলে বিল্ড থেমে যাবে আর ঠিক কোথায় ভুল সেটা বলবে (অধ্যায় ১১ দেখুন)।</p></div></div>
 <div class="step"><span class="step-n">7</span><div class="step-b"><p><strong>Git-এ commit করে <code>master</code> ব্রাঞ্চে push করুন।</strong> GitHub Actions নিজেই সাইট বানিয়ে Vercel-এ তুলে দেয়। কয়েক মিনিটের মধ্যে লেখাটা লাইভ।</p></div></div>
@@ -183,23 +199,48 @@ PaperCode: https://github.com/tensorflow/tensor2tensor</code></pre>
 <p><code>PaperLink</code>-এ arXiv নম্বর, DOI (<code>10.1145/...</code>) বা যেকোনো লিংক দেওয়া যায়। তিনজনের বেশি লেখক থাকলে কার্ডে দেখায় “A, B ও আরও ২ জন”।</p>
 
 <h3>৩.৮ ছবির গল্প (ভ্রমণ, কোনো দিনের গল্প)</h3>
-<p>জীবনের লেখায় ছবি দিয়ে পুরো গল্প বলা যায়। front matter-এ একটা কভার ছবি আর জায়গা-সময় দিন:</p>
-<span class="file">input/life/three-days-in-bandarban.md</span><pre><code>---
-Title: &quot;Three days in Bandarban&quot;
-Description: &quot;Clouds, a river boat and a lot of stairs.&quot;
-Published: 2026-12-10
+<p>জীবনের লেখায় ছবি দিয়ে পুরো গল্প বলা যায়। front matter-এ কভার, জায়গা আর সময় দিন:</p>
+<span class="file">input/bn/life/thanchi-november-2026.md</span><pre><code>---
+Title: &quot;অমিয়াখুমের সন্ধানে থানচির পথে&quot;
+Description: &quot;নভেম্বরের দুই দিন বান্দরবানের গভীরে।&quot;
+Published: 2026-12-14
 Topic: travel
-Tags: [travel, photos]
-CoverPhoto: boat-on-the-river.jpg
-CoverAlt: &quot;A wooden boat crossing a wide, still river&quot;
-Place: &quot;Bandarban, Bangladesh&quot;
-When: &quot;August 2026&quot;
+Tags: [travel, bandarban, thanchi]
+CoverPhoto: hilltop-sunset.png
+PilePhotos: [hilltop-sunset.png, bamboo-raft-in-the-gorge.jpg, boulder-in-the-gorge.jpg]
+Place: &quot;থানচি, বান্দরবান&quot;
+When: &quot;১৪–১৫ নভেম্বর ২০২৬&quot;
 ---</code></pre>
-<p>ছবিগুলো রাখুন <code>photos/three-days-in-bandarban/</code> ফোল্ডারে (ফাইলের নামের সাথে মিলিয়ে)। কভার ছবিটা শিরোনামের নিচে বড় করে বসে, শেয়ার কার্ডে পোলারয়েড হয়, আর তালিকায় ছোট করে দেখায়। কীভাবে ছবি বসাবেন, সেটা অধ্যায় ৬-এ।</p>
+<p>ছবিগুলো রাখুন <code>photos/thanchi-november-2026/</code> ফোল্ডারে (পোস্টের ফাইলের নামে)। <code>Place</code> আর <code>When</code> শিরোনামের নিচের ছোট লাইনে বসে, আর <code>Place</code> Google-কে ছবিগুলোর জায়গা হিসেবেও জানানো হয়।</p>
+<div class="box note"><span class="box-t">কভার পাতার ওপরে দেখায় না</span><p><code>CoverPhoto</code> শুধু বলে দেয় কোন ছবিটা পোস্টের মুখ। পোস্টের পাতার ওপরে আলাদা করে বড় ছবি বসে না; কভারটা দেখা যায় তালিকার ছবির স্তূপে, শেয়ার কার্ডে আর Google-এ। লেখার ভেতরের যেকোনো ছবিকেই কভার বানাতে পারেন, ফোল্ডারের এমন ছবিও যেটা লেখায় নেই। কভার লেখার ভেতরেও থাকলে <code>CoverAlt</code> না দিলেও চলে: সেই ছবির alt-ই ব্যবহার হয়। বিস্তারিত ৬.৬-এ।</p></div>
+
+<h3>৩.৯ ভ্রমণ, মুহূর্তে মুহূর্তে</h3>
+<p>একটা ট্যুরে অনেক ছোট ছোট ঘটনা থাকে। পুরো ট্যুর এক পোস্টে রাখুন, আর প্রতিটা ঘটনা একটা <code>moment</code>: তারিখ, ছোট শিরোনাম, একটা ছবি, ছবির নিচে জায়গার নাম, তারপর দুই-তিন লাইন। পরে নতুন কিছু বলার থাকলে শেষে আরেকটা যোগ করুন। পুরো নিয়ম আর প্রতিটা চেহারার ছবি অধ্যায় ৬.৭-এ।</p>
+<pre><code>&lt;?! moment &quot;বাঁশের ভেলায় কয়েক মিনিট&quot; date=&quot;১৪ নভেম্বর ২০২৬&quot; time=&quot;দুপুর ১২:৪৫&quot; place=&quot;সাতভাইখুম, থানচি&quot; photo=&quot;bamboo-raft-in-the-gorge.jpg&quot; alt=&quot;...&quot; /?&gt;
+
+ভেলাটা থামতেই চোখ বন্ধ করলাম।</code></pre>
+
+<h3>৩.১০ বই, নোট বা যেকোনো ফাইল শেয়ার করা</h3>
+<p>পোস্টের মতোই কাজ করে। ইংরেজি হলে <code>input/resources/</code>, বাংলা হলে <code>input/bn/resources/</code>; তালিকা দেখায় <code>/resources/</code> আর <code>/bn/resources/</code>-এ।</p>
+<div class="step"><span class="step-n">1</span><div class="step-b"><p><strong>ফাইলটা রাখুন</strong> সেই ভাষার ফোল্ডারে, যেমন <code>input/bn/resources/ef-core.pdf</code>।</p></div></div>
+<div class="step"><span class="step-n">2</span><div class="step-b"><p><strong>পাশে একই নামের .md লিখুন:</strong></p><span class="file">input/bn/resources/ef-core.md</span><pre><code>---
+Title: বাংলায় EF Core
+Type: book          # book, notes, slides, sheet, template, code, বা অন্য যেকোনো
+Summary: দুই-তিন লাইন, তালিকায় আর পাতার ওপরে দেখাবে।
+Published: 2026-12-03
+---
+ভেতরে কী আছে, কার জন্য, সূচি। সাধারণ Markdown।</code></pre></div></div>
+<div class="step"><span class="step-n">3</span><div class="step-b"><p><strong>বিল্ড করুন।</strong> PDF-এর প্রথম পাতা নিজে থেকে কভার হয়; পাতা, মাপ, ফরম্যাট ফাইল থেকে গোনা হয়; পাতা, শেয়ার কার্ড, Google-এর তথ্য আর sitemap সব আসে। কভার আঁকতে poppler লাগে (<code>sudo dnf install poppler-utils</code>); না থাকলে সাদামাটা কভার আঁকে। নিজের ছবি চাইলে <code>Cover:</code> দিন।</p></div></div>
+<ul>
+  <li>দুই ভাষায় হলে দুটো পাতা লিখে একই <code>Translation:</code> দিন। বাংলা পাতা ইংরেজির ফাইলটাই নিতে পারে: <code>File: /resources/ef-core.pdf</code>।</li>
+  <li>ফাইল খুব বড় হলে GitHub release বা Google Drive-এ রেখে <code>File:</code>-এ লিংক দিন।</li>
+  <li>হোম পেজে সবচেয়ে বেশি তিনটা দেখায় (<code>Featured: true</code> আগে)। সব চাবি <code>input/resources/_directory.yml</code>-এ লেখা।</li>
+  <li>নতুন ধরনের নাম strings ফাইলে <code>rtype.&lt;ধরন&gt;</code>।</li>
+</ul>
 
 <h2 id="front-matter">৪. Front matter-এর সব অপশন</h2>
 <p class="lede">পোস্টের ফাইলের উপরের অংশে যা যা লেখা যায়। শুধু <code>Title</code> আবশ্যিক; বাকিগুলো দরকার হলে দিন।</p>
-<table><thead><tr><th>চাবি</th><th>উদাহরণ</th><th>কী করে</th></tr></thead><tbody><tr><td><code>Title</code></td><td><code>&quot;Why I stopped mocking&quot;</code></td><td><strong>আবশ্যিক।</strong> পোস্টের শিরোনাম</td></tr><tr><td><code>Description</code></td><td><code>&quot;এক-দুই বাক্য&quot;</code></td><td>তালিকা, Google, শেয়ার কার্ড আর RSS-এ দেখায়</td></tr><tr><td><code>Published</code></td><td><code>2026-12-02</code></td><td>প্রকাশের তারিখ; ভবিষ্যতের হলে ততদিন লুকানো</td></tr><tr><td><code>Updated</code></td><td><code>2026-12-20</code></td><td>পরে বদলালে; “হালনাগাদ” তারিখ দেখায়</td></tr><tr><td><code>Topic</code></td><td><code>databases</code></td><td>বিষয়, <code>data/topics.yml</code> থেকে একটা চাবি</td></tr><tr><td><code>Tags</code></td><td><code>[efcore, testing]</code></td><td>ট্যাগ; প্রথম যে ট্যাগের লোগো আছে সেটাই পোস্টের আইকন</td></tr><tr><td><code>Icon</code></td><td><code>postgresql.svg</code> বা <code>&quot;#d-coffee&quot;</code></td><td>আইকন নিজে বেছে নিতে</td></tr><tr><td><code>Series</code>, <code>SeriesPart</code></td><td><code>Auth from scratch</code>, <code>2</code></td><td>সিরিজের নাম আর পর্ব নম্বর</td></tr><tr><td><code>Project</code></td><td><code>servicehub-bd</code></td><td>প্রজেক্টের বিল্ড লগে যোগ করে</td></tr><tr><td><code>PaperTitle</code> …</td><td>অধ্যায় ৩.৭</td><td>পেপারের কার্ড</td></tr><tr><td><code>Translation</code></td><td><code>ef-n-plus-1</code></td><td>দুই ভাষার সংস্করণকে জোড়া লাগায়</td></tr><tr><td><code>TranslatedFrom</code></td><td><code>en</code> বা <code>bn</code></td><td>শুধু অনুবাদের ফাইলে</td></tr><tr><td><code>CoverPhoto</code>, <code>CoverAlt</code></td><td><code>boat.jpg</code></td><td>কভার ছবি আর তার বর্ণনা</td></tr><tr><td><code>Place</code>, <code>When</code></td><td><code>&quot;Bandarban&quot;</code>, <code>&quot;August 2026&quot;</code></td><td>শিরোনামের নিচে জায়গা আর সময়</td></tr><tr><td><code>Photos</code></td><td><code>sample-photo-story</code></td><td>অন্য ফোল্ডারের ছবি ব্যবহার (অনুবাদে কাজে লাগে)</td></tr><tr><td><code>PhotoFrame</code></td><td><code>travel</code></td><td>এই পোস্টের সব <code>photo</code>-এর ডিফল্ট ফ্রেম</td></tr><tr><td><code>PhotoSize</code></td><td><code>s</code></td><td>এই পোস্টের সব ছবির ডিফল্ট মাপ</td></tr><tr><td><code>Image</code></td><td><code>/assets/posts/cover.png</code></td><td>নিজের শেয়ার কার্ড ছবি (না দিলে সাইট নিজে বানায়)</td></tr><tr><td><code>Numbered</code></td><td><code>false</code></td><td>টেক লেখার শিরোনাম থেকে নম্বর সরায়</td></tr><tr><td><code>Draft</code></td><td><code>true</code></td><td>লুকিয়ে রাখে; প্রকাশ করতে লাইনটা মুছুন</td></tr><tr><td><code>Sample</code></td><td><code>true</code></td><td>নমুনা লেখা; সব একবারে মোছা যায়</td></tr></tbody></table>
+<table><thead><tr><th>চাবি</th><th>উদাহরণ</th><th>কী করে</th></tr></thead><tbody><tr><td><code>Title</code></td><td><code>&quot;Why I stopped mocking&quot;</code></td><td><strong>আবশ্যিক।</strong> পোস্টের শিরোনাম</td></tr><tr><td><code>Description</code></td><td><code>&quot;এক-দুই বাক্য&quot;</code></td><td>তালিকা, Google, শেয়ার কার্ড আর RSS-এ দেখায়</td></tr><tr><td><code>Published</code></td><td><code>2026-12-02</code></td><td>প্রকাশের তারিখ; ভবিষ্যতের হলে ততদিন লুকানো</td></tr><tr><td><code>Updated</code></td><td><code>2026-12-20</code></td><td>পরে বদলালে; শিরোনামের নিচে “~ হালনাগাদ” তারিখ</td></tr><tr><td><code>Topic</code></td><td><code>databases</code></td><td>বিষয়, <code>data/topics.yml</code> থেকে একটা চাবি</td></tr><tr><td><code>Tags</code></td><td><code>[efcore, testing]</code></td><td>ট্যাগ; প্রথম যে ট্যাগের লোগো আছে সেটাই পোস্টের আইকন</td></tr><tr><td><code>Icon</code></td><td><code>postgresql.svg</code> বা <code>&quot;#d-coffee&quot;</code></td><td>আইকন নিজে বেছে নিতে</td></tr><tr><td><code>Series</code>, <code>SeriesPart</code></td><td><code>Auth from scratch</code>, <code>2</code></td><td>সিরিজের নাম আর পর্ব নম্বর</td></tr><tr><td><code>Project</code></td><td><code>servicehub-bd</code></td><td>প্রজেক্টের বিল্ড লগে যোগ করে</td></tr><tr><td><code>PaperTitle</code> …</td><td>অধ্যায় ৩.৭</td><td>পেপারের কার্ড</td></tr><tr><td><code>Translation</code></td><td><code>ef-n-plus-1</code></td><td>দুই ভাষার সংস্করণকে জোড়া লাগায়</td></tr><tr><td><code>TranslatedFrom</code></td><td><code>en</code> বা <code>bn</code></td><td>শুধু অনুবাদের ফাইলে</td></tr><tr><td><code>CoverPhoto</code></td><td><code>hilltop-sunset.png</code></td><td>পোস্টের মুখ: তালিকা, শেয়ার কার্ড আর Google-এ (পাতার ওপরে দেখায় না)</td></tr><tr><td><code>CoverAlt</code></td><td><code>&quot;...&quot;</code></td><td>কভারের বর্ণনা; কভার লেখার ভেতরেও থাকলে না দিলেও চলে</td></tr><tr><td><code>PilePhotos</code></td><td><code>[a.jpg, b.jpg, c.jpg]</code></td><td>তালিকা আর শেয়ার কার্ডের ছবির স্তূপে কোন তিনটা (প্রথমটা ওপরে)</td></tr><tr><td><code>Pinned</code></td><td><code>true</code></td><td>বিভাগের পাতার “মনে রাখার মতো” ইনডেক্স কার্ডে তোলে</td></tr><tr><td><code>Place</code>, <code>When</code></td><td><code>&quot;থানচি, বান্দরবান&quot;</code>, <code>&quot;১৪–১৫ নভেম্বর ২০২৬&quot;</code></td><td>শিরোনামের নিচের লাইনে জায়গা আর সময়; Place ছবির জায়গাও</td></tr><tr><td><code>Photos</code></td><td><code>sample-photo-story</code></td><td>অন্য ফোল্ডারের ছবি ব্যবহার (অনুবাদে কাজে লাগে)</td></tr><tr><td><code>PhotoFrame</code></td><td><code>travel</code></td><td>এই পোস্টের সব <code>photo</code>-এর ডিফল্ট ফ্রেম</td></tr><tr><td><code>PhotoSize</code></td><td><code>s</code></td><td>এই পোস্টের সব ছবির ডিফল্ট মাপ</td></tr><tr><td><code>Image</code></td><td><code>/assets/posts/cover.png</code></td><td>নিজের শেয়ার কার্ড ছবি (না দিলে সাইট নিজে বানায়)</td></tr><tr><td><code>Numbered</code></td><td><code>false</code></td><td>টেক লেখার শিরোনাম থেকে নম্বর সরায়</td></tr><tr><td><code>Draft</code></td><td><code>true</code></td><td>লুকিয়ে রাখে; প্রকাশ করতে লাইনটা মুছুন</td></tr><tr><td><code>Sample</code></td><td><code>true</code></td><td>নমুনা লেখা; সব একবারে মোছা যায়</td></tr></tbody></table>
 <div class="box tip"><span class="box-t">নমুনা লেখাগুলো মুছতে</span><p>সাইটে কিছু নমুনা পোস্ট আছে (<code>Sample: true</code>)। নিজের লেখা শুরু করার পর এগুলো একবারে মুছতে:</p><pre><code>grep -rl &quot;^Sample: true&quot; input | xargs rm
 rm -r photos/sample-photo-story</code></pre></div>
 
@@ -254,6 +295,7 @@ app.Run();
 <div class="step"><span class="step-n">1</span><div class="step-b"><p><strong>ফোল্ডার বানান</strong> পোস্টের ফাইলের নামে: <code>input/life/three-days-in-bandarban.md</code> হলে ছবি যাবে <code>photos/three-days-in-bandarban/</code>-এ।</p></div></div>
 <div class="step"><span class="step-n">2</span><div class="step-b"><p><strong>ছবির নাম দিন ভেতরে কী আছে সেই অনুযায়ী</strong>, ইংরেজিতে, হাইফেন দিয়ে: <code>nafakhum-waterfall-monsoon.jpg</code>। <code>IMG_2034.jpg</code> নয়: নামটাই ঠিকানা হয় আর Google পড়ে। ক্যামেরার নাম থাকলে বিল্ড সতর্ক করবে।</p></div></div>
 <div class="step"><span class="step-n">3</span><div class="step-b"><p><strong>ছোট করুন</strong> commit করার আগে, যাতে রিপোজিটরি হালকা থাকে:</p><pre><code>magick mogrify -auto-orient -resize &#x27;2400x2400&gt;&#x27; -quality 85 photos/three-days-in-bandarban/*.jpg</code></pre></div></div>
+<div class="box tip"><span class="box-t">ফাইলের নাম ইংরেজিতে, বাংলা পোস্টের জন্যও</span><p>বাংলা বা বাংলিশ নাম দেবেন না। একটা ফোল্ডারের ছবি দুই ভাষার পোস্টই ব্যবহার করে, আর বাংলা নাম ঠিকানায় <code>%E0%A6...</code> হয়ে যায়। নিয়ম: জায়গা + কী আছে, ছোট হাতে, হাইফেন দিয়ে: <code>nafakhum-waterfall.jpg</code>, <code>sangu-river-boat.jpg</code>। জায়গার নাম সেই বানানে লিখুন যেটা মানুষ সার্চ করে (Bandarban, Thanchi)। বাংলা খোঁজার জন্য কাজ করে বাংলা পোস্টের বাংলা alt লেখা।</p></div>
 <div class="step"><span class="step-n">4</span><div class="step-b"><p><strong>প্রতিটা ছবির জন্য alt লেখা ভাবুন</strong>: ছবিতে কী আছে, এক সরল বাক্যে। এটা ছাড়া বিল্ড থেমে যায়। স্ক্রিন রিডার এটা পড়ে, Google Images-ও।</p></div></div>
 <div class="box note"><span class="box-t">বিল্ড নিজে যা করে</span><p>প্রতিটা ছবির ৪৮০ থেকে ২৪০০ পিক্সেলের কয়েকটা WebP কপি বানায়, ফোনের ছবি সোজা করে, আর GPS-সহ সব EXIF তথ্য মুছে দেয়। শুধু প্রকাশিত পাতার ছবিই সাইটে যায়; খসড়ার ছবি গোপন থাকে।</p></div>
 
@@ -261,47 +303,49 @@ app.Run();
 <table><thead><tr><th>আপনি দেখাতে চান…</th><th>লেআউট</th><th>ছবি কয়টা</th></tr></thead><tbody><tr><td>একটা ছবি, লেখার মাঝে</td><td><code>photo</code></td><td>১</td></tr><tr><td>একটা ছবি, লেখার পাশে, লেখা চারপাশে ঘুরবে</td><td><code>photo … side=&quot;right&quot;</code></td><td>১</td></tr><tr><td>একটা চওড়া দৃশ্য, পুরো পাতা জুড়ে</td><td><code>wide</code></td><td>১</td></tr><tr><td>দুটো ছবি পাশাপাশি, তুলনা</td><td><code>pair</code></td><td>২</td></tr><tr><td>অনেক ছবি সমান গ্রিডে</td><td><code>grid</code></td><td>যত খুশি</td></tr><tr><td>টেবিলে ছড়ানো প্রিন্ট, হাতে লেখা নোটসহ</td><td><code>scatter</code></td><td>যত খুশি</td></tr><tr><td>ম্যাগাজিনের মতো, এক-দুটো বড়</td><td><code>mosaic</code></td><td>২+</td></tr><tr><td>এক জায়গায় প্রিন্টের স্তূপ, হাত রাখলে ছড়ায়</td><td><code>stack</code></td><td>২+</td></tr><tr><td>ফটো বুথের স্ট্রিপ, চারটা করে</td><td><code>booth</code></td><td>২+</td></tr><tr><td>স্ক্র্যাপবুকে টেপ দিয়ে লাগানো</td><td><code>collage</code></td><td>২ থেকে ৬</td></tr><tr><td>ধাপে ধাপে গল্প: ছবি পাশে আটকে থাকে, লেখা চলে</td><td><code>story</code></td><td>প্রতি ধাপে ১</td></tr></tbody></table>
 
 <h3>৬.৩ প্রতিটা লেআউটের উদাহরণ</h3>
-<h4>photo: একটা ছবি</h4>
-<pre><code>&lt;?! photo hills-at-sunrise.jpg alt=&quot;Orange sky over blue hills&quot; caption=&quot;5:40 am&quot; /?&gt;</code></pre>
-<p>অপশন: <code>caption</code> (নিচের লেখা), <code>frame</code>, <code>size</code>, <code>side</code>, আর ফ্রেম অনুযায়ী <code>place</code>, <code>date</code>, <code>label</code>।</p>
+<p>প্রতিটার নিচে কোড, তার নিচে সাইটে ঠিক যেমন দেখায়। ছবিগুলো এই সাইট থেকেই তোলা (<code>docs/guidebook/shots.py</code>)।</p>
+<h4>photo: একটা ছবি</h4><div class="demo"><pre><code>&lt;?! photo boulder-in-the-gorge.jpg alt=&quot;A boulder in a green gorge&quot; caption=&quot;দুপুর ১২টা, পাথরের দেয়ালের মাঝে&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/layout-photo.jpg" alt=""><figcaption>অপশন: <code>caption</code> (নিচের লেখা), <code>frame</code>, <code>size</code>, <code>side</code>, আর ফ্রেম অনুযায়ী <code>place</code>, <code>date</code>, <code>label</code>। ফ্রেম না দিলে নরম কোনায় একা দাঁড়ায়।</figcaption></figure></div><h4>size=&quot;s&quot;: ছোট</h4><div class="demo"><pre><code>&lt;?! photo bamboo-raft-in-the-gorge.jpg size=&quot;s&quot; alt=&quot;A bamboo raft on green water&quot; caption=&quot;ছোট&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/layout-size-s.jpg" alt=""><figcaption><code>size="s"</code>: প্রায় ২৬০ পিক্সেল উঁচু।</figcaption></figure></div><h4>size=&quot;l&quot;: বড়</h4><div class="demo"><pre><code>&lt;?! photo hilltop-sunset.png size=&quot;l&quot; alt=&quot;Sunset over misty hills&quot; caption=&quot;বড়, যে ছবিটা বড় হতেই হবে&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/layout-size-l.jpg" alt=""><figcaption><code>size="l"</code>: পর্দার বেশিরভাগ। ডিফল্ট <code>m</code>, প্রায় ৪২০ পিক্সেল।</figcaption></figure></div><h4>side=&quot;right&quot;: লেখার পাশে</h4><div class="demo"><pre><code>&lt;?! photo valley-and-waterfall.jpg side=&quot;right&quot; alt=&quot;A valley with a small waterfall&quot; caption=&quot;পাশে, ডানে&quot; /?&gt;
 
-<h4>wide: পুরো চওড়া</h4>
-<pre><code>&lt;?! wide boat-to-remakri.jpg alt=&quot;A boat on the Sangu river&quot; /?&gt;</code></pre>
-
-<h4>pair আর grid: একাধিক ছবি</h4>
-<p>ভেতরে প্রতি লাইনে একটা ছবি: <code>ফাইল | alt লেখা</code>। শেষে বন্ধ করতে হয়।</p>
-<pre><code>&lt;?! pair caption=&quot;Same road, two hours apart&quot; ?&gt;
-road-morning.jpg | The market road in the morning
-road-dusk.jpg | The same road at dusk
-&lt;?!/ pair ?&gt;
-
-&lt;?! grid frame=&quot;nostalgia&quot; caption=&quot;Roll 1&quot; ?&gt;
-tea-stall.jpg | A tea stall by the road
-bus-window.jpg | Hills seen through a bus window
-river-bank.jpg | Children on the river bank
-&lt;?!/ grid ?&gt;</code></pre>
-
-<h4>scatter: হাতে লেখা নোটসহ</h4>
-<pre><code>&lt;?! scatter ?&gt;
-hills.jpg | Orange sky over blue hills | day one
-boat.jpg | A wooden boat on the river | the slow way
-&lt;?!/ scatter ?&gt;</code></pre>
-
-<h4>mosaic, stack, booth, collage</h4>
-<p>চারটার লেখার নিয়ম একই: প্রতি লাইনে <code>ফাইল | alt</code>, শেষে <code>&lt;?!/ নাম ?&gt;</code>। <code>booth</code>-এ <code>place</code> আর <code>date</code> দেওয়া যায়।</p>
-<pre><code>&lt;?! booth place=&quot;Cox&#x27;s Bazar&quot; date=&quot;Dec 2026&quot; ?&gt;
-us-1.jpg | Four friends squeezed into the frame
-us-2.jpg | The same four, laughing
-&lt;?!/ booth ?&gt;</code></pre>
-
-<h4>story: ধাপে ধাপে গল্প</h4>
-<p>প্রতিটা ধাপ শুরু হয় <code>@ ফাইল | alt</code> দিয়ে, তার নিচে সেই ধাপের লেখা।</p>
-<pre><code>&lt;?! story ?&gt;
-@ night-bus.jpg | The night bus at the counter
-রাত ১১টায় বাস ছাড়ল। পুরো রাস্তা ঘুম হয়নি।
-@ hills.jpg | Hills at sunrise
-ভোরে জানালা খুলে দেখি মেঘ পাহাড়ের নিচে।
-&lt;?!/ story ?&gt;</code></pre>
+পাশে বসানো ছবির চারপাশে লেখা ঘুরে আসে। ছোট একটা ছবি, তার পাশে দুই-তিন অনুচ্ছেদ লেখা: এভাবেই সবচেয়ে ভালো দেখায়। ফোনে ছবিটা নিজের লাইনে চলে যায়, পাশে বসে না। লেখা যত লম্বা হবে, ছবির পাশের জায়গা তত ভরবে, তাই এক লাইনের লেখার পাশে এটা দেবেন না।</code></pre><figure class="shot"><img src="shots/layout-side.jpg" alt=""><figcaption><code>side="left"</code> বা <code>"right"</code>: লেখা ছবির চারপাশে ঘোরে; ছবি নিজে থেকে ছোট হয়। শুধু <code>photo</code>-তে চলে। ফোনে ছবি নিজের লাইনে চলে যায়।</figcaption></figure></div><h4>wide: পুরো চওড়া</h4><div class="demo"><pre><code>&lt;?! wide hilltop-sunset.png alt=&quot;Sunset over misty hills&quot; caption=&quot;ফেরার আগে, পাহাড়ের মাথায়&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/layout-wide.jpg" alt=""><figcaption>লেখার কলামের চেয়ে চওড়া, প্রায় পুরো পাতা জুড়ে।</figcaption></figure></div><h4>pair: দুটো পাশাপাশি</h4><div class="demo"><pre><code>&lt;?! pair caption=&quot;একই দিনে, দুই জায়গায়&quot; ?&gt;
+boulder-in-the-gorge.jpg | A boulder in a green gorge
+green-pool-under-the-cliff.jpg | A green pool under a layered cliff
+&lt;?!/ pair ?&gt;</code></pre><figure class="shot"><img src="shots/layout-pair.jpg" alt=""><figcaption>ভেতরে প্রতি লাইনে একটা ছবি: <code>ফাইল | alt</code>, শেষে <code>&lt;?!/ pair ?&gt;</code>।</figcaption></figure></div><h4>grid: সমান গ্রিড</h4><div class="demo"><pre><code>&lt;?! grid caption=&quot;থানচির দুই দিন&quot; ?&gt;
+boulder-in-the-gorge.jpg | A boulder in a green gorge
+bamboo-raft-in-the-gorge.jpg | A bamboo raft on green water
+valley-and-waterfall.jpg | A valley with a small waterfall
+green-pool-under-the-cliff.jpg | A green pool under a layered cliff
+morning-at-the-falls.jpg | A waterfall under a blue sky
+smiling-at-the-hills.png | Smiling in front of green hills
+&lt;?!/ grid ?&gt;</code></pre><figure class="shot"><img src="shots/layout-grid.jpg" alt=""><figcaption>যত খুশি ছবি, সমান উচ্চতার সারিতে। <code>size</code> সারির উচ্চতা ঠিক করে।</figcaption></figure></div><h4>scatter: টেবিলে ছড়ানো প্রিন্ট</h4><div class="demo"><pre><code>&lt;?! scatter caption=&quot;ব্যাগে করে যা ফিরল&quot; ?&gt;
+boulder-in-the-gorge.jpg | A boulder in a green gorge | প্রথম দিন
+bamboo-raft-in-the-gorge.jpg | A bamboo raft on green water | ভেলায়
+morning-at-the-falls.jpg | A waterfall under a blue sky | শেষ সকাল
+&lt;?!/ scatter ?&gt;</code></pre><figure class="shot"><img src="shots/layout-scatter.jpg" alt=""><figcaption>তৃতীয় ঘরটা (<code>| প্রথম দিন</code>) প্রিন্টের নিচে হাতে লেখা নোট হয়। ফ্রেম ডিফল্ট <code>deckle</code>।</figcaption></figure></div><h4>mosaic: ম্যাগাজিনের পাতা</h4><div class="demo"><pre><code>&lt;?! mosaic caption=&quot;দুই দিন, এক পাতায়&quot; ?&gt;
+hilltop-sunset.png | Sunset over misty hills
+boulder-in-the-gorge.jpg | A boulder in a green gorge
+bamboo-raft-in-the-gorge.jpg | A bamboo raft on green water
+green-pool-under-the-cliff.jpg | A green pool under a layered cliff
+morning-at-the-falls.jpg | A waterfall under a blue sky
+&lt;?!/ mosaic ?&gt;</code></pre><figure class="shot"><img src="shots/layout-mosaic.jpg" alt=""><figcaption>প্রথম ছবিটা বড় হয়, বাকিরা পাশে সাজে।</figcaption></figure></div><h4>stack: প্রিন্টের স্তূপ</h4><div class="demo"><pre><code>&lt;?! stack caption=&quot;দ্বিতীয় দিনের সব&quot; ?&gt;
+valley-and-waterfall.jpg | A valley with a small waterfall
+green-pool-under-the-cliff.jpg | A green pool under a layered cliff
+morning-at-the-falls.jpg | A waterfall under a blue sky
+&lt;?!/ stack ?&gt;</code></pre><figure class="shot"><img src="shots/layout-stack.jpg" alt=""><figcaption>এক জায়গায় প্রিন্টের স্তূপ; কার্সর রাখলে (ফোনে চাপলে) ছড়িয়ে যায়। নিচে কয়টা ছবি তা লেখা থাকে।</figcaption></figure></div><h4>booth: ফটো বুথের স্ট্রিপ</h4><div class="demo"><pre><code>&lt;?! booth place=&quot;Thanchi&quot; date=&quot;Nov 2026&quot; caption=&quot;প্রতিদিন সকালে&quot; ?&gt;
+boulder-in-the-gorge.jpg | A boulder in a green gorge
+bamboo-raft-in-the-gorge.jpg | A bamboo raft on green water
+valley-and-waterfall.jpg | A valley with a small waterfall
+smiling-at-the-hills.png | Smiling in front of green hills
+&lt;?!/ booth ?&gt;</code></pre><figure class="shot"><img src="shots/layout-booth.jpg" alt=""><figcaption>ফটো বুথের লম্বা স্ট্রিপ; নিচে <code>place</code> আর <code>date</code> ছাপা হয়।</figcaption></figure></div><h4>collage: স্ক্র্যাপবুকের পাতা</h4><div class="demo"><pre><code>&lt;?! collage caption=&quot;স্ক্র্যাপবুকের পাতা&quot; ?&gt;
+hilltop-sunset.png | Sunset over misty hills
+bamboo-raft-in-the-gorge.jpg | A bamboo raft on green water
+morning-at-the-falls.jpg | A waterfall under a blue sky
+smiling-at-the-hills.png | Smiling in front of green hills
+&lt;?!/ collage ?&gt;</code></pre><figure class="shot"><img src="shots/layout-collage.jpg" alt=""><figcaption>স্ক্র্যাপবুকে টেপ দিয়ে লাগানো; ২ থেকে ৬টা ছবি।</figcaption></figure></div><h4>story: ধাপে ধাপে গল্প</h4><pre><code>&lt;?! story ?&gt;
+@ boulder-in-the-gorge.jpg | A boulder in a green gorge
+দুই পাশে পাহাড় এত উঁচু যে আকাশটা মাথার ওপর একটা ফালির মতো।
+@ bamboo-raft-in-the-gorge.jpg | A bamboo raft on green water
+ভেলাটা থামতেই চোখ বন্ধ করলাম।
+&lt;?!/ story ?&gt;</code></pre><p>প্রতিটা ধাপ শুরু হয় <code>@ ফাইল | alt</code> দিয়ে, নিচে সেই ধাপের লেখা। বড় পর্দায় ছবি পাশে আটকে থাকে আর লেখা স্ক্রল করলে ছবি বদলায়; ফোনে প্রতিটা ধাপ ছবি আর লেখা, একটার পর একটা। চলমান জিনিস, তাই এখানে স্থির ছবি দেওয়া হলো না।</p>
 
 <h3>৬.৪ মাপ আর পাশে বসানো</h3>
 <table><thead><tr><th>অপশন</th><th>মান</th><th>ফল</th></tr></thead><tbody><tr><td><code>size</code></td><td><code>s</code></td><td>ছোট, প্রায় ২৬০ পিক্সেল উঁচু</td></tr><tr><td><code>size</code></td><td><code>m</code></td><td>ডিফল্ট, প্রায় ৪২০ পিক্সেল; ফোনে পর্দার অর্ধেক</td></tr><tr><td><code>size</code></td><td><code>l</code></td><td>বড়, পর্দার বেশিরভাগ</td></tr><tr><td><code>side</code></td><td><code>left</code> / <code>right</code></td><td>লেখার পাশে ভাসে (শুধু <code>photo</code>); নিজে থেকে ছোট হয়</td></tr></tbody></table>
@@ -313,10 +357,59 @@ us-2.jpg | The same four, laughing
 <pre><code>&lt;?! photo boat.jpg frame=&quot;postcard&quot; alt=&quot;A boat at the jetty&quot; caption=&quot;Made it.&quot; place=&quot;Remakri&quot; date=&quot;14 Aug 2026&quot; /?&gt;
 &lt;?! photo bus.jpg frame=&quot;travel&quot; alt=&quot;Our bus at dawn&quot; place=&quot;Dhaka → Bandarban&quot; /?&gt;</code></pre>
 <table><thead><tr><th>মুড</th><th>ফ্রেম</th><th>দেখতে</th><th>যা লাগে</th></tr></thead><tbody><tr><td><code>travel</code></td><td><code>boarding-pass</code></td><td>বোর্ডিং পাস: রুট, সিট, বারকোড</td><td>place=&quot;Dhaka → Bandarban&quot;, date</td></tr><tr><td><code>arrival</code></td><td><code>postcard</code></td><td>পোস্টকার্ড: স্ট্যাম্প, পোস্টমার্ক</td><td>place, date</td></tr><tr><td><code>relax</code></td><td><code>window</code></td><td>প্লেনের জানালা দিয়ে দেখা</td><td></td></tr><tr><td><code>mission</code></td><td><code>dossier</code></td><td>কেস ফাইল, পেপারক্লিপ, লাল সিল</td><td>label = সিলের লেখা</td></tr><tr><td></td><td><code>evidence</code></td><td>কর্ক বোর্ডে পিন করা, লাল সুতা</td><td>label = কার্ডের শিরোনাম</td></tr><tr><td></td><td><code>classified</code></td><td>টপ সিক্রেট ফাইল, কালো দাগ</td><td>label = শিরোনাম</td></tr><tr><td></td><td><code>surveillance</code></td><td>সিসি ক্যামেরার ছবি: REC, সময়</td><td>date = সময়, place</td></tr><tr><td><code>trouble</code></td><td><code>caution</code></td><td>হলুদ-কালো সতর্কতার টেপ</td><td>label = টেপের শব্দ</td></tr><tr><td></td><td><code>cracked</code></td><td>ভাঙা কাচ</td><td></td></tr><tr><td></td><td><code>glitch</code></td><td>ভাঙা সিগন্যাল, রং সরে যাওয়া</td><td>label = এররের লেখা</td></tr><tr><td><code>struggle</code></td><td><code>stained</code></td><td>কোঁচকানো কাগজ, কফির দাগ</td><td></td></tr><tr><td><code>success</code></td><td><code>gilded</code></td><td>সোনালি জাদুঘরের ফ্রেম</td><td>caption = প্লাকের লেখা</td></tr><tr><td><code>milestone</code></td><td><code>newspaper</code></td><td>পত্রিকার কাটিং, সাদা-কালো ছবি</td><td>label = পত্রিকার নাম</td></tr><tr><td></td><td><code>magazine</code></td><td>ম্যাগাজিনের কভার</td><td>label = নাম, place = সংখ্যা</td></tr><tr><td></td><td><code>gazette</code></td><td>পুরোনো হলদে পত্রিকা</td><td>label = পত্রিকার নাম</td></tr><tr><td><code>everyday</code></td><td><code>receipt</code></td><td>দোকানের রসিদ</td><td>place = দোকান, label = মোট</td></tr><tr><td><code>peaceful</code></td><td><code>ambient</code></td><td>ছবির নিজের রং চারপাশে আভা ছড়ায়</td><td></td></tr><tr><td><code>calm</code></td><td><code>matted</code></td><td>চওড়া গ্যালারি ম্যাট</td><td></td></tr><tr><td><code>cozy</code></td><td><code>washi</code></td><td>দুটো নকশাদার ওয়াশি টেপ</td><td></td></tr><tr><td><code>nostalgia</code></td><td><code>deckle</code></td><td>খাঁজকাটা কিনারার পুরোনো প্রিন্ট</td><td></td></tr><tr><td><code>family</code></td><td><code>corners</code></td><td>অ্যালবামের কোনা</td><td></td></tr><tr><td><code>rough</code></td><td><code>torn</code></td><td>ছেঁড়া কাগজের টুকরা</td><td></td></tr></tbody></table>
+<h4>প্রতিটা ফ্রেম, কোড আর ফল</h4>
+<p><code>frame="..."</code>-এ ফ্রেমের নাম বা মুড, দুটোই চলে। নিচের উদাহরণে নাম দেওয়া; পাশে লেখা মুড দিলেও একই ফ্রেম আসে।</p>
+<div class="frame-demo"><h4>boarding-pass · মুড: travel</h4><p class="frame-what">বোর্ডিং পাস: রুট, সিট, বারকোড। লাগে: place = রুট, date</p><pre><code>&lt;?! photo hilltop-sunset.png frame=&quot;boarding-pass&quot; alt=&quot;Sunset over misty hills&quot; caption=&quot;রাতের বাসে, জানালার পাশে&quot; place=&quot;Dhaka → Thanchi&quot; date=&quot;14 Nov 2026&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-boarding-pass.jpg" alt=""></figure></div><div class="frame-demo"><h4>postcard · মুড: arrival</h4><p class="frame-what">পোস্টকার্ড: স্ট্যাম্প, পোস্টমার্ক। লাগে: place, date, caption = চিঠির লেখা</p><pre><code>&lt;?! photo hilltop-sunset.png frame=&quot;postcard&quot; alt=&quot;Sunset over misty hills&quot; caption=&quot;পৌঁছে গেছি। এখান থেকে নেটওয়ার্ক নেই, তিন দিন পরে কথা হবে।&quot; place=&quot;Thanchi&quot; date=&quot;14 Nov 2026&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-postcard.jpg" alt=""></figure></div><div class="frame-demo"><h4>window · মুড: relax</h4><p class="frame-what">প্লেনের জানালা দিয়ে দেখা। লাগে: caption</p><pre><code>&lt;?! photo hilltop-sunset.png frame=&quot;window&quot; alt=&quot;Sunset over misty hills&quot; caption=&quot;তিন দিন কিছুই করার নেই&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-window.jpg" alt=""></figure></div><div class="frame-demo"><h4>dossier · মুড: mission</h4><p class="frame-what">কেস ফাইল, পেপারক্লিপ, লাল সিল। লাগে: label = সিলের লেখা, place, date</p><pre><code>&lt;?! photo boulder-in-the-gorge.jpg frame=&quot;dossier&quot; alt=&quot;A boulder in a green gorge&quot; caption=&quot;লক্ষ্য: অমিয়াখুম। অবস্থা: পৌঁছানো গেছে।&quot; place=&quot;Thanchi&quot; date=&quot;14.11.26&quot; label=&quot;Done&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-dossier.jpg" alt=""></figure></div><div class="frame-demo"><h4>evidence</h4><p class="frame-what">কর্ক বোর্ডে পিন করা, লাল সুতা। লাগে: label = কার্ডের শিরোনাম, place</p><pre><code>&lt;?! photo bamboo-raft-in-the-gorge.jpg frame=&quot;evidence&quot; alt=&quot;A bamboo raft on green water&quot; caption=&quot;শেষবার দেখা গেছে ভেলার ওপর, চোখ বন্ধ&quot; place=&quot;Satvaikhum&quot; label=&quot;Exhibit A&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-evidence.jpg" alt=""></figure></div><div class="frame-demo"><h4>classified</h4><p class="frame-what">টপ সিক্রেট ফাইল, কালো দাগ। লাগে: place, date</p><pre><code>&lt;?! photo green-pool-under-the-cliff.jpg frame=&quot;classified&quot; alt=&quot;A green pool under a layered cliff&quot; caption=&quot;জেলার সবচেয়ে ঠান্ডা ছায়া। ট্যুর গ্রুপকে বলবেন না।&quot; place=&quot;Thanchi&quot; date=&quot;14.11.26&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-classified.jpg" alt=""></figure></div><div class="frame-demo"><h4>surveillance</h4><p class="frame-what">সিসি ক্যামেরার ছবি: REC, সময়। লাগে: date = সময়, place</p><pre><code>&lt;?! photo valley-and-waterfall.jpg frame=&quot;surveillance&quot; alt=&quot;A valley with a small waterfall&quot; caption=&quot;সন্দেহভাজন তৃতীয়বার একই ঝরনা দেখছে।&quot; place=&quot;Amiakhum&quot; date=&quot;2026-11-14 14:02&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-surveillance.jpg" alt=""></figure></div><div class="frame-demo"><h4>caution · মুড: trouble</h4><p class="frame-what">হলুদ-কালো সতর্কতার টেপ। লাগে: label = টেপের শব্দ</p><pre><code>&lt;?! photo morning-at-the-falls.jpg frame=&quot;caution&quot; alt=&quot;A waterfall under a blue sky&quot; caption=&quot;পাথর পিচ্ছিল, সাবধানে&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-caution.jpg" alt=""></figure></div><div class="frame-demo"><h4>cracked</h4><p class="frame-what">ভাঙা কাচ। লাগে: caption</p><pre><code>&lt;?! photo bamboo-raft-in-the-gorge.jpg frame=&quot;cracked&quot; alt=&quot;A bamboo raft on green water&quot; caption=&quot;ফোনটা ভেলায় পড়ে গিয়েছিল। বেঁচে গেছে, মোটামুটি।&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-cracked.jpg" alt=""></figure></div><div class="frame-demo"><h4>glitch</h4><p class="frame-what">ভাঙা সিগন্যাল, রং সরে যাওয়া। লাগে: label = এররের লেখা</p><pre><code>&lt;?! photo valley-and-waterfall.jpg frame=&quot;glitch&quot; alt=&quot;A valley with a small waterfall&quot; caption=&quot;তিন দিন নেটওয়ার্ক নেই&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-glitch.jpg" alt=""></figure></div><div class="frame-demo"><h4>stained · মুড: struggle</h4><p class="frame-what">কোঁচকানো কাগজ, কফির দাগ। লাগে: caption</p><pre><code>&lt;?! photo green-pool-under-the-cliff.jpg frame=&quot;stained&quot; alt=&quot;A green pool under a layered cliff&quot; caption=&quot;হাঁটু ব্যথা, আরও দুই ঘণ্টা বাকি&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-stained.jpg" alt=""></figure></div><div class="frame-demo"><h4>gilded · মুড: success</h4><p class="frame-what">সোনালি জাদুঘরের ফ্রেম। লাগে: caption = প্লাকের লেখা, place, date</p><pre><code>&lt;?! photo morning-at-the-falls.jpg frame=&quot;gilded&quot; alt=&quot;A waterfall under a blue sky&quot; caption=&quot;অমিয়াখুম, হেঁটে পৌঁছানো&quot; place=&quot;Thanchi&quot; date=&quot;2026&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-gilded.jpg" alt=""></figure></div><div class="frame-demo"><h4>newspaper · মুড: milestone</h4><p class="frame-what">পত্রিকার কাটিং, সাদা-কালো ছবি। লাগে: label = পত্রিকার নাম, place, date</p><pre><code>&lt;?! photo smiling-at-the-hills.png frame=&quot;newspaper&quot; alt=&quot;Smiling in front of green hills&quot; caption=&quot;স্থানীয় ডেভেলপার অবশেষে ছুটিতে&quot; place=&quot;Bandarban&quot; date=&quot;15 Nov 2026&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-newspaper.jpg" alt=""></figure></div><div class="frame-demo"><h4>magazine</h4><p class="frame-what">ম্যাগাজিনের কভার। লাগে: label = নাম, place = সংখ্যা, date</p><pre><code>&lt;?! photo smiling-at-the-hills.png frame=&quot;magazine&quot; alt=&quot;Smiling in front of green hills&quot; caption=&quot;যে ট্যুরটা অবশেষে হলো&quot; place=&quot;The Thanchi issue&quot; date=&quot;Nov 2026&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-magazine.jpg" alt=""></figure></div><div class="frame-demo"><h4>gazette</h4><p class="frame-what">পুরোনো হলদে পত্রিকা। লাগে: label = পত্রিকার নাম, place, date</p><pre><code>&lt;?! photo hilltop-sunset.png frame=&quot;gazette&quot; alt=&quot;Sunset over misty hills, in sepia&quot; caption=&quot;পাহাড়ে সূর্য ডুবল, লেখক জেগে ছিলেন&quot; place=&quot;Bandarban&quot; date=&quot;15 Nov 2026&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-gazette.jpg" alt=""></figure></div><div class="frame-demo"><h4>receipt · মুড: everyday</h4><p class="frame-what">দোকানের রসিদ। লাগে: place = দোকান, label = মোট, date</p><pre><code>&lt;?! photo boulder-in-the-gorge.jpg frame=&quot;receipt&quot; alt=&quot;A boulder in a green gorge&quot; caption=&quot;২ × চা, ১ × কলা, ১ × লম্বা আড্ডা&quot; place=&quot;Thanchi Bazar&quot; date=&quot;14/11/26 07:42&quot; label=&quot;৳80&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-receipt.jpg" alt=""></figure></div><div class="frame-demo"><h4>ambient · মুড: peaceful</h4><p class="frame-what">ছবির নিজের রং চারপাশে আভা ছড়ায়। লাগে: caption</p><pre><code>&lt;?! photo hilltop-sunset.png frame=&quot;ambient&quot; alt=&quot;Sunset over misty hills&quot; caption=&quot;এখানে বসে থাকাই একমাত্র পরিকল্পনা&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-ambient.jpg" alt=""></figure></div><div class="frame-demo"><h4>matted · মুড: calm</h4><p class="frame-what">চওড়া গ্যালারি ম্যাট। লাগে: caption, place</p><pre><code>&lt;?! photo green-pool-under-the-cliff.jpg frame=&quot;matted&quot; alt=&quot;A green pool under a layered cliff&quot; caption=&quot;স্থির পানি&quot; place=&quot;Thanchi&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-matted.jpg" alt=""></figure></div><div class="frame-demo"><h4>washi · মুড: cozy</h4><p class="frame-what">দুটো নকশাদার ওয়াশি টেপ। লাগে: caption</p><pre><code>&lt;?! photo smiling-at-the-hills.png frame=&quot;washi&quot; alt=&quot;Smiling in front of green hills&quot; caption=&quot;ফেরার আগের হাসি&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-washi.jpg" alt=""></figure></div><div class="frame-demo"><h4>deckle · মুড: nostalgia</h4><p class="frame-what">খাঁজকাটা কিনারার পুরোনো প্রিন্ট। লাগে: caption</p><pre><code>&lt;?! photo hilltop-sunset.png frame=&quot;deckle&quot; alt=&quot;Sunset over misty hills&quot; caption=&quot;বাবার অ্যালবামের ছবিগুলোর মতো&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-deckle.jpg" alt=""></figure></div><div class="frame-demo"><h4>corners · মুড: family</h4><p class="frame-what">অ্যালবামের কোনা। লাগে: caption</p><pre><code>&lt;?! photo morning-at-the-falls.jpg frame=&quot;corners&quot; alt=&quot;A waterfall under a blue sky&quot; caption=&quot;যাওয়া-আসা দুবারই এখানে থেমেছিলাম&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-corners.jpg" alt=""></figure></div><div class="frame-demo"><h4>torn · মুড: rough</h4><p class="frame-what">ছেঁড়া কাগজের টুকরা। লাগে: caption</p><pre><code>&lt;?! photo valley-and-waterfall.jpg frame=&quot;torn&quot; alt=&quot;A valley with a small waterfall&quot; caption=&quot;সবচেয়ে কঠিন রাস্তা&quot; /?&gt;</code></pre><figure class="shot"><img src="shots/frame-torn.jpg" alt=""></figure></div>
 <h4>কোন লেআউটে কোন ফ্রেম</h4>
 <table><thead><tr><th>লেআউট</th><th>যে ফ্রেম চলে</th></tr></thead><tbody><tr><td><code>photo</code></td><td>সবগুলো</td></tr><tr><td><code>wide</code></td><td>ambient, gilded, caution, cracked, glitch, surveillance, corners, torn</td></tr><tr><td><code>pair</code>, <code>grid</code></td><td>deckle, corners</td></tr><tr><td><code>scatter</code></td><td>deckle (ডিফল্ট), corners</td></tr><tr><td><code>story</code></td><td>deckle, corners, window</td></tr></tbody></table>
 <p>পুরো পোস্টের <code>photo</code>-গুলোর জন্য একটা ডিফল্ট: front matter-এ <code>PhotoFrame: travel</code>। ফ্রেমের ছাপা লেখা (স্ট্যাম্প, পত্রিকার নাম) বাংলা পাতায় নিজে বাংলা হয়।</p>
 <div class="box tip"><span class="box-t">আসল তথ্য অ্যাট্রিবিউটে দিন</span><p>স্ট্যাম্প, সিট নম্বর, টেপের মতো সাজসজ্জার লেখা শুধু দেখানোর জন্য; Google বা স্ক্রিন রিডার সেগুলো পড়ে না। জায়গা, তারিখ, ক্যাপশনের মতো আসল তথ্য <code>place</code>, <code>date</code>, <code>caption</code>-এ লিখুন।</p></div>
+
+<h3>৬.৬ কভার, ছবির স্তূপ আর শেয়ার কার্ড</h3>
+<p><code>CoverPhoto</code> পোস্টের মুখ, কিন্তু পোস্টের পাতার ওপরে বসে না। এটা তিন জায়গায় দেখা যায়:</p>
+<ul>
+  <li><strong>তালিকায়:</strong> প্রতিটা পোস্টের পাশে সবচেয়ে বেশি তিনটা ছবির একটা ছোট স্তূপ; কভার সবার ওপরে, তারপর লেখার ছবিগুলো ক্রমানুসারে। নিজে বাছতে চাইলে <code>PilePhotos: [a.jpg, b.jpg, c.jpg]</code> (প্রথমটা ওপরে)। প্রতিবার পাতা খুললে স্তূপটা একটু অন্যভাবে পড়ে।</li>
+  <li><strong>শেয়ার কার্ডে (og:image):</strong> একই স্তূপ, ওপরেরটায় <code>Place</code> লেখা। প্রতিটা পোস্টের কার্ড নিজের মতো পড়ে, আর সবসময় একই থাকে।</li>
+  <li><strong>Google-এ:</strong> পাতার ছবির তালিকায় কভার প্রথমে।</li>
+</ul>
+<figure class="shot"><img src="shots/list-pile.jpg" alt=""><figcaption>তালিকায় পোস্টের পাশে ছবির স্তূপ</figcaption></figure>
+<figure class="shot"><img src="shots/og-card.jpg" alt=""><figcaption>শেয়ার কার্ড: ফেসবুক, লিংকডইন, হোয়াটসঅ্যাপে লিংক দিলে এটা দেখায়</figcaption></figure>
+<h4>কভারের মাপ</h4>
+<table><thead><tr><th></th><th>পরামর্শ</th></tr></thead><tbody><tr><td>অনুপাত</td><td><strong>৩:২ আড়াআড়ি</strong> সবচেয়ে ভালো (৩০০০×২০০০)। ক্যামেরা এভাবেই তোলে। ফোনের ৪:৩ (৪০০০×৩০০০) চলে। ১৬:৯-ও চলে।</td></tr><tr><td>মাপ</td><td>চওড়ায় অন্তত ২৪০০ পিক্সেল। সাইট নিজে ছোট কপি বানায়, তাই বড় দিলে পাতা ভারী হয় না।</td></tr><tr><td>খাড়া ছবি</td><td>২:৩, ৩:৪, ৯:১৬ কভারে না দেওয়াই ভালো: স্তূপের প্রিন্টে আর শেয়ার কার্ডে ওপর-নিচ কাটা পড়ে। খাড়া ছবি লেখার ভেতরে বা moment-এ দিন।</td></tr><tr><td>বিষয়</td><td>মূল জিনিস (মানুষ, পাহাড়, সূর্য) মাঝখানে বা ওপরে-মাঝে রাখুন, যাতে ছোট প্রিন্টে কাটা না পড়ে।</td></tr></tbody></table>
+
+<h3>৬.৭ ভ্রমণ মুহূর্তে মুহূর্তে: moment</h3>
+<p>পুরো ট্যুর এক পোস্টে, প্রতিটা ঘটনা একটা <code>moment</code>। প্রতিটার পরে একটা ফাঁকা লাইন, তারপর যা হলো। নতুন ঘটনা যোগ করতে শুধু শেষে আরেকটা লিখুন।</p>
+<pre><code>&lt;?! moment &quot;রাতের বাস&quot; date=&quot;১৪ নভেম্বর ২০২৬&quot; time=&quot;রাত ১১:৪০&quot; place=&quot;সায়েদাবাদ, ঢাকা&quot; photo=&quot;night-bus.jpg&quot; alt=&quot;...&quot; /?&gt;
+
+যা হলো, দুই-তিন লাইনে।</code></pre>
+<table><thead><tr><th>অপশন</th><th>কাজ</th></tr></thead><tbody><tr><td><code>&quot;শিরোনাম&quot;</code></td><td>প্রথম মান: ঘটনার ছোট শিরোনাম (আবশ্যিক)</td></tr><tr><td><code>date</code>, <code>time</code></td><td>তারিখ আর সময়, শিরোনামের ওপরে লাল কালিতে; সময় না দিলেও চলে</td></tr><tr><td><code>place</code></td><td>ছবির নিচে পিনসহ জায়গার নাম; Google-কে এই ঘটনার ছবির জায়গা হিসেবে জানানো হয়</td></tr><tr><td><code>photo</code>, <code>alt</code></td><td>পোস্টের ফোল্ডারের ছবি আর তার বর্ণনা; ছবি ছাড়াও ঘটনা লেখা যায়</td></tr><tr><td><code>look</code></td><td>চেহারা: polaroid, split, full, taped। না দিলে পালা করে আসে, তাই পাশাপাশি দুটো এক রকম দেখায় না</td></tr><tr><td><code>id</code></td><td>ঘটনার নিজের লিংক (<code>#night-bus</code>); না দিলে শিরোনাম থেকে বানায়</td></tr></tbody></table>
+<h4>চারটা চেহারা</h4>
+<h4>polaroid</h4><div class="demo"><pre><code>&lt;?! moment &quot;পাথরের দেয়ালের মাঝে&quot; date=&quot;১৪ নভেম্বর ২০২৬&quot; time=&quot;দুপুর ১২:০১&quot; place=&quot;থানচি, বান্দরবান&quot; photo=&quot;boulder-in-the-gorge.jpg&quot; alt=&quot;A boulder in a green gorge&quot; look=&quot;polaroid&quot; /?&gt;
+
+দুই পাশে পাহাড় এত উঁচু যে আকাশটা মাথার ওপর একটা ফালির মতো।</code></pre><figure class="shot"><img src="shots/moment-polaroid.jpg" alt=""><figcaption><strong>polaroid</strong>: মাঝখানে একটু হেলানো পোলারয়েড প্রিন্ট, নিচে হাতে লেখা জায়গা।</figcaption></figure></div><h4>split</h4><div class="demo"><pre><code>&lt;?! moment &quot;বাঁশের ভেলায় কয়েক মিনিট&quot; date=&quot;১৪ নভেম্বর ২০২৬&quot; time=&quot;দুপুর ১২:৪৫&quot; place=&quot;সাতভাইখুম, থানচি&quot; photo=&quot;bamboo-raft-in-the-gorge.jpg&quot; alt=&quot;A bamboo raft on green water&quot; look=&quot;split&quot; /?&gt;
+
+ভেলাটা থামতেই চোখ বন্ধ করলাম। ওপরে গাছের ফাঁক দিয়ে রোদ, নিচে সবুজ পানি।</code></pre><figure class="shot"><img src="shots/moment-split.jpg" alt=""><figcaption><strong>split</strong>: বড় পর্দায় বামে ছবি, ডানে তারিখ, শিরোনাম আর লেখা।</figcaption></figure></div><h4>full</h4><div class="demo"><pre><code>&lt;?! moment &quot;ফেরার আগে&quot; date=&quot;১৫ নভেম্বর ২০২৬&quot; time=&quot;বিকেল ৫:২০&quot; place=&quot;বান্দরবান&quot; photo=&quot;hilltop-sunset.png&quot; alt=&quot;Sunset over misty hills&quot; look=&quot;full&quot; /?&gt;
+
+শরীর ক্লান্ত, কিন্তু মুখের হাসিটা থামছিল না।</code></pre><figure class="shot"><img src="shots/moment-full.jpg" alt=""><figcaption><strong>full</strong>: চওড়া ছবি, জায়গার নাম ছবির ওপরেই।</figcaption></figure></div><h4>taped</h4><div class="demo"><pre><code>&lt;?! moment &quot;শেষ সকালের ঝরনা&quot; date=&quot;১৫ নভেম্বর ২০২৬&quot; time=&quot;সকাল ১১:১৩&quot; place=&quot;থানচি, বান্দরবান&quot; photo=&quot;morning-at-the-falls.jpg&quot; alt=&quot;A waterfall under a blue sky&quot; look=&quot;taped&quot; /?&gt;
+
+ফেরার দিন। আরেকবার ঝরনাটার পাশে দাঁড়ালাম।</code></pre><figure class="shot"><img src="shots/moment-taped.jpg" alt=""><figcaption><strong>taped</strong>: বামে লেখা, ডানে টেপ দিয়ে লাগানো প্রিন্ট।</figcaption></figure></div>
+<h4>পাতার বাকি অংশ</h4>
+<p>moment থাকলে পোস্টের পাতা নিজে বদলে যায়: শিরোনামের নিচে হাতে লেখা প্রকাশের তারিখ, তারপর বিবরণ, তারপর <code>Place · When</code>। পড়ার সময় আর ঘটনার সংখ্যা ওপরে দেখায় না (তালিকায় “৭টি মুহূর্ত” দেখায়)। শিরোনামে নম্বর বসে না।</p>
+<figure class="shot"><img src="shots/post-head.jpg" alt=""><figcaption>শিরোনাম, হাতে লেখা তারিখ, বিবরণ, জায়গা আর সময়</figcaption></figure>
+<p><strong>বড় পর্দায়</strong> বাম পাশের মার্জিনে সব ঘটনার তালিকা: ছোট ছবি আর শিরোনাম। যে ঘটনা পড়ছেন সেটা উজ্জ্বল হয়, চাপলে সেখানে যায়।</p>
+<figure class="shot"><img src="shots/entries-side.jpg" alt=""></figure>
+<p><strong>ফোনে</strong> একই তালিকা বিবরণের ঠিক নিচে পাশাপাশি কার্ডে, আঙুলে টেনে দেখা যায়।</p>
+<figure class="shot"><img src="shots/entries-nav.jpg" alt=""></figure>
+
+<h3>৬.৮ মনে রাখার মতো: পিন করা গল্প</h3>
+<p>front matter-এ <code>Pinned: true</code> দিলে পোস্টটা তার বিভাগের পাতার ওপরে “মনে রাখার মতো” অংশে ইনডেক্স কার্ড হয়ে ওঠে: নম্বর, শিরোনাম, <code>When</code>, <code>Place</code> আর পেপারক্লিপে আটকানো কভার। নতুনটা আগে।</p>
+<ul>
+  <li>অংশটা শুরুতে <strong>বন্ধ</strong> থাকে, শুধু হাতে লেখা শিরোনাম আর “দেখুন (৪)” বোতাম। পাঠক খুললে বা বন্ধ করলে ব্রাউজার মনে রাখে।</li>
+  <li>খোলা অবস্থায় প্রথম তিনটা কার্ড দেখায়; তার বেশি হলে “সবগুলো (n) →” বোতাম সব কার্ড একটা জানালায় খোলে।</li>
+  <li>রাতের থিমে কার্ড গাঢ় কাগজের হয়। বিভাগের শেয়ার কার্ডে পিন করা পোস্টের ছবি আগে আসে।</li>
+</ul>
+<figure class="shot"><img src="shots/pinned-closed.jpg" alt=""><figcaption>শুরুতে: বন্ধ</figcaption></figure>
+<figure class="shot"><img src="shots/pinned-open.jpg" alt=""><figcaption>“দেখুন” চাপার পরে</figcaption></figure>
 
 <h2 id="blocks">৭. তৈরি ব্লক</h2>
 <p class="lede">লেখার মাঝে বসানো যায় এমন প্রায় ষাটটা তৈরি জিনিস: টার্মিনাল, API endpoint, টেস্টের ফল, সিনেমার টিকিট, রসিদ … সব বিল্ডের সময় আঁকা হয়, কোনো স্ক্রিপ্ট লাগে না।</p>
@@ -333,7 +426,7 @@ Key: Value          # তথ্যের তালিকা চায় এম�
   <li>“passed”, “watched”-এর মতো লেবেল বাংলা পাতায় নিজে বাংলা হয়।</li>
 </ul>
 <div class="box warn"><span class="box-t">ব্লকের ট্যাগ ব্যাকটিকের ভেতরে লিখবেন না</span><p>পোস্টে <code>`&lt;?! ... ?&gt;`</code> লিখলেও Statiq সেটা চালিয়ে দেয়। কোনো ব্লকের কথা লিখতে হলে কথায় বর্ণনা দিন।</p></div>
-<div class="box tip"><span class="box-t">সব ব্লক একসাথে দেখতে</span><p><code>dotnet run -- preview --setting ShowDrafts=true</code> চালিয়ে <code>http://localhost:5080/tech/sample-blocks</code> খুলুন। প্রতিটা ব্লকের পুরো রেফারেন্স আছে প্রজেক্টের <code>BLOCKS.md</code> ফাইলে।</p></div>
+<div class="box tip"><span class="box-t">সব ব্লক একসাথে দেখতে</span><code>dotnet run -- preview --setting ShowDrafts=true</code> চালিয়ে <code>http://localhost:5080/tech/sample-blocks</code> খুলুন। প্রতিটা ব্লকের পুরো রেফারেন্স আছে প্রজেক্টের <code>BLOCKS.md</code> ফাইলে।</p></div>
 
 <h3>৭.১ ব্যাকএন্ড আর কোড</h3>
 <h4>endpoint: একটা API endpoint</h4>
@@ -416,6 +509,13 @@ Total: 2,400
 &lt;?!/ flashcard ?&gt;</code></pre>
 <table><thead><tr><th>ব্লক</th><th>কাজ</th></tr></thead><tbody><tr><td><code>timeline</code></td><td><code>@ কখন | কী</code>, নিচে বিস্তারিত</td></tr><tr><td><code>stats</code></td><td>বড় সংখ্যা; লাইন: <code>মান | লেবেল | নোট</code></td></tr><tr><td><code>phone</code></td><td>ফোনের ফ্রেমে স্ক্রিনশট; <code>image</code>, <code>alt</code> (আবশ্যিক), <code>caption</code></td></tr><tr><td><code>glossary</code></td><td><code>শব্দ: অর্থ</code>; ইংরেজি শব্দ বাংলায় বোঝাতে</td></tr><tr><td><code>ticket</code></td><td>বাগের রিপোর্ট: <code>@ symptom</code>, <code>@ cause</code>, <code>@ fix</code>, <code>@ lesson</code></td></tr><tr><td><code>messages</code></td><td>চ্যাট অ্যাপের থ্রেড: <code>@ me 10:42</code> ডানে, অন্য নাম বামে</td></tr><tr><td><code>keys</code></td><td>কিবোর্ডের বোতাম: <code>&lt;?! keys Ctrl+Shift+P /?&gt;</code></td></tr><tr><td><code>quote</code></td><td>বড় উদ্ধৃতি; <code>by</code>, <code>source</code>, <code>link</code></td></tr></tbody></table>
 
+<h3>৭.৪ লেখার মাঝে ভাগ করার লাইন: divider</h3>
+<p>লেখার দুই অংশের মাঝে একটা লাইন। Markdown-এর সাধারণ <code>---</code> দিলে ✻ ✻ ✻ আসে; অন্য চেহারা চাইলে <code>divider</code> দিন। চেহারার নাম না দিলে <code>stars</code>; ভুল নাম দিলেও <code>stars</code>। <code>label</code>-এ লেখা না দিলে সেটা <code>fade</code> হয়ে যায়।</p>
+<pre><code>&lt;?! divider wave /?&gt;
+&lt;?! divider label &quot;পরের দিন&quot; /?&gt;</code></pre>
+<div class="div-demo"><p><code>&lt;?! divider /?&gt;</code> <span class="dim">✻ ✻ ✻, সাইটের পুরোনো লাইন (ডিফল্ট)</span></p><figure class="shot"><img src="shots/divider-stars.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider wave /?&gt;</code> <span class="dim">হাতে আঁকা ঢেউ</span></p><figure class="shot"><img src="shots/divider-wave.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider pen /?&gt;</code> <span class="dim">কলমের এক টান, মাঝে মোটা</span></p><figure class="shot"><img src="shots/divider-pen.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider stitch /?&gt;</code> <span class="dim">সেলাইয়ের দাগ</span></p><figure class="shot"><img src="shots/divider-stitch.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider scissors /?&gt;</code> <span class="dim">কাঁচি আর কাটার দাগ</span></p><figure class="shot"><img src="shots/divider-scissors.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider holes /?&gt;</code> <span class="dim">টিকিটের ফুটো</span></p><figure class="shot"><img src="shots/divider-holes.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider torn /?&gt;</code> <span class="dim">ছেঁড়া কাগজের খাঁজ</span></p><figure class="shot"><img src="shots/divider-torn.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider ledger /?&gt;</code> <span class="dim">হিসাবের খাতার ডাবল লাইন</span></p><figure class="shot"><img src="shots/divider-ledger.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider fleuron /?&gt;</code> <span class="dim">❦ ফুলের নকশা, দুই পাশে লাইন</span></p><figure class="shot"><img src="shots/divider-fleuron.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider trail /?&gt;</code> <span class="dim">বিন্দু বিন্দু পথ, শেষে পিন</span></p><figure class="shot"><img src="shots/divider-trail.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider label &quot;পরের দিন&quot; /?&gt;</code> <span class="dim">মাঝে হাতে লেখা কথা</span></p><figure class="shot"><img src="shots/divider-label.jpg" alt=""></figure></div><div class="div-demo"><p><code>&lt;?! divider fade /?&gt;</code> <span class="dim">দুই মাথায় মিলিয়ে যাওয়া চিকন লাইন</span></p><figure class="shot"><img src="shots/divider-fade.jpg" alt=""></figure></div>
+<div class="box tip"><span class="box-t">কোনটা কখন</span><p>ট্যুরের দিন বদলাতে <code>label</code> (“পরের দিন”, “ফেরার পথে”), এক জায়গা থেকে আরেক জায়গায় যেতে <code>trail</code>, প্রবন্ধে নরম বিরতিতে <code>fade</code> বা <code>fleuron</code>, মজার লেখায় <code>scissors</code> বা <code>torn</code>।</p></div>
+
 <h2 id="media">৮. মিডিয়া কার্ড, সোশ্যাল পোস্ট আর এমবেড</h2>
 
 <h3>৮.১ মিডিয়া কার্ড</h3>
@@ -474,10 +574,12 @@ Featured: true
 Order: 1
 ---
 এখানে কেস স্টাডির লেখা, সাধারণ Markdown আর ব্লকসহ।</code></pre></div></div>
-<div class="step"><span class="step-n">3</span><div class="step-b"><p><strong>ধরন অনুযায়ী বাড়তি জিনিস দিন:</strong> <code>webapp</code>-এ <code>Live</code> আর <code>Cover: /assets/work/&lt;নাম&gt;.png</code>; <code>tool</code>-এ <code>Command: "dotnet tool install -g foo"</code>; <code>client</code> বা <code>creative</code>-এ <code>Quote</code> আর <code>QuoteBy</code>।</p></div></div>
-<div class="step"><span class="step-n">4</span><div class="step-b"><p><strong>গবেষণা হলে</strong> পেপারের তথ্য দিন: <code>Venue</code>, <code>Status</code> (in-progress, under-review, accepted, published, preprint), <code>Abstract</code>, <code>Pdf</code>, <code>Arxiv</code>, <code>Doi</code>, <code>Code</code>, <code>Dataset</code>, <code>Bibtex</code>। BibTeX দিলে “Cite this” অংশ আসে, কপি বোতামসহ।</p></div></div>
+<div class="step"><span class="step-n">3</span><div class="step-b"><p><strong>কার্ডে স্ক্রিনশট দিন</strong> (ঐচ্ছিক): <code>Images: [/assets/work/servicehub.webp, /assets/work/servicehub-2.webp]</code>। /work পাতার কার্ডে একটা ফ্রেমে দেখায়; একাধিক হলে কার্সর রাখলে একটার পর একটা সরে। ফোনের জন্য পাশে একই নামে <code>-640.webp</code> একটা ছোট কপি রাখুন (<code>servicehub-640.webp</code>)। বর্ণনা: <code>ImageAlts: ["...", "..."]</code>, না দিলে “নাম, screenshot”।</p></div></div>
+<div class="step"><span class="step-n">4</span><div class="step-b"><p><strong>ধরন অনুযায়ী বাড়তি জিনিস দিন:</strong> <code>webapp</code>-এ <code>Live</code> আর <code>Cover: /assets/work/&lt;নাম&gt;.png</code>; <code>tool</code>-এ <code>Command: "dotnet tool install -g foo"</code>; <code>client</code> বা <code>creative</code>-এ <code>Quote</code> আর <code>QuoteBy</code>।</p></div></div>
+<div class="step"><span class="step-n">5</span><div class="step-b"><p><strong>গবেষণা হলে</strong> পেপারের তথ্য দিন: <code>Venue</code>, <code>Status</code> (in-progress, under-review, accepted, published, preprint), <code>Abstract</code>, <code>Pdf</code>, <code>Arxiv</code>, <code>Doi</code>, <code>Code</code>, <code>Dataset</code>, <code>Bibtex</code>। BibTeX দিলে “Cite this” অংশ আসে, কপি বোতামসহ।</p></div></div>
 <table><thead><tr><th>চাবি</th><th>কাজ</th></tr></thead><tbody><tr><td><code>Featured: true</code></td><td>হোম পেজে দেখায়</td></tr><tr><td><code>Order</code></td><td>ছোট সংখ্যা আগে</td></tr><tr><td><code>Proof</code> + <code>ProofLink</code></td><td>সবুজ টিক দেওয়া প্রমাণ (টেস্ট পাস, লাইভ সাইট)</td></tr><tr><td><code>SummaryBn</code>, <code>ContextBn</code>, <code>ProofBn</code>, <code>HighlightsBn</code></td><td>বাংলা /bn/work পাতার জন্য বাংলা লেখা</td></tr><tr><td><code>Draft: true</code></td><td>লুকিয়ে রাখে</td></tr></tbody></table>
 <p>প্রজেক্টে কাজের ডায়েরি যোগ করতে পোস্টে <code>Project: servicehub-bd</code> দিন (অধ্যায় ৩.৬)।</p>
+<div class="box note"><span class="box-t">/work পাতার যোগাযোগ ফর্ম</span><p>/work-এর নিচে একটা মেসেজ ফর্ম আছে। <code>data/profile.yml</code>-এ <code>contactFormKey</code>-এ Web3Forms-এর key (web3forms.com থেকে বিনা খরচে) দিলে মেসেজ সরাসরি ইমেইলে আসে। key-টা ইচ্ছে করেই পাবলিক: এটা দিয়ে শুধু আপনাকে মেইল পাঠানো যায়। খালি রাখলে ফর্মটা পাঠকের নিজের ইমেইল অ্যাপ খোলে। একই কার্ডে <code>whatsapp</code>, <code>facebook</code>: খালি রাখলে লুকায়।</p></div>
 
 <h2 id="customize">১০. পুরো সাইট নিজের মতো সাজানো</h2>
 <p class="lede">কোড না ছুঁয়েই সাইটের প্রায় সব কিছু বদলানো যায়। প্রতিটা ফাইলের উপরে মন্তব্যে নিয়ম লেখা আছে।</p>
@@ -495,6 +597,7 @@ bn:
 
 <h3>১০.২ ডোমেইন আর সাইটের নাম: settings.yml</h3>
 <p><code>Host</code> বদলালে সব লিংক, sitemap, robots.txt, শেয়ার কার্ড নতুন ডোমেইন নেয়। এখানে ফোনে ফুটারের ভাষার লিংক আর “উপরে ফিরুন” দেখাবে কিনা তার সুইচও আছে।</p>
+<p><code>Pwa: true</code> (ডিফল্ট): সাইটটা ফোনে অ্যাপের মতো ইনস্টল করা যায় আর একবার পড়া পাতা ইন্টারনেট ছাড়াও খোলে। বন্ধ করতে <code>false</code>। অফলাইন পাতার লেখা strings ফাইলের <code>offline.*</code> চাবিতে, অ্যাপের আইকন <code>input/_favicon.svg</code>।</p>
 
 <h3>১০.৩ সাইটের সব লেখা: data/strings/en.yml আর bn.yml</h3>
 <p>প্রতিটা বোতাম, শিরোনাম, খালি তালিকার বার্তা, মাসের নাম, ছবির ফ্রেমের লেখা, শেয়ার কার্ডের শব্দ। প্রতিটা লাইন <code>চাবি: "লেখা"</code>।</p>
@@ -507,6 +610,7 @@ og.posts.one: &quot;{n} post&quot;</code></pre>
   <li><code>.one</code> দিয়ে শেষ হওয়া চাবি সংখ্যা ১ হলে ব্যবহার হয় (“1 post”, “2 posts”)।</li>
   <li>লেখা সবসময় ডাবল কোটে। ভেতরে কোট লাগলে <code>\"</code> লিখুন।</li>
 </ul>
+<p>ছবির গল্পের নতুন লেখাগুলোর চাবি: <code>moments.count</code> (“৭টি মুহূর্ত”), <code>moments.aria</code> (“এই গল্পের মুহূর্তগুলো”), <code>pinned.hand</code> (“মনে রাখার মতো”), <code>pinned.show</code>, <code>pinned.hide</code>, <code>pinned.more</code>, <code>pinned.close</code>, <code>pinned.no</code> (“নং ০১”)।</p>
 <div class="box warn"><span class="box-t">দুই ফাইলে একই চাবি</span><p>en.yml-এ কোনো চাবি যোগ করলে bn.yml-এও করতে হবে (আর উল্টোটা)। না করলে বিল্ড থেমে যাবে আর কোন চাবি নেই সেটা বলে দেবে।</p></div>
 
 <h3>১০.৪ রং আর ফন্ট: data/theme.yml</h3>
@@ -550,10 +654,15 @@ css: &quot;.hello h1 { letter-spacing: -0.03em; }&quot;</code></pre>
 <pre><code>show: [hello, doors, writing, otherLanguage, seriesAndNow, projects]
 latest: { tech: 5, life: 4 }
 series: 3</code></pre>
+<pre><code>proof:
+  show: true             # ডিফল্ট false: পরিচয়ের নিচে প্রমাণের লাইন বন্ধ
+  items: [56 integration tests on a real PostgreSQL, 200+ tech articles in Bangla]
+  itemsBn: [আসল PostgreSQL-এ ৫৬টা ইন্টিগ্রেশন টেস্ট, বাংলায় ২০০+ টেক আর্টিকেল]</code></pre>
+<p><code>proof</code>: হোম পেজের পরিচয়ের নিচে ছোট এক লাইন প্রমাণ, এমন তথ্য যা শুধু আপনার। </p>
 <p>কোনো অংশ বাদ দিলে লুকায়, জায়গা বদলালে ক্রম বদলায়। অংশগুলো: <code>hello</code> (শুভেচ্ছা আর ছবি), <code>doors</code> (দুটো কার্ড), <code>writing</code> (সাম্প্রতিক লেখা), <code>otherLanguage</code> (অন্য ভাষার লেখার ফিতা), <code>seriesAndNow</code> (সিরিজ আর /now নোট), <code>projects</code>।</p>
 
 <h3>১০.৮ বাকি ডেটা ফাইল</h3>
-<table><thead><tr><th>ফাইল</th><th>কী</th><th>উদাহরণ</th></tr></thead><tbody><tr><td><code>topics.yml</code></td><td>প্রতিটা বিভাগের বিষয়</td><td><code>- { key: books, name: Books, nameBn: বই, icon: &quot;#d-book&quot;, about: &quot;...&quot; }</code></td></tr><tr><td><code>series.yml</code></td><td>সিরিজের বিবরণ, আইকন বা কভার</td><td><code>- name: Auth from scratch</code><br><code>  about: ...</code></td></tr><tr><td><code>icons.yml</code></td><td>ট্যাগ থেকে আইকন</td><td><code>postgres: postgresql.svg</code></td></tr><tr><td><code>now.yml</code></td><td>/now পাতা আর হোমের স্টিকি নোট</td><td><code>updated: 2026-11-29</code></td></tr><tr><td><code>skills.yml</code></td><td>/work-এর স্কিলের দল</td><td><code>- { name: C#, icon: csharp.svg }</code></td></tr><tr><td><code>practice.yml</code></td><td>প্র্যাকটিস রিপোর তালিকা</td><td><code>- name: ...</code><br><code>  url: ...</code></td></tr></tbody></table>
+<table><thead><tr><th>ফাইল</th><th>কী</th><th>উদাহরণ</th></tr></thead><tbody><tr><td><code>topics.yml</code></td><td>প্রতিটা বিভাগের বিষয়</td><td><code>- { key: books, name: Books, nameBn: বই, icon: &quot;#d-book&quot;, about: &quot;...&quot; }</code></td></tr><tr><td><code>series.yml</code></td><td>সিরিজের বিবরণ, আইকন বা কভার</td><td><code>- name: Auth from scratch</code><br><code>  about: ...</code></td></tr><tr><td><code>icons.yml</code></td><td>ট্যাগ থেকে আইকন</td><td><code>postgres: postgresql.svg</code></td></tr><tr><td><code>now.yml</code></td><td>/now পাতা আর হোমের স্টিকি নোট</td><td><code>updated: 2026-11-29</code></td></tr><tr><td><code>skills.yml</code></td><td>/work-এর স্কিলের দল</td><td><code>- { name: C#, icon: csharp.svg }</code></td></tr><tr><td><code>practice.yml</code></td><td>প্র্যাকটিস রিপোর তালিকা; <code>show: false</code> দিলে /work-এ লুকায়</td><td><code>- name: ...</code><br><code>  url: ...</code></td></tr></tbody></table>
 
 <h3>১০.৯ নতুন বিভাগ যোগ করা (যেমন “notes”)</h3>
 <p>tech আর life-এর পাশে তৃতীয় একটা বিভাগ চাইলে কোড লাগে না। এই পাঁচটা ধাপ মানলেই বিভাগের পাতা, বিষয়ের পাতা, ফিড, উপরের ট্যাব, হোমের অংশ, রং আর শেয়ার কার্ড সব তৈরি হয়।</p>
@@ -577,7 +686,8 @@ series: 3</code></pre>
 
 <h2 id="errors">১১. বিল্ড থেমে গেলে</h2>
 <p class="lede">ভুল কিছু থাকলে সাইট চুপচাপ ভাঙা পাতা বানায় না, থেমে যায় আর বলে দেয় কোথায়। টার্মিনালে <code>[CRIT]</code> বা <code>[ERRO]</code> লাইনটা পড়ুন।</p>
-<table><thead><tr><th>বার্তায় যা লেখা</th><th>মানে</th><th>যা করবেন</th></tr></thead><tbody><tr><td><code>Interface text is out of step</code></td><td>en.yml আর bn.yml-এ চাবি মিলছে না</td><td>বার্তায় বলা চাবিটা অন্য ফাইলে যোগ করুন</td></tr><tr><td><code>Interface text &quot;x&quot; is not in ...</code></td><td>টেমপ্লেট এমন চাবি চাইছে যেটা নেই</td><td>দুই ফাইলেই চাবিটা যোগ করুন</td></tr><tr><td><code>Add these keys to every file in data/strings/</code></td><td>নতুন বিভাগ, প্রজেক্ট ধরন বা ট্যাবের লেখা নেই</td><td>তালিকার সব চাবি দুই ফাইলে যোগ করুন</td></tr><tr><td><code>needs a colour &quot;x&quot; in data/theme.yml</code></td><td>বিভাগ, ধরন বা ট্যাবের রং নেই</td><td>theme.yml-এর light আর dark-এ রংটা দিন</td></tr><tr><td><code>photo &quot;x&quot; needs alt text</code></td><td>ছবির বর্ণনা নেই</td><td><code>alt=&quot;...&quot;</code> বা <code>ফাইল | বর্ণনা</code> দিন</td></tr><tr><td><code>can&#x27;t use frame=</code></td><td>এই লেআউটে এই ফ্রেম চলে না</td><td>৬.৫-এর তালিকা থেকে অন্য ফ্রেম নিন</td></tr><tr><td><code>takes 2 to 6 photos</code></td><td>ছবির সংখ্যা ভুল</td><td>ছবি কমান বা বাড়ান</td></tr><tr><td><code>too wide to sit beside the text</code></td><td>boarding-pass/postcard পাশে</td><td><code>side</code> সরান বা অন্য ফ্রেম নিন</td></tr><tr><td><code>data/nav.yml, line 13: Property &#x27;x&#x27; not found</code></td><td>YAML-এ চাবির বানান ভুল</td><td>সেই লাইনে বানান ঠিক করুন</td></tr><tr><td><code>colors.dark has no ...</code></td><td>light আর dark-এ রঙের নাম মিলছে না</td><td>দুই জায়গায় একই নাম দিন</td></tr><tr><td><code>data/home.yml shows ...</code></td><td>home.yml-এ অচেনা অংশের নাম</td><td>১০.৭-এর নামগুলো ব্যবহার করুন</td></tr><tr><td><code>profile.yml has no field</code></td><td>লিংকে ভুল {ঘর}</td><td>profile.yml-এর আসল ঘরের নাম দিন</td></tr></tbody></table>
+<table><thead><tr><th>বার্তায় যা লেখা</th><th>মানে</th><th>যা করবেন</th></tr></thead><tbody><tr><td><code>Interface text is out of step</code></td><td>en.yml আর bn.yml-এ চাবি মিলছে না</td><td>বার্তায় বলা চাবিটা অন্য ফাইলে যোগ করুন</td></tr><tr><td><code>Interface text &quot;x&quot; is not in ...</code></td><td>টেমপ্লেট এমন চাবি চাইছে যেটা নেই</td><td>দুই ফাইলেই চাবিটা যোগ করুন</td></tr><tr><td><code>Add these keys to every file in data/strings/</code></td><td>নতুন বিভাগ, প্রজেক্ট ধরন বা ট্যাবের লেখা নেই</td><td>তালিকার সব চাবি দুই ফাইলে যোগ করুন</td></tr><tr><td><code>needs a colour &quot;x&quot; in data/theme.yml</code></td><td>বিভাগ, ধরন বা ট্যাবের রং নেই</td><td>theme.yml-এর light আর dark-এ রংটা দিন</td></tr><tr><td><code>photo &quot;x&quot; needs alt text</code></td><td>ছবির বর্ণনা নেই</td><td><code>alt=&quot;...&quot;</code> বা <code>ফাইল | বর্ণনা</code> দিন</td></tr><tr><td><code>can&#x27;t use frame=</code></td><td>এই লেআউটে এই ফ্রেম চলে না</td><td>৬.৫-এর তালিকা থেকে অন্য ফ্রেম নিন</td></tr><tr><td><code>takes 2 to 6 photos</code></td><td>ছবির সংখ্যা ভুল</td><td>ছবি কমান বা বাড়ান</td></tr><tr><td><code>too wide to sit beside the text</code></td><td>boarding-pass/postcard পাশে</td><td><code>side</code> সরান বা অন্য ফ্রেম নিন</td></tr><tr><td><code>data/nav.yml, line 13: Property &#x27;x&#x27; not found</code></td><td>YAML-এ চাবির বানান ভুল</td><td>সেই লাইনে বানান ঠিক করুন</td></tr><tr><td><code>colors.dark has no ...</code></td><td>light আর dark-এ রঙের নাম মিলছে না</td><td>দুই জায়গায় একই নাম দিন</td></tr><tr><td><code>data/home.yml shows ...</code></td><td>home.yml-এ অচেনা অংশের নাম</td><td>১০.৭-এর নামগুলো ব্যবহার করুন</td></tr><tr><td><code>profile.yml has no field</code></td><td>লিংকে ভুল {ঘর}</td><td>profile.yml-এর আসল ঘরের নাম দিন</td></tr><tr><td><code>Could not find file &#x27;.../cache/razor/....dll&#x27;</code></td><td>দুটো বিল্ড একসাথে চলেছে (যেমন <code>preview</code> চলার সময় আরেকটা <code>dotnet run</code>), Razor-এর ক্যাশ নষ্ট</td><td>সব বিল্ড থামান, <code>rm -rf cache/razor cache/razorcache.json</code>, তারপর একটা বিল্ড চালান</td></tr></tbody></table>
+<div class="box warn"><span class="box-t">একসাথে দুটো বিল্ড নয়</span><p><code>preview</code> চলার সময় আরেক টার্মিনালে <code>dotnet run</code> চালাবেন না: দুটো একই <code>cache/</code> ফোল্ডারে লেখে আর একে অপরের ফাইল নষ্ট করে। প্রকাশের আগে শেষ বিল্ড দিতে আগে <code>preview</code> থামান (Ctrl+C)। <code>preview</code> ফাইল বদলানো আর না ধরলে সেটাও থামিয়ে আবার চালান।</p></div>
 <div class="box tip"><span class="box-t">সন্দেহ হলে</span><p>শেষে যে ফাইল বদলেছেন সেখানে ফিরে যান। YAML-এ ফাঁকা জায়গা (indent) আর কোলন <code>:</code>-এর পরের ফাঁকাটা প্রায়ই ভুলের কারণ।</p></div>
 
 <h2 id="checklist">১২. প্রকাশের আগে চেকলিস্ট</h2>
@@ -588,6 +698,8 @@ series: 3</code></pre>
   <li><code>Published</code> আজকের বা আগের তারিখ; <code>Draft: true</code> মুছে দিয়েছেন।</li>
   <li><code>Topic</code> topics.yml-এর একটা চাবি; ট্যাগগুলো ঠিক।</li>
   <li>প্রতিটা ছবির alt লেখা আছে, নাম ছবির বিষয় অনুযায়ী, ছবি ছোট করা।</li>
+  <li>ছবির গল্পে <code>CoverPhoto</code> ঠিক করেছেন (আড়াআড়ি, অন্তত ২৪০০ পিক্সেল), <code>Place</code> আর প্রতিটা <code>moment</code>-এর <code>place</code> সঠিক।</li>
+  <li>ছবিতে অন্য কেউ থাকলে তার অনুমতি নিয়েছেন।</li>
   <li>অনুবাদ হলে দুই ফাইলে একই <code>Translation</code>, অনুবাদেরটায় <code>TranslatedFrom</code>।</li>
   <li>সিরিজ হলে নাম হুবহু এক, <code>SeriesPart</code> ঠিক।</li>
   <li><code>preview</code>-এ পাতাটা ফোনের মাপেও দেখেছেন (ব্রাউজারের ছোট জানালায়)।</li>
