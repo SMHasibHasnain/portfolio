@@ -20,9 +20,9 @@
 
   <ItemGroup>
     <!-- Site content is read by Statiq at run time, not compiled. -->
-    <Compile Remove="input/**;output/**;temp/**;cache/**" />
-    <None Remove="input/**;output/**;temp/**;cache/**" />
-    <Content Remove="input/**;output/**;temp/**;cache/**" />
+    <Compile Remove="input/**;output/**;temp/**;cache/**;tools/obsidian/**;.obsidian/**" />
+    <None Remove="input/**;output/**;temp/**;cache/**;tools/obsidian/**;.obsidian/**" />
+    <Content Remove="input/**;output/**;temp/**;cache/**;tools/obsidian/**;.obsidian/**" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,7 @@
+{
+  "userIgnoreFilters": ["output/", "cache/", "temp/", "bin/", "obj/", ".img-cache/", ".og-cache/", "tools/obsidian/node_modules/", "src/"],
+  "attachmentFolderPath": "photos",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "input/bn/life",
+  "showUnsupportedFiles": false
+}

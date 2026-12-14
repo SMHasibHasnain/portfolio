@@ -7,3 +7,8 @@ cache/
 *.user
 .og-cache/
 .img-cache/
+node_modules/
+# Obsidian: keep the site plugin (so the phone gets it through git), not the window state
+.obsidian/workspace*.json
+.obsidian/cache
+.trash/
