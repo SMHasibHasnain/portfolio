@@ -1,0 +1,194 @@
+// A pane that shows the post the way the site will, as you write.
+import { arrayBufferToBase64, debounce, ItemView, MarkdownView, normalizePath, parseYaml, Platform, TFile, WorkspaceLeaf } from "obsidian";
+import { article, shell, styleText } from "./page";
+import { PhotoInfo } from "./render";
+import { findAll, get, photoLines, storySteps } from "./shortcodes";
+import type SitePlugin from "./main";
+
+export const PREVIEW = "hs-preview";
+const PHOTO_LAYOUTS = ["photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story"];
+
+/** Every photo file a post's body names. */
+export function photosNamed(body: string): string[] {
+  const names = new Set<string>();
+  for (const s of findAll(body)) {
+    if (s.name === "photo" || s.name === "wide") { const f = get(s.args, "src", 0); if (f) names.add(f); }
+    else if (s.name === "moment") { const f = get(s.args, "photo", 4); if (f) names.add(f); }
+    else if (s.name === "story") storySteps(s.content).forEach(x => names.add(x.file));
+    else if (PHOTO_LAYOUTS.includes(s.name)) photoLines(s.content).forEach(x => names.add(x.file));
+  }
+  return [...names].filter(Boolean);
+}
+
+export class PreviewView extends ItemView {
+  private frame!: HTMLIFrameElement;
+  private file: TFile | null = null;
+  private ready: Promise<void> | null = null;
+  private photos = new Map<string, PhotoInfo & { mtime: number }>();
+  private strings: Record<string, Record<string, string>> = {};
+  private narrow = false;
+  private lang = "";
+  private theme: "auto" | "light" | "dark" = "auto";
+
+  constructor(leaf: WorkspaceLeaf, private plugin: SitePlugin) { super(leaf); }
+
+  getViewType() { return PREVIEW; }
+  getDisplayText() { return "Site preview"; }
+  getIcon() { return "eye"; }
+
+  async onOpen() {
+    this.contentEl.empty();
+    this.contentEl.addClass("hs-preview-pane");
+    const bar = this.contentEl.createDiv("hs-preview-bar");
+    const width = bar.createEl("button", { text: "Phone width" });
+    width.onclick = () => {
+      this.narrow = !this.narrow;
+      width.setText(this.narrow ? "Full width" : "Phone width");
+      this.frame.toggleClass("is-narrow", this.narrow);
+    };
+    const theme = bar.createEl("button", { text: "Theme: auto" });
+    theme.onclick = () => {
+      this.theme = this.theme === "auto" ? "light" : this.theme === "light" ? "dark" : "auto";
+      theme.setText(`Theme: ${this.theme}`);
+      this.applyTheme();
+    };
+    const reload = bar.createEl("button", { text: "Reload CSS" });
+    reload.onclick = () => { this.ready = null; this.photos.clear(); this.strings = {}; void this.update(); };
+    this.frame = this.contentEl.createEl("iframe", { cls: "hs-preview-frame" });
+
+    const soon = debounce(() => void this.update(), 450, true);
+    this.registerEvent(this.app.workspace.on("active-leaf-change", leaf => {
+      if (leaf?.view instanceof MarkdownView && this.plugin.post(leaf.view.file)) { this.file = leaf.view.file; soon(); }
+    }));
+    this.registerEvent(this.app.workspace.on("editor-change", (_e, info) => { if (info.file && info.file === this.file) soon(); }));
+    this.registerEvent(this.app.vault.on("modify", f => { if (f === this.file) soon(); }));
+    this.registerEvent(this.app.workspace.on("css-change", () => this.applyTheme()));
+
+    const active = this.app.workspace.getActiveViewOfType(MarkdownView)?.file ?? this.plugin.lastPost;
+    if (active && this.plugin.post(active)) this.file = active;
+    await this.update();
+  }
+
+  /** Follow a post opened from somewhere else (the command, the menu). */
+  show(file: TFile) { this.file = file; void this.update(); }
+
+  private dark() {
+    return this.theme === "auto" ? document.body.hasClass("theme-dark") : this.theme === "dark";
+  }
+
+  private applyTheme() {
+    this.frame.contentDocument?.documentElement.setAttribute("data-theme", this.dark() ? "dark" : "light");
+  }
+
+  private async read(path: string): Promise<string | null> {
+    const p = normalizePath(path);
+    return (await this.app.vault.adapter.exists(p)) ? this.app.vault.adapter.read(p) : null;
+  }
+
+  /** The shell: the site's CSS (fonts pointing into the vault) and icons. */
+  private async loadShell(lang: string) {
+    const path = (p: string) => this.plugin.path(p);
+    // The built stylesheet has the theme's colours in it; the plugin keeps a copy for the phone, where there is no build.
+    const site = (await this.read(path("output/css/site.css"))) ?? (await this.read(`${this.plugin.manifest.dir}/site.css`)) ?? "";
+    // The fonts go in as data: URLs: a font from another origin (the vault's app:// address) needs CORS headers the iframe may not get.
+    let fonts = (await this.read(path("input/css/fonts.css"))) ?? "";
+    for (const f of new Set([...fonts.matchAll(/url\((["']?)\/fonts\/([^)"']+)\1\)/g)].map(m => m[2]))) {
+      const file = path(`input/fonts/${f}`);
+      if (!(await this.app.vault.adapter.exists(file))) continue;
+      const data = arrayBufferToBase64(await this.app.vault.adapter.readBinary(file));
+      fonts = fonts.split(`/fonts/${f}`).join(`data:font/woff2;base64,${data}`);
+    }
+    const blocks = (await this.read(path("input/css/blocks.css"))) ?? "";
+    const icons = ((await this.read(path("input/_partials/_Icons.cshtml"))) ?? "").replace(/@\*[\s\S]*?\*@/g, "");
+    const strings = await this.stringsFor(lang);
+    const html = shell(fonts + "\n" + site + "\n" + blocks + "\n" + styleText(strings), icons);
+    await new Promise<void>(done => {
+      this.frame.onload = () => done();
+      this.frame.srcdoc = html;
+    });
+  }
+
+  private async stringsFor(lang: string) {
+    if (!this.strings[lang]) {
+      try { this.strings[lang] = parseYaml((await this.read(this.plugin.path(`data/strings/${lang}.yml`))) ?? "") ?? {}; }
+      catch { this.strings[lang] = {}; }
+    }
+    return this.strings[lang];
+  }
+
+  /** A photo's shape and colour, read once per file version. */
+  private async photo(folder: string, name: string): Promise<void> {
+    const f = this.app.vault.getAbstractFileByPath(`${folder}/${name}`);
+    if (!(f instanceof TFile)) { this.photos.delete(`${folder}/${name}`); return; }
+    const key = f.path;
+    if (this.photos.get(key)?.mtime === f.stat.mtime) return;
+    const src = this.app.vault.getResourcePath(f);
+    const img = new Image();
+    img.src = src;
+    try { await img.decode(); } catch { return; }
+    let color = "#8a8576";
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 1;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(img, 0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      color = `rgb(${r} ${g} ${b})`;
+    } catch { /* another origin: keep the neutral colour */ }
+    this.photos.set(key, { src, aspect: img.naturalWidth / img.naturalHeight, color, mtime: f.stat.mtime });
+  }
+
+  async update() {
+    const file = this.file;
+    if (!this.frame) return;
+    const post = file ? this.plugin.post(file) : null;
+    if (!file || !post) {
+      if (!this.ready) this.frame.srcdoc = `<p style="font:14px system-ui;color:#888;padding:20px">Open a post (a file under input/) to see it here.</p>`;
+      return;
+    }
+    if (this.lang !== post.lang) { this.ready = null; this.lang = post.lang; }
+    if (!this.ready) this.ready = this.loadShell(post.lang);
+    await this.ready;
+
+    // The text as it is in the editor, which may be ahead of the file on disk.
+    const view = this.app.workspace.getLeavesOfType("markdown").map(l => l.view as MarkdownView).find(v => v.file === file);
+    const text = view ? view.editor.getValue() : await this.app.vault.cachedRead(file);
+    const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
+    let fm: Record<string, unknown> = {};
+    try { fm = m ? parseYaml(m[1]) ?? {} : {}; } catch { /* half-typed front matter */ }
+    const body = m ? text.slice(m[0].length) : text;
+    const folder = this.plugin.photoFolder({ ...post, folder: String(fm.Photos ?? post.folder) });
+    await Promise.all(photosNamed(body).map(n => this.photo(folder, n)));
+
+    const html = article({
+      body,
+      lang: post.lang,
+      folder: String(fm.Photos ?? post.folder),
+      strings: await this.stringsFor(post.lang),
+      photo: name => this.photos.get(`${folder}/${name}`) ?? null,
+      title: String(fm.Title ?? file.basename),
+      description: String(fm.Description ?? ""),
+      published: fm.Published ? new Date(String(fm.Published)) : null,
+      section: post.section || "life",
+      draft: !!fm.Draft,
+    });
+    const doc = this.frame.contentDocument;
+    if (!doc) return;
+    doc.documentElement.lang = post.lang;
+    doc.documentElement.dataset.section = post.section;
+    this.applyTheme();
+    doc.getElementById("main")!.innerHTML = html;
+  }
+
+  static async open(plugin: SitePlugin, file: TFile | null) {
+    const { workspace } = plugin.app;
+    let leaf = workspace.getLeavesOfType(PREVIEW)[0];
+    if (!leaf) {
+      // Beside the note on a computer; its own tab on a phone, a swipe away from the note.
+      leaf = Platform.isMobile ? workspace.getLeaf("tab") : workspace.getLeaf("split", "vertical");
+      await leaf.setViewState({ type: PREVIEW, active: true });
+    }
+    await workspace.revealLeaf(leaf);
+    if (file && leaf.view instanceof PreviewView) leaf.view.show(file);
+  }
+}

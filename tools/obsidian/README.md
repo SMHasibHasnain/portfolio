@@ -15,10 +15,22 @@ Open the menu with the **pen** icon in the ribbon (on a phone: the ☰ menu, or 
 | Add a divider line | Choose from the 12 looks. `label` asks for the words. |
 | Add a block | tldr, quote, steps, timeline, proscons, receipt, messages, map, yt and more, with the cursor already inside. |
 | Choose the cover photo | Tap a photo to make it `CoverPhoto`. |
-| Pin or unpin, Mark as updated today, Publish | Change the front matter. Publish checks the title and description, then removes `Draft`. |
+| Show the site preview | A pane (the **eye** icon) that shows the post the way the site will, and updates as you type. It has a phone-width button and a light/dark switch. |
+| Change the … under the cursor | Opens the form for a photo, moment or divider that's already in the post, filled in, and saves it back in place. The **✎** button after the tag does the same. |
+| Check the post | Lists anything that would stop the site's build, in red: a missing photo, missing alt text, a frame the layout can't take, too many photos for a collage, a shortcode the site doesn't have. In yellow: no cover, a description too short or too long, photos in the folder the post doesn't use (with a Delete button). |
+| Check and publish | The same check, then removes `Draft`. Red items have to be fixed first. |
+| Pin or unpin, Mark as updated today | Change the front matter. |
 | Commit and push | Runs Obsidian Git's push, if Obsidian Git is installed. |
 
 In the editor, every `<?! … ?>` tag is shown as a coloured chip: green for photos, orange for moments, blue for dividers and purple for blocks. Each photo name gets a thumbnail beside it.
+
+Typing `<?!` lists every shortcode. Picking a photo layout or moment opens its form; picking a block puts in its template. Inside a tag, `frame="`, `look="`, `size="`, `side="` and `photo="` list the values they take, and a photo line inside pair, grid and the rest lists the post's photos.
+
+### The preview
+
+The preview runs the site's own HTML for photos, frames, moments, dividers and the writing blocks (tldr, quote, steps, timeline, proscons, stats, receipt, glossary, flashcard, ticket, messages, keys), dressed in the site's real CSS. Other blocks (map, yt, terminal …) show as a labelled card; build the site to see those.
+
+The CSS comes from `output/css/site.css` when there is one (on the laptop, after a build), or else from the copy `npm run dev` puts beside the plugin, for the phone. After changing the site's CSS, run `npm run dev` again and commit, so the phone's copy keeps up.
 
 ## Set up on the laptop
 
@@ -63,4 +75,8 @@ Run `npm run dev` again and reload Obsidian (or turn the plugin off and on). To 
 - `src/images.ts`: picking, rotating, shrinking and re-encoding photos.
 - `src/exif.ts`: reads when a photo was taken.
 - `src/dates.ts`: dates and times in English and Bangla.
-- `src/editor.ts`: the chips and thumbnails in the editor.
+- `src/editor.ts`: the chips, thumbnails and ✎ buttons in the editor.
+- `src/suggest.ts`: the suggestions while typing a shortcode.
+- `src/check.ts`: the checklist.
+- `src/shortcodes.ts`: reads shortcodes out of a post, the way Statiq does.
+- `src/render.ts`, `src/page.ts`, `src/preview.ts`: the preview. `render.ts` is a port of `src/Photos/PhotoShortcodes.cs`, `Frames.cs`, `Moments.cs` and `src/Blocks/WritingBlocks.cs`: keep it in step when those change.

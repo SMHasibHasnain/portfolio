@@ -54,3 +54,43 @@
   background: var(--interactive-accent); color: var(--text-on-accent); font-weight: 700; font-size: 0.8em;
   display: grid; place-items: center;
 }
+
+/* The ✎ button after a photo, moment or divider */
+.hs-edit {
+  all: unset;
+  display: inline-grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  margin: 0 2px 0 4px;
+  border-radius: 50%;
+  font-size: 0.85em;
+  vertical-align: middle;
+  cursor: pointer;
+  color: var(--text-on-accent);
+  background: var(--interactive-accent);
+  opacity: 0.85;
+}
+.hs-edit:hover { opacity: 1; }
+
+/* Suggestions while typing a shortcode */
+.hs-suggest { display: flex; gap: 10px; align-items: center; }
+.hs-suggest img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; flex: none; }
+.hs-suggest-label { font-family: var(--font-monospace); }
+.hs-suggest-hint { font-size: 0.8em; color: var(--text-muted); }
+
+/* The checklist */
+.hs-issues { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.hs-issue { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 6px; border-left: 3px solid; font-size: 0.92em; }
+.hs-issue > span { flex: 1; }
+.hs-issue img { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; }
+.hs-issue.is-error { border-color: var(--text-error); background: color-mix(in srgb, var(--text-error) 9%, transparent); }
+.hs-issue.is-warn { border-color: var(--color-yellow); background: color-mix(in srgb, var(--color-yellow) 10%, transparent); }
+.hs-ok { padding: 10px; border-radius: 6px; background: color-mix(in srgb, var(--color-green) 12%, transparent); }
+
+/* The site preview pane */
+.hs-preview-pane { display: flex; flex-direction: column; padding: 0 !important; overflow: hidden !important; }
+.hs-preview-bar { display: flex; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--background-modifier-border); flex: none; flex-wrap: wrap; }
+.hs-preview-bar button { font-size: 0.8em; padding: 2px 10px; height: auto; }
+.hs-preview-frame { flex: 1; width: 100%; border: 0; background: #faf6ee; }
+.hs-preview-frame.is-narrow { width: 390px; max-width: 100%; margin: 0 auto; box-shadow: 0 0 0 1px var(--background-modifier-border); }

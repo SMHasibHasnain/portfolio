@@ -2,9 +2,14 @@ import {
   App, Editor, FuzzySuggestModal, MarkdownView, Menu, Modal, normalizePath, Notice, parseYaml, Plugin,
   PluginSettingTab, Setting, TFile,
 } from "obsidian";
-import { BLOCKS, BlockTemplate, DIVIDERS, FRAMES, frameName, LAYOUTS, MOMENT_LOOKS } from "./catalog";
+import { BLOCKS, BlockTemplate, CURSOR, DIVIDERS, FRAMES, frameName, LAYOUTS, MOMENT_LOOKS } from "./catalog";
 import { day, iso, Lang, time } from "./dates";
+import { check, Issue } from "./check";
 import { shortcodeHighlighter } from "./editor";
+import { PREVIEW, PreviewView } from "./preview";
+import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
+import { ShortcodeSuggest } from "./suggest";
+import { EditorView } from "@codemirror/view";
 import { takenAt } from "./exif";
 import { goodName, pickFiles, processPhoto, slugify } from "./images";
 
@@ -30,7 +35,7 @@ interface Pick {
 }
 
 /** The post being written, worked out from its path. */
-interface Post {
+export interface Post {
   file: TFile;
   lang: Lang;
   section: string;
@@ -42,11 +47,19 @@ const attr = (k: string, v: string) => (v.trim() ? ` ${k}=${q(v.trim())}` : "");
 
 export default class SitePlugin extends Plugin {
   settings: Settings = DEFAULTS;
+  /** The post last open in an editor, for the preview to fall back on. */
+  lastPost: TFile | null = null;
+  private known: Set<string> | null = null;
 
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
     this.addSettingTab(new SiteSettings(this.app, this));
-    this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo)));
+    this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo), (view, at) => this.editAt(view, at)));
+    this.registerEditorSuggest(new ShortcodeSuggest(this));
+    this.registerView(PREVIEW, leaf => new PreviewView(leaf, this));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", leaf => {
+      if (leaf?.view instanceof MarkdownView && this.post(leaf.view.file)) this.lastPost = leaf.view.file;
+    }));
 
     const actions: Action[] = [
       { id: "new-post", name: "New post", icon: "file-plus", run: () => new NewPostModal(this).open() },
@@ -55,10 +68,13 @@ export default class SitePlugin extends Plugin {
       { id: "moment", name: "Add a moment (trip stop)", icon: "map-pin", editor: true, run: e => this.addMoment(e) },
       { id: "divider", name: "Add a divider line", icon: "minus", editor: true, run: e => new DividerModal(this.app, e).open() },
       { id: "block", name: "Add a block (tldr, quote, steps …)", icon: "blocks", editor: true, run: e => new BlockModal(this.app, e).open() },
+      { id: "edit", name: "Change the photo, moment or divider under the cursor", icon: "pencil", editor: true, run: e => this.editAtCursor(e) },
+      { id: "preview", name: "Show the site preview", icon: "eye", run: () => PreviewView.open(this, this.app.workspace.getActiveFile() ?? this.lastPost) },
+      { id: "check", name: "Check the post", icon: "list-checks", editor: true, run: () => this.checkPost(false) },
       { id: "cover", name: "Choose the cover photo", icon: "image", editor: true, run: () => this.chooseCover() },
       { id: "pinned", name: "Pin or unpin this post", icon: "pin", editor: true, run: () => this.togglePinned() },
       { id: "updated", name: "Mark as updated today", icon: "calendar-check", editor: true, run: () => this.markUpdated() },
-      { id: "publish", name: "Publish (remove Draft)", icon: "send", editor: true, run: () => this.publish() },
+      { id: "publish", name: "Check and publish (remove Draft)", icon: "send", editor: true, run: () => this.checkPost(true) },
       { id: "push", name: "Commit and push (Obsidian Git)", icon: "upload-cloud", run: () => this.push() },
     ];
 
@@ -68,6 +84,7 @@ export default class SitePlugin extends Plugin {
     }
     this.addCommand({ id: "menu", name: "All post tools", icon: "pen-line", callback: () => this.openMenu(actions) });
     this.addRibbonIcon("pen-line", "Post tools", () => this.openMenu(actions));
+    this.addRibbonIcon("eye", "Site preview", () => PreviewView.open(this, this.app.workspace.getActiveFile() ?? this.lastPost));
 
     // Long-press (phone) or right click in the editor.
     this.registerEvent(this.app.workspace.on("editor-menu", (menu: Menu, editor: Editor) => {
@@ -216,15 +233,96 @@ export default class SitePlugin extends Plugin {
     new Notice("Updated date set to today.");
   }
 
-  async publish() {
+  /** The names of every shortcode the site has, read from its C# sources (class XShortcode). */
+  async knownShortcodes(): Promise<Set<string> | null> {
+    if (this.known) return this.known;
+    const names = new Set<string>();
+    const walk = async (dir: string) => {
+      if (!(await this.app.vault.adapter.exists(dir))) return;
+      const { files, folders } = await this.app.vault.adapter.list(dir);
+      for (const f of files.filter(x => x.endsWith(".cs"))) {
+        for (const m of (await this.app.vault.adapter.read(f)).matchAll(/class\s+(\w+)Shortcode\b/g)) names.add(m[1].toLowerCase());
+      }
+      for (const d of folders) await walk(d);
+    };
+    await walk(this.path("src"));
+    this.known = names.size ? names : null;
+    return this.known;
+  }
+
+  async checkPost(publish: boolean) {
     const post = this.needPost();
     if (!post) return;
-    const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
-    const missing = ["Title", "Description"].filter(k => !String(fm[k] ?? "").trim());
-    if (missing.length) return new Notice(`Fill ${missing.join(" and ")} first.`);
-    if (this.photosIn(post).length && !fm.CoverPhoto) new Notice("No cover photo: the lists and share card will use the first photo. Choose one with \"Choose the cover photo\".", 8000);
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    const text = view?.file === post.file ? view.editor.getValue() : await this.app.vault.read(post.file);
+    const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
+    let fm: Record<string, unknown> = {};
+    try { fm = m ? parseYaml(m[1]) ?? {} : {}; } catch { return new Notice("The front matter (between the --- lines) has a mistake in it."); }
+    const body = m ? text.slice(m[0].length) : text;
+    const issues = check(fm, body, this.photosIn(post).map(f => f.name), await this.knownShortcodes(), ["tech", "life"].includes(post.section));
+    new CheckModal(this, post, issues, publish, !!fm.Draft).open();
+  }
+
+  async publishNow(post: Post) {
     await this.app.fileManager.processFrontMatter(post.file, f => { delete f.Draft; });
     new Notice("Draft removed. Commit and push to put it on the site.");
+  }
+
+  // ------------------------------------------------------------------ editing what's there
+  /** The shortcode at an offset in the open note, with its text range. */
+  private shortcodeAt(editor: Editor, offset: number): Shortcode | null {
+    const all = findAll(editor.getValue());
+    return all.find(s => offset >= s.from && offset <= s.to) ?? null;
+  }
+
+  editAtCursor(editor: Editor) {
+    const s = this.shortcodeAt(editor, editor.posToOffset(editor.getCursor()));
+    if (!s) return new Notice("Put the cursor inside a photo, moment or divider first.");
+    this.edit(editor, s);
+  }
+
+  /** From the ✎ button in the editor. */
+  editAt(view: EditorView, at: number) {
+    const md = this.app.workspace.getLeavesOfType("markdown").map(l => l.view as MarkdownView)
+      .find(v => (v.editor as unknown as { cm?: EditorView }).cm === view);
+    if (!md) return;
+    const s = this.shortcodeAt(md.editor, at);
+    if (s) this.edit(md.editor, s);
+  }
+
+  edit(editor: Editor, s: Shortcode) {
+    const post = this.needPost();
+    if (!post) return;
+    const range = { from: s.from, to: s.to };
+    if (s.name === "divider") return new DividerModal(this.app, editor, range).open();
+    if (s.name === "moment") return new MomentModal(this, editor, post, s.args, range).open();
+    const layout = LAYOUTS.find(l => l.id === s.name);
+    if (!layout) return new Notice(`A ${s.name} block is plain text: change it right in the note.`);
+    const url = (name: string) => this.photoUrl(post.file, name) ?? "";
+    const picks: Pick[] = s.name === "photo" || s.name === "wide"
+      ? [{ name: get(s.args, "src", 0) ?? "", alt: get(s.args, "alt", 1) ?? "", note: "", thumb: "" }]
+      : s.name === "story"
+        ? storySteps(s.content).map(st => ({ name: st.file, alt: st.alt, note: st.text.trim(), thumb: "" }))
+        : photoLines(s.content).map(l => ({ name: l.file, alt: l.alt, note: l.note, thumb: "" }));
+    for (const p of picks) p.thumb = url(p.name);
+    new PhotoModal(this, editor, post, picks, { layout: s.name, args: s.args, range }).open();
+  }
+
+  /** From the name suggestion: photos for one layout, from the phone or the folder. */
+  photosFor(editor: Editor, layout: string) {
+    const post = this.needPost();
+    if (!post) return;
+    const files = this.photosIn(post);
+    const fromPhone = async () => {
+      const picks = await this.importFromPhone(post);
+      if (picks.length) new PhotoModal(this, editor, post, picks, { layout }).open();
+    };
+    if (!files.length) return void fromPhone();
+    new ChoiceModal(this.app, "Which photos?", [
+      ["From the phone", fromPhone],
+      ["From the post's folder", () => new PhotoChooser(this, files, layout !== "photo" && layout !== "wide", chosen =>
+        new PhotoModal(this, editor, post, chosen.map(f => ({ name: f.name, thumb: this.app.vault.getResourcePath(f), alt: "", note: "" })), { layout }).open()).open()],
+    ]).open();
   }
 
   push() {
@@ -237,14 +335,26 @@ export default class SitePlugin extends Plugin {
 
 interface Action { id: string; name: string; icon: string; editor?: boolean; run: (e: Editor) => unknown }
 
-/** Puts text at the cursor on its own lines; "|" in the text marks where the cursor goes after. */
-function insert(editor: Editor, text: string) {
+interface Range { from: number; to: number }
+
+/**
+ * Puts text at the cursor on its own lines; CURSOR in the text marks where the cursor goes after.
+ * With a range, replaces what is there instead (changing a shortcode that's already in the post).
+ */
+function insert(editor: Editor, text: string, range?: Range) {
+  if (range) {
+    const clean = text.replace(CURSOR, "");
+    editor.replaceRange(clean, editor.offsetToPos(range.from), editor.offsetToPos(range.to));
+    editor.setCursor(editor.offsetToPos(range.from + clean.length));
+    editor.focus();
+    return;
+  }
   const cur = editor.getCursor();
   const line = editor.getLine(cur.line);
   const before = cur.ch > 0 || line.trim() ? (cur.ch > 0 ? "\n\n" : "") : "";
   const after = line.slice(cur.ch).trim() ? "\n\n" : "\n";
-  const mark = text.indexOf("|");
-  const clean = mark >= 0 ? text.slice(0, mark) + text.slice(mark + 1) : text;
+  const mark = text.indexOf(CURSOR);
+  const clean = mark >= 0 ? text.slice(0, mark) + text.slice(mark + CURSOR.length) : text;
   const full = before + clean + after;
   editor.replaceRange(full, cur);
   const target = before.length + (mark >= 0 ? mark : clean.length + after.length);
@@ -265,12 +375,12 @@ class ActionModal extends FuzzySuggestModal<Action> {
 }
 
 class DividerModal extends FuzzySuggestModal<[string, string]> {
-  constructor(app: App, private editor: Editor) { super(app); this.setPlaceholder("Which line?"); }
+  constructor(app: App, private editor: Editor, private range?: Range) { super(app); this.setPlaceholder("Which line?"); }
   getItems() { return DIVIDERS; }
   getItemText([id, look]: [string, string]) { return `${id}: ${look}`; }
   onChooseItem([id]: [string, string]) {
-    if (id === "label") new TextModal(this.app, "Words in the middle of the line", "পরের দিন", t => insert(this.editor, `<?! divider label ${q(t)} /?>`)).open();
-    else insert(this.editor, id === "stars" ? "<?! divider /?>" : `<?! divider ${id} /?>`);
+    if (id === "label") new TextModal(this.app, "Words in the middle of the line", "পরের দিন", t => insert(this.editor, `<?! divider label ${q(t)} /?>`, this.range)).open();
+    else insert(this.editor, id === "stars" ? "<?! divider /?>" : `<?! divider ${id} /?>`, this.range);
   }
 }
 
@@ -347,19 +457,33 @@ class PhotoModal extends Modal {
   private cover: boolean;
   private options!: HTMLElement;
 
-  constructor(private plugin: SitePlugin, private editor: Editor, private post: Post, private picks: Pick[]) {
+  constructor(private plugin: SitePlugin, private editor: Editor, private post: Post, private picks: Pick[],
+    private opts: { layout?: string; args?: Arg[]; range?: Range } = {}) {
     super(plugin.app);
     const n = picks.length;
-    this.layout = n === 1 ? "photo" : n === 2 ? "pair" : "grid";
+    this.layout = opts.layout ?? (n === 1 ? "photo" : n === 2 ? "pair" : "grid");
     const fm = plugin.app.metadataCache.getFileCache(post.file)?.frontmatter;
-    this.cover = !fm?.CoverPhoto;
+    this.cover = !fm?.CoverPhoto && !opts.range;
     this.place = String(fm?.Place ?? "");
+    if (opts.args) {
+      // Changing one that's in the post: start from what it says now.
+      const a = opts.args, single = this.layout === "photo" || this.layout === "wide";
+      this.frame = get(a, "frame") ?? "";
+      const mood = FRAMES.find(f => f.mood && f.mood === this.frame);
+      if (mood) this.frame = mood.id;
+      this.caption = get(a, "caption", single ? 2 : 0) ?? "";
+      this.size = get(a, "size")?.[0] ?? "";
+      this.side = get(a, "side") ?? "";
+      this.place = get(a, "place") ?? "";
+      this.date = get(a, "date") ?? "";
+      this.label = get(a, "label") ?? "";
+    }
     const taken = picks.find(p => p.taken)?.taken;
     if (taken) this.date = day(taken, post.lang);
   }
 
   onOpen() {
-    this.setTitle(`${this.picks.length} photo${this.picks.length > 1 ? "s" : ""}`);
+    this.setTitle(`${this.opts.range ? "Change: " : ""}${this.picks.length} photo${this.picks.length > 1 ? "s" : ""}`);
     this.modalEl.addClass("hs-modal");
     const { contentEl } = this;
 
@@ -373,8 +497,10 @@ class PhotoModal extends Modal {
         name.oninput = () => (p.name = name.value);
       } else fields.createDiv({ cls: "hs-pick-name", text: p.name });
       const alt = fields.createEl("textarea", { attr: { rows: "2", placeholder: "What's in it, for someone who can't see it (alt)" } });
+      alt.value = p.alt;
       alt.oninput = () => (p.alt = alt.value);
-      const note = fields.createEl("input", { type: "text", cls: "hs-note", attr: { placeholder: "" } });
+      const note = fields.createEl("textarea", { cls: "hs-note", attr: { rows: "1", placeholder: "" } });
+      note.value = p.note;
       note.oninput = () => (p.note = note.value);
       row.dataset.i = String(i);
     });
@@ -386,7 +512,7 @@ class PhotoModal extends Modal {
     this.options = contentEl.createDiv();
     this.draw();
 
-    new Setting(contentEl).addButton(b => b.setButtonText("Add to the post").setCta().onClick(() => this.finish()));
+    new Setting(contentEl).addButton(b => b.setButtonText(this.opts.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
   }
 
   private draw() {
@@ -400,7 +526,7 @@ class PhotoModal extends Modal {
 
     // What the extra line under each photo means for this layout.
     const notePh = this.layout === "scatter" ? "handwritten note under the print" : this.layout === "story" ? "the text beside this photo" : "";
-    this.contentEl.querySelectorAll<HTMLInputElement>(".hs-note").forEach(i => { i.placeholder = notePh; i.toggle(!!notePh); });
+    this.contentEl.querySelectorAll<HTMLTextAreaElement>(".hs-note").forEach(i => { i.placeholder = notePh; i.rows = this.layout === "story" ? 3 : 1; i.toggle(!!notePh); });
 
     if (layout.frames.length > 1) {
       new Setting(el).setName("Frame").setDesc("How the photo is dressed. A mood name works too.").addDropdown(d => {
@@ -427,7 +553,7 @@ class PhotoModal extends Modal {
     if (wants.has("date")) new Setting(el).setName("Date").addText(t => t.setValue(this.date).onChange(v => (this.date = v)));
     if (wants.has("label")) new Setting(el).setName("Label").addText(t => t.setValue(this.label).onChange(v => (this.label = v)));
 
-    new Setting(el).setName("Make the first photo the cover").setDesc("Shown in the lists, the share card and Google; not on the page.")
+    if (!this.opts.range) new Setting(el).setName("Make the first photo the cover").setDesc("Shown in the lists, the share card and Google; not on the page.")
       .addToggle(t => t.setValue(this.cover).onChange(v => (this.cover = v)));
   }
 
@@ -445,7 +571,7 @@ class PhotoModal extends Modal {
     } catch (e) {
       return new Notice(`Couldn't save the photos: ${(e as Error).message}`);
     }
-    insert(this.editor, this.code());
+    insert(this.editor, this.code(), this.opts.range);
     if (this.cover) await this.plugin.setCover(this.post, this.picks[0].name);
   }
 
@@ -485,16 +611,26 @@ class MomentModal extends Modal {
   private alt = "";
   private look = "";
 
-  constructor(private plugin: SitePlugin, private editor: Editor, private post: Post) {
+  constructor(private plugin: SitePlugin, private editor: Editor, private post: Post, args?: Arg[], private range?: Range) {
     super(plugin.app);
     const now = new Date();
     this.date = day(now, post.lang);
     this.time = time(now, post.lang);
     this.place = String(plugin.app.metadataCache.getFileCache(post.file)?.frontmatter?.Place ?? "");
+    if (args) {
+      this.title = get(args, "title", 0) ?? "";
+      this.date = get(args, "date", 1) ?? "";
+      this.time = get(args, "time", 2) ?? "";
+      this.place = get(args, "place", 3) ?? "";
+      const file = get(args, "photo", 4);
+      if (file) this.photo = { name: file, thumb: plugin.photoUrl(post.file, file) ?? "", alt: "", note: "" };
+      this.alt = get(args, "alt", 5) ?? "";
+      this.look = get(args, "look", 6) ?? "";
+    }
   }
 
   onOpen() {
-    this.setTitle("A moment");
+    this.setTitle(this.range ? "Change the moment" : "A moment");
     this.modalEl.addClass("hs-modal");
     this.draw();
   }
@@ -539,7 +675,7 @@ class MomentModal extends Modal {
       const src = this.plugin.shot(`moment-${this.look || "polaroid"}`);
       if (src) el.createEl("img", { cls: "hs-preview", attr: { src, alt: "" } });
     }
-    new Setting(el).addButton(b => b.setButtonText("Add to the post").setCta().onClick(() => this.finish()));
+    new Setting(el).addButton(b => b.setButtonText(this.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
   }
 
   private async finish() {
@@ -548,7 +684,70 @@ class MomentModal extends Modal {
     this.close();
     if (this.photo?.data) await this.plugin.save(this.post, [this.photo]);
     const photo = this.photo ? attr("photo", this.photo.name) + attr("alt", this.alt) + attr("look", this.look) : "";
-    insert(this.editor, `<?! moment ${q(this.title.trim())}${attr("date", this.date)}${attr("time", this.time)}${attr("place", this.place)}${photo} /?>\n\n|`);
+    insert(this.editor, `<?! moment ${q(this.title.trim())}${attr("date", this.date)}${attr("time", this.time)}${attr("place", this.place)}${photo} /?>` + (this.range ? "" : "\n\n" + CURSOR), this.range);
+  }
+
+  onClose() { this.contentEl.empty(); }
+}
+
+/** A question with a few buttons. */
+class ChoiceModal extends Modal {
+  constructor(app: App, private title: string, private choices: [string, () => unknown][]) { super(app); }
+  onOpen() {
+    this.setTitle(this.title);
+    const s = new Setting(this.contentEl);
+    for (const [label, run] of this.choices) s.addButton(b => b.setButtonText(label).onClick(() => { this.close(); run(); }));
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
+/** The checklist before publishing. */
+class CheckModal extends Modal {
+  constructor(private plugin: SitePlugin, private post: Post, private issues: Issue[], private publish: boolean, private draft: boolean) { super(plugin.app); }
+
+  onOpen() {
+    const errors = this.issues.filter(i => i.level === "error");
+    this.setTitle(errors.length ? `${errors.length} thing${errors.length > 1 ? "s" : ""} to fix` : this.issues.length ? "Nearly there" : "All good");
+    this.modalEl.addClass("hs-modal");
+    this.draw();
+  }
+
+  private draw() {
+    const el = this.contentEl;
+    el.empty();
+    if (!this.issues.length) el.createDiv({ cls: "hs-ok", text: "No problems found: the alt text, photos, frames and front matter all check out." });
+    if (this.issues.some(i => i.level === "error")) el.createDiv({ cls: "hs-hint", text: "The red ones would stop the site's build." });
+    const list = el.createEl("ul", { cls: "hs-issues" });
+    for (const issue of this.issues) {
+      const li = list.createEl("li", { cls: `hs-issue is-${issue.level}` });
+      li.createSpan({ text: issue.text });
+      if (issue.unused) {
+        const thumb = this.plugin.photoUrl(this.post.file, issue.unused);
+        if (thumb) li.prepend(createEl("img", { attr: { src: thumb, alt: "" } }));
+        li.createEl("button", { text: "Delete" }).onclick = async () => {
+          const f = this.app.vault.getAbstractFileByPath(`${this.plugin.photoFolder(this.post)}/${issue.unused}`);
+          if (f) await this.app.fileManager.trashFile(f);
+          this.issues = this.issues.filter(i => i !== issue);
+          this.draw();
+        };
+      }
+      if (issue.cover) li.createEl("button", { text: "Choose" }).onclick = () => { this.close(); this.plugin.chooseCover(); };
+    }
+    const actions = new Setting(el);
+    const errors = this.issues.some(i => i.level === "error");
+    if (this.publish && this.draft) {
+      actions.addButton(b => {
+        b.setButtonText(errors ? "Fix these first" : this.issues.length ? "Publish anyway" : "Publish").onClick(async () => {
+          if (errors) return;
+          this.close();
+          await this.plugin.publishNow(this.post);
+        });
+        if (errors) b.setDisabled(true); else b.setCta();
+      });
+    } else if (this.publish) {
+      el.createDiv({ cls: "hs-hint", text: "This post isn't a draft: it's already published." });
+    }
+    actions.addButton(b => b.setButtonText("Close").onClick(() => this.close()));
   }
 
   onClose() { this.contentEl.empty(); }

@@ -1,0 +1,57 @@
+// The preview page: a shell with the site's CSS and icons, loaded once, and the post inside it,
+// swapped on every change (so the fonts and CSS aren't parsed again and the scroll stays put).
+import { esc, Renderer, RenderInput } from "./render";
+
+export interface PostInput extends RenderInput {
+  title: string;
+  description: string;
+  published: Date | null;
+  section: string;
+  draft: boolean;
+}
+
+const EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const BN = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+
+// Things only the preview needs: a missing photo, a block the preview can't draw, no page chrome.
+const EXTRA = `
+.hs-missing{border:2px dashed #c0392b;color:#c0392b;padding:18px;border-radius:8px;font:500 14px/1.4 system-ui;margin:1.4em 0;background:rgb(192 57 43/.06)}
+.hs-other{border:1px dashed var(--rule-2,#bbb);padding:12px 14px;border-radius:8px;font:13px/1.4 var(--mono,monospace);color:var(--ink-3,#777);margin:1.4em 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hs-other b{color:var(--margin,#a33)}
+main{padding-top:28px}
+`;
+
+/** The page with no post in it yet. */
+export function shell(css: string, icons: string): string {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>${css}${EXTRA}</style></head><body>${icons}<main id="main"></main>
+<script>
+// Links (and the photos, which link to themselves) stay put: this is a preview.
+document.addEventListener("click", e => { if (e.target.closest("a")) e.preventDefault(); });
+</script></body></html>`;
+}
+
+/** The article for one post. */
+export function article(p: PostInput): string {
+  const r = new Renderer(p);
+  let body: string;
+  try { body = r.body(); } catch (e) { body = `<div class="hs-missing">${esc(String(e))}</div>`; }
+  const d = p.published;
+  const date = d && !isNaN(+d) ? (p.lang === "bn" ? `${r.digits(d.getDate())} ${BN[d.getMonth()]} ${r.digits(d.getFullYear())}` : `${d.getDate()} ${EN[d.getMonth()]} ${d.getFullYear()}`) : "";
+  const moments = body.includes(`class="leg `);
+  return `<article class="sheet post post--${esc(p.section)}${moments ? " post--moments" : ""}" lang="${p.lang}">
+<aside class="sheet-margin"></aside>
+<div class="sheet-main"><header class="post-head">
+<p class="kicker"><span class="cat cat--${esc(p.section)}">${esc(r.T("sec." + p.section))}</span>${p.draft ? ` <span class="pill pill--draft">${esc(r.T("post.draft"))}</span>` : ""}</p>
+<h1>${esc(p.title)}</h1>
+${date ? `<p class="post-date"><time>${date}</time></p>` : ""}
+${p.description ? `<p class="post-desc">${esc(p.description)}</p>` : ""}
+</header>
+<div class="prose">${body}</div></div></article>`;
+}
+
+/** The labels the stylesheets draw (Lang.StyleText): "css.*" strings as --t-* properties. */
+export function styleText(strings: Record<string, string>): string {
+  const css = (s: string) => '"' + [...s].map(c => (c === "\\" ? "\\\\" : c === '"' ? '\\"' : c === "<" ? "\\3c " : c === "\n" ? "\\a " : c)).join("") + '"';
+  return ":root{" + Object.entries(strings).filter(([k]) => k.startsWith("css.")).map(([k, v]) => `--t-${k.slice(4)}:${css(String(v))}`).join(";") + "}";
+}

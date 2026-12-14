@@ -98,37 +98,40 @@ export const DIVIDERS: [string, string][] = [
   ["fade", "A thin line fading at both ends"],
 ];
 
+/** Where the cursor goes in a template. Not "|": photo lines and tables use that. */
+export const CURSOR = "‸";
+
 export interface BlockTemplate {
   id: string;
   name: string;
-  /** "|" marks where the cursor goes. */
+  /** "‸" marks where the cursor goes. */
   text: string;
 }
 
 export const BLOCKS: BlockTemplate[] = [
-  { id: "tldr", name: "tldr: the point first", text: "<?! tldr ?>\n- |\n<?!/ tldr ?>" },
-  { id: "quote", name: "quote: a big pull quote", text: "<?! quote by=\"\" ?>\n|\n<?!/ quote ?>" },
-  { id: "steps", name: "steps: numbered steps", text: "<?! steps ?>\n@ |\n\n@ \n<?!/ steps ?>" },
-  { id: "timeline", name: "timeline: when | what", text: "<?! timeline ?>\n@ | \n<?!/ timeline ?>" },
-  { id: "proscons", name: "proscons: pros and cons", text: "<?! proscons ?>\n@ pros\n- |\n\n@ cons\n- \n<?!/ proscons ?>" },
-  { id: "stats", name: "stats: big numbers", text: "<?! stats ?>\n| | label | note\n<?!/ stats ?>" },
-  { id: "receipt", name: "receipt: a till receipt", text: "<?! receipt title=\"\" date=\"\" ?>\n|: \nTotal: \n<?!/ receipt ?>" },
-  { id: "glossary", name: "glossary: Term: meaning", text: "<?! glossary ?>\n|: \n<?!/ glossary ?>" },
-  { id: "flashcard", name: "flashcard: question and answer", text: "<?! flashcard q=\"|\" ?>\n\n<?!/ flashcard ?>" },
-  { id: "messages", name: "messages: a chat thread", text: "<?! messages title=\"\" ?>\n@ me 10:42\n|\n\n@ Friend 10:43\n\n<?!/ messages ?>" },
-  { id: "ticket", name: "ticket: bug or postmortem", text: "<?! ticket ?>\n@ symptom\n|\n\n@ cause\n\n@ fix\n\n@ lesson\n\n<?!/ ticket ?>" },
-  { id: "keys", name: "keys: keyboard keys", text: "<?! keys |Ctrl+K /?>" },
-  { id: "map", name: "map: a place on a map", text: "<?! map q=\"|\" /?>" },
-  { id: "yt", name: "yt: YouTube video", text: "<?! yt | title=\"\" /?>" },
-  { id: "spotify", name: "spotify: a track or playlist", text: "<?! spotify | /?>" },
-  { id: "linkcard", name: "linkcard: link preview", text: "<?! linkcard | title=\"\" site=\"\" ?>\n\n<?!/ linkcard ?>" },
-  { id: "terminal", name: "terminal: commands and output", text: "<?! terminal title=\"\" ?>\n$ |\n<?!/ terminal ?>" },
-  { id: "browser", name: "browser: a browser window", text: "<?! browser url=\"|\" ?>\n\n<?!/ browser ?>" },
-  { id: "tests", name: "tests: a test run", text: "<?! tests title=\"\" ?>\n+ |\n<?!/ tests ?>" },
-  { id: "tree", name: "tree: a folder tree", text: "<?! tree title=\"|\" ?>\nsrc/\n  Program.cs\n<?!/ tree ?>" },
-  { id: "commit", name: "commit: a commit", text: "<?! commit ?>\n|\n<?!/ commit ?>" },
-  { id: "error", name: "error: an error and its fix", text: "<?! error ?>\n|\n\n@ the fix\n\n<?!/ error ?>" },
-  { id: "chat", name: "chat: talking to a model", text: "<?! chat ?>\n@ me\n|\n\n@ Claude\n\n<?!/ chat ?>" },
+  { id: "tldr", name: "tldr: the point first", text: "<?! tldr ?>\n- ‸\n<?!/ tldr ?>" },
+  { id: "quote", name: "quote: a big pull quote", text: "<?! quote by=\"\" ?>\n‸\n<?!/ quote ?>" },
+  { id: "steps", name: "steps: numbered steps", text: "<?! steps ?>\n@ ‸\n\n@ \n<?!/ steps ?>" },
+  { id: "timeline", name: "timeline: when | what", text: "<?! timeline ?>\n@ ‸ | \n<?!/ timeline ?>" },
+  { id: "proscons", name: "proscons: pros and cons", text: "<?! proscons ?>\n@ pros\n- ‸\n\n@ cons\n- \n<?!/ proscons ?>" },
+  { id: "stats", name: "stats: big numbers", text: "<?! stats ?>\n‸ | label | note\n<?!/ stats ?>" },
+  { id: "receipt", name: "receipt: a till receipt", text: "<?! receipt title=\"\" date=\"\" ?>\n‸: \nTotal: \n<?!/ receipt ?>" },
+  { id: "glossary", name: "glossary: Term: meaning", text: "<?! glossary ?>\n‸: \n<?!/ glossary ?>" },
+  { id: "flashcard", name: "flashcard: question and answer", text: "<?! flashcard q=\"‸\" ?>\n\n<?!/ flashcard ?>" },
+  { id: "messages", name: "messages: a chat thread", text: "<?! messages title=\"\" ?>\n@ me 10:42\n‸\n\n@ Friend 10:43\n\n<?!/ messages ?>" },
+  { id: "ticket", name: "ticket: bug or postmortem", text: "<?! ticket ?>\n@ symptom\n‸\n\n@ cause\n\n@ fix\n\n@ lesson\n\n<?!/ ticket ?>" },
+  { id: "keys", name: "keys: keyboard keys", text: "<?! keys ‸Ctrl+K /?>" },
+  { id: "map", name: "map: a place on a map", text: "<?! map q=\"‸\" /?>" },
+  { id: "yt", name: "yt: YouTube video", text: "<?! yt ‸ title=\"\" /?>" },
+  { id: "spotify", name: "spotify: a track or playlist", text: "<?! spotify ‸ /?>" },
+  { id: "linkcard", name: "linkcard: link preview", text: "<?! linkcard ‸ title=\"\" site=\"\" ?>\n\n<?!/ linkcard ?>" },
+  { id: "terminal", name: "terminal: commands and output", text: "<?! terminal title=\"\" ?>\n$ ‸\n<?!/ terminal ?>" },
+  { id: "browser", name: "browser: a browser window", text: "<?! browser url=\"‸\" ?>\n\n<?!/ browser ?>" },
+  { id: "tests", name: "tests: a test run", text: "<?! tests title=\"\" ?>\n+ ‸\n<?!/ tests ?>" },
+  { id: "tree", name: "tree: a folder tree", text: "<?! tree title=\"‸\" ?>\nsrc/\n  Program.cs\n<?!/ tree ?>" },
+  { id: "commit", name: "commit: a commit", text: "<?! commit ?>\n‸\n<?!/ commit ?>" },
+  { id: "error", name: "error: an error and its fix", text: "<?! error ?>\n‸\n\n@ the fix\n\n<?!/ error ?>" },
+  { id: "chat", name: "chat: talking to a model", text: "<?! chat ?>\n@ me\n‸\n\n@ Claude\n\n<?!/ chat ?>" },
 ];
 
 export const SHORTCODE_NAMES = ["photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story",
