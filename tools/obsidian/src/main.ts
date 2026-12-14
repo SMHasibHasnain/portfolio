@@ -12,7 +12,7 @@ import { shortcodeHighlighter } from "./editor";
 import { photosNamed, PREVIEW, PreviewView } from "./preview";
 import { DASHBOARD, DashboardView } from "./dashboard";
 import { DeployWatch, repoFromGit, runGit } from "./sync";
-import { publishWithGithub, pullPostFromGithub } from "./github";
+import { publishWithGithub, pullFromGithub, pullPostFromGithub } from "./github";
 import { Card, sharePage } from "./sharecard";
 import { KINDS, template } from "./templates";
 import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
@@ -157,6 +157,7 @@ export default class SitePlugin extends Plugin {
       { id: "library", group: "Site", name: "All photos", icon: "images", run: () => LibraryView.open(this) },
       { id: "push", group: "Git", name: "Commit and push", icon: "upload-cloud", run: () => this.push() },
       { id: "pull", group: "Git", name: "Pull the latest", icon: "download-cloud", run: () => runGit(this.app, "pull") },
+      { id: "github-pull-all", group: "Git", name: "Pull from GitHub (posts, photos, plugin)", icon: "github", run: () => this.pullGithubAll() },
       { id: "github-pull", group: "Git", name: "Pull this post from GitHub", icon: "download", editor: true, run: () => this.pullGithub() },
       { id: "deploy", group: "Git", name: "Check the deploy on GitHub", icon: "activity", run: () => this.deploy?.watch(0) },
     ];
@@ -658,6 +659,22 @@ export default class SitePlugin extends Plugin {
       token: this.settings.githubToken,
       postPath: this.repoPath(post.file.path),
       apply: async text => { await this.app.vault.modify(post.file, text); },
+    });
+  }
+
+  /**
+   * Pull posts, photos, data and the plugin itself from GitHub through the API,
+   * so the phone needs no GitSync. Local-only files are kept unless the confirm
+   * modal's delete switch is turned on.
+   */
+  async pullGithubAll() {
+    await pullFromGithub({
+      app: this.app,
+      repo: await this.repo(),
+      token: this.settings.githubToken,
+      siteRoot: this.settings.siteRoot,
+      openPaths: this.views().filter(v => v.file).map(v => this.repoPath(v.file!.path)),
+      flush: async () => { for (const v of this.views()) if (v.file) await v.save(); },
     });
   }
 

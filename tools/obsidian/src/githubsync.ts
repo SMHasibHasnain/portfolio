@@ -50,6 +50,63 @@ export function planPublish(local: LocalFile[], remote: RemoteEntry[], photoDir:
   return plan;
 }
 
+/**
+ * What "Pull from GitHub" may touch: everything needed to write on the phone —
+ * posts and site text (input/), photos, the data files, and the plugin itself
+ * so updates arrive too. Site code, tools/ and build output stay out: the
+ * phone never needs them, and not touching them can't break anything.
+ */
+export const PULL_DIRS = ["input", "photos", "data"];
+export const PULL_PLUGIN_FILES = [
+  ".obsidian/plugins/hasib-site/main.js",
+  ".obsidian/plugins/hasib-site/styles.css",
+  ".obsidian/plugins/hasib-site/manifest.json",
+];
+
+/** Is this repo path inside the pull scope? */
+export function inPullScope(path: string): boolean {
+  return PULL_PLUGIN_FILES.includes(path) || PULL_DIRS.some(d => path.startsWith(d + "/"));
+}
+
+export interface PullFile {
+  path: string;
+  /** The blob SHA on GitHub, to download by. */
+  sha: string;
+  kind: "new" | "changed";
+}
+
+export interface PullPlan {
+  /** Files to download: new here, or different from the copy here. */
+  download: PullFile[];
+  /**
+   * Files in scope here that GitHub doesn't have. These may be deletions made
+   * on another device — or a brand-new draft that was never pushed. The UI
+   * must ask before deleting; never delete these silently.
+   */
+  remove: string[];
+  /** Files already identical on both sides. */
+  unchanged: string[];
+}
+
+/** What a pull has to do, within the pull scope only (both sides filtered). */
+export function planPull(local: LocalFile[], remote: RemoteEntry[]): PullPlan {
+  const remoteBlobs = new Map(
+    remote.filter(e => e.type === "blob" && inPullScope(e.path)).map(e => [e.path, e.sha]));
+  const localBlobs = new Map(
+    local.filter(f => inPullScope(f.path)).map(f => [f.path, f.sha]));
+  const plan: PullPlan = { download: [], remove: [], unchanged: [] };
+  for (const [path, sha] of [...remoteBlobs].sort(([a], [b]) => a.localeCompare(b))) {
+    const here = localBlobs.get(path);
+    if (here === sha) plan.unchanged.push(path);
+    else plan.download.push({ path, sha, kind: here === undefined ? "new" : "changed" });
+  }
+  for (const path of localBlobs.keys()) {
+    if (!remoteBlobs.has(path)) plan.remove.push(path);
+  }
+  plan.remove.sort();
+  return plan;
+}
+
 /** The bytes git hashes for a blob: "blob <length>\0" then the file itself. */
 export function blobBytes(data: ArrayBuffer): Uint8Array {
   const head = new TextEncoder().encode(`blob ${data.byteLength}\0`);

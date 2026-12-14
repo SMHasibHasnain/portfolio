@@ -5433,6 +5433,34 @@ function planPublish(local, remote, photoDir) {
   plan.remove.sort();
   return plan;
 }
+var PULL_DIRS = ["input", "photos", "data"];
+var PULL_PLUGIN_FILES = [
+  ".obsidian/plugins/hasib-site/main.js",
+  ".obsidian/plugins/hasib-site/styles.css",
+  ".obsidian/plugins/hasib-site/manifest.json"
+];
+function inPullScope(path) {
+  return PULL_PLUGIN_FILES.includes(path) || PULL_DIRS.some((d) => path.startsWith(d + "/"));
+}
+function planPull(local, remote) {
+  const remoteBlobs = new Map(
+    remote.filter((e) => e.type === "blob" && inPullScope(e.path)).map((e) => [e.path, e.sha])
+  );
+  const localBlobs = new Map(
+    local.filter((f) => inPullScope(f.path)).map((f) => [f.path, f.sha])
+  );
+  const plan = { download: [], remove: [], unchanged: [] };
+  for (const [path, sha] of [...remoteBlobs].sort(([a], [b]) => a.localeCompare(b))) {
+    const here = localBlobs.get(path);
+    if (here === sha) plan.unchanged.push(path);
+    else plan.download.push({ path, sha, kind: here === void 0 ? "new" : "changed" });
+  }
+  for (const path of localBlobs.keys()) {
+    if (!remoteBlobs.has(path)) plan.remove.push(path);
+  }
+  plan.remove.sort();
+  return plan;
+}
 function blobBytes(data) {
   const head = new TextEncoder().encode(`blob ${data.byteLength}\0`);
   const out = new Uint8Array(head.length + data.byteLength);
@@ -5479,7 +5507,7 @@ async function api(token, method, path, body) {
   const said = res.json?.message ?? "";
   if (res.status === 401) throw new GithubError(401, "GitHub rejected the token. Make a new fine-grained token and put it in Settings \u2192 hasib site \u2192 GitHub token.");
   if (res.status === 403 && /rate limit/i.test(said)) throw new GithubError(403, "GitHub's rate limit is used up for now. Try again in a while.");
-  if (res.status === 403) throw new GithubError(403, "The token can't write to this repo. It needs Contents: read and write on this repository (Settings \u2192 hasib site \u2192 GitHub token).");
+  if (res.status === 403) throw new GithubError(403, "The token can't use this repo's contents. It needs Contents: read (and write, for publishing) on this repository (Settings \u2192 hasib site \u2192 GitHub token).");
   if (res.status === 404) throw new GithubError(404, "GitHub can't see the repo with this token. Check the repo name in the settings, and that the token is allowed this repository.");
   throw new GithubError(res.status, `GitHub said ${res.status}${said ? `: ${said}` : ""}.`);
 }
@@ -5666,6 +5694,176 @@ var ConfirmPullModal = class extends import_obsidian7.Modal {
       await this.apply();
     }));
     actions.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()));
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+async function localPullFiles(o) {
+  const adapter = o.app.vault.adapter;
+  const vaultPath = (repoPath) => (0, import_obsidian7.normalizePath)(o.siteRoot ? `${o.siteRoot}/${repoPath}` : repoPath);
+  const found = [];
+  const walk = async (dir) => {
+    if (!await adapter.exists(vaultPath(dir))) return;
+    const { files, folders } = await adapter.list(vaultPath(dir));
+    for (const f of files) {
+      const repoPath = o.siteRoot && f.startsWith(o.siteRoot + "/") ? f.slice(o.siteRoot.length + 1) : f;
+      if (inPullScope(repoPath)) found.push(repoPath);
+    }
+    for (const folder of folders) {
+      const repoPath = o.siteRoot && folder.startsWith(o.siteRoot + "/") ? folder.slice(o.siteRoot.length + 1) : folder;
+      await walk(repoPath);
+    }
+  };
+  for (const dir of PULL_DIRS) await walk(dir);
+  for (const f of PULL_PLUGIN_FILES) {
+    if (await adapter.exists(vaultPath(f))) found.push(f);
+  }
+  const out = [];
+  for (const path of [...new Set(found)].sort()) {
+    out.push({ path, sha: await blobSha(await adapter.readBinary(vaultPath(path))) });
+  }
+  return out;
+}
+async function pullFromGithub(o) {
+  const repo = o.repo && parseRepo(o.repo) ? o.repo.trim().replace(/\.git$/, "") : null;
+  if (!repo) return void new import_obsidian7.Notice("Set the GitHub repo (owner/name) in Settings \u2192 hasib site first.");
+  if (!o.token) return void new import_obsidian7.Notice("Pulling from GitHub needs a token in Settings \u2192 hasib site \u2192 GitHub token (Contents: read is enough for pulling).", 1e4);
+  const notice = new import_obsidian7.Notice("Comparing with GitHub\u2026", 0);
+  try {
+    await o.flush();
+    const remote = await remoteState(repo, o.token);
+    const plan = planPull(await localPullFiles(o), remote.entries);
+    notice.hide();
+    if (!plan.download.length && !plan.remove.length) {
+      return void new import_obsidian7.Notice("Already up to date: posts, photos, data and the plugin match GitHub.");
+    }
+    new ConfirmPullAllModal(o, repo, remote.head, plan).open();
+  } catch (e) {
+    notice.hide();
+    new import_obsidian7.Notice(e.message, 1e4);
+  }
+}
+var LIST_CAP = 40;
+function fileList(el, title, paths, warn = false) {
+  if (!paths.length) return;
+  el.createDiv({ cls: "hs-hint", text: `${title} (${paths.length}):` });
+  const list4 = el.createEl("ul", { cls: "hs-issues" });
+  for (const path of paths.slice(0, LIST_CAP)) {
+    const li = list4.createEl("li", { cls: `hs-issue${warn ? " is-warn" : ""}` });
+    li.createSpan({ cls: "hs-file", text: path });
+  }
+  if (paths.length > LIST_CAP) {
+    el.createDiv({ cls: "hs-hint", text: `\u2026and ${paths.length - LIST_CAP} more.` });
+  }
+}
+var ConfirmPullAllModal = class extends import_obsidian7.Modal {
+  constructor(o, repo, head, plan) {
+    super(o.app);
+    this.o = o;
+    this.repo = repo;
+    this.head = head;
+    this.plan = plan;
+    this.busy = false;
+    this.deleteLocalOnly = false;
+  }
+  onOpen() {
+    this.modalEl.addClass("hs-modal");
+    const el = this.contentEl;
+    this.setTitle("Pull from GitHub");
+    el.createDiv({
+      cls: "hs-hint",
+      text: `From ${this.repo} (${BRANCH}): posts and site text (input/), photos, data, and the plugin itself. Site code and tools aren't touched.`
+    });
+    const fresh = this.plan.download.filter((f) => f.kind === "new").map((f) => f.path);
+    const changed = this.plan.download.filter((f) => f.kind === "changed").map((f) => f.path);
+    fileList(el, "New here", fresh);
+    fileList(el, "Changed on GitHub \u2014 the copy here is overwritten", changed, true);
+    const openChanged = changed.filter((p) => this.o.openPaths.includes(p));
+    if (openChanged.length) {
+      el.createDiv({
+        cls: "hs-hint is-warn",
+        text: `Open in the editor right now and will be overwritten: ${openChanged.join(", ")}. Unsaved typing in them was saved first, but it will still be replaced by GitHub's copy.`
+      });
+    }
+    if (this.plan.download.some((f) => PULL_PLUGIN_FILES.includes(f.path))) {
+      el.createDiv({
+        cls: "hs-hint",
+        text: "The plugin itself updates too. Turn hasib site off and on (or restart Obsidian) afterwards so the new version runs."
+      });
+    }
+    if (this.plan.remove.length) {
+      fileList(el, "Here, but not on GitHub \u2014 kept, unless you ask to delete", this.plan.remove, true);
+      el.createDiv({
+        cls: "hs-hint",
+        text: "One of these may be a new draft that was never pushed. Deleting can't be undone."
+      });
+      new import_obsidian7.Setting(el).setName("Also delete those files").setDesc("Off by default. On: this device matches GitHub exactly in the pulled folders.").addToggle((t) => t.setValue(false).onChange((v) => this.deleteLocalOnly = v));
+    }
+    if (this.plan.unchanged.length) {
+      el.createDiv({ cls: "hs-hint", text: `${this.plan.unchanged.length} file(s) already match GitHub.` });
+    }
+    const status = el.createDiv({ cls: "hs-hint" });
+    const actions = new import_obsidian7.Setting(el);
+    actions.addButton((b) => b.setButtonText("Pull").setCta().onClick(() => void this.pull(b, status)));
+    actions.addButton((b) => b.setButtonText("Cancel").onClick(() => {
+      if (!this.busy) this.close();
+    }));
+  }
+  async pull(button, status) {
+    if (this.busy) return;
+    this.busy = true;
+    button.setDisabled(true);
+    const adapter = this.o.app.vault.adapter;
+    const vaultPath = (repoPath) => (0, import_obsidian7.normalizePath)(this.o.siteRoot ? `${this.o.siteRoot}/${repoPath}` : repoPath);
+    let done = 0, deleted = 0;
+    try {
+      const ref = await api(
+        this.o.token,
+        "GET",
+        `/repos/${this.repo}/git/ref/heads/${BRANCH}`
+      );
+      if (ref.object.sha !== this.head) {
+        throw new GithubError(0, "GitHub's master moved since the comparison, so nothing was pulled. Run Pull from GitHub again to see the new list.");
+      }
+      for (const [i, f] of this.plan.download.entries()) {
+        status.setText(`Downloading ${f.path} (${i + 1} of ${this.plan.download.length})\u2026`);
+        const blob2 = await api(
+          this.o.token,
+          "GET",
+          `/repos/${this.repo}/git/blobs/${f.sha}`
+        );
+        if (blob2.encoding !== "base64") throw new GithubError(0, `GitHub sent ${f.path} in an unexpected form (${blob2.encoding}).`);
+        const target = vaultPath(f.path);
+        const parts2 = target.split("/").slice(0, -1);
+        for (let n = 1; n <= parts2.length; n++) {
+          const dir = parts2.slice(0, n).join("/");
+          if (!await adapter.exists(dir)) await adapter.mkdir(dir);
+        }
+        await adapter.writeBinary(target, (0, import_obsidian7.base64ToArrayBuffer)(blob2.content.replace(/\n/g, "")));
+        done++;
+      }
+      if (this.deleteLocalOnly) {
+        for (const path of this.plan.remove) {
+          status.setText(`Deleting ${path}\u2026`);
+          await adapter.remove(vaultPath(path));
+          deleted++;
+        }
+      }
+      this.close();
+      const pluginUpdated = this.plan.download.some((f) => PULL_PLUGIN_FILES.includes(f.path));
+      new import_obsidian7.Notice(
+        `Pulled ${done} file(s) from GitHub${deleted ? ` and deleted ${deleted}` : ""}.` + (pluginUpdated ? " The plugin updated: turn hasib site off and on to run the new version." : ""),
+        pluginUpdated ? 1e4 : 5e3
+      );
+    } catch (e) {
+      const partial = done || deleted ? ` ${done} file(s) were already pulled${deleted ? ` and ${deleted} deleted` : ""}; running Pull again will finish the rest.` : "";
+      status.setText(e.message + partial);
+      status.addClass("is-warn");
+      button.setButtonText("Try again");
+      button.setDisabled(false);
+      this.busy = false;
+    }
   }
   onClose() {
     this.contentEl.empty();
@@ -7225,6 +7423,7 @@ var SitePlugin = class extends import_obsidian14.Plugin {
       { id: "library", group: "Site", name: "All photos", icon: "images", run: () => LibraryView.open(this) },
       { id: "push", group: "Git", name: "Commit and push", icon: "upload-cloud", run: () => this.push() },
       { id: "pull", group: "Git", name: "Pull the latest", icon: "download-cloud", run: () => runGit(this.app, "pull") },
+      { id: "github-pull-all", group: "Git", name: "Pull from GitHub (posts, photos, plugin)", icon: "github", run: () => this.pullGithubAll() },
       { id: "github-pull", group: "Git", name: "Pull this post from GitHub", icon: "download", editor: true, run: () => this.pullGithub() },
       { id: "deploy", group: "Git", name: "Check the deploy on GitHub", icon: "activity", run: () => this.deploy?.watch(0) }
     ];
@@ -7711,6 +7910,23 @@ ${failed.join("\n")}`, 0);
       postPath: this.repoPath(post.file.path),
       apply: async (text2) => {
         await this.app.vault.modify(post.file, text2);
+      }
+    });
+  }
+  /**
+   * Pull posts, photos, data and the plugin itself from GitHub through the API,
+   * so the phone needs no GitSync. Local-only files are kept unless the confirm
+   * modal's delete switch is turned on.
+   */
+  async pullGithubAll() {
+    await pullFromGithub({
+      app: this.app,
+      repo: await this.repo(),
+      token: this.settings.githubToken,
+      siteRoot: this.settings.siteRoot,
+      openPaths: this.views().filter((v) => v.file).map((v) => this.repoPath(v.file.path)),
+      flush: async () => {
+        for (const v of this.views()) if (v.file) await v.save();
       }
     });
   }

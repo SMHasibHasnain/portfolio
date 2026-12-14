@@ -1,7 +1,7 @@
 // Checks for src/githubsync.ts (publish planning + blob SHA), run with: npm test
 import assert from "node:assert";
 import { createHash } from "node:crypto";
-import { blobBytes, blobSha, parseRepo, planPublish } from "../src/githubsync.ts";
+import { blobBytes, blobSha, inPullScope, parseRepo, planPublish, planPull } from "../src/githubsync.ts";
 
 const remote = [
   { path: "input/tech/my-post.md", type: "blob", sha: "aaa" },
@@ -48,4 +48,48 @@ assert.equal(parseRepo("portfolio"), null);
 assert.equal(parseRepo("https://github.com/SMHasibHasnain/portfolio"), null);
 assert.equal(parseRepo(""), null);
 
-console.log("githubsync: publish plan, blob SHA and repo parsing check out.");
+
+// Pull scope: writing folders + the plugin, never site code or tools.
+for (const path of ["input/tech/a.md", "input/css/blocks.css", "photos/a/b.jpg", "data/topics.yml",
+  ".obsidian/plugins/hasib-site/main.js", ".obsidian/plugins/hasib-site/styles.css",
+  ".obsidian/plugins/hasib-site/manifest.json"]) assert.equal(inPullScope(path), true, path);
+for (const path of ["src/Program.cs", "tools/obsidian/src/main.ts", "output/index.html",
+  ".obsidian/plugins/hasib-site/data.json", ".obsidian/plugins/hasib-site/site.css",
+  ".obsidian/app.json", "input", "photos2/x.jpg", "BLOCKS.md"]) assert.equal(inPullScope(path), false, path);
+
+// Pull plan: new, changed, unchanged, local-only (kept unless asked), out of scope ignored.
+const pullRemote = [
+  { path: "input/tech/same.md", type: "blob", sha: "aaa" },
+  { path: "input/tech/changed.md", type: "blob", sha: "bbb" },
+  { path: "input/tech/new-post.md", type: "blob", sha: "ccc" },
+  { path: "photos/new-post/cover.jpg", type: "blob", sha: "ddd" },
+  { path: ".obsidian/plugins/hasib-site/main.js", type: "blob", sha: "eee" },
+  { path: "src/Program.cs", type: "blob", sha: "fff" },        // out of scope
+  { path: "input/tech", type: "tree", sha: "111" },
+];
+const pullLocal = [
+  { path: "input/tech/same.md", sha: "aaa" },
+  { path: "input/tech/changed.md", sha: "999" },
+  { path: "input/tech/never-pushed-draft.md", sha: "888" },    // local only
+  { path: ".obsidian/plugins/hasib-site/main.js", sha: "777" }, // plugin update
+  { path: "src/Program.cs", sha: "666" },                       // out of scope
+];
+const pull = planPull(pullLocal, pullRemote);
+assert.deepEqual(pull.download, [
+  { path: ".obsidian/plugins/hasib-site/main.js", sha: "eee", kind: "changed" },
+  { path: "input/tech/changed.md", sha: "bbb", kind: "changed" },
+  { path: "input/tech/new-post.md", sha: "ccc", kind: "new" },
+  { path: "photos/new-post/cover.jpg", sha: "ddd", kind: "new" },
+]);
+assert.deepEqual(pull.remove, ["input/tech/never-pushed-draft.md"]);
+assert.deepEqual(pull.unchanged, ["input/tech/same.md"]);
+
+// Up to date, and an empty device (first pull brings everything in scope).
+const quietPull = planPull(pullLocal.slice(0, 1), pullRemote.slice(0, 1));
+assert.deepEqual([quietPull.download.length, quietPull.remove.length], [0, 0]);
+const firstPull = planPull([], pullRemote);
+assert.equal(firstPull.download.length, 5);
+assert.ok(firstPull.download.every(f => f.kind === "new"));
+assert.equal(firstPull.remove.length, 0);
+
+console.log("githubsync: publish/pull plans, pull scope, blob SHA and repo parsing check out.");

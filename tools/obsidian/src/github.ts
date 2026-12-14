@@ -2,8 +2,11 @@
 // phone needs neither GitSync nor Obsidian Git: compare the post file and its
 // photo folder with master, show what would change, then one commit.
 // The planning maths is in githubsync.ts, where `npm test` can check it.
-import { App, arrayBufferToBase64, Modal, Notice, requestUrl, Setting } from "obsidian";
-import { blobSha, parseRepo, planPublish, PublishPlan, RemoteEntry } from "./githubsync";
+import { App, arrayBufferToBase64, base64ToArrayBuffer, Modal, normalizePath, Notice, requestUrl, Setting } from "obsidian";
+import {
+  blobSha, inPullScope, LocalFile, parseRepo, planPublish, planPull, PublishPlan,
+  PULL_DIRS, PULL_PLUGIN_FILES, PullPlan, RemoteEntry,
+} from "./githubsync";
 
 const BRANCH = "master";
 
@@ -59,7 +62,7 @@ async function api<T>(token: string, method: string, path: string, body?: unknow
   const said = (res.json as { message?: string } | null)?.message ?? "";
   if (res.status === 401) throw new GithubError(401, "GitHub rejected the token. Make a new fine-grained token and put it in Settings → hasib site → GitHub token.");
   if (res.status === 403 && /rate limit/i.test(said)) throw new GithubError(403, "GitHub's rate limit is used up for now. Try again in a while.");
-  if (res.status === 403) throw new GithubError(403, "The token can't write to this repo. It needs Contents: read and write on this repository (Settings → hasib site → GitHub token).");
+  if (res.status === 403) throw new GithubError(403, "The token can't use this repo's contents. It needs Contents: read (and write, for publishing) on this repository (Settings → hasib site → GitHub token).");
   if (res.status === 404) throw new GithubError(404, "GitHub can't see the repo with this token. Check the repo name in the settings, and that the token is allowed this repository.");
   throw new GithubError(res.status, `GitHub said ${res.status}${said ? `: ${said}` : ""}.`);
 }
@@ -250,5 +253,198 @@ class ConfirmPullModal extends Modal {
     }));
     actions.addButton(b => b.setButtonText("Cancel").onClick(() => this.close()));
   }
+  onClose() { this.contentEl.empty(); }
+}
+
+export interface PullOptions {
+  app: App;
+  repo: string | null;
+  token: string;
+  /** Vault folder the repo root sits in ("" when the vault is the repo). */
+  siteRoot: string;
+  /** Repo paths currently open in an editor, to warn before overwriting them. */
+  openPaths: string[];
+  /** Save every open editor first, so unsaved typing is compared, not lost unseen. */
+  flush: () => Promise<void>;
+}
+
+/** Every file in the pull scope on this device, hashed the way git would. */
+async function localPullFiles(o: PullOptions): Promise<LocalFile[]> {
+  const adapter = o.app.vault.adapter;
+  const vaultPath = (repoPath: string) => normalizePath(o.siteRoot ? `${o.siteRoot}/${repoPath}` : repoPath);
+  const found: string[] = [];
+  const walk = async (dir: string): Promise<void> => {
+    if (!(await adapter.exists(vaultPath(dir)))) return;
+    const { files, folders } = await adapter.list(vaultPath(dir));
+    for (const f of files) {
+      const repoPath = o.siteRoot && f.startsWith(o.siteRoot + "/") ? f.slice(o.siteRoot.length + 1) : f;
+      if (inPullScope(repoPath)) found.push(repoPath);
+    }
+    for (const folder of folders) {
+      const repoPath = o.siteRoot && folder.startsWith(o.siteRoot + "/") ? folder.slice(o.siteRoot.length + 1) : folder;
+      await walk(repoPath);
+    }
+  };
+  for (const dir of PULL_DIRS) await walk(dir);
+  for (const f of PULL_PLUGIN_FILES) {
+    if (await adapter.exists(vaultPath(f))) found.push(f);
+  }
+  const out: LocalFile[] = [];
+  for (const path of [...new Set(found)].sort()) {
+    out.push({ path, sha: await blobSha(await adapter.readBinary(vaultPath(path))) });
+  }
+  return out;
+}
+
+/**
+ * Pull the writing vault from GitHub through the API — posts, photos, data and
+ * the plugin itself — so the phone needs no GitSync. Shows a confirm modal
+ * first; files GitHub doesn't have are only deleted if asked for explicitly,
+ * because one of them may be a draft that was never pushed.
+ */
+export async function pullFromGithub(o: PullOptions): Promise<void> {
+  const repo = o.repo && parseRepo(o.repo) ? o.repo.trim().replace(/\.git$/, "") : null;
+  if (!repo) return void new Notice("Set the GitHub repo (owner/name) in Settings → hasib site first.");
+  if (!o.token) return void new Notice("Pulling from GitHub needs a token in Settings → hasib site → GitHub token (Contents: read is enough for pulling).", 10000);
+
+  const notice = new Notice("Comparing with GitHub…", 0);
+  try {
+    await o.flush();
+    const remote = await remoteState(repo, o.token);
+    const plan = planPull(await localPullFiles(o), remote.entries);
+    notice.hide();
+    if (!plan.download.length && !plan.remove.length) {
+      return void new Notice("Already up to date: posts, photos, data and the plugin match GitHub.");
+    }
+    new ConfirmPullAllModal(o, repo, remote.head, plan).open();
+  } catch (e) {
+    notice.hide();
+    new Notice((e as Error).message, 10000);
+  }
+}
+
+const LIST_CAP = 40;
+
+/** A capped file list: the first few, then how many more there are. */
+function fileList(el: HTMLElement, title: string, paths: string[], warn = false) {
+  if (!paths.length) return;
+  el.createDiv({ cls: "hs-hint", text: `${title} (${paths.length}):` });
+  const list = el.createEl("ul", { cls: "hs-issues" });
+  for (const path of paths.slice(0, LIST_CAP)) {
+    const li = list.createEl("li", { cls: `hs-issue${warn ? " is-warn" : ""}` });
+    li.createSpan({ cls: "hs-file", text: path });
+  }
+  if (paths.length > LIST_CAP) {
+    el.createDiv({ cls: "hs-hint", text: `…and ${paths.length - LIST_CAP} more.` });
+  }
+}
+
+class ConfirmPullAllModal extends Modal {
+  private busy = false;
+  private deleteLocalOnly = false;
+
+  constructor(private o: PullOptions, private repo: string, private head: string, private plan: PullPlan) {
+    super(o.app);
+  }
+
+  onOpen() {
+    this.modalEl.addClass("hs-modal");
+    const el = this.contentEl;
+    this.setTitle("Pull from GitHub");
+    el.createDiv({
+      cls: "hs-hint",
+      text: `From ${this.repo} (${BRANCH}): posts and site text (input/), photos, data, and the plugin itself. Site code and tools aren't touched.`,
+    });
+    const fresh = this.plan.download.filter(f => f.kind === "new").map(f => f.path);
+    const changed = this.plan.download.filter(f => f.kind === "changed").map(f => f.path);
+    fileList(el, "New here", fresh);
+    fileList(el, "Changed on GitHub — the copy here is overwritten", changed, true);
+    const openChanged = changed.filter(p => this.o.openPaths.includes(p));
+    if (openChanged.length) {
+      el.createDiv({
+        cls: "hs-hint is-warn",
+        text: `Open in the editor right now and will be overwritten: ${openChanged.join(", ")}. Unsaved typing in them was saved first, but it will still be replaced by GitHub's copy.`,
+      });
+    }
+    if (this.plan.download.some(f => PULL_PLUGIN_FILES.includes(f.path))) {
+      el.createDiv({
+        cls: "hs-hint",
+        text: "The plugin itself updates too. Turn hasib site off and on (or restart Obsidian) afterwards so the new version runs.",
+      });
+    }
+    if (this.plan.remove.length) {
+      fileList(el, "Here, but not on GitHub — kept, unless you ask to delete", this.plan.remove, true);
+      el.createDiv({
+        cls: "hs-hint",
+        text: "One of these may be a new draft that was never pushed. Deleting can't be undone.",
+      });
+      new Setting(el)
+        .setName("Also delete those files")
+        .setDesc("Off by default. On: this device matches GitHub exactly in the pulled folders.")
+        .addToggle(t => t.setValue(false).onChange(v => (this.deleteLocalOnly = v)));
+    }
+    if (this.plan.unchanged.length) {
+      el.createDiv({ cls: "hs-hint", text: `${this.plan.unchanged.length} file(s) already match GitHub.` });
+    }
+    const status = el.createDiv({ cls: "hs-hint" });
+    const actions = new Setting(el);
+    actions.addButton(b => b.setButtonText("Pull").setCta().onClick(() => void this.pull(b, status)));
+    actions.addButton(b => b.setButtonText("Cancel").onClick(() => { if (!this.busy) this.close(); }));
+  }
+
+  private async pull(button: { setButtonText(t: string): void; setDisabled(d: boolean): void }, status: HTMLElement) {
+    if (this.busy) return;
+    this.busy = true;
+    button.setDisabled(true);
+    const adapter = this.o.app.vault.adapter;
+    const vaultPath = (repoPath: string) =>
+      normalizePath(this.o.siteRoot ? `${this.o.siteRoot}/${repoPath}` : repoPath);
+    let done = 0, deleted = 0;
+    try {
+      // If master moved since the comparison, the plan may be stale: start over
+      // rather than pull a mixture of two versions.
+      const ref = await api<{ object: { sha: string } }>(
+        this.o.token, "GET", `/repos/${this.repo}/git/ref/heads/${BRANCH}`);
+      if (ref.object.sha !== this.head) {
+        throw new GithubError(0, "GitHub's master moved since the comparison, so nothing was pulled. Run Pull from GitHub again to see the new list.");
+      }
+      for (const [i, f] of this.plan.download.entries()) {
+        status.setText(`Downloading ${f.path} (${i + 1} of ${this.plan.download.length})…`);
+        const blob = await api<{ content: string; encoding: string }>(
+          this.o.token, "GET", `/repos/${this.repo}/git/blobs/${f.sha}`);
+        if (blob.encoding !== "base64") throw new GithubError(0, `GitHub sent ${f.path} in an unexpected form (${blob.encoding}).`);
+        const target = vaultPath(f.path);
+        // Make the folder chain a level at a time (mkdir isn't recursive everywhere).
+        const parts = target.split("/").slice(0, -1);
+        for (let n = 1; n <= parts.length; n++) {
+          const dir = parts.slice(0, n).join("/");
+          if (!(await adapter.exists(dir))) await adapter.mkdir(dir);
+        }
+        await adapter.writeBinary(target, base64ToArrayBuffer(blob.content.replace(/\n/g, "")));
+        done++;
+      }
+      if (this.deleteLocalOnly) {
+        for (const path of this.plan.remove) {
+          status.setText(`Deleting ${path}…`);
+          await adapter.remove(vaultPath(path));
+          deleted++;
+        }
+      }
+      this.close();
+      const pluginUpdated = this.plan.download.some(f => PULL_PLUGIN_FILES.includes(f.path));
+      new Notice(
+        `Pulled ${done} file(s) from GitHub${deleted ? ` and deleted ${deleted}` : ""}.` +
+        (pluginUpdated ? " The plugin updated: turn hasib site off and on to run the new version." : ""),
+        pluginUpdated ? 10000 : 5000);
+    } catch (e) {
+      const partial = done || deleted ? ` ${done} file(s) were already pulled${deleted ? ` and ${deleted} deleted` : ""}; running Pull again will finish the rest.` : "";
+      status.setText((e as Error).message + partial);
+      status.addClass("is-warn");
+      button.setButtonText("Try again");
+      button.setDisabled(false);
+      this.busy = false;
+    }
+  }
+
   onClose() { this.contentEl.empty(); }
 }

@@ -27,7 +27,8 @@ Open the menu with the **pen** icon in the ribbon (on a phone: the ☰ menu, or 
 | How it looks when shared | The post's social card, and how Facebook, WhatsApp and X show the link. It uses the card from the last build (`output/og/…`) when there is one; otherwise a close likeness of it. |
 | Check and publish | The same check, then removes `Draft`, then commits and pushes (turn this off in the settings). Red items have to be fixed first. |
 | Publish with GitHub | Publishes this post and its photo folder straight through the GitHub API — no GitSync, no Obsidian Git. Same red-item check first, then a list of exactly which files go up (new, changed, and photos deleted from the folder) to confirm, then one commit to `master`; `Draft` is removed first. Files that already match GitHub aren't sent again, and if `master` moved in the meantime it refuses instead of overwriting. Needs the GitHub token in the settings (Contents: read and write). Only the post file and `photos/<post>/` are touched — a translation, a series file or an `Image:` under `input/assets` still needs a normal sync. |
-| Pull this post from GitHub | Replaces this post's file with GitHub's copy, after a confirm (local changes that aren't on GitHub are lost). Photos aren't pulled; sync the repo for those. |
+| Pull from GitHub | Pulls the writing vault through the GitHub API — posts and site text (`input/`), `photos/`, `data/`, and the plugin itself, so plugin updates arrive too (turn hasib site off and on afterwards). Site code and `tools/` aren't touched. A confirm lists what's new and what changed (changed files here are overwritten, including one open in the editor — it's named). Files here that GitHub doesn't have are **kept**, unless the "Also delete those files" switch is turned on: one of them may be a draft that was never pushed. Needs the GitHub token (Contents: read is enough). |
+| Pull this post from GitHub | Replaces this post's file with GitHub's copy, after a confirm (local changes that aren't on GitHub are lost). Photos aren't pulled; use Pull from GitHub for those. |
 | Pin or unpin, Mark as updated today | Change the front matter. |
 | Commit and push | Runs the Git plugin's commit-and-sync (pull, commit, push), then shows the deploy in the status bar: building, live ✓ (tap to open the post) or failed ✗ (tap to see why on GitHub). |
 | Pull the latest | Runs the Git plugin's pull. It also runs by itself when Obsidian opens (turn this off in the settings). |
@@ -80,7 +81,7 @@ Settings → hasib site:
 - **Writing toolbar** (phone): the small heading/bold/link/… bar at the bottom of a post, shown only while typing.
 - **Smart paste**: a lone link, coordinates, terminal output or stack trace pasted into a post becomes its block.
 - **Slash menu**: typing `/` at a line start lists blocks, photo layouts and moments.
-- **GitHub token**: a fine-grained token allowed this one repository. **Actions: read** shows the deploy's state; add **Contents: read and write** to use **Publish with GitHub** (and Contents: read for Pull this post). Nothing else is needed — no workflow, no administration. It's kept only on the device, in `.obsidian/plugins/hasib-site/data.json`, which git ignores, so it is never committed or synced. Anyone holding the token can write to the repo, so give it an expiry and revoke it if a device is lost.
+- **GitHub token**: a fine-grained token allowed this one repository. **Actions: read** shows the deploy's state; add **Contents: read and write** to use **Publish with GitHub** (Contents: read alone is enough for **Pull from GitHub**). Nothing else is needed — no workflow, no administration. It's kept only on the device, in `.obsidian/plugins/hasib-site/data.json`, which git ignores, so it is never committed or synced. Anyone holding the token can write to the repo, so give it an expiry and revoke it if a device is lost.
 
 If a pull or push says there's a conflict, the same lines were changed on both devices. Open the file, keep the right version between the `<<<<<<<` and `>>>>>>>` lines, delete the markers, and run **Commit and push** again.
 
@@ -103,11 +104,12 @@ To write a post on the phone:
 3. The site's GitHub Action builds and deploys it. Watch the status bar; when it says live, tap it to open the post.
 
 **Without GitSync:** put a GitHub token in the settings (Contents: read and write, see
-above) and use **Publish with GitHub** instead of step 2 — it commits the post and its
-photos itself. GitSync is still the way to get other changes (new posts from the laptop,
-plugin updates) onto the phone; **Pull this post from GitHub** only refreshes the one
-post file. If the same post was edited on both devices, pull/sync before publishing,
-or the phone's copy overwrites the other.
+above). Then the phone flow is: **Pull from GitHub** before writing (posts, photos,
+data and plugin updates come down through the API), write, and **Publish with
+GitHub** when it's ready. GitSync becomes optional — still handy for a full repo
+sync, and the first clone onto a new phone still needs it (or any other way of
+getting the repo folder there). If the same post was edited on both devices, pull
+before publishing, or the phone's copy overwrites the other.
 
 ## After changing the code
 
@@ -155,7 +157,7 @@ checked, and neither is the preview renderer's HTML — eyeball that in the prev
 - `src/templates.ts`: what each kind of new post starts with.
 - `src/dashboard.ts`: the All posts pane.
 - `src/sync.ts`: pull, push and the deploy in the status bar.
-- `src/github.ts`: Publish with GitHub / Pull this post, through the GitHub API. `src/githubsync.ts` is the planning maths under it (`npm test` checks it).
+- `src/github.ts`: Publish with GitHub / Pull from GitHub / Pull this post, through the GitHub API. `src/githubsync.ts` is the planning maths under it (`npm test` checks it).
 - `test/blocks.test.mjs`: the drift guard — `BLOCKS.md`, `src/Blocks/*.cs` and the catalog must agree on every block and documented option.
 - `src/library.ts`: the All photos pane.
 - `src/series.ts`: series.
