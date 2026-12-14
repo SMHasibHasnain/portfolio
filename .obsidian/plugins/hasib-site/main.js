@@ -6686,27 +6686,43 @@ function attachToolbar(view, actions) {
   for (const b of BUTTONS) {
     const btn = bar.createEl("button", { cls: "hs-toolbar-btn", attr: { type: "button", "aria-label": b.label, title: b.label } });
     (0, import_obsidian11.setIcon)(btn, b.icon);
-    let down = null;
-    btn.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    let touch = null;
+    let firedAt = 0;
+    const fire = () => {
+      firedAt = Date.now();
+      b.run(view.editor, actions);
+    };
+    btn.addEventListener("touchstart", (e) => {
+      const t = e.changedTouches[0];
+      touch = { id: t.identifier, x: t.clientX, y: t.clientY, scroll: bar.scrollLeft };
       btn.addClass("is-down");
-    });
-    btn.addEventListener("pointermove", (e) => {
-      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) {
-        down = null;
-        btn.removeClass("is-down");
+    }, { passive: true });
+    btn.addEventListener("touchmove", (e) => {
+      const t = e.changedTouches[0];
+      if (touch && Math.hypot(t.clientX - touch.x, t.clientY - touch.y) > 24) btn.removeClass("is-down");
+    }, { passive: true });
+    btn.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0];
+      btn.removeClass("is-down");
+      if (!touch || t.identifier !== touch.id) {
+        touch = null;
+        return;
+      }
+      const tap = Math.hypot(t.clientX - touch.x, t.clientY - touch.y) <= 24 && Math.abs(bar.scrollLeft - touch.scroll) <= 4;
+      touch = null;
+      if (tap) {
+        e.preventDefault();
+        fire();
       }
     });
-    const end = (fire) => (e) => {
-      const tap = fire && down?.id === e.pointerId;
-      down = null;
+    btn.addEventListener("touchcancel", () => {
+      touch = null;
       btn.removeClass("is-down");
-      if (tap) b.run(view.editor, actions);
-    };
-    btn.addEventListener("pointerup", end(true));
-    btn.addEventListener("pointercancel", end(false));
-    btn.addEventListener("click", (e) => e.preventDefault());
+    });
+    btn.addEventListener("mousedown", (e) => e.preventDefault());
+    btn.addEventListener("click", () => {
+      if (Date.now() - firedAt > 700) fire();
+    });
   }
   view.contentEl.addClass("hs-has-toolbar");
   const onFocusIn = () => setTyping(true);

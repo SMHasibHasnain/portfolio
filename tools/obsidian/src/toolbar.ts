@@ -103,27 +103,40 @@ export function attachToolbar(view: MarkdownView, actions: ToolbarActions): HTML
   for (const b of BUTTONS) {
     const btn = bar.createEl("button", { cls: "hs-toolbar-btn", attr: { type: "button", "aria-label": b.label, title: b.label } });
     setIcon(btn, b.icon);
-    // A tap fires; a swipe scrolls the bar. Act on pointerup, only if the finger
-    // stayed put — and preventDefault on pointerdown so the editor keeps its
-    // focus and selection (touch-action: pan-x in the CSS lets the bar scroll).
-    let down: { id: number; x: number; y: number } | null = null;
-    btn.addEventListener("pointerdown", e => {
-      e.preventDefault();
-      down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    // A tap fires; a swipe scrolls the bar. Pointer events can't tell them apart
+    // here: with touch-action: pan-x, Android Chrome claims the gesture for
+    // scrolling almost immediately and sends pointercancel instead of pointerup,
+    // and a 10px movement limit is smaller than ordinary finger roll — so real
+    // taps never fired. Touch events are reliable instead: touchstart stays
+    // passive (never cancelled, so the bar still scrolls), and on touchend a
+    // generous 24px limit plus an unchanged scrollLeft means it was a tap, not
+    // a swipe. preventDefault on that touchend stops the synthetic click and
+    // the focus steal, so the editor keeps its selection and the keyboard.
+    // Mouse and keyboard use the native click, deduped against the touch fire.
+    let touch: { id: number; x: number; y: number; scroll: number } | null = null;
+    let firedAt = 0;
+    const fire = () => { firedAt = Date.now(); b.run(view.editor, actions); };
+    btn.addEventListener("touchstart", e => {
+      const t = e.changedTouches[0];
+      touch = { id: t.identifier, x: t.clientX, y: t.clientY, scroll: bar.scrollLeft };
       btn.addClass("is-down");
-    });
-    btn.addEventListener("pointermove", e => {
-      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { down = null; btn.removeClass("is-down"); }
-    });
-    const end = (fire: boolean) => (e: PointerEvent) => {
-      const tap = fire && down?.id === e.pointerId;
-      down = null;
+    }, { passive: true });
+    btn.addEventListener("touchmove", e => {
+      const t = e.changedTouches[0];
+      if (touch && Math.hypot(t.clientX - touch.x, t.clientY - touch.y) > 24) btn.removeClass("is-down");
+    }, { passive: true });
+    btn.addEventListener("touchend", e => {
+      const t = e.changedTouches[0];
       btn.removeClass("is-down");
-      if (tap) b.run(view.editor, actions);
-    };
-    btn.addEventListener("pointerup", end(true));
-    btn.addEventListener("pointercancel", end(false));
-    btn.addEventListener("click", e => e.preventDefault());
+      if (!touch || t.identifier !== touch.id) { touch = null; return; }
+      const tap = Math.hypot(t.clientX - touch.x, t.clientY - touch.y) <= 24
+        && Math.abs(bar.scrollLeft - touch.scroll) <= 4;
+      touch = null;
+      if (tap) { e.preventDefault(); fire(); }
+    });
+    btn.addEventListener("touchcancel", () => { touch = null; btn.removeClass("is-down"); });
+    btn.addEventListener("mousedown", e => e.preventDefault()); // keep editor focus
+    btn.addEventListener("click", () => { if (Date.now() - firedAt > 700) fire(); });
   }
   view.contentEl.addClass("hs-has-toolbar");
 
