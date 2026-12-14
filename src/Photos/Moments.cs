@@ -13,16 +13,28 @@ namespace Site.Photos;
 ///   &lt;?! moment "Night bus" date="12 Aug 2026" place="Sayedabad, Dhaka" photo="night-bus.jpg" alt="..." /?&gt;
 ///
 /// Optional: time="11:40 pm", look="polaroid|split|full|taped" (otherwise the looks take turns,
-/// so no two entries in a row look alike), id="..." (the link is made from the heading).
-/// The place is also given to Google as the location of the photos in that entry.
+/// in an order of the post's own, so no two entries in a row look alike and no two trips
+/// start alike), id="..." (the link is made from the heading).
+/// frame="..." puts the photo in one of a few frames instead of the look's own print; the
+/// look then only places it. The place is also given to Google as the location of the photos
+/// in that entry.
 /// </summary>
 public sealed class MomentShortcode : SyncShortcode
 {
     public static readonly string[] Looks = { "polaroid", "split", "full", "taped" };
 
+    /// <summary>
+    /// The frames a moment's photo can take: the ones that suit a trip and hold up at this
+    /// size. Fewer than a photo gets, so an entry can't be dressed into a mess.
+    /// </summary>
+    public static readonly string[] FramesFor = { "boarding-pass", "postcard", "window", "deckle", "corners", "washi", "matted", "torn", "ambient" };
+
+    /// <summary>Too wide for the half column of split and taped: these go in a centred look.</summary>
+    public static readonly string[] Wide = { "boarding-pass", "postcard" };
+
     public override ShortcodeResult Execute(KeyValuePair<string, string>[] args, string content, IDocument document, IExecutionContext context)
     {
-        IMetadata a = args.ToDictionary("Title", "Date", "Time", "Place", "Photo", "Alt", "Look", "Id");
+        IMetadata a = args.ToDictionary("Title", "Date", "Time", "Place", "Photo", "Alt", "Look", "Id", "Frame");
         string title = a.GetString("Title")?.Trim() is { Length: > 0 } t
             ? t
             : throw new InvalidOperationException($"{document.Source}: a moment needs a heading, as in <?! moment \"Night bus\" date=\"12 Aug 2026\" photo=\"bus.jpg\" alt=\"...\" /?>");
@@ -35,13 +47,27 @@ public sealed class MomentShortcode : SyncShortcode
         {
             throw new InvalidOperationException($"{document.Source}: moment \"{title}\" can't use look=\"{look}\". Looks: {string.Join(", ", Looks)}.");
         }
+        string? frame = Clean(a.GetString("Frame"))?.ToLowerInvariant() is { } f ? Frames.Resolve(f) : null;
+        if (frame is not null && !FramesFor.Contains(frame))
+        {
+            throw new InvalidOperationException($"{document.Source}: moment \"{title}\" can't use frame=\"{frame}\". Frames: {string.Join(", ", FramesFor)}.");
+        }
+        if (frame is not null && Clean(a.GetString("Photo")) is null)
+        {
+            throw new InvalidOperationException($"{document.Source}: moment \"{title}\" has frame=\"{frame}\" but no photo.");
+        }
+        bool wide = frame is not null && Wide.Contains(frame);
+        if (wide && look is "split" or "taped")
+        {
+            throw new InvalidOperationException($"{document.Source}: moment \"{title}\": a {frame} is too wide for look=\"{look}\". Use polaroid or full, or leave look out.");
+        }
         string id = Clean(a.GetString("Id")) ?? Moments.Id(title);
         string when = string.Join(" · ", new[] { date, time }.Where(x => x is not null));
 
         Photo? photo = file is null ? null : PhotoHtml.Find(document, file);
         string? alt = file is null ? null : PhotoHtml.RequireAlt(a.GetString("Alt"), file, document);
 
-        var sb = new StringBuilder("<div class=\"moment\"").Append(look is null ? "" : $" data-look=\"{look}\"").Append('>');
+        var sb = new StringBuilder("<div class=\"moment\"").Append(look is null ? "" : $" data-look=\"{look}\"").Append(wide ? " data-wide" : "").Append('>');
         sb.Append("<header class=\"moment-head\">");
         if (when.Length > 0) sb.Append($"<p class=\"moment-date\">{PhotoHtml.Text(when)}</p>");
         sb.Append($"<h2 class=\"moment-h\" id=\"{PhotoHtml.Attr(id)}\"")
@@ -49,10 +75,20 @@ public sealed class MomentShortcode : SyncShortcode
           .Append(when.Length == 0 ? "" : $" data-date=\"{PhotoHtml.Attr(when)}\"")
           .Append(photo is null ? "" : $" data-thumb=\"{photo.Url(photo.Widths[0])}\"")
           .Append($">{PhotoHtml.Text(title)}</h2>");
-        if (photo is null && place is not null) sb.Append(Place(place));
+        // A framed photo carries the place only if its frame prints it (the route on a pass, the postmark).
+        if ((photo is null || (frame is not null && !wide)) && place is not null) sb.Append(Place(place));
         sb.Append("</header>");
 
-        if (photo is not null)
+        if (photo is not null && frame is not null)
+        {
+            string lang = document.GetString(SiteKeys.InLanguage, "en");
+            string zoom = PhotoHtml.Zoom(photo, alt!, "(min-width: 1180px) 780px, (min-width: 760px) 620px, 100vw", PhotoHtml.IsFirst(document));
+            string inside = Frames.Inside(frame, photo, zoom, null, wide ? place : null, wide ? date : null, null, lang);
+            sb.Append($"<figure class=\"moment-frame ph ph--photo f-{frame} ph-m\" style=\"{PhotoHtml.Style(photo)}{Frames.Style(frame, photo)}\">")
+              .Append(inside)
+              .Append("</figure>");
+        }
+        else if (photo is not null)
         {
             sb.Append($"<figure class=\"moment-photo\" style=\"{PhotoHtml.Style(photo)}\">")
               .Append(PhotoHtml.Zoom(photo, alt!, "(min-width: 1180px) 780px, (min-width: 760px) 620px, 100vw", PhotoHtml.IsFirst(document)))
@@ -86,28 +122,68 @@ public static partial class Moments
         .Select(m => new Moment(m.Groups[1].Value, Group(m, 5)!, Group(m, 2), Group(m, 3), Group(m, 4)))
         .ToList();
 
-    [GeneratedRegex(@"<div class=""moment""(?: data-look=""([a-z]+)"")?>")]
+    [GeneratedRegex(@"<div class=""moment""(?: data-look=""([a-z]+)"")?( data-wide)?>")]
     private static partial Regex Start();
+
+    /// <summary>
+    /// The looks in the order this post takes them: the four, shuffled by the post's address,
+    /// so every trip has its own rhythm (and both languages of a post the same one).
+    /// </summary>
+    public static string[] Order(string seed)
+    {
+        var rnd = new Seeded(seed);
+        var keys = MomentShortcode.Looks.Select(_ => rnd.Next()).ToArray();
+        return Enumerable.Range(0, keys.Length).OrderBy(i => keys[i]).Select(i => MomentShortcode.Looks[i]).ToArray();
+    }
+
+    /// <summary>
+    /// The look of each moment: its own if it names one; otherwise the next in the post's
+    /// order that isn't the one just before it, and, for a wide frame, a centred one.
+    /// </summary>
+    public static List<string> LooksFor(IEnumerable<(string? Look, bool Wide)> moments, string seed)
+    {
+        string[] order = Order(seed);
+        var out_ = new List<string>();
+        int k = 0;
+        string? prev = null;
+        foreach (var (own, wide) in moments)
+        {
+            string? look = own;
+            for (int t = 0; look is null && t < order.Length; t++)
+            {
+                string c = order[(k + t) % order.Length];
+                if (c == prev || (wide && c is "split" or "taped")) continue;
+                look = c;
+                k += t + 1;
+            }
+            look ??= wide ? "polaroid" : order[k++ % order.Length];
+            out_.Add(look);
+            prev = look;
+        }
+        return out_;
+    }
 
     /// <summary>
     /// Wraps each moment and everything under it, up to the next moment, in a
     /// &lt;section class="leg leg--&lt;look&gt;"&gt;. A moment's own look wins; otherwise the
-    /// looks take turns. Text before the first moment stays as it is.
+    /// looks take turns (see LooksFor). Text before the first moment stays as it is.
+    /// seed: the post's address, which picks the order.
     /// </summary>
-    public static string Wrap(string html)
+    public static string Wrap(string html, string seed = "")
     {
         var starts = Start().Matches(html).ToList();
         if (starts.Count == 0) return html;
+        var looks = LooksFor(starts.Select(m => (m.Groups[1].Success ? m.Groups[1].Value : null, m.Groups[2].Success)), seed);
         var sb = new StringBuilder(html[..starts[0].Index]);
         for (int i = 0; i < starts.Count; i++)
         {
             int end = i + 1 < starts.Count ? starts[i + 1].Index : html.Length;
-            string look = starts[i].Groups[1].Success ? starts[i].Groups[1].Value : MomentShortcode.Looks[i % MomentShortcode.Looks.Length];
+            string look = looks[i];
             // The moment itself, then what happened under it, in a body of its own so the
             // side-by-side looks can put the photo on one side and all of the text on the other.
             string part = html[starts[i].Index..end];
             int head = part.IndexOf("</header>", StringComparison.Ordinal) + "</header>".Length;
-            int split = part.AsSpan(head).StartsWith("<figure class=\"moment-photo\"")
+            int split = part.AsSpan(head).StartsWith("<figure class=\"moment-")
                 ? part.IndexOf("</figure></div>", head, StringComparison.Ordinal) + "</figure></div>".Length
                 : head + "</div>".Length;
             sb.Append($"<section class=\"leg leg--{look}\">")

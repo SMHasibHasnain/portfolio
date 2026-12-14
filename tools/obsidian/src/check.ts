@@ -1,6 +1,7 @@
 // What to look at before a post goes out: things that would stop the site's build, and things
 // that make the post worse (no alt text, no cover, photos nobody uses).
 import { FRAMES, LAYOUTS, MOMENT_LOOKS } from "./catalog";
+import { MOMENT_FRAMES, MOMENT_WIDE } from "./render";
 import { findAll, get, photoLines, storySteps } from "./shortcodes";
 
 export interface Issue {
@@ -73,6 +74,13 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
       if (file) { need(file, where); alt(get(s.args, "alt", 5), file, where); }
       const look = get(s.args, "look", 6);
       if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`);
+      const asked = get(s.args, "frame", 8);
+      if (asked) {
+        const frame = MOODS[asked] ?? asked;
+        if (!MOMENT_FRAMES.includes(frame)) err(`${where}: a moment can't use frame="${asked}". It takes: ${MOMENT_FRAMES.join(", ")}.`);
+        else if (!file) err(`${where}: frame="${asked}" but no photo.`);
+        else if (MOMENT_WIDE.includes(frame) && (look === "split" || look === "taped")) err(`${where}: a ${frame} is too wide for look="${look}". Use polaroid or full, or leave look out.`);
+      }
     } else if (s.name === "story") {
       const steps = storySteps(s.content);
       if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`);

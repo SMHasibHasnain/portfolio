@@ -18,6 +18,8 @@ export interface RenderInput {
   photo: (file: string) => PhotoInfo | null;
   /** The site's author, for blocks that print a name (certificate, social). */
   author?: string;
+  /** The post's address (its file name): picks the order the moments' looks take. */
+  seed?: string;
 }
 
 const MOODS: Record<string, string> = {
@@ -278,15 +280,24 @@ export class Renderer {
     const title = get(a, "title", 0) ?? "";
     const date = get(a, "date", 1), time = get(a, "time", 2), place = get(a, "place", 3), file = get(a, "photo", 4), look = get(a, "look", 6)?.toLowerCase();
     const alt = get(a, "alt", 5) ?? "";
+    const asked = get(a, "frame", 8)?.trim().toLowerCase();
+    const frame = asked ? MOODS[asked] ?? asked : null;
+    const wide = !!frame && MOMENT_WIDE.includes(frame);
     const when = [date, time].filter(Boolean).join(" · ");
     const p = file ? this.input.photo(file) : null;
     const placeSpan = (pl: string) => `<span class="moment-place">${icon("i-pin")}${text(pl)}</span>`;
-    let html = `<div class="moment"${look ? ` data-look="${look}"` : ""}><header class="moment-head">`;
+    let html = `<div class="moment"${look ? ` data-look="${look}"` : ""}${wide ? " data-wide" : ""}><header class="moment-head">`;
     if (when) html += `<p class="moment-date">${text(when)}</p>`;
     html += `<h2 class="moment-h">${text(title)}</h2>`;
-    if (!file && place) html += placeSpan(place);
+    if ((!file || (frame && !wide)) && place) html += placeSpan(place);
     html += "</header>";
-    if (file) {
+    if (file && frame) {
+      // In a frame: the frame dresses it, the look only places it (src/Photos/Moments.cs).
+      if (!p) return html + `<figure class="moment-frame">${this.missing(file)}</figure></div>`;
+      const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : "";
+      const inside = this.inside(frame, p, file, this.zoom(p, alt), undefined, wide ? place : undefined, wide ? date : undefined);
+      html += `<figure class="moment-frame ph ph--photo f-${frame} ph-m" style="${this.style(p)}${extra}">${inside}</figure>`;
+    } else if (file) {
       html += p
         ? `<figure class="moment-photo" style="${this.style(p)}">${this.zoom(p, alt)}${place ? `<figcaption>${placeSpan(place)}</figcaption>` : ""}</figure>`
         : `<figure class="moment-photo">${this.missing(file)}</figure>`;
@@ -480,7 +491,7 @@ export class Renderer {
       const n = map[Math.min(startLine, map.length - 1)] ?? 0;
       result += chunk.replace(/^(\s*<[a-zA-Z][^>]*?)(\s*\/?>)/, `$1 data-line="${n}"$2`);
     }
-    return wrapMoments(result);
+    return wrapMoments(result, this.input.seed ?? "");
   }
 
   private safe(s: Shortcode) {
@@ -498,18 +509,51 @@ function facts(c: string): [string, string][] {
 }
 
 /** Each moment and everything under it, up to the next, in a <section class="leg leg--look"> (Moments.Wrap). */
-export function wrapMoments(html: string): string {
-  const looks = ["polaroid", "split", "full", "taped"];
-  const re = /<div class="moment"(?: data-look="([a-z]+)")?(?: data-line="\d+")?>/g;
+const LOOKS = ["polaroid", "split", "full", "taped"];
+/** The frames a moment's photo can take, and the ones too wide for split and taped (src/Photos/Moments.cs). */
+export const MOMENT_FRAMES = ["boarding-pass", "postcard", "window", "deckle", "corners", "washi", "matted", "torn", "ambient"];
+export const MOMENT_WIDE = ["boarding-pass", "postcard"];
+
+/** The looks in the order this post takes them: shuffled by its address (Moments.Order). */
+export function lookOrder(seed: string): string[] {
+  const r = new Seeded(seed);
+  const keys = LOOKS.map(() => r.real());
+  return LOOKS.map((_, i) => i).sort((x, y) => keys[x] - keys[y]).map(i => LOOKS[i]);
+}
+
+/** Each moment's look: its own, or the next in the post's order that differs from the one before and fits its frame (Moments.LooksFor). */
+export function looksFor(moments: { look: string | null; wide: boolean }[], seed: string): string[] {
+  const order = lookOrder(seed);
+  const out: string[] = [];
+  let k = 0;
+  let prev: string | null = null;
+  for (const m of moments) {
+    let look = m.look;
+    for (let t = 0; !look && t < order.length; t++) {
+      const c = order[(k + t) % order.length];
+      if (c === prev || (m.wide && (c === "split" || c === "taped"))) continue;
+      look = c;
+      k += t + 1;
+    }
+    look ??= m.wide ? "polaroid" : order[k++ % order.length];
+    out.push(look);
+    prev = look;
+  }
+  return out;
+}
+
+export function wrapMoments(html: string, seed = ""): string {
+  const re = /<div class="moment"(?: data-look="([a-z]+)")?( data-wide)?(?: data-line="\d+")?>/g;
   const starts = [...html.matchAll(re)];
   if (!starts.length) return html;
+  const looks = looksFor(starts.map(m => ({ look: m[1] ?? null, wide: !!m[2] })), seed);
   let out = html.slice(0, starts[0].index);
   starts.forEach((m, i) => {
     const end = i + 1 < starts.length ? starts[i + 1].index! : html.length;
-    const look = m[1] ?? looks[i % looks.length];
+    const look = looks[i];
     const part = html.slice(m.index, end);
     const head = part.indexOf("</header>") + "</header>".length;
-    const split = part.startsWith(`<figure class="moment-photo"`, head)
+    const split = part.startsWith(`<figure class="moment-`, head)
       ? part.indexOf("</figure></div>", head) + "</figure></div>".length
       : head + "</div>".length;
     out += `<section class="leg leg--${look}">` + part.slice(0, split) + `<div class="leg-body">` + part.slice(split) + "</div></section>";

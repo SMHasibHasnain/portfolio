@@ -2,6 +2,7 @@
 // (frame="…", look="…", a photo from the post's folder).
 import { Editor, EditorPosition, EditorSuggest, EditorSuggestContext, EditorSuggestTriggerInfo, TFile } from "obsidian";
 import { BLOCKS, CURSOR, DIVIDERS, FRAMES, LAYOUTS, MOMENT_LOOKS } from "./catalog";
+import { MOMENT_FRAMES } from "./render";
 import type SitePlugin from "./main";
 
 interface Item {
@@ -75,7 +76,8 @@ export class ShortcodeSuggest extends EditorSuggest<Item> {
         break;
       case "frame": {
         const layout = LAYOUTS.find(l => l.id === this.tag);
-        items = FRAMES.filter(f => f.id && (!layout || layout.frames.includes(f.id))).flatMap(f => [
+        const allowed = (id: string) => this.tag === "moment" ? MOMENT_FRAMES.includes(id) : !layout || layout.frames.includes(id);
+        items = FRAMES.filter(f => f.id && allowed(f.id)).flatMap(f => [
           { label: f.id, hint: f.look, insert: f.id + CURSOR },
           ...(f.mood ? [{ label: f.mood, hint: `mood → ${f.id}`, insert: f.mood + CURSOR }] : []),
         ]);

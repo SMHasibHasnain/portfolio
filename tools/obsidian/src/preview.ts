@@ -185,6 +185,7 @@ export class PreviewView extends ItemView {
       section: post.section || "life",
       draft: !!fm.Draft,
       author: this.plugin.author,
+      seed: file.basename,
     });
     const doc = this.frame.contentDocument;
     if (!doc) return;

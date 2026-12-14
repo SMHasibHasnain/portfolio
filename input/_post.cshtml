@@ -208,7 +208,7 @@
       {
         @* Each moment and what follows it becomes its own section, in its own look (src/Photos/Moments.cs, Wrap). *@
         IgnoreBody();
-        @Html.Raw(Site.Photos.Moments.Wrap(body))
+        @Html.Raw(Site.Photos.Moments.Wrap(body, post.Link.TrimEnd('/').Split('/').Last()))
       }
       else
       {

@@ -102,7 +102,7 @@ var frameName = (id) => {
   return `${f.id}${f.mood ? ` (${f.mood})` : ""}: ${f.look}`;
 };
 var MOMENT_LOOKS = [
-  ["", "Default (polaroid in the margin)"],
+  ["", "Default: the looks take turns"],
   ["polaroid", "polaroid: a polaroid in the margin"],
   ["split", "split: photo beside the text"],
   ["full", "full: a big photo across the page"],
@@ -163,821 +163,6 @@ var SHORTCODE_NAMES = [
   "divider",
   ...BLOCKS.map((b) => b.id)
 ];
-
-// src/dates.ts
-var BN_DIGITS = "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF";
-var BN_MONTHS = ["\u099C\u09BE\u09A8\u09C1\u09AF\u09BC\u09BE\u09B0\u09BF", "\u09AB\u09C7\u09AC\u09CD\u09B0\u09C1\u09AF\u09BC\u09BE\u09B0\u09BF", "\u09AE\u09BE\u09B0\u09CD\u099A", "\u098F\u09AA\u09CD\u09B0\u09BF\u09B2", "\u09AE\u09C7", "\u099C\u09C1\u09A8", "\u099C\u09C1\u09B2\u09BE\u0987", "\u0986\u0997\u09B8\u09CD\u099F", "\u09B8\u09C7\u09AA\u09CD\u099F\u09C7\u09AE\u09CD\u09AC\u09B0", "\u0985\u0995\u09CD\u099F\u09CB\u09AC\u09B0", "\u09A8\u09AD\u09C7\u09AE\u09CD\u09AC\u09B0", "\u09A1\u09BF\u09B8\u09C7\u09AE\u09CD\u09AC\u09B0"];
-var EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var digits = (s, lang) => lang === "bn" ? String(s).replace(/\d/g, (d) => BN_DIGITS[+d]) : String(s);
-var pad = (n) => String(n).padStart(2, "0");
-var iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-function day(d, lang) {
-  return lang === "bn" ? `${digits(d.getDate(), lang)} ${BN_MONTHS[d.getMonth()]} ${digits(d.getFullYear(), lang)}` : `${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
-function time(d, lang) {
-  const h = d.getHours(), m = pad(d.getMinutes());
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  if (lang === "en") return `${h12}:${m} ${h < 12 ? "am" : "pm"}`;
-  const part = h < 4 ? "\u09B0\u09BE\u09A4" : h < 6 ? "\u09AD\u09CB\u09B0" : h < 12 ? "\u09B8\u0995\u09BE\u09B2" : h < 15 ? "\u09A6\u09C1\u09AA\u09C1\u09B0" : h < 18 ? "\u09AC\u09BF\u0995\u09C7\u09B2" : h < 20 ? "\u09B8\u09A8\u09CD\u09A7\u09CD\u09AF\u09BE" : "\u09B0\u09BE\u09A4";
-  return `${part} ${digits(`${h12}:${m}`, lang)}`;
-}
-
-// src/shortcodes.ts
-var TAG = /<\?!(\/?)\s*([a-z][a-z-]*)((?:"[^"]*"|[^"?]|\?(?!>))*)\?>/g;
-var ARG = /\s*(?:([A-Za-z][\w-]*)=)?(?:"([^"]*)"|([^\s"]+))/g;
-function parseArgs(raw) {
-  const s = raw.replace(/\/\s*$/, "");
-  const out = [];
-  ARG.lastIndex = 0;
-  let m;
-  while (m = ARG.exec(s)) {
-    if (!m[0].trim()) break;
-    out.push({ key: (m[1] ?? "").toLowerCase(), value: m[2] ?? m[3] ?? "" });
-  }
-  return out;
-}
-function findAll(text2) {
-  const tags = [];
-  TAG.lastIndex = 0;
-  let m;
-  while (m = TAG.exec(text2)) tags.push({ close: !!m[1], name: m[2], raw: m[3], from: m.index, to: m.index + m[0].length });
-  const out = [];
-  const used = /* @__PURE__ */ new Set();
-  for (let i = 0; i < tags.length; i++) {
-    const t = tags[i];
-    if (t.close || used.has(i)) continue;
-    const self = /\/\s*$/.test(t.raw);
-    let close = -1;
-    if (!self) {
-      for (let j = i + 1; j < tags.length; j++) {
-        if (tags[j].close && tags[j].name === t.name && !used.has(j)) {
-          close = j;
-          break;
-        }
-        if (!tags[j].close && tags[j].name === t.name) break;
-      }
-    }
-    if (close >= 0) {
-      used.add(close);
-      const c = tags[close];
-      out.push({ name: t.name, args: parseArgs(t.raw), content: text2.slice(t.to, c.from).replace(/^\r?\n/, "").replace(/\r?\n$/, ""), from: t.from, to: c.to, openTo: t.to });
-    } else {
-      out.push({ name: t.name, args: parseArgs(t.raw), content: null, from: t.from, to: t.to, openTo: t.to });
-    }
-  }
-  out.sort((a, b) => a.from - b.from);
-  const top = [];
-  for (const s of out) if (!top.length || s.from >= top[top.length - 1].to) top.push(s);
-  return top;
-}
-function get(args, key, position = -1) {
-  const k = args.find((a) => a.key === key.toLowerCase());
-  if (k && k.value.trim()) return k.value.trim();
-  if (position < 0) return void 0;
-  const v = args.filter((a) => !a.key)[position]?.value;
-  return v && v.trim() ? v.trim() : void 0;
-}
-function photoLines(content) {
-  return (content ?? "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
-    const [file, alt = "", note2 = ""] = splitPipe(l, 3);
-    return { file, alt, note: note2 };
-  });
-}
-function splitPipe(s, max) {
-  const parts2 = s.split("|");
-  const head = parts2.slice(0, max - 1);
-  const rest = parts2.slice(max - 1);
-  return [...head, ...rest.length ? [rest.join("|")] : []].map((p) => p.trim());
-}
-function storySteps(content) {
-  const steps = [];
-  for (const line of (content ?? "").replace(/\r/g, "").split("\n")) {
-    if (line.trimStart().startsWith("@")) {
-      const [file, alt = ""] = splitPipe(line.trimStart().slice(1).trim(), 2);
-      steps.push({ file, alt, text: "" });
-    } else if (steps.length) steps[steps.length - 1].text += line + "\n";
-  }
-  return steps;
-}
-function sections(content) {
-  const out = [];
-  let head = null, body = [], started = false;
-  for (const line of (content ?? "").replace(/\r/g, "").split("\n")) {
-    if (line.startsWith("@ ") || line === "@") {
-      if (started || body.join("\n").trim()) out.push({ head, body: body.join("\n").trim() });
-      head = line.length > 1 ? line.slice(2).trim() : "";
-      body = [];
-      started = true;
-    } else body.push(line);
-  }
-  if (started || body.join("\n").trim()) out.push({ head, body: body.join("\n").trim() });
-  return out;
-}
-
-// src/check.ts
-var MOODS = Object.fromEntries(FRAMES.filter((f) => f.mood).map((f) => [f.mood, f.id]));
-var COUNTS = { mosaic: [2, 99], stack: [2, 99], booth: [2, 99], collage: [2, 6] };
-function check(fm, body, folderFiles, known, isPost = true, links) {
-  const out = [];
-  const err = (text2, more = {}) => out.push({ level: "error", text: text2, ...more });
-  const warn = (text2, tag2, more = {}) => out.push({ level: "warn", text: text2, tag: tag2, ...more });
-  const title = String(fm.Title ?? "").trim();
-  const desc = String(fm.Description ?? "").trim();
-  if (!title) err("No Title.");
-  if (!isPost) {
-  } else if (!desc) err("No Description: it shows in the lists and on Google.");
-  else if (desc.length < 50) warn(`The description is short (${desc.length} characters). Around 100\u2013160 reads best on Google.`, "description");
-  else if (desc.length > 170) warn(`The description is long (${desc.length} characters): Google cuts it after about 160.`, "description");
-  const have = new Set(folderFiles);
-  const used = /* @__PURE__ */ new Set();
-  const need = (file, where) => {
-    if (!file) return;
-    used.add(file);
-    if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file });
-  };
-  const alt = (a, file, where) => {
-    if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file });
-  };
-  for (const s of findAll(body)) {
-    const where = `<?! ${s.name} ?>`;
-    if (known && !known.has(s.name)) {
-      err(`${where}: the site has no shortcode called "${s.name}".`);
-      continue;
-    }
-    const layout = LAYOUTS.find((l) => l.id === s.name);
-    if (s.name === "photo" || s.name === "wide") {
-      const file = get(s.args, "src", 0) ?? "";
-      if (!file) err(`${where}: no file name.`);
-      need(file, where);
-      alt(get(s.args, "alt", 1), file, where);
-      const side = get(s.args, "side");
-      if (side && !["left", "right"].includes(side)) err(`${where}: side="${side}" should be left or right.`);
-      const size = get(s.args, "size");
-      if (size && !["s", "m", "l", "small", "medium", "large"].includes(size)) err(`${where}: size="${size}" should be s, m or l.`);
-      if (s.name === "wide" && (size || side)) err(`${where}: wide is always full width; size= and side= are for photo.`);
-      if (side && ["boarding-pass", "postcard", "travel", "arrival"].includes(get(s.args, "frame") ?? "")) err(`${where}: a ${get(s.args, "frame")} is too wide to sit beside the text.`);
-    } else if (s.name === "moment") {
-      if (!get(s.args, "title", 0)) err(`${where}: a moment needs a heading.`);
-      const file = get(s.args, "photo", 4);
-      if (file) {
-        need(file, where);
-        alt(get(s.args, "alt", 5), file, where);
-      }
-      const look = get(s.args, "look", 6);
-      if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`);
-    } else if (s.name === "story") {
-      const steps = storySteps(s.content);
-      if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`);
-      for (const st of steps) {
-        need(st.file, where);
-        alt(st.alt, st.file, where);
-      }
-    } else if (layout) {
-      const lines2 = photoLines(s.content);
-      if (!lines2.length) err(`${where}: no photos. One "file | alt" a line.`);
-      for (const l of lines2) {
-        need(l.file, where);
-        alt(l.alt, l.file, where);
-      }
-      const [min, max] = COUNTS[s.name] ?? [1, 99];
-      if (lines2.length && (lines2.length < min || lines2.length > max)) err(`${where}: takes ${min}${max < 99 ? ` to ${max}` : " or more"} photos, not ${lines2.length}.`);
-    }
-    if (layout) {
-      const asked = get(s.args, "frame");
-      if (asked) {
-        const frame = MOODS[asked] ?? asked;
-        if (!layout.frames.includes(frame)) err(`${where}: can't use frame="${asked}". It takes: ${layout.frames.filter(Boolean).join(", ") || "no frame"}.`);
-      }
-    }
-  }
-  const cover2 = String(fm.CoverPhoto ?? "");
-  if (cover2) need(cover2, "CoverPhoto");
-  for (const p of Array.isArray(fm.PilePhotos) ? fm.PilePhotos.map(String) : []) need(p, "PilePhotos");
-  if (!cover2 && folderFiles.length) warn("No cover photo: the lists and share card will use the first photo in the post.", "no cover", { cover: true });
-  for (const f of folderFiles) if (!used.has(f)) warn(`"${f}" is in the folder but not in the post. It still goes into the repo.`, "unused photo", { unused: f });
-  if (links) checkLinks(body, links, err, warn);
-  return out;
-}
-var IMAGE = /\.(jpe?g|png|webp|gif|heic)$/i;
-function checkLinks(body, links, err, warn) {
-  const text2 = body.replace(/```[\s\S]*?```|`[^`\n]*`/g, (m) => " ".repeat(m.length));
-  for (const m of text2.matchAll(/(!?)\[\[([^\]|#]+)[^\]]*\]\]/g)) {
-    const name = m[2].trim();
-    if (m[1] && IMAGE.test(name)) err(`![[${name}]] is how Obsidian shows a photo; the site won't. Fix turns it into a photo in the post's folder.`, { embed: { name, from: m.index, to: m.index + m[0].length } });
-    else err(`[[${name}]] is an Obsidian link: the site shows it as plain text. Write [words](/section/address) instead.`);
-  }
-  const seen = /* @__PURE__ */ new Set();
-  const one = (url, what) => {
-    url = url.trim().replace(/^<|>$/g, "");
-    if (!url) return err(`${what} with nothing in the ( ).`);
-    if (seen.has(url)) return;
-    seen.add(url);
-    if (/^(https?:)?\/\//i.test(url)) return;
-    if (/^(mailto|tel|#)/i.test(url) || url.startsWith("#")) return;
-    if (/\.md(#.*)?$/i.test(url)) return err(`(${url}) points at a note. On the site write the address: /tech/<name> or /bn/life/<name>.`);
-    if (!url.startsWith("/")) return;
-    const state = links.site(url.replace(/[?#].*$/, ""));
-    if (state === "missing") err(`(${url}): there's no such page on the site.`);
-    else if (state === "draft") warn(`(${url}) is still a draft: the link won't work until it's published.`, "links");
-  };
-  for (const m of text2.matchAll(/(!?)\[[^\]\n]*\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g)) one(m[2], m[1] ? "An image" : "A link");
-  for (const m of text2.matchAll(/\b(?:href|src)="([^"]*)"/g)) one(m[1], "A link");
-}
-function outsideLinks(body) {
-  const text2 = body.replace(/```[\s\S]*?```|`[^`\n]*`/g, "");
-  const found = /* @__PURE__ */ new Set();
-  for (const m of text2.matchAll(/\]\((https?:\/\/[^)\s]+)/g)) found.add(m[1]);
-  for (const m of text2.matchAll(/\b(?:href|url|link)="(https?:\/\/[^"]+)"/g)) found.add(m[1]);
-  for (const m of text2.matchAll(/<(https?:\/\/[^>\s]+)>/g)) found.add(m[1]);
-  return [...found];
-}
-
-// src/library.ts
-var import_obsidian = require("obsidian");
-
-// src/images.ts
-async function load(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.decoding = "async";
-    img.src = url;
-    await img.decode();
-    return img;
-  } catch {
-    throw new Error(`Can't open ${file.name}. HEIC photos need to be shared as JPEG (most phones do it on their own).`);
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 3e4);
-  }
-}
-function draw(img, max) {
-  const w0 = img.naturalWidth, h0 = img.naturalHeight;
-  const scale = Math.min(1, max / Math.max(w0, h0));
-  const w = Math.round(w0 * scale), h = Math.round(h0 * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, w, h);
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, 0, 0, w, h);
-  return canvas;
-}
-var blob = (c, type, q2) => new Promise((ok, fail) => c.toBlob((b) => b ? ok(b) : fail(new Error("The phone couldn't encode the photo.")), type, q2));
-async function processPhoto(file, max, quality) {
-  const img = await load(file);
-  const canvas = draw(img, max);
-  const out = await blob(canvas, "image/jpeg", quality);
-  const small2 = draw(img, 240);
-  return { data: await out.arrayBuffer(), width: canvas.width, height: canvas.height, thumb: small2.toDataURL("image/jpeg", 0.7) };
-}
-function pickFiles(multiple = true) {
-  return new Promise((resolve) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.multiple = multiple;
-    input.style.display = "none";
-    document.body.appendChild(input);
-    let done = false;
-    const finish = (files) => {
-      if (done) return;
-      done = true;
-      input.remove();
-      resolve(files);
-    };
-    input.addEventListener("change", () => finish(Array.from(input.files ?? [])));
-    input.addEventListener("cancel", () => finish([]));
-    input.click();
-  });
-}
-function slugify(s) {
-  return s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
-}
-function goodName(original) {
-  const s = slugify(original);
-  if (!s || /^(img|image|dsc|pxl|photo|screenshot|whatsapp|signal|mvimg)?[-0-9a-z]*\d{4,}/.test(s) || !/[a-z]{3}/.test(s)) return "";
-  return s;
-}
-
-// src/library.ts
-var LIBRARY = "hs-library";
-var IMAGE2 = /\.(jpe?g|png|webp|gif)$/i;
-var BIG = 3 * 1024 * 1024;
-async function survey(plugin) {
-  const root = plugin.path("photos") + "/";
-  const items = /* @__PURE__ */ new Map();
-  for (const f of plugin.app.vault.getFiles()) {
-    if (!f.path.startsWith(root) || !IMAGE2.test(f.name)) continue;
-    const folder = f.path.slice(root.length, f.path.length - f.name.length - 1);
-    if (!folder || folder.includes("/")) continue;
-    items.set(f.path, { file: f, folder, uses: [], noAlt: false, big: f.stat.size > BIG });
-  }
-  for (const post of plugin.app.vault.getMarkdownFiles()) {
-    const p = plugin.post(post);
-    if (!p) continue;
-    const text2 = await plugin.app.vault.cachedRead(post);
-    const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text2);
-    let fm = {};
-    try {
-      fm = m ? (0, import_obsidian.parseYaml)(m[1]) ?? {} : {};
-    } catch {
-    }
-    const folder = String(fm.Photos ?? post.basename);
-    const prefix = `${root}${folder}/`;
-    const mine = [...items.values()].filter((i) => i.file.path.startsWith(prefix));
-    if (!mine.length) continue;
-    const lines2 = text2.split("\n");
-    const title = String(fm.Title ?? post.basename);
-    for (const item of mine) {
-      const re = new RegExp(`(^|[\\s"'|,\\[(=])${item.file.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[\\s"'|,\\])/])`);
-      const line = lines2.findIndex((l) => re.test(l));
-      if (line >= 0) item.uses.push({ post, title, line });
-    }
-    const body = m ? text2.slice(m[0].length) : text2;
-    for (const issue of check(fm, body, mine.map((i) => i.file.name), null, false)) {
-      if (issue.photo && /alt text/.test(issue.text)) {
-        const item = mine.find((i) => i.file.name === issue.photo);
-        if (item) item.noAlt = true;
-      }
-    }
-  }
-  return [...items.values()];
-}
-var LibraryView = class extends import_obsidian.ItemView {
-  constructor(leaf, plugin) {
-    super(leaf);
-    this.plugin = plugin;
-    this.filter = "all";
-    this.search = "";
-    this.items = [];
-    this.open = /* @__PURE__ */ new Set();
-  }
-  getViewType() {
-    return LIBRARY;
-  }
-  getDisplayText() {
-    return "Photos";
-  }
-  getIcon() {
-    return "images";
-  }
-  async onOpen() {
-    const soon = (0, import_obsidian.debounce)(() => void this.reload(), 1500, true);
-    this.registerEvent(this.app.vault.on("create", soon));
-    this.registerEvent(this.app.vault.on("delete", soon));
-    this.registerEvent(this.app.vault.on("rename", soon));
-    this.registerEvent(this.app.vault.on("modify", (f) => {
-      if (f.path.startsWith(this.plugin.path("input/"))) soon();
-    }));
-    await this.reload();
-  }
-  async reload() {
-    this.items = await survey(this.plugin);
-    this.render();
-  }
-  render() {
-    const el = this.contentEl;
-    el.empty();
-    el.addClass("hs-lib");
-    const count2 = (f) => this.items.filter((i) => this.passes(i, f)).length;
-    const bar = el.createDiv("hs-dash-bar");
-    for (const [k, label] of [["all", "All"], ["unused", "Not used"], ["alt", "No alt"], ["big", "Too big"]]) {
-      const n = count2(k);
-      const b = bar.createEl("button", { text: k === "all" ? `${label} ${n}` : `${label} ${n}`, cls: this.filter === k ? "is-on" : "" });
-      if (k !== "all" && n) b.addClass("has-some");
-      b.onclick = () => {
-        this.filter = k;
-        this.render();
-      };
-    }
-    const find = el.createEl("input", { type: "search", cls: "hs-lib-search", attr: { placeholder: "Find a photo or a folder" } });
-    find.value = this.search;
-    find.oninput = () => {
-      this.search = find.value.toLowerCase();
-      this.drawFolders(list3);
-    };
-    const list3 = el.createDiv();
-    this.drawFolders(list3);
-  }
-  passes(i, f = this.filter) {
-    if (f === "unused" && i.uses.length) return false;
-    if (f === "alt" && !i.noAlt) return false;
-    if (f === "big" && !i.big) return false;
-    return true;
-  }
-  drawFolders(list3) {
-    list3.empty();
-    const shown = this.items.filter((i) => this.passes(i) && (!this.search || i.file.path.toLowerCase().includes(this.search)));
-    if (!shown.length) list3.createDiv({ cls: "hs-hint", text: this.filter === "all" ? "No photos yet." : "Nothing here: all good." });
-    const folders = [...new Set(shown.map((i) => i.folder))].sort();
-    for (const folder of folders) {
-      const photos = shown.filter((i) => i.folder === folder).sort((a, b) => a.file.name.localeCompare(b.file.name));
-      const box = list3.createEl("details", { cls: "hs-lib-folder" });
-      box.open = this.filter !== "all" || !!this.search || this.open.has(folder) || folders.length === 1;
-      box.ontoggle = () => {
-        if (box.open) this.open.add(folder);
-        else this.open.delete(folder);
-      };
-      const sum = box.createEl("summary");
-      sum.createSpan({ text: folder });
-      sum.createSpan({ cls: "hs-lib-count", text: String(photos.length) });
-      const grid = box.createDiv("hs-choose");
-      for (const item of photos) {
-        const cell = grid.createDiv("hs-choose-cell");
-        cell.createEl("img", { attr: { src: this.app.vault.getResourcePath(item.file), alt: "", loading: "lazy" } });
-        const flags = cell.createDiv("hs-lib-flags");
-        if (!item.uses.length) flags.createSpan({ cls: "is-warn", text: "not used" });
-        if (item.noAlt) flags.createSpan({ cls: "is-error", text: "no alt" });
-        if (item.big) flags.createSpan({ cls: "is-warn", text: mb(item.file.stat.size) });
-        cell.createDiv({ cls: "hs-choose-name", text: item.file.name });
-        cell.onclick = () => new PhotoInfo(this.plugin, item, () => void this.reload()).open();
-      }
-    }
-  }
-  static async open(plugin) {
-    const { workspace } = plugin.app;
-    let leaf = workspace.getLeavesOfType(LIBRARY)[0];
-    if (!leaf) {
-      leaf = workspace.getLeaf("tab");
-      await leaf.setViewState({ type: LIBRARY, active: true });
-    }
-    await workspace.revealLeaf(leaf);
-  }
-};
-var mb = (n) => n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`;
-var PhotoInfo = class extends import_obsidian.Modal {
-  constructor(plugin, item, changed) {
-    super(plugin.app);
-    this.plugin = plugin;
-    this.item = item;
-    this.changed = changed;
-  }
-  onOpen() {
-    const { item } = this;
-    this.setTitle(item.file.name);
-    this.modalEl.addClass("hs-modal");
-    const el = this.contentEl;
-    el.createEl("img", { cls: "hs-lib-big", attr: { src: this.app.vault.getResourcePath(item.file), alt: "" } });
-    el.createDiv({ cls: "hs-hint", text: `photos/${item.folder} \xB7 ${mb(item.file.stat.size)}${item.big ? " \xB7 bigger than it needs to be" : ""}` });
-    el.createEl("h4", { text: item.uses.length ? "Used in" : "Not used in any post" });
-    const ul = el.createEl("ul", { cls: "hs-dash-list" });
-    for (const u of item.uses) {
-      const li = ul.createEl("li");
-      li.createDiv({ cls: "hs-dash-title", text: u.title });
-      li.createDiv({ cls: "hs-dash-meta", text: `${u.post.path} \xB7 line ${u.line + 1}${item.noAlt ? " \xB7 needs alt text" : ""}` });
-      li.onclick = () => {
-        this.close();
-        void this.plugin.jumpTo(u.post, u.line);
-      };
-    }
-    const actions = new import_obsidian.Setting(el);
-    if (item.big && /^(jpe?g|png|webp)$/i.test(item.file.extension)) actions.addButton((b) => b.setButtonText("Make it smaller").setCta().onClick(() => this.shrink()));
-    actions.addButton((b) => b.setButtonText("Rename").onClick(() => this.rename()));
-    const editor = this.plugin.editorFor(item.folder);
-    if (editor) actions.addButton((b) => b.setButtonText("Put in the open post").onClick(() => {
-      this.close();
-      this.plugin.placePhotos(editor, [item.file]);
-    }));
-    actions.addButton((b) => {
-      b.setButtonText("Delete").setWarning().onClick(async () => {
-        if (item.uses.length && !confirm(`${item.file.name} is used in ${item.uses.length} post(s). Delete it anyway? The posts will show it as missing.`)) return;
-        await this.app.fileManager.trashFile(item.file);
-        new import_obsidian.Notice(`${item.file.name} moved to the trash.`);
-        this.close();
-        this.changed();
-      });
-    });
-  }
-  /** Saves it again the way Add photos does: at most the longest side in the settings, as JPEG. */
-  async shrink() {
-    const { item } = this;
-    const note2 = new import_obsidian.Notice("Making it smaller\u2026", 0);
-    try {
-      const raw = await this.app.vault.readBinary(item.file);
-      const type = item.file.extension === "png" ? "image/png" : item.file.extension === "webp" ? "image/webp" : "image/jpeg";
-      const out = await processPhoto(new File([raw], item.file.name, { type }), this.plugin.settings.maxSize, this.plugin.settings.quality);
-      if (/^jpe?g$/i.test(item.file.extension)) {
-        await this.app.vault.modifyBinary(item.file, out.data);
-      } else {
-        const name = `${item.file.basename}.jpg`;
-        const to = `${item.file.parent.path}/${name}`;
-        if (await this.app.vault.adapter.exists(to)) throw new Error(`${name} is already in the folder.`);
-        await this.app.vault.createBinary(to, out.data);
-        await this.retell(item.file.name, name);
-        await this.app.fileManager.trashFile(item.file);
-      }
-      new import_obsidian.Notice(`${mb(item.file.stat.size)} \u2192 ${mb(out.data.byteLength)}`);
-      this.close();
-      this.changed();
-    } catch (e) {
-      new import_obsidian.Notice(`Couldn't: ${e.message}`);
-    } finally {
-      note2.hide();
-    }
-  }
-  /** Changes a photo's name in every post that uses it. */
-  async retell(old, name) {
-    const re = new RegExp(`(^|[\\s"'|,\\[(=])${old.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[\\s"'|,\\])/])`, "gm");
-    for (const post of new Set(this.item.uses.map((u) => u.post))) await this.app.vault.process(post, (t) => t.replace(re, `$1${name}`));
-  }
-  /** A new name, changed in every post that uses it too. */
-  rename() {
-    const { item } = this;
-    const ext = item.file.extension;
-    const el = this.contentEl;
-    el.empty();
-    this.setTitle(`Rename ${item.file.name}`);
-    let value = item.file.basename;
-    new import_obsidian.Setting(el).setName("New name").setDesc("English, with dashes. The posts that use it are changed too.").addText((t) => {
-      t.setValue(value).onChange((v) => value = v);
-      window.setTimeout(() => t.inputEl.select(), 50);
-    });
-    new import_obsidian.Setting(el).addButton((b) => b.setButtonText("Rename").setCta().onClick(async () => {
-      const name = `${slugify(value)}.${ext}`;
-      if (!slugify(value)) return new import_obsidian.Notice("Use English letters.");
-      if (name === item.file.name) return this.close();
-      const to = `${item.file.parent.path}/${name}`;
-      if (await this.app.vault.adapter.exists(to)) return new import_obsidian.Notice(`${name} is already in the folder.`);
-      const old = item.file.name;
-      await this.app.fileManager.renameFile(item.file, to);
-      await this.retell(old, name);
-      new import_obsidian.Notice(`Renamed to ${name}${item.uses.length ? `, in ${new Set(item.uses.map((u) => u.post)).size} post(s) too` : ""}.`);
-      this.close();
-      this.changed();
-    }));
-  }
-  onClose() {
-    this.contentEl.empty();
-  }
-};
-
-// src/series.ts
-var import_obsidian2 = require("obsidian");
-async function seriesNames(plugin) {
-  const out = /* @__PURE__ */ new Set();
-  try {
-    const list3 = (0, import_obsidian2.parseYaml)(await plugin.app.vault.adapter.read(plugin.path("data/series.yml")));
-    if (Array.isArray(list3)) {
-      for (const s of list3) if (s?.name) out.add(String(s.name));
-    }
-  } catch {
-  }
-  for (const f of plugin.app.vault.getMarkdownFiles()) {
-    const s = plugin.app.metadataCache.getFileCache(f)?.frontmatter?.Series;
-    if (s && plugin.post(f)) out.add(String(s));
-  }
-  return [...out].sort((a, b) => a.localeCompare(b));
-}
-function parts(plugin, name, lang) {
-  const out = [];
-  for (const f of plugin.app.vault.getMarkdownFiles()) {
-    const fm = plugin.app.metadataCache.getFileCache(f)?.frontmatter;
-    const p = plugin.post(f);
-    if (!p || p.lang !== lang || String(fm?.Series ?? "") !== name) continue;
-    out.push({ file: f, title: String(fm?.Title ?? f.basename), part: Number(fm?.SeriesPart) || 0, lang });
-  }
-  return out.sort((a, b) => a.part - b.part || a.title.localeCompare(b.title));
-}
-var SeriesModal = class extends import_obsidian2.Modal {
-  constructor(plugin, post) {
-    super(plugin.app);
-    this.plugin = plugin;
-    this.post = post;
-    this.all = [];
-    this.name = "";
-    this.fresh = "";
-    this.about = "";
-    this.part = 1;
-  }
-  async onOpen() {
-    this.modalEl.addClass("hs-modal");
-    this.all = await seriesNames(this.plugin);
-    const fm = this.app.metadataCache.getFileCache(this.post.file)?.frontmatter;
-    this.name = String(fm?.Series ?? "");
-    this.part = Number(fm?.SeriesPart) || this.next(this.name);
-    this.setTitle(this.name ? "This post's series" : "Add to a series");
-    this.draw();
-  }
-  /** The part after the last one there is. */
-  next(name) {
-    if (!name) return 1;
-    const list3 = parts(this.plugin, name, this.post.lang).filter((p) => p.file !== this.post.file);
-    return list3.length ? Math.max(...list3.map((p) => p.part)) + 1 : 1;
-  }
-  draw() {
-    const el = this.contentEl;
-    el.empty();
-    const NEW = "\0new";
-    new import_obsidian2.Setting(el).setName("Series").addDropdown((d) => {
-      d.addOption("", "\u2014");
-      for (const n of this.all) d.addOption(n, n);
-      d.addOption(NEW, "+ A new series\u2026");
-      d.setValue(this.fresh ? NEW : this.name).onChange((v) => {
-        if (v === NEW) {
-          this.fresh = " ";
-          this.name = "";
-          this.part = 1;
-        } else {
-          this.fresh = "";
-          this.name = v;
-          this.part = this.next(v);
-        }
-        this.draw();
-      });
-    });
-    if (this.fresh) {
-      new import_obsidian2.Setting(el).setName("Its name").setDesc("The same in both languages; it shows on the series page.").addText((t) => {
-        t.setValue(this.fresh.trim()).onChange((v) => this.fresh = v || " ");
-        window.setTimeout(() => t.inputEl.focus(), 50);
-      });
-      new import_obsidian2.Setting(el).setName(this.post.lang === "bn" ? "In one line (\u09AC\u09BE\u0982\u09B2\u09BE\u09AF\u09BC)" : "In one line").setDesc("What the series is about, for its card. Optional.").addTextArea((t) => t.setValue(this.about).onChange((v) => this.about = v));
-    }
-    const name = this.fresh ? this.fresh.trim() : this.name;
-    if (name) {
-      new import_obsidian2.Setting(el).setName("Part").addText((t) => {
-        t.inputEl.type = "number";
-        t.inputEl.min = "1";
-        t.setValue(String(this.part)).onChange((v) => {
-          this.part = Math.max(1, parseInt(v) || 1);
-          this.drawParts(list3, name);
-        });
-      });
-      const list3 = el.createDiv();
-      this.drawParts(list3, name);
-    }
-    const s = new import_obsidian2.Setting(el);
-    if (this.app.metadataCache.getFileCache(this.post.file)?.frontmatter?.Series)
-      s.addButton((b) => b.setButtonText("Take it out of the series").onClick(() => this.save(null)));
-    s.addButton((b) => b.setButtonText("Save").setCta().onClick(() => this.save(name)));
-  }
-  /** The series as it will be, this post in its place. */
-  drawParts(el, name) {
-    el.empty();
-    const others = this.fresh ? [] : parts(this.plugin, name, this.post.lang).filter((p) => p.file !== this.post.file);
-    const fm = this.app.metadataCache.getFileCache(this.post.file)?.frontmatter;
-    const me = { file: this.post.file, title: String(fm?.Title ?? this.post.file.basename), part: this.part, lang: this.post.lang };
-    const all = [...others, me].sort((a, b) => a.part - b.part);
-    const ol = el.createEl("ol", { cls: "hs-series" });
-    for (const p of all) {
-      const li = ol.createEl("li", { cls: p === me ? "is-me" : "" });
-      li.createSpan({ cls: "hs-series-n", text: String(p.part) });
-      li.createSpan({ text: p.title });
-    }
-    const clash = others.find((o) => o.part === this.part);
-    if (clash) el.createDiv({ cls: "hs-hint is-warn", text: `"${clash.title}" is part ${this.part} too. Give one of them another number.` });
-  }
-  async save(name) {
-    if (name === "") return new import_obsidian2.Notice("Choose a series, or make a new one.");
-    await this.app.fileManager.processFrontMatter(this.post.file, (fm) => {
-      if (name === null) {
-        delete fm.Series;
-        delete fm.SeriesPart;
-      } else {
-        fm.Series = name;
-        fm.SeriesPart = this.part;
-      }
-    });
-    if (name && this.fresh && !this.all.includes(name)) await this.describe(name);
-    this.close();
-    new import_obsidian2.Notice(name ? `Part ${this.part} of "${name}".` : "Not in a series any more.");
-  }
-  /** A new series gets its entry in data/series.yml, so its card has a line about it. */
-  async describe(name) {
-    const path = this.plugin.path("data/series.yml");
-    const q2 = (s) => `"${s.trim().replace(/\s+/g, " ").replace(/"/g, "\u201D")}"`;
-    const lines2 = [`- name: ${q2(name)}`];
-    if (this.about.trim()) lines2.push(`  ${this.post.lang === "bn" ? "aboutBn" : "about"}: ${q2(this.about)}`);
-    const text2 = await this.app.vault.adapter.exists(path) ? await this.app.vault.adapter.read(path) : "";
-    await this.app.vault.adapter.write(path, text2.replace(/\n*$/, "\n") + lines2.join("\n") + "\n");
-  }
-  onClose() {
-    this.contentEl.empty();
-  }
-};
-
-// src/editor.ts
-var import_view = require("@codemirror/view");
-var import_obsidian3 = require("obsidian");
-var PHOTO_LAYOUTS = /* @__PURE__ */ new Set(["photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story"]);
-var TAG2 = /<\?!(\/?)\s*([a-z][a-z-]*)((?:"[^"]*"|[^"?]|\?(?!>))*)\?>/g;
-var PHOTO_ARG = /(?:^|\s)(?:photo=)?"?([\w.-]+\.(?:jpe?g|png|webp|gif))"?/i;
-var PHOTO_LINE = /^(@ )?([\w.-]+\.(?:jpe?g|png|webp|gif))\s*(\||$)/i;
-var EDITABLE = /* @__PURE__ */ new Set(["photo", "moment", "divider"]);
-var EditButton = class extends import_view.WidgetType {
-  constructor(at, edit2) {
-    super();
-    this.at = at;
-    this.edit = edit2;
-  }
-  eq(other2) {
-    return other2.at === this.at;
-  }
-  toDOM(view) {
-    const b = document.createElement("button");
-    b.className = "hs-edit";
-    b.textContent = "\u270E";
-    b.title = "Change it";
-    b.setAttribute("aria-label", "Change it");
-    b.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      this.edit(view, this.at);
-    });
-    b.addEventListener("touchend", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      this.edit(view, this.at);
-    });
-    return b;
-  }
-  ignoreEvent() {
-    return true;
-  }
-};
-var Thumb = class extends import_view.WidgetType {
-  constructor(src) {
-    super();
-    this.src = src;
-  }
-  eq(other2) {
-    return other2.src === this.src;
-  }
-  toDOM() {
-    const img = document.createElement("img");
-    img.src = this.src;
-    img.className = "hs-thumb";
-    img.alt = "";
-    return img;
-  }
-  ignoreEvent() {
-    return false;
-  }
-};
-function kind(name) {
-  if (PHOTO_LAYOUTS.has(name)) return "photo";
-  if (name === "moment") return "moment";
-  if (name === "divider") return "divider";
-  return "block";
-}
-function build(view, resolve, edit2) {
-  const all = [];
-  const file = view.state.field(import_obsidian3.editorInfoField, false)?.file ?? null;
-  const thumb = (photo) => {
-    const src = resolve(file, photo);
-    return src ? import_view.Decoration.widget({ widget: new Thumb(src), side: 1 }) : null;
-  };
-  for (const { from, to } of view.visibleRanges) {
-    let pos = from;
-    while (pos <= to) {
-      const line = view.state.doc.lineAt(pos);
-      const text2 = line.text;
-      const found = [];
-      const row = PHOTO_LINE.exec(text2);
-      if (row) {
-        const t = thumb(row[2]);
-        const start = line.from + (row[1]?.length ?? 0);
-        if (t) found.push({ from: start, to: start, deco: t });
-        found.push({ from: start, to: start + row[2].length, deco: import_view.Decoration.mark({ class: "hs-file" }) });
-      }
-      TAG2.lastIndex = 0;
-      let m;
-      while (m = TAG2.exec(text2)) {
-        const a = line.from + m.index, z = a + m[0].length;
-        const k = kind(m[2]);
-        const nameAt = a + m[0].indexOf(m[2], 3);
-        found.push({ from: a, to: z, deco: import_view.Decoration.mark({ class: `hs-sc hs-sc--${k}${m[1] ? " hs-sc--close" : ""}` }) });
-        found.push({ from: nameAt, to: nameAt + m[2].length, deco: import_view.Decoration.mark({ class: "hs-sc-name" }) });
-        if (!m[1] && EDITABLE.has(k)) found.push({ from: z, to: z, deco: import_view.Decoration.widget({ widget: new EditButton(a, edit2), side: 2 }) });
-        if (!m[1] && (k === "photo" || k === "moment")) {
-          const p = PHOTO_ARG.exec(m[3]);
-          const t = p ? thumb(p[1]) : null;
-          if (t) found.push({ from: z, to: z, deco: t });
-        }
-      }
-      for (const f of found) all.push(f.deco.range(f.from, f.to));
-      pos = line.to + 1;
-    }
-  }
-  return import_view.Decoration.set(all, true);
-}
-function shortcodeHighlighter(resolve, edit2) {
-  return import_view.ViewPlugin.fromClass(
-    class {
-      constructor(view) {
-        this.decorations = build(view, resolve, edit2);
-      }
-      update(u) {
-        if (u.docChanged || u.viewportChanged) this.decorations = build(u.view, resolve, edit2);
-      }
-    },
-    { decorations: (v) => v.decorations }
-  );
-}
-
-// src/preview.ts
-var import_obsidian4 = require("obsidian");
 
 // node_modules/marked/lib/marked.esm.js
 function _getDefaults() {
@@ -3115,6 +2300,98 @@ var parseInline = marked.parseInline;
 var parser = _Parser.parse;
 var lexer = _Lexer.lex;
 
+// src/shortcodes.ts
+var TAG = /<\?!(\/?)\s*([a-z][a-z-]*)((?:"[^"]*"|[^"?]|\?(?!>))*)\?>/g;
+var ARG = /\s*(?:([A-Za-z][\w-]*)=)?(?:"([^"]*)"|([^\s"]+))/g;
+function parseArgs(raw) {
+  const s = raw.replace(/\/\s*$/, "");
+  const out = [];
+  ARG.lastIndex = 0;
+  let m;
+  while (m = ARG.exec(s)) {
+    if (!m[0].trim()) break;
+    out.push({ key: (m[1] ?? "").toLowerCase(), value: m[2] ?? m[3] ?? "" });
+  }
+  return out;
+}
+function findAll(text2) {
+  const tags = [];
+  TAG.lastIndex = 0;
+  let m;
+  while (m = TAG.exec(text2)) tags.push({ close: !!m[1], name: m[2], raw: m[3], from: m.index, to: m.index + m[0].length });
+  const out = [];
+  const used = /* @__PURE__ */ new Set();
+  for (let i = 0; i < tags.length; i++) {
+    const t = tags[i];
+    if (t.close || used.has(i)) continue;
+    const self = /\/\s*$/.test(t.raw);
+    let close = -1;
+    if (!self) {
+      for (let j = i + 1; j < tags.length; j++) {
+        if (tags[j].close && tags[j].name === t.name && !used.has(j)) {
+          close = j;
+          break;
+        }
+        if (!tags[j].close && tags[j].name === t.name) break;
+      }
+    }
+    if (close >= 0) {
+      used.add(close);
+      const c = tags[close];
+      out.push({ name: t.name, args: parseArgs(t.raw), content: text2.slice(t.to, c.from).replace(/^\r?\n/, "").replace(/\r?\n$/, ""), from: t.from, to: c.to, openTo: t.to });
+    } else {
+      out.push({ name: t.name, args: parseArgs(t.raw), content: null, from: t.from, to: t.to, openTo: t.to });
+    }
+  }
+  out.sort((a, b) => a.from - b.from);
+  const top = [];
+  for (const s of out) if (!top.length || s.from >= top[top.length - 1].to) top.push(s);
+  return top;
+}
+function get(args, key, position = -1) {
+  const k = args.find((a) => a.key === key.toLowerCase());
+  if (k && k.value.trim()) return k.value.trim();
+  if (position < 0) return void 0;
+  const v = args.filter((a) => !a.key)[position]?.value;
+  return v && v.trim() ? v.trim() : void 0;
+}
+function photoLines(content) {
+  return (content ?? "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+    const [file, alt = "", note2 = ""] = splitPipe(l, 3);
+    return { file, alt, note: note2 };
+  });
+}
+function splitPipe(s, max) {
+  const parts2 = s.split("|");
+  const head = parts2.slice(0, max - 1);
+  const rest = parts2.slice(max - 1);
+  return [...head, ...rest.length ? [rest.join("|")] : []].map((p) => p.trim());
+}
+function storySteps(content) {
+  const steps = [];
+  for (const line of (content ?? "").replace(/\r/g, "").split("\n")) {
+    if (line.trimStart().startsWith("@")) {
+      const [file, alt = ""] = splitPipe(line.trimStart().slice(1).trim(), 2);
+      steps.push({ file, alt, text: "" });
+    } else if (steps.length) steps[steps.length - 1].text += line + "\n";
+  }
+  return steps;
+}
+function sections(content) {
+  const out = [];
+  let head = null, body = [], started = false;
+  for (const line of (content ?? "").replace(/\r/g, "").split("\n")) {
+    if (line.startsWith("@ ") || line === "@") {
+      if (started || body.join("\n").trim()) out.push({ head, body: body.join("\n").trim() });
+      head = line.length > 1 ? line.slice(2).trim() : "";
+      body = [];
+      started = true;
+    } else body.push(line);
+  }
+  if (started || body.join("\n").trim()) out.push({ head, body: body.join("\n").trim() });
+  return out;
+}
+
 // src/blocks.ts
 var esc = (s) => (s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var num = (v) => String(Number(v.toFixed(2)));
@@ -3697,7 +2974,7 @@ function renderBlock(name, a, content, x) {
 }
 
 // src/render.ts
-var MOODS2 = {
+var MOODS = {
   travel: "boarding-pass",
   arrival: "postcard",
   relax: "window",
@@ -3820,7 +3097,7 @@ var Renderer = class {
   }
   frame(args, fallback) {
     const asked = (get(args, "frame") ?? fallback).toLowerCase();
-    return MOODS2[asked] ?? asked;
+    return MOODS[asked] ?? asked;
   }
   inside(frame, p, file, zoom, caption, place, date, label) {
     const T = (k) => this.T(k);
@@ -3944,15 +3221,23 @@ var Renderer = class {
     const title = get(a, "title", 0) ?? "";
     const date = get(a, "date", 1), time2 = get(a, "time", 2), place = get(a, "place", 3), file = get(a, "photo", 4), look = get(a, "look", 6)?.toLowerCase();
     const alt = get(a, "alt", 5) ?? "";
+    const asked = get(a, "frame", 8)?.trim().toLowerCase();
+    const frame = asked ? MOODS[asked] ?? asked : null;
+    const wide = !!frame && MOMENT_WIDE.includes(frame);
     const when = [date, time2].filter(Boolean).join(" \xB7 ");
     const p = file ? this.input.photo(file) : null;
     const placeSpan = (pl) => `<span class="moment-place">${icon2("i-pin")}${text(pl)}</span>`;
-    let html2 = `<div class="moment"${look ? ` data-look="${look}"` : ""}><header class="moment-head">`;
+    let html2 = `<div class="moment"${look ? ` data-look="${look}"` : ""}${wide ? " data-wide" : ""}><header class="moment-head">`;
     if (when) html2 += `<p class="moment-date">${text(when)}</p>`;
     html2 += `<h2 class="moment-h">${text(title)}</h2>`;
-    if (!file && place) html2 += placeSpan(place);
+    if ((!file || frame && !wide) && place) html2 += placeSpan(place);
     html2 += "</header>";
-    if (file) {
+    if (file && frame) {
+      if (!p) return html2 + `<figure class="moment-frame">${this.missing(file)}</figure></div>`;
+      const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : "";
+      const inside = this.inside(frame, p, file, this.zoom(p, alt), void 0, wide ? place : void 0, wide ? date : void 0);
+      html2 += `<figure class="moment-frame ph ph--photo f-${frame} ph-m" style="${this.style(p)}${extra}">${inside}</figure>`;
+    } else if (file) {
       html2 += p ? `<figure class="moment-photo" style="${this.style(p)}">${this.zoom(p, alt)}${place ? `<figcaption>${placeSpan(place)}</figcaption>` : ""}</figure>` : `<figure class="moment-photo">${this.missing(file)}</figure>`;
     }
     return html2 + "</div>";
@@ -4140,7 +3425,7 @@ var Renderer = class {
       const n = map[Math.min(startLine, map.length - 1)] ?? 0;
       result += chunk.replace(/^(\s*<[a-zA-Z][^>]*?)(\s*\/?>)/, `$1 data-line="${n}"$2`);
     }
-    return wrapMoments(result);
+    return wrapMoments(result, this.input.seed ?? "");
   }
   safe(s) {
     try {
@@ -4159,22 +3444,779 @@ function facts2(c) {
     return m ? [m[1].trim(), m[2].trim()] : ["", l.trim()];
   });
 }
-function wrapMoments(html2) {
-  const looks = ["polaroid", "split", "full", "taped"];
-  const re = /<div class="moment"(?: data-look="([a-z]+)")?(?: data-line="\d+")?>/g;
+var LOOKS = ["polaroid", "split", "full", "taped"];
+var MOMENT_FRAMES = ["boarding-pass", "postcard", "window", "deckle", "corners", "washi", "matted", "torn", "ambient"];
+var MOMENT_WIDE = ["boarding-pass", "postcard"];
+function lookOrder(seed) {
+  const r = new Seeded(seed);
+  const keys = LOOKS.map(() => r.real());
+  return LOOKS.map((_, i) => i).sort((x, y) => keys[x] - keys[y]).map((i) => LOOKS[i]);
+}
+function looksFor(moments, seed) {
+  const order = lookOrder(seed);
+  const out = [];
+  let k = 0;
+  let prev = null;
+  for (const m of moments) {
+    let look = m.look;
+    for (let t = 0; !look && t < order.length; t++) {
+      const c = order[(k + t) % order.length];
+      if (c === prev || m.wide && (c === "split" || c === "taped")) continue;
+      look = c;
+      k += t + 1;
+    }
+    look ?? (look = m.wide ? "polaroid" : order[k++ % order.length]);
+    out.push(look);
+    prev = look;
+  }
+  return out;
+}
+function wrapMoments(html2, seed = "") {
+  const re = /<div class="moment"(?: data-look="([a-z]+)")?( data-wide)?(?: data-line="\d+")?>/g;
   const starts = [...html2.matchAll(re)];
   if (!starts.length) return html2;
+  const looks = looksFor(starts.map((m) => ({ look: m[1] ?? null, wide: !!m[2] })), seed);
   let out = html2.slice(0, starts[0].index);
   starts.forEach((m, i) => {
     const end = i + 1 < starts.length ? starts[i + 1].index : html2.length;
-    const look = m[1] ?? looks[i % looks.length];
+    const look = looks[i];
     const part = html2.slice(m.index, end);
     const head = part.indexOf("</header>") + "</header>".length;
-    const split = part.startsWith(`<figure class="moment-photo"`, head) ? part.indexOf("</figure></div>", head) + "</figure></div>".length : head + "</div>".length;
+    const split = part.startsWith(`<figure class="moment-`, head) ? part.indexOf("</figure></div>", head) + "</figure></div>".length : head + "</div>".length;
     out += `<section class="leg leg--${look}">` + part.slice(0, split) + `<div class="leg-body">` + part.slice(split) + "</div></section>";
   });
   return out;
 }
+
+// src/dates.ts
+var BN_DIGITS = "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF";
+var BN_MONTHS = ["\u099C\u09BE\u09A8\u09C1\u09AF\u09BC\u09BE\u09B0\u09BF", "\u09AB\u09C7\u09AC\u09CD\u09B0\u09C1\u09AF\u09BC\u09BE\u09B0\u09BF", "\u09AE\u09BE\u09B0\u09CD\u099A", "\u098F\u09AA\u09CD\u09B0\u09BF\u09B2", "\u09AE\u09C7", "\u099C\u09C1\u09A8", "\u099C\u09C1\u09B2\u09BE\u0987", "\u0986\u0997\u09B8\u09CD\u099F", "\u09B8\u09C7\u09AA\u09CD\u099F\u09C7\u09AE\u09CD\u09AC\u09B0", "\u0985\u0995\u09CD\u099F\u09CB\u09AC\u09B0", "\u09A8\u09AD\u09C7\u09AE\u09CD\u09AC\u09B0", "\u09A1\u09BF\u09B8\u09C7\u09AE\u09CD\u09AC\u09B0"];
+var EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var digits = (s, lang) => lang === "bn" ? String(s).replace(/\d/g, (d) => BN_DIGITS[+d]) : String(s);
+var pad = (n) => String(n).padStart(2, "0");
+var iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function day(d, lang) {
+  return lang === "bn" ? `${digits(d.getDate(), lang)} ${BN_MONTHS[d.getMonth()]} ${digits(d.getFullYear(), lang)}` : `${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+function time(d, lang) {
+  const h = d.getHours(), m = pad(d.getMinutes());
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  if (lang === "en") return `${h12}:${m} ${h < 12 ? "am" : "pm"}`;
+  const part = h < 4 ? "\u09B0\u09BE\u09A4" : h < 6 ? "\u09AD\u09CB\u09B0" : h < 12 ? "\u09B8\u0995\u09BE\u09B2" : h < 15 ? "\u09A6\u09C1\u09AA\u09C1\u09B0" : h < 18 ? "\u09AC\u09BF\u0995\u09C7\u09B2" : h < 20 ? "\u09B8\u09A8\u09CD\u09A7\u09CD\u09AF\u09BE" : "\u09B0\u09BE\u09A4";
+  return `${part} ${digits(`${h12}:${m}`, lang)}`;
+}
+
+// src/check.ts
+var MOODS2 = Object.fromEntries(FRAMES.filter((f) => f.mood).map((f) => [f.mood, f.id]));
+var COUNTS = { mosaic: [2, 99], stack: [2, 99], booth: [2, 99], collage: [2, 6] };
+function check(fm, body, folderFiles, known, isPost = true, links) {
+  const out = [];
+  const err = (text2, more = {}) => out.push({ level: "error", text: text2, ...more });
+  const warn = (text2, tag2, more = {}) => out.push({ level: "warn", text: text2, tag: tag2, ...more });
+  const title = String(fm.Title ?? "").trim();
+  const desc = String(fm.Description ?? "").trim();
+  if (!title) err("No Title.");
+  if (!isPost) {
+  } else if (!desc) err("No Description: it shows in the lists and on Google.");
+  else if (desc.length < 50) warn(`The description is short (${desc.length} characters). Around 100\u2013160 reads best on Google.`, "description");
+  else if (desc.length > 170) warn(`The description is long (${desc.length} characters): Google cuts it after about 160.`, "description");
+  const have = new Set(folderFiles);
+  const used = /* @__PURE__ */ new Set();
+  const need = (file, where) => {
+    if (!file) return;
+    used.add(file);
+    if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file });
+  };
+  const alt = (a, file, where) => {
+    if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file });
+  };
+  for (const s of findAll(body)) {
+    const where = `<?! ${s.name} ?>`;
+    if (known && !known.has(s.name)) {
+      err(`${where}: the site has no shortcode called "${s.name}".`);
+      continue;
+    }
+    const layout = LAYOUTS.find((l) => l.id === s.name);
+    if (s.name === "photo" || s.name === "wide") {
+      const file = get(s.args, "src", 0) ?? "";
+      if (!file) err(`${where}: no file name.`);
+      need(file, where);
+      alt(get(s.args, "alt", 1), file, where);
+      const side = get(s.args, "side");
+      if (side && !["left", "right"].includes(side)) err(`${where}: side="${side}" should be left or right.`);
+      const size = get(s.args, "size");
+      if (size && !["s", "m", "l", "small", "medium", "large"].includes(size)) err(`${where}: size="${size}" should be s, m or l.`);
+      if (s.name === "wide" && (size || side)) err(`${where}: wide is always full width; size= and side= are for photo.`);
+      if (side && ["boarding-pass", "postcard", "travel", "arrival"].includes(get(s.args, "frame") ?? "")) err(`${where}: a ${get(s.args, "frame")} is too wide to sit beside the text.`);
+    } else if (s.name === "moment") {
+      if (!get(s.args, "title", 0)) err(`${where}: a moment needs a heading.`);
+      const file = get(s.args, "photo", 4);
+      if (file) {
+        need(file, where);
+        alt(get(s.args, "alt", 5), file, where);
+      }
+      const look = get(s.args, "look", 6);
+      if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`);
+      const asked = get(s.args, "frame", 8);
+      if (asked) {
+        const frame = MOODS2[asked] ?? asked;
+        if (!MOMENT_FRAMES.includes(frame)) err(`${where}: a moment can't use frame="${asked}". It takes: ${MOMENT_FRAMES.join(", ")}.`);
+        else if (!file) err(`${where}: frame="${asked}" but no photo.`);
+        else if (MOMENT_WIDE.includes(frame) && (look === "split" || look === "taped")) err(`${where}: a ${frame} is too wide for look="${look}". Use polaroid or full, or leave look out.`);
+      }
+    } else if (s.name === "story") {
+      const steps = storySteps(s.content);
+      if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`);
+      for (const st of steps) {
+        need(st.file, where);
+        alt(st.alt, st.file, where);
+      }
+    } else if (layout) {
+      const lines2 = photoLines(s.content);
+      if (!lines2.length) err(`${where}: no photos. One "file | alt" a line.`);
+      for (const l of lines2) {
+        need(l.file, where);
+        alt(l.alt, l.file, where);
+      }
+      const [min, max] = COUNTS[s.name] ?? [1, 99];
+      if (lines2.length && (lines2.length < min || lines2.length > max)) err(`${where}: takes ${min}${max < 99 ? ` to ${max}` : " or more"} photos, not ${lines2.length}.`);
+    }
+    if (layout) {
+      const asked = get(s.args, "frame");
+      if (asked) {
+        const frame = MOODS2[asked] ?? asked;
+        if (!layout.frames.includes(frame)) err(`${where}: can't use frame="${asked}". It takes: ${layout.frames.filter(Boolean).join(", ") || "no frame"}.`);
+      }
+    }
+  }
+  const cover2 = String(fm.CoverPhoto ?? "");
+  if (cover2) need(cover2, "CoverPhoto");
+  for (const p of Array.isArray(fm.PilePhotos) ? fm.PilePhotos.map(String) : []) need(p, "PilePhotos");
+  if (!cover2 && folderFiles.length) warn("No cover photo: the lists and share card will use the first photo in the post.", "no cover", { cover: true });
+  for (const f of folderFiles) if (!used.has(f)) warn(`"${f}" is in the folder but not in the post. It still goes into the repo.`, "unused photo", { unused: f });
+  if (links) checkLinks(body, links, err, warn);
+  return out;
+}
+var IMAGE = /\.(jpe?g|png|webp|gif|heic)$/i;
+function checkLinks(body, links, err, warn) {
+  const text2 = body.replace(/```[\s\S]*?```|`[^`\n]*`/g, (m) => " ".repeat(m.length));
+  for (const m of text2.matchAll(/(!?)\[\[([^\]|#]+)[^\]]*\]\]/g)) {
+    const name = m[2].trim();
+    if (m[1] && IMAGE.test(name)) err(`![[${name}]] is how Obsidian shows a photo; the site won't. Fix turns it into a photo in the post's folder.`, { embed: { name, from: m.index, to: m.index + m[0].length } });
+    else err(`[[${name}]] is an Obsidian link: the site shows it as plain text. Write [words](/section/address) instead.`);
+  }
+  const seen = /* @__PURE__ */ new Set();
+  const one = (url, what) => {
+    url = url.trim().replace(/^<|>$/g, "");
+    if (!url) return err(`${what} with nothing in the ( ).`);
+    if (seen.has(url)) return;
+    seen.add(url);
+    if (/^(https?:)?\/\//i.test(url)) return;
+    if (/^(mailto|tel|#)/i.test(url) || url.startsWith("#")) return;
+    if (/\.md(#.*)?$/i.test(url)) return err(`(${url}) points at a note. On the site write the address: /tech/<name> or /bn/life/<name>.`);
+    if (!url.startsWith("/")) return;
+    const state = links.site(url.replace(/[?#].*$/, ""));
+    if (state === "missing") err(`(${url}): there's no such page on the site.`);
+    else if (state === "draft") warn(`(${url}) is still a draft: the link won't work until it's published.`, "links");
+  };
+  for (const m of text2.matchAll(/(!?)\[[^\]\n]*\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g)) one(m[2], m[1] ? "An image" : "A link");
+  for (const m of text2.matchAll(/\b(?:href|src)="([^"]*)"/g)) one(m[1], "A link");
+}
+function outsideLinks(body) {
+  const text2 = body.replace(/```[\s\S]*?```|`[^`\n]*`/g, "");
+  const found = /* @__PURE__ */ new Set();
+  for (const m of text2.matchAll(/\]\((https?:\/\/[^)\s]+)/g)) found.add(m[1]);
+  for (const m of text2.matchAll(/\b(?:href|url|link)="(https?:\/\/[^"]+)"/g)) found.add(m[1]);
+  for (const m of text2.matchAll(/<(https?:\/\/[^>\s]+)>/g)) found.add(m[1]);
+  return [...found];
+}
+
+// src/library.ts
+var import_obsidian = require("obsidian");
+
+// src/images.ts
+async function load(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    await img.decode();
+    return img;
+  } catch {
+    throw new Error(`Can't open ${file.name}. HEIC photos need to be shared as JPEG (most phones do it on their own).`);
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 3e4);
+  }
+}
+function draw(img, max) {
+  const w0 = img.naturalWidth, h0 = img.naturalHeight;
+  const scale = Math.min(1, max / Math.max(w0, h0));
+  const w = Math.round(w0 * scale), h = Math.round(h0 * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, w, h);
+  return canvas;
+}
+var blob = (c, type, q2) => new Promise((ok, fail) => c.toBlob((b) => b ? ok(b) : fail(new Error("The phone couldn't encode the photo.")), type, q2));
+async function processPhoto(file, max, quality) {
+  const img = await load(file);
+  const canvas = draw(img, max);
+  const out = await blob(canvas, "image/jpeg", quality);
+  const small2 = draw(img, 240);
+  return { data: await out.arrayBuffer(), width: canvas.width, height: canvas.height, thumb: small2.toDataURL("image/jpeg", 0.7) };
+}
+function pickFiles(multiple = true) {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.multiple = multiple;
+    input.style.display = "none";
+    document.body.appendChild(input);
+    let done = false;
+    const finish = (files) => {
+      if (done) return;
+      done = true;
+      input.remove();
+      resolve(files);
+    };
+    input.addEventListener("change", () => finish(Array.from(input.files ?? [])));
+    input.addEventListener("cancel", () => finish([]));
+    input.click();
+  });
+}
+function slugify(s) {
+  return s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+}
+function goodName(original) {
+  const s = slugify(original);
+  if (!s || /^(img|image|dsc|pxl|photo|screenshot|whatsapp|signal|mvimg)?[-0-9a-z]*\d{4,}/.test(s) || !/[a-z]{3}/.test(s)) return "";
+  return s;
+}
+
+// src/library.ts
+var LIBRARY = "hs-library";
+var IMAGE2 = /\.(jpe?g|png|webp|gif)$/i;
+var BIG = 3 * 1024 * 1024;
+async function survey(plugin) {
+  const root = plugin.path("photos") + "/";
+  const items = /* @__PURE__ */ new Map();
+  for (const f of plugin.app.vault.getFiles()) {
+    if (!f.path.startsWith(root) || !IMAGE2.test(f.name)) continue;
+    const folder = f.path.slice(root.length, f.path.length - f.name.length - 1);
+    if (!folder || folder.includes("/")) continue;
+    items.set(f.path, { file: f, folder, uses: [], noAlt: false, big: f.stat.size > BIG });
+  }
+  for (const post of plugin.app.vault.getMarkdownFiles()) {
+    const p = plugin.post(post);
+    if (!p) continue;
+    const text2 = await plugin.app.vault.cachedRead(post);
+    const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text2);
+    let fm = {};
+    try {
+      fm = m ? (0, import_obsidian.parseYaml)(m[1]) ?? {} : {};
+    } catch {
+    }
+    const folder = String(fm.Photos ?? post.basename);
+    const prefix = `${root}${folder}/`;
+    const mine = [...items.values()].filter((i) => i.file.path.startsWith(prefix));
+    if (!mine.length) continue;
+    const lines2 = text2.split("\n");
+    const title = String(fm.Title ?? post.basename);
+    for (const item of mine) {
+      const re = new RegExp(`(^|[\\s"'|,\\[(=])${item.file.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[\\s"'|,\\])/])`);
+      const line = lines2.findIndex((l) => re.test(l));
+      if (line >= 0) item.uses.push({ post, title, line });
+    }
+    const body = m ? text2.slice(m[0].length) : text2;
+    for (const issue of check(fm, body, mine.map((i) => i.file.name), null, false)) {
+      if (issue.photo && /alt text/.test(issue.text)) {
+        const item = mine.find((i) => i.file.name === issue.photo);
+        if (item) item.noAlt = true;
+      }
+    }
+  }
+  return [...items.values()];
+}
+var LibraryView = class extends import_obsidian.ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    this.filter = "all";
+    this.search = "";
+    this.items = [];
+    this.open = /* @__PURE__ */ new Set();
+  }
+  getViewType() {
+    return LIBRARY;
+  }
+  getDisplayText() {
+    return "Photos";
+  }
+  getIcon() {
+    return "images";
+  }
+  async onOpen() {
+    const soon = (0, import_obsidian.debounce)(() => void this.reload(), 1500, true);
+    this.registerEvent(this.app.vault.on("create", soon));
+    this.registerEvent(this.app.vault.on("delete", soon));
+    this.registerEvent(this.app.vault.on("rename", soon));
+    this.registerEvent(this.app.vault.on("modify", (f) => {
+      if (f.path.startsWith(this.plugin.path("input/"))) soon();
+    }));
+    await this.reload();
+  }
+  async reload() {
+    this.items = await survey(this.plugin);
+    this.render();
+  }
+  render() {
+    const el = this.contentEl;
+    el.empty();
+    el.addClass("hs-lib");
+    const count2 = (f) => this.items.filter((i) => this.passes(i, f)).length;
+    const bar = el.createDiv("hs-dash-bar");
+    for (const [k, label] of [["all", "All"], ["unused", "Not used"], ["alt", "No alt"], ["big", "Too big"]]) {
+      const n = count2(k);
+      const b = bar.createEl("button", { text: k === "all" ? `${label} ${n}` : `${label} ${n}`, cls: this.filter === k ? "is-on" : "" });
+      if (k !== "all" && n) b.addClass("has-some");
+      b.onclick = () => {
+        this.filter = k;
+        this.render();
+      };
+    }
+    const find = el.createEl("input", { type: "search", cls: "hs-lib-search", attr: { placeholder: "Find a photo or a folder" } });
+    find.value = this.search;
+    find.oninput = () => {
+      this.search = find.value.toLowerCase();
+      this.drawFolders(list3);
+    };
+    const list3 = el.createDiv();
+    this.drawFolders(list3);
+  }
+  passes(i, f = this.filter) {
+    if (f === "unused" && i.uses.length) return false;
+    if (f === "alt" && !i.noAlt) return false;
+    if (f === "big" && !i.big) return false;
+    return true;
+  }
+  drawFolders(list3) {
+    list3.empty();
+    const shown = this.items.filter((i) => this.passes(i) && (!this.search || i.file.path.toLowerCase().includes(this.search)));
+    if (!shown.length) list3.createDiv({ cls: "hs-hint", text: this.filter === "all" ? "No photos yet." : "Nothing here: all good." });
+    const folders = [...new Set(shown.map((i) => i.folder))].sort();
+    for (const folder of folders) {
+      const photos = shown.filter((i) => i.folder === folder).sort((a, b) => a.file.name.localeCompare(b.file.name));
+      const box = list3.createEl("details", { cls: "hs-lib-folder" });
+      box.open = this.filter !== "all" || !!this.search || this.open.has(folder) || folders.length === 1;
+      box.ontoggle = () => {
+        if (box.open) this.open.add(folder);
+        else this.open.delete(folder);
+      };
+      const sum = box.createEl("summary");
+      sum.createSpan({ text: folder });
+      sum.createSpan({ cls: "hs-lib-count", text: String(photos.length) });
+      const grid = box.createDiv("hs-choose");
+      for (const item of photos) {
+        const cell = grid.createDiv("hs-choose-cell");
+        cell.createEl("img", { attr: { src: this.app.vault.getResourcePath(item.file), alt: "", loading: "lazy" } });
+        const flags = cell.createDiv("hs-lib-flags");
+        if (!item.uses.length) flags.createSpan({ cls: "is-warn", text: "not used" });
+        if (item.noAlt) flags.createSpan({ cls: "is-error", text: "no alt" });
+        if (item.big) flags.createSpan({ cls: "is-warn", text: mb(item.file.stat.size) });
+        cell.createDiv({ cls: "hs-choose-name", text: item.file.name });
+        cell.onclick = () => new PhotoInfo(this.plugin, item, () => void this.reload()).open();
+      }
+    }
+  }
+  static async open(plugin) {
+    const { workspace } = plugin.app;
+    let leaf = workspace.getLeavesOfType(LIBRARY)[0];
+    if (!leaf) {
+      leaf = workspace.getLeaf("tab");
+      await leaf.setViewState({ type: LIBRARY, active: true });
+    }
+    await workspace.revealLeaf(leaf);
+  }
+};
+var mb = (n) => n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`;
+var PhotoInfo = class extends import_obsidian.Modal {
+  constructor(plugin, item, changed) {
+    super(plugin.app);
+    this.plugin = plugin;
+    this.item = item;
+    this.changed = changed;
+  }
+  onOpen() {
+    const { item } = this;
+    this.setTitle(item.file.name);
+    this.modalEl.addClass("hs-modal");
+    const el = this.contentEl;
+    el.createEl("img", { cls: "hs-lib-big", attr: { src: this.app.vault.getResourcePath(item.file), alt: "" } });
+    el.createDiv({ cls: "hs-hint", text: `photos/${item.folder} \xB7 ${mb(item.file.stat.size)}${item.big ? " \xB7 bigger than it needs to be" : ""}` });
+    el.createEl("h4", { text: item.uses.length ? "Used in" : "Not used in any post" });
+    const ul = el.createEl("ul", { cls: "hs-dash-list" });
+    for (const u of item.uses) {
+      const li = ul.createEl("li");
+      li.createDiv({ cls: "hs-dash-title", text: u.title });
+      li.createDiv({ cls: "hs-dash-meta", text: `${u.post.path} \xB7 line ${u.line + 1}${item.noAlt ? " \xB7 needs alt text" : ""}` });
+      li.onclick = () => {
+        this.close();
+        void this.plugin.jumpTo(u.post, u.line);
+      };
+    }
+    const actions = new import_obsidian.Setting(el);
+    if (item.big && /^(jpe?g|png|webp)$/i.test(item.file.extension)) actions.addButton((b) => b.setButtonText("Make it smaller").setCta().onClick(() => this.shrink()));
+    actions.addButton((b) => b.setButtonText("Rename").onClick(() => this.rename()));
+    const editor = this.plugin.editorFor(item.folder);
+    if (editor) actions.addButton((b) => b.setButtonText("Put in the open post").onClick(() => {
+      this.close();
+      this.plugin.placePhotos(editor, [item.file]);
+    }));
+    actions.addButton((b) => {
+      b.setButtonText("Delete").setWarning().onClick(async () => {
+        if (item.uses.length && !confirm(`${item.file.name} is used in ${item.uses.length} post(s). Delete it anyway? The posts will show it as missing.`)) return;
+        await this.app.fileManager.trashFile(item.file);
+        new import_obsidian.Notice(`${item.file.name} moved to the trash.`);
+        this.close();
+        this.changed();
+      });
+    });
+  }
+  /** Saves it again the way Add photos does: at most the longest side in the settings, as JPEG. */
+  async shrink() {
+    const { item } = this;
+    const note2 = new import_obsidian.Notice("Making it smaller\u2026", 0);
+    try {
+      const raw = await this.app.vault.readBinary(item.file);
+      const type = item.file.extension === "png" ? "image/png" : item.file.extension === "webp" ? "image/webp" : "image/jpeg";
+      const out = await processPhoto(new File([raw], item.file.name, { type }), this.plugin.settings.maxSize, this.plugin.settings.quality);
+      if (/^jpe?g$/i.test(item.file.extension)) {
+        await this.app.vault.modifyBinary(item.file, out.data);
+      } else {
+        const name = `${item.file.basename}.jpg`;
+        const to = `${item.file.parent.path}/${name}`;
+        if (await this.app.vault.adapter.exists(to)) throw new Error(`${name} is already in the folder.`);
+        await this.app.vault.createBinary(to, out.data);
+        await this.retell(item.file.name, name);
+        await this.app.fileManager.trashFile(item.file);
+      }
+      new import_obsidian.Notice(`${mb(item.file.stat.size)} \u2192 ${mb(out.data.byteLength)}`);
+      this.close();
+      this.changed();
+    } catch (e) {
+      new import_obsidian.Notice(`Couldn't: ${e.message}`);
+    } finally {
+      note2.hide();
+    }
+  }
+  /** Changes a photo's name in every post that uses it. */
+  async retell(old, name) {
+    const re = new RegExp(`(^|[\\s"'|,\\[(=])${old.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[\\s"'|,\\])/])`, "gm");
+    for (const post of new Set(this.item.uses.map((u) => u.post))) await this.app.vault.process(post, (t) => t.replace(re, `$1${name}`));
+  }
+  /** A new name, changed in every post that uses it too. */
+  rename() {
+    const { item } = this;
+    const ext = item.file.extension;
+    const el = this.contentEl;
+    el.empty();
+    this.setTitle(`Rename ${item.file.name}`);
+    let value = item.file.basename;
+    new import_obsidian.Setting(el).setName("New name").setDesc("English, with dashes. The posts that use it are changed too.").addText((t) => {
+      t.setValue(value).onChange((v) => value = v);
+      window.setTimeout(() => t.inputEl.select(), 50);
+    });
+    new import_obsidian.Setting(el).addButton((b) => b.setButtonText("Rename").setCta().onClick(async () => {
+      const name = `${slugify(value)}.${ext}`;
+      if (!slugify(value)) return new import_obsidian.Notice("Use English letters.");
+      if (name === item.file.name) return this.close();
+      const to = `${item.file.parent.path}/${name}`;
+      if (await this.app.vault.adapter.exists(to)) return new import_obsidian.Notice(`${name} is already in the folder.`);
+      const old = item.file.name;
+      await this.app.fileManager.renameFile(item.file, to);
+      await this.retell(old, name);
+      new import_obsidian.Notice(`Renamed to ${name}${item.uses.length ? `, in ${new Set(item.uses.map((u) => u.post)).size} post(s) too` : ""}.`);
+      this.close();
+      this.changed();
+    }));
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+
+// src/series.ts
+var import_obsidian2 = require("obsidian");
+async function seriesNames(plugin) {
+  const out = /* @__PURE__ */ new Set();
+  try {
+    const list3 = (0, import_obsidian2.parseYaml)(await plugin.app.vault.adapter.read(plugin.path("data/series.yml")));
+    if (Array.isArray(list3)) {
+      for (const s of list3) if (s?.name) out.add(String(s.name));
+    }
+  } catch {
+  }
+  for (const f of plugin.app.vault.getMarkdownFiles()) {
+    const s = plugin.app.metadataCache.getFileCache(f)?.frontmatter?.Series;
+    if (s && plugin.post(f)) out.add(String(s));
+  }
+  return [...out].sort((a, b) => a.localeCompare(b));
+}
+function parts(plugin, name, lang) {
+  const out = [];
+  for (const f of plugin.app.vault.getMarkdownFiles()) {
+    const fm = plugin.app.metadataCache.getFileCache(f)?.frontmatter;
+    const p = plugin.post(f);
+    if (!p || p.lang !== lang || String(fm?.Series ?? "") !== name) continue;
+    out.push({ file: f, title: String(fm?.Title ?? f.basename), part: Number(fm?.SeriesPart) || 0, lang });
+  }
+  return out.sort((a, b) => a.part - b.part || a.title.localeCompare(b.title));
+}
+var SeriesModal = class extends import_obsidian2.Modal {
+  constructor(plugin, post) {
+    super(plugin.app);
+    this.plugin = plugin;
+    this.post = post;
+    this.all = [];
+    this.name = "";
+    this.fresh = "";
+    this.about = "";
+    this.part = 1;
+  }
+  async onOpen() {
+    this.modalEl.addClass("hs-modal");
+    this.all = await seriesNames(this.plugin);
+    const fm = this.app.metadataCache.getFileCache(this.post.file)?.frontmatter;
+    this.name = String(fm?.Series ?? "");
+    this.part = Number(fm?.SeriesPart) || this.next(this.name);
+    this.setTitle(this.name ? "This post's series" : "Add to a series");
+    this.draw();
+  }
+  /** The part after the last one there is. */
+  next(name) {
+    if (!name) return 1;
+    const list3 = parts(this.plugin, name, this.post.lang).filter((p) => p.file !== this.post.file);
+    return list3.length ? Math.max(...list3.map((p) => p.part)) + 1 : 1;
+  }
+  draw() {
+    const el = this.contentEl;
+    el.empty();
+    const NEW = "\0new";
+    new import_obsidian2.Setting(el).setName("Series").addDropdown((d) => {
+      d.addOption("", "\u2014");
+      for (const n of this.all) d.addOption(n, n);
+      d.addOption(NEW, "+ A new series\u2026");
+      d.setValue(this.fresh ? NEW : this.name).onChange((v) => {
+        if (v === NEW) {
+          this.fresh = " ";
+          this.name = "";
+          this.part = 1;
+        } else {
+          this.fresh = "";
+          this.name = v;
+          this.part = this.next(v);
+        }
+        this.draw();
+      });
+    });
+    if (this.fresh) {
+      new import_obsidian2.Setting(el).setName("Its name").setDesc("The same in both languages; it shows on the series page.").addText((t) => {
+        t.setValue(this.fresh.trim()).onChange((v) => this.fresh = v || " ");
+        window.setTimeout(() => t.inputEl.focus(), 50);
+      });
+      new import_obsidian2.Setting(el).setName(this.post.lang === "bn" ? "In one line (\u09AC\u09BE\u0982\u09B2\u09BE\u09AF\u09BC)" : "In one line").setDesc("What the series is about, for its card. Optional.").addTextArea((t) => t.setValue(this.about).onChange((v) => this.about = v));
+    }
+    const name = this.fresh ? this.fresh.trim() : this.name;
+    if (name) {
+      new import_obsidian2.Setting(el).setName("Part").addText((t) => {
+        t.inputEl.type = "number";
+        t.inputEl.min = "1";
+        t.setValue(String(this.part)).onChange((v) => {
+          this.part = Math.max(1, parseInt(v) || 1);
+          this.drawParts(list3, name);
+        });
+      });
+      const list3 = el.createDiv();
+      this.drawParts(list3, name);
+    }
+    const s = new import_obsidian2.Setting(el);
+    if (this.app.metadataCache.getFileCache(this.post.file)?.frontmatter?.Series)
+      s.addButton((b) => b.setButtonText("Take it out of the series").onClick(() => this.save(null)));
+    s.addButton((b) => b.setButtonText("Save").setCta().onClick(() => this.save(name)));
+  }
+  /** The series as it will be, this post in its place. */
+  drawParts(el, name) {
+    el.empty();
+    const others = this.fresh ? [] : parts(this.plugin, name, this.post.lang).filter((p) => p.file !== this.post.file);
+    const fm = this.app.metadataCache.getFileCache(this.post.file)?.frontmatter;
+    const me = { file: this.post.file, title: String(fm?.Title ?? this.post.file.basename), part: this.part, lang: this.post.lang };
+    const all = [...others, me].sort((a, b) => a.part - b.part);
+    const ol = el.createEl("ol", { cls: "hs-series" });
+    for (const p of all) {
+      const li = ol.createEl("li", { cls: p === me ? "is-me" : "" });
+      li.createSpan({ cls: "hs-series-n", text: String(p.part) });
+      li.createSpan({ text: p.title });
+    }
+    const clash = others.find((o) => o.part === this.part);
+    if (clash) el.createDiv({ cls: "hs-hint is-warn", text: `"${clash.title}" is part ${this.part} too. Give one of them another number.` });
+  }
+  async save(name) {
+    if (name === "") return new import_obsidian2.Notice("Choose a series, or make a new one.");
+    await this.app.fileManager.processFrontMatter(this.post.file, (fm) => {
+      if (name === null) {
+        delete fm.Series;
+        delete fm.SeriesPart;
+      } else {
+        fm.Series = name;
+        fm.SeriesPart = this.part;
+      }
+    });
+    if (name && this.fresh && !this.all.includes(name)) await this.describe(name);
+    this.close();
+    new import_obsidian2.Notice(name ? `Part ${this.part} of "${name}".` : "Not in a series any more.");
+  }
+  /** A new series gets its entry in data/series.yml, so its card has a line about it. */
+  async describe(name) {
+    const path = this.plugin.path("data/series.yml");
+    const q2 = (s) => `"${s.trim().replace(/\s+/g, " ").replace(/"/g, "\u201D")}"`;
+    const lines2 = [`- name: ${q2(name)}`];
+    if (this.about.trim()) lines2.push(`  ${this.post.lang === "bn" ? "aboutBn" : "about"}: ${q2(this.about)}`);
+    const text2 = await this.app.vault.adapter.exists(path) ? await this.app.vault.adapter.read(path) : "";
+    await this.app.vault.adapter.write(path, text2.replace(/\n*$/, "\n") + lines2.join("\n") + "\n");
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+
+// src/editor.ts
+var import_view = require("@codemirror/view");
+var import_obsidian3 = require("obsidian");
+var PHOTO_LAYOUTS = /* @__PURE__ */ new Set(["photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story"]);
+var TAG2 = /<\?!(\/?)\s*([a-z][a-z-]*)((?:"[^"]*"|[^"?]|\?(?!>))*)\?>/g;
+var PHOTO_ARG = /(?:^|\s)(?:photo=)?"?([\w.-]+\.(?:jpe?g|png|webp|gif))"?/i;
+var PHOTO_LINE = /^(@ )?([\w.-]+\.(?:jpe?g|png|webp|gif))\s*(\||$)/i;
+var EDITABLE = /* @__PURE__ */ new Set(["photo", "moment", "divider"]);
+var EditButton = class extends import_view.WidgetType {
+  constructor(at, edit2) {
+    super();
+    this.at = at;
+    this.edit = edit2;
+  }
+  eq(other2) {
+    return other2.at === this.at;
+  }
+  toDOM(view) {
+    const b = document.createElement("button");
+    b.className = "hs-edit";
+    b.textContent = "\u270E";
+    b.title = "Change it";
+    b.setAttribute("aria-label", "Change it");
+    b.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.edit(view, this.at);
+    });
+    b.addEventListener("touchend", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.edit(view, this.at);
+    });
+    return b;
+  }
+  ignoreEvent() {
+    return true;
+  }
+};
+var Thumb = class extends import_view.WidgetType {
+  constructor(src) {
+    super();
+    this.src = src;
+  }
+  eq(other2) {
+    return other2.src === this.src;
+  }
+  toDOM() {
+    const img = document.createElement("img");
+    img.src = this.src;
+    img.className = "hs-thumb";
+    img.alt = "";
+    return img;
+  }
+  ignoreEvent() {
+    return false;
+  }
+};
+function kind(name) {
+  if (PHOTO_LAYOUTS.has(name)) return "photo";
+  if (name === "moment") return "moment";
+  if (name === "divider") return "divider";
+  return "block";
+}
+function build(view, resolve, edit2) {
+  const all = [];
+  const file = view.state.field(import_obsidian3.editorInfoField, false)?.file ?? null;
+  const thumb = (photo) => {
+    const src = resolve(file, photo);
+    return src ? import_view.Decoration.widget({ widget: new Thumb(src), side: 1 }) : null;
+  };
+  for (const { from, to } of view.visibleRanges) {
+    let pos = from;
+    while (pos <= to) {
+      const line = view.state.doc.lineAt(pos);
+      const text2 = line.text;
+      const found = [];
+      const row = PHOTO_LINE.exec(text2);
+      if (row) {
+        const t = thumb(row[2]);
+        const start = line.from + (row[1]?.length ?? 0);
+        if (t) found.push({ from: start, to: start, deco: t });
+        found.push({ from: start, to: start + row[2].length, deco: import_view.Decoration.mark({ class: "hs-file" }) });
+      }
+      TAG2.lastIndex = 0;
+      let m;
+      while (m = TAG2.exec(text2)) {
+        const a = line.from + m.index, z = a + m[0].length;
+        const k = kind(m[2]);
+        const nameAt = a + m[0].indexOf(m[2], 3);
+        found.push({ from: a, to: z, deco: import_view.Decoration.mark({ class: `hs-sc hs-sc--${k}${m[1] ? " hs-sc--close" : ""}` }) });
+        found.push({ from: nameAt, to: nameAt + m[2].length, deco: import_view.Decoration.mark({ class: "hs-sc-name" }) });
+        if (!m[1] && EDITABLE.has(k)) found.push({ from: z, to: z, deco: import_view.Decoration.widget({ widget: new EditButton(a, edit2), side: 2 }) });
+        if (!m[1] && (k === "photo" || k === "moment")) {
+          const p = PHOTO_ARG.exec(m[3]);
+          const t = p ? thumb(p[1]) : null;
+          if (t) found.push({ from: z, to: z, deco: t });
+        }
+      }
+      for (const f of found) all.push(f.deco.range(f.from, f.to));
+      pos = line.to + 1;
+    }
+  }
+  return import_view.Decoration.set(all, true);
+}
+function shortcodeHighlighter(resolve, edit2) {
+  return import_view.ViewPlugin.fromClass(
+    class {
+      constructor(view) {
+        this.decorations = build(view, resolve, edit2);
+      }
+      update(u) {
+        if (u.docChanged || u.viewportChanged) this.decorations = build(u.view, resolve, edit2);
+      }
+    },
+    { decorations: (v) => v.decorations }
+  );
+}
+
+// src/preview.ts
+var import_obsidian4 = require("obsidian");
 
 // src/page.ts
 var EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -4420,7 +4462,8 @@ var PreviewView = class _PreviewView extends import_obsidian4.ItemView {
       published: fm.Published ? new Date(String(fm.Published)) : null,
       section: post.section || "life",
       draft: !!fm.Draft,
-      author: this.plugin.author
+      author: this.plugin.author,
+      seed: file.basename
     });
     const doc = this.frame.contentDocument;
     if (!doc) return;
@@ -4995,7 +5038,8 @@ var ShortcodeSuggest = class extends import_obsidian7.EditorSuggest {
         break;
       case "frame": {
         const layout = LAYOUTS.find((l) => l.id === this.tag);
-        items = FRAMES.filter((f) => f.id && (!layout || layout.frames.includes(f.id))).flatMap((f) => [
+        const allowed = (id) => this.tag === "moment" ? MOMENT_FRAMES.includes(id) : !layout || layout.frames.includes(id);
+        items = FRAMES.filter((f) => f.id && allowed(f.id)).flatMap((f) => [
           { label: f.id, hint: f.look, insert: f.id + CURSOR },
           ...f.mood ? [{ label: f.mood, hint: `mood \u2192 ${f.id}`, insert: f.mood + CURSOR }] : []
         ]);
@@ -5991,6 +6035,7 @@ var MomentModal = class extends import_obsidian8.Modal {
     this.photo = null;
     this.alt = "";
     this.look = "";
+    this.frame = "";
     const now = /* @__PURE__ */ new Date();
     this.date = day(now, post.lang);
     this.time = time(now, post.lang);
@@ -6004,6 +6049,8 @@ var MomentModal = class extends import_obsidian8.Modal {
       if (file) this.photo = { name: file, thumb: plugin.photoUrl(post.file, file) ?? "", alt: "", note: "" };
       this.alt = get(args, "alt", 5) ?? "";
       this.look = get(args, "look", 6) ?? "";
+      const f = get(args, "frame", 8)?.toLowerCase() ?? "";
+      this.frame = FRAMES.find((x) => x.mood && x.mood === f)?.id ?? f;
     }
   }
   onOpen() {
@@ -6044,15 +6091,32 @@ var MomentModal = class extends import_obsidian8.Modal {
     new import_obsidian8.Setting(el).setName("Time").addText((t) => t.setValue(this.time).onChange((v) => this.time = v));
     new import_obsidian8.Setting(el).setName("Place").addText((t) => t.setValue(this.place).onChange((v) => this.place = v));
     if (this.photo) {
-      new import_obsidian8.Setting(el).setName("Look").addDropdown((d) => {
-        for (const [id, name] of MOMENT_LOOKS) d.addOption(id, name);
+      const wide = MOMENT_WIDE.includes(this.frame);
+      if (wide && ["split", "taped"].includes(this.look)) this.look = "";
+      new import_obsidian8.Setting(el).setName("Look").setDesc(this.frame ? "Where the photo sits; the frame dresses it." : "Where the photo sits, and how it's dressed.").addDropdown((d) => {
+        for (const [id, name] of MOMENT_LOOKS) if (!wide || !["split", "taped"].includes(id)) d.addOption(id, name);
         d.setValue(this.look).onChange((v) => {
           this.look = v;
           this.draw();
         });
       });
-      const src = this.plugin.shot(`moment-${this.look || "polaroid"}`);
-      if (src) el.createEl("img", { cls: "hs-preview", attr: { src, alt: "" } });
+      if (!this.frame) {
+        const src = this.plugin.shot(`moment-${this.look || "polaroid"}`);
+        if (src) el.createEl("img", { cls: "hs-preview", attr: { src, alt: "" } });
+      }
+      new import_obsidian8.Setting(el).setName("Frame").setDesc("Optional. Instead of the look's own print.").addDropdown((d) => {
+        d.addOption("", "None: the look's own");
+        for (const f of MOMENT_FRAMES) d.addOption(f, frameName(f) + (MOMENT_WIDE.includes(f) ? " (wide: polaroid or full look)" : ""));
+        d.setValue(this.frame).onChange((v) => {
+          this.frame = v;
+          this.draw();
+        });
+      });
+      if (this.frame) {
+        const src = this.plugin.shot(`frame-${this.frame}`);
+        if (src) el.createEl("img", { cls: "hs-preview", attr: { src, alt: "" } });
+        if (wide) el.createDiv({ cls: "hs-hint", text: "The place and date go on it: write the place as a route, like \u09A2\u09BE\u0995\u09BE \u2192 \u09A5\u09BE\u09A8\u099A\u09BF." });
+      }
     }
     new import_obsidian8.Setting(el).addButton((b) => b.setButtonText(this.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
   }
@@ -6061,7 +6125,7 @@ var MomentModal = class extends import_obsidian8.Modal {
     if (this.photo && !this.alt.trim()) return new import_obsidian8.Notice("Write the alt text for the photo.");
     this.close();
     if (this.photo?.data) await this.plugin.save(this.post, [this.photo]);
-    const photo = this.photo ? attr2("photo", this.photo.name) + attr2("alt", this.alt) + attr2("look", this.look) : "";
+    const photo = this.photo ? attr2("photo", this.photo.name) + attr2("alt", this.alt) + attr2("look", this.look) + attr2("frame", this.frame) : "";
     insert(this.editor, `<?! moment ${q(this.title.trim())}${attr2("date", this.date)}${attr2("time", this.time)}${attr2("place", this.place)}${photo} /?>` + (this.range ? "" : "\n\n" + CURSOR), this.range);
   }
   onClose() {

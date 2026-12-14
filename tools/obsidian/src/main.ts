@@ -3,6 +3,7 @@ import {
   FuzzyMatch, parseYaml, Plugin, PluginSettingTab, requestUrl, setIcon, Setting, TFile,
 } from "obsidian";
 import { BLOCKS, BlockTemplate, CURSOR, DIVIDERS, FRAMES, frameName, LAYOUTS, MOMENT_LOOKS } from "./catalog";
+import { MOMENT_FRAMES, MOMENT_WIDE } from "./render";
 import { day, digits, iso, Lang, time } from "./dates";
 import { check, Issue, Links, LinkState, outsideLinks } from "./check";
 import { LIBRARY, LibraryView } from "./library";
@@ -960,6 +961,7 @@ class MomentModal extends Modal {
   private photo: Pick | null = null;
   private alt = "";
   private look = "";
+  private frame = "";
 
   constructor(private plugin: SitePlugin, private editor: Editor, private post: Post, args?: Arg[], private range?: Range) {
     super(plugin.app);
@@ -976,6 +978,8 @@ class MomentModal extends Modal {
       if (file) this.photo = { name: file, thumb: plugin.photoUrl(post.file, file) ?? "", alt: "", note: "" };
       this.alt = get(args, "alt", 5) ?? "";
       this.look = get(args, "look", 6) ?? "";
+      const f = get(args, "frame", 8)?.toLowerCase() ?? "";
+      this.frame = FRAMES.find(x => x.mood && x.mood === f)?.id ?? f;
     }
   }
 
@@ -1018,12 +1022,27 @@ class MomentModal extends Modal {
     new Setting(el).setName("Time").addText(t => t.setValue(this.time).onChange(v => (this.time = v)));
     new Setting(el).setName("Place").addText(t => t.setValue(this.place).onChange(v => (this.place = v)));
     if (this.photo) {
-      new Setting(el).setName("Look").addDropdown(d => {
-        for (const [id, name] of MOMENT_LOOKS) d.addOption(id, name);
+      // A wide frame only fits the centred looks.
+      const wide = MOMENT_WIDE.includes(this.frame);
+      if (wide && ["split", "taped"].includes(this.look)) this.look = "";
+      new Setting(el).setName("Look").setDesc(this.frame ? "Where the photo sits; the frame dresses it." : "Where the photo sits, and how it's dressed.").addDropdown(d => {
+        for (const [id, name] of MOMENT_LOOKS) if (!wide || !["split", "taped"].includes(id)) d.addOption(id, name);
         d.setValue(this.look).onChange(v => { this.look = v; this.draw(); });
       });
-      const src = this.plugin.shot(`moment-${this.look || "polaroid"}`);
-      if (src) el.createEl("img", { cls: "hs-preview", attr: { src, alt: "" } });
+      if (!this.frame) {
+        const src = this.plugin.shot(`moment-${this.look || "polaroid"}`);
+        if (src) el.createEl("img", { cls: "hs-preview", attr: { src, alt: "" } });
+      }
+      new Setting(el).setName("Frame").setDesc("Optional. Instead of the look's own print.").addDropdown(d => {
+        d.addOption("", "None: the look's own");
+        for (const f of MOMENT_FRAMES) d.addOption(f, frameName(f) + (MOMENT_WIDE.includes(f) ? " (wide: polaroid or full look)" : ""));
+        d.setValue(this.frame).onChange(v => { this.frame = v; this.draw(); });
+      });
+      if (this.frame) {
+        const src = this.plugin.shot(`frame-${this.frame}`);
+        if (src) el.createEl("img", { cls: "hs-preview", attr: { src, alt: "" } });
+        if (wide) el.createDiv({ cls: "hs-hint", text: "The place and date go on it: write the place as a route, like ঢাকা → থানচি." });
+      }
     }
     new Setting(el).addButton(b => b.setButtonText(this.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
   }
@@ -1033,7 +1052,7 @@ class MomentModal extends Modal {
     if (this.photo && !this.alt.trim()) return new Notice("Write the alt text for the photo.");
     this.close();
     if (this.photo?.data) await this.plugin.save(this.post, [this.photo]);
-    const photo = this.photo ? attr("photo", this.photo.name) + attr("alt", this.alt) + attr("look", this.look) : "";
+    const photo = this.photo ? attr("photo", this.photo.name) + attr("alt", this.alt) + attr("look", this.look) + attr("frame", this.frame) : "";
     insert(this.editor, `<?! moment ${q(this.title.trim())}${attr("date", this.date)}${attr("time", this.time)}${attr("place", this.place)}${photo} /?>` + (this.range ? "" : "\n\n" + CURSOR), this.range);
   }
 

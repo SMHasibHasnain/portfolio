@@ -76,7 +76,7 @@ export const frameName = (id: string): string => {
 };
 
 export const MOMENT_LOOKS: [string, string][] = [
-  ["", "Default (polaroid in the margin)"],
+  ["", "Default: the looks take turns"],
   ["polaroid", "polaroid: a polaroid in the margin"],
   ["split", "split: photo beside the text"],
   ["full", "full: a big photo across the page"],

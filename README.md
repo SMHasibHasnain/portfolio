@@ -158,6 +158,13 @@ What happened, in a few lines.
 Each entry is a section: the date (and `time="..."` if given), the heading, the photo with
 the place printed under it, then the text. The entries take turns between four looks
 (`polaroid`, `split`, `full`, `taped`) so no two in a row look alike; `look="..."` picks one.
+The order they take turns in comes from the post's address, so each trip starts and runs
+its own way (and both languages of a post the same way). `frame="..."` puts an entry's photo
+in a frame instead of the look's own print, and the look only places it: `boarding-pass`,
+`postcard`, `window`, `deckle`, `corners`, `washi`, `matted`, `torn` or `ambient` (or their
+moods: `travel`, `arrival` …). Fewer than a photo can take, so no entry looks out of place.
+The pass and the postcard are wide, so they take only `polaroid` or `full`, and print the
+place (write it as a route, `Dhaka → Thanchi`) and the date.
 On a wide screen every entry is listed in the margin (photo and heading); on a phone
 they sit in a row of small cards under the description. Each links to its entry. Each entry gets a link of its own (`#night-bus`; `id="..."` sets another). The place
 becomes the Google location of the photos in that entry. Lists show "5 moments" for the post,
