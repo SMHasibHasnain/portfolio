@@ -20,6 +20,96 @@ body.hs-site-fonts .inline-title {
   letter-spacing: -0.015em; /* as the site sets its headings */
 }
 
+/* The website's theme in Obsidian (Settings → Website theme). Only variables
+   change, scoped to the body class, so turning it off — or another Obsidian
+   theme underneath — is untouched. Token values are copied from
+   data/theme.yml (colors.light / colors.dark); keep them in step with it.
+   Obsidian's own light/dark switch picks the set, so day and night both
+   follow the site. */
+body.theme-light.hs-site-theme {
+  --hs-paper: #faf6ee; --hs-paper-2: #f3ecdf; --hs-card: #fffdf8;
+  --hs-ink: #23201b; --hs-ink-2: #57514a; --hs-ink-3: #706a60;
+  --hs-rule: rgb(35 32 27 / 0.1); --hs-rule-2: rgb(35 32 27 / 0.18);
+  --hs-dot: rgb(35 32 27 / 0.085); --hs-margin: #d4574a; --hs-pen: #2652b8;
+  --hs-marker: rgb(255 214 64 / 0.55); --hs-marker-strong: rgb(255 206 40 / 0.75);
+  --hs-pass: #1d7f45; --hs-life: #b5533c; --hs-on-accent: #fffdf8;
+  --accent-h: 222; --accent-s: 67%; --accent-l: 43%;
+}
+body.theme-dark.hs-site-theme {
+  --hs-paper: #1c1a17; --hs-paper-2: #25221e; --hs-card: #221f1b;
+  --hs-ink: #ede6d9; --hs-ink-2: #b9b0a1; --hs-ink-3: #928a7d;
+  --hs-rule: rgb(237 230 217 / 0.09); --hs-rule-2: rgb(237 230 217 / 0.17);
+  --hs-dot: rgb(237 230 217 / 0.06); --hs-margin: #e0796b; --hs-pen: #93b2ff;
+  --hs-marker: rgb(214 170 30 / 0.35); --hs-marker-strong: rgb(214 170 30 / 0.5);
+  --hs-pass: #5cc98a; --hs-life: #e8957c; --hs-on-accent: #1c1a17;
+  --accent-h: 222; --accent-s: 100%; --accent-l: 79%;
+}
+body.hs-site-theme {
+  --background-primary: var(--hs-paper);
+  --background-primary-alt: var(--hs-card);
+  --background-secondary: var(--hs-paper-2);
+  --background-secondary-alt: var(--hs-paper);
+  --background-modifier-border: var(--hs-rule);
+  --background-modifier-border-hover: var(--hs-rule-2);
+  --background-modifier-border-focus: var(--hs-pen);
+  --background-modifier-hover: var(--hs-paper-2);
+  --background-modifier-active-hover: var(--hs-paper-2);
+  --background-modifier-form-field: var(--hs-card);
+  --background-modifier-message: var(--hs-ink);
+  --background-modifier-success: var(--hs-pass);
+  --background-modifier-error: var(--hs-margin);
+  --text-normal: var(--hs-ink);
+  --text-muted: var(--hs-ink-2);
+  --text-faint: var(--hs-ink-3);
+  --text-accent: var(--hs-pen);
+  --text-accent-hover: var(--hs-pen);
+  --text-on-accent: var(--hs-on-accent);
+  --text-error: color-mix(in srgb, var(--hs-margin) 78%, var(--hs-ink));
+  --text-warning: var(--hs-life);
+  --text-success: var(--hs-pass);
+  --text-selection: var(--hs-marker);
+  --text-highlight-bg: var(--hs-marker);
+  --interactive-normal: var(--hs-card);
+  --interactive-hover: var(--hs-paper-2);
+  --interactive-accent: var(--hs-pen);
+  --interactive-accent-hover: color-mix(in srgb, var(--hs-pen) 88%, var(--hs-ink));
+  --link-color: var(--hs-pen);
+  --link-color-hover: var(--hs-pen);
+  --link-external-color: var(--hs-pen);
+  --link-external-color-hover: var(--hs-pen);
+  --link-unresolved-color: var(--hs-margin);
+  --code-background: var(--hs-paper-2);
+  --code-normal: var(--hs-ink);
+  --blockquote-border-color: var(--hs-margin);
+  --tag-background: var(--hs-paper-2);
+  --tag-color: var(--hs-pen);
+  --table-header-background: var(--hs-paper-2);
+  --table-border-color: var(--hs-rule);
+  --checkbox-color: var(--hs-pen);
+  --titlebar-background: var(--hs-paper-2);
+  --titlebar-background-focused: var(--hs-paper);
+  --ribbon-background: var(--hs-paper-2);
+  --tab-background-active: var(--hs-paper);
+  --nav-item-background-hover: var(--hs-paper);
+  --nav-item-background-active: var(--hs-card);
+  --modal-background: var(--hs-card);
+  --prompt-background: var(--hs-card);
+  --scrollbar-bg: transparent;
+  --scrollbar-thumb-bg: var(--hs-rule-2);
+  --scrollbar-active-thumb-bg: var(--hs-ink-3);
+}
+/* The dot-grid paper, as on the site, behind the writing and reading surfaces.
+   Live blocks are transparent-rooted, so their un-carded text (a moment's date
+   and title) sits on this paper; the host's data-theme follows Obsidian, so
+   site ink and this paper are always the same day/night pair. */
+body.hs-site-theme .markdown-source-view,
+body.hs-site-theme .markdown-reading-view {
+  background-color: var(--hs-paper);
+  background-image: radial-gradient(circle at 1px 1px, var(--hs-dot) 1px, transparent 1.4px);
+  background-size: 24px 24px;
+}
+body.hs-site-theme ::selection { background: var(--hs-marker-strong); color: var(--hs-ink); }
+
 /* Shortcodes in the editor: a chip per tag, coloured by kind. */
 .hs-sc {
   --hs: var(--color-purple);

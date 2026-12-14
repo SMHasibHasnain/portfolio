@@ -7698,7 +7698,8 @@ var DEFAULTS = {
   smartPaste: true,
   slashMenu: true,
   editorFonts: true,
-  liveBlocks: true
+  liveBlocks: true,
+  websiteTheme: true
 };
 var IMAGE3 = /\.(jpe?g|png|webp|gif)$/i;
 var q2 = (s) => `"${s.replace(/"/g, "\u201D")}"`;
@@ -7887,6 +7888,10 @@ var SitePlugin = class extends import_obsidian14.Plugin {
         this.fontStyle = null;
         this.fontCssFor = null;
       });
+    });
+    step("website theme", () => {
+      document.body.toggleClass("hs-site-theme", this.settings.websiteTheme);
+      this.register(() => document.body.removeClass("hs-site-theme"));
     });
     step("editor chips and live blocks", () => {
       this.registerEditorExtension(shortcodeHighlighter(
@@ -9524,6 +9529,11 @@ var SiteSettings = class extends import_obsidian14.PluginSettingTab {
       save();
       if (v) void this.plugin.loadLiveAssets();
       this.plugin.refreshLive();
+    }));
+    new import_obsidian14.Setting(el).setName("Website theme").setDesc("Obsidian itself in the website's colours: dot-grid paper, ink and pen blue, following Obsidian's light/dark switch so day and night both match the site. Only colours change; turn it off to get your Obsidian theme back at once.").addToggle((t) => t.setValue(s.websiteTheme).onChange((v) => {
+      s.websiteTheme = v;
+      save();
+      document.body.toggleClass("hs-site-theme", v);
     }));
     new import_obsidian14.Setting(el).setName("Git and the deploy").setHeading();
     new import_obsidian14.Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.").addToggle((t) => t.setValue(s.pullOnOpen).onChange((v) => {

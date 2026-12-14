@@ -57,12 +57,14 @@ interface Settings {
   editorFonts: boolean;
   /** Draw phase-1 shortcodes in the editor as the thing itself, not as chips. */
   liveBlocks: boolean;
+  /** Obsidian itself in the website's colours, day and night (styles.css). */
+  websiteTheme: boolean;
 }
 
 const DEFAULTS: Settings = {
   siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85,
   pullOnOpen: true, pushAfterPublish: true, githubRepo: "", githubToken: "",
-  tidyFiles: true, writingToolbar: true, smartPaste: true, slashMenu: true, editorFonts: true, liveBlocks: true,
+  tidyFiles: true, writingToolbar: true, smartPaste: true, slashMenu: true, editorFonts: true, liveBlocks: true, websiteTheme: true,
 };
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 
@@ -245,6 +247,10 @@ export default class SitePlugin extends Plugin {
         this.fontStyle = null;
         this.fontCssFor = null;
       });
+    });
+    step("website theme", () => {
+      document.body.toggleClass("hs-site-theme", this.settings.websiteTheme);
+      this.register(() => document.body.removeClass("hs-site-theme"));
     });
     step("editor chips and live blocks", () => {
       this.registerEditorExtension(shortcodeHighlighter(
@@ -1763,6 +1769,9 @@ class SiteSettings extends PluginSettingTab {
       .addToggle(t => t.setValue(s.editorFonts).onChange(v => { s.editorFonts = v; save(); void this.plugin.applyEditorFonts(); }));
     new Setting(el).setName("Live blocks in the editor").setDesc("In Live Preview, a photo, moment or any block standing alone in a post is drawn as the thing itself, the way the site shows it, instead of its <?! … ?> text. Embeds show their poster only; nothing plays or loads a player. Tap a drawn block to change it; source mode always shows the text. Turn it off to get the coloured chips back at once.")
       .addToggle(t => t.setValue(s.liveBlocks).onChange(v => { s.liveBlocks = v; save(); if (v) void this.plugin.loadLiveAssets(); this.plugin.refreshLive(); }));
+
+    new Setting(el).setName("Website theme").setDesc("Obsidian itself in the website's colours: dot-grid paper, ink and pen blue, following Obsidian's light/dark switch so day and night both match the site. Only colours change; turn it off to get your Obsidian theme back at once.")
+      .addToggle(t => t.setValue(s.websiteTheme).onChange(v => { s.websiteTheme = v; save(); document.body.toggleClass("hs-site-theme", v); }));
 
     new Setting(el).setName("Git and the deploy").setHeading();
     new Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.")
