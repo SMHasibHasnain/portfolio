@@ -18,6 +18,7 @@ Open the menu with the **pen** icon in the ribbon (on a phone: the ☰ menu, or 
 | Add a moment | A trip stop with a heading, date, time, place, photo, look and, if you like, a frame (a short list that suits a trip; the wide ones only offer the centred looks). The date and time come from the photo's EXIF (read before it is removed) and are written in Bangla for a Bangla post. A live preview at the bottom shows the moment as the site will draw it. |
 | Add a divider line | Choose from the 12 looks. `label` asks for the words. |
 | Add a block | Every block the site knows (all 60 in `BLOCKS.md`), grouped by kind, with a search box (name, what it is, or an option like `rating`) and an example of each. Tap one and it goes in at the cursor, filled with its example, cursor inside ready to type over. |
+| Post details | The front matter as a form: title, description (with a character count — around 100–160 reads best on Google), published date, topic from `data/topics.yml`, tags (tap a tag already used on the site to add it), place on a life post, and Draft/Pinned switches. Only those keys change; Photos, Translation, CoverPhoto, Series and the rest stay as they are. |
 | Choose the cover photo | Tap a photo to make it `CoverPhoto`. |
 | Show the site preview | A pane (the **eye** icon) that shows the post the way the site will, and updates as you type. It has a phone-width button and a light/dark switch. |
 | Change the shortcode under the cursor | Opens the form for whatever `<?! … ?>` is there, filled in, and saves it back in place. Photos, moments and dividers get their own forms; every other block (tldr, quote, map, terminal …) gets one with its options as fields and what's inside it as text, with Save and Delete. The **✎** button after every tag does the same. At the top of that form, every option the block takes is written out with an example — tap one to add it, filled in — with an example of the whole shortcode and a live preview of how the block will look as you type. |
@@ -102,6 +103,7 @@ Run `npm run dev` again and reload Obsidian (or turn the plugin off and on). To 
 - `src/main.ts`: the commands, modals and settings.
 - `src/catalog.ts`: the layouts, frames, moods, moment looks, dividers, block templates, and every block's options with examples (`BLOCK_HELP`, for the ✎ form). Keep it in step with `src/Photos/Frames.cs` and `BLOCKS.md`.
 - `src/toolbar.ts`: the writing toolbar at the bottom of a post on the phone.
+- `src/details.ts`: the Post details form (the front matter without editing YAML).
 - `src/editform.ts`: the ✎ form for a block: its fields, the options it takes as tappable chips, and an example shortcode.
 - `src/livepreview.ts`: the live preview inside a form (the ✎ block form, the photo form, the moment form): the site's CSS in an iframe, its shell cached between forms by file mtime.
 - `src/images.ts`: picking, rotating, shrinking and re-encoding photos.

@@ -25,7 +25,7 @@ __export(main_exports, {
   default: () => SitePlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian12 = require("obsidian");
+var import_obsidian13 = require("obsidian");
 
 // src/catalog.ts
 var NONE = "";
@@ -1082,10 +1082,10 @@ function cleanUrl(href) {
   return href;
 }
 function splitCells(tableRow, count2) {
-  const row = tableRow.replace(other.findPipe, (match, offset, str) => {
+  const row = tableRow.replace(other.findPipe, (match, offset, str2) => {
     let escaped = false;
     let curr = offset;
-    while (--curr >= 0 && str[curr] === "\\") escaped = !escaped;
+    while (--curr >= 0 && str2[curr] === "\\") escaped = !escaped;
     if (escaped) {
       return "|";
     } else {
@@ -1111,14 +1111,14 @@ function splitCells(tableRow, count2) {
   }
   return cells;
 }
-function rtrim(str, c, invert) {
-  const l = str.length;
+function rtrim(str2, c, invert) {
+  const l = str2.length;
   if (l === 0) {
     return "";
   }
   let suffLen = 0;
   while (suffLen < l) {
-    const currChar = str.charAt(l - suffLen - 1);
+    const currChar = str2.charAt(l - suffLen - 1);
     if (currChar === c && !invert) {
       suffLen++;
     } else if (currChar !== c && invert) {
@@ -1127,19 +1127,19 @@ function rtrim(str, c, invert) {
       break;
     }
   }
-  return str.slice(0, l - suffLen);
+  return str2.slice(0, l - suffLen);
 }
-function findClosingBracket(str, b) {
-  if (str.indexOf(b[1]) === -1) {
+function findClosingBracket(str2, b) {
+  if (str2.indexOf(b[1]) === -1) {
     return -1;
   }
   let level = 0;
-  for (let i = 0; i < str.length; i++) {
-    if (str[i] === "\\") {
+  for (let i = 0; i < str2.length; i++) {
+    if (str2[i] === "\\") {
       i++;
-    } else if (str[i] === b[0]) {
+    } else if (str2[i] === b[0]) {
       level++;
-    } else if (str[i] === b[1]) {
+    } else if (str2[i] === b[1]) {
       level--;
       if (level < 0) {
         return i;
@@ -4003,8 +4003,8 @@ var Renderer = class {
       }
       case "stack": {
         const n = photoLines(s.content).length;
-        const str = this.input.strings;
-        const label = (n === 1 && str["photo.stack.count.one"] || str["photo.stack.count"] || "{n}").replace("{n}", this.digits(n));
+        const str2 = this.input.strings;
+        const label = (n === 1 && str2["photo.stack.count.one"] || str2["photo.stack.count"] || "{n}").replace("{n}", this.digits(n));
         return this.row("stack", a, s.content, "none", (i, n2) => {
           const rest = i === 0 ? -1.5 : (i % 2 === 0 ? 1 : -1) * (3 + i * 7 % 6);
           const spread = n2 === 1 ? 0 : (i - (n2 - 1) / 2) * Math.min(42, 150 / n2);
@@ -4500,10 +4500,10 @@ var LibraryView = class extends import_obsidian.ItemView {
     find.value = this.search;
     find.oninput = () => {
       this.search = find.value.toLowerCase();
-      this.drawFolders(list3);
+      this.drawFolders(list4);
     };
-    const list3 = el.createDiv();
-    this.drawFolders(list3);
+    const list4 = el.createDiv();
+    this.drawFolders(list4);
   }
   passes(i, f = this.filter) {
     if (f === "unused" && i.uses.length) return false;
@@ -4511,14 +4511,14 @@ var LibraryView = class extends import_obsidian.ItemView {
     if (f === "big" && !i.big) return false;
     return true;
   }
-  drawFolders(list3) {
-    list3.empty();
+  drawFolders(list4) {
+    list4.empty();
     const shown = this.items.filter((i) => this.passes(i) && (!this.search || i.file.path.toLowerCase().includes(this.search)));
-    if (!shown.length) list3.createDiv({ cls: "hs-hint", text: this.filter === "all" ? "No photos yet." : "Nothing here: all good." });
+    if (!shown.length) list4.createDiv({ cls: "hs-hint", text: this.filter === "all" ? "No photos yet." : "Nothing here: all good." });
     const folders = [...new Set(shown.map((i) => i.folder))].sort();
     for (const folder of folders) {
       const photos = shown.filter((i) => i.folder === folder).sort((a, b) => a.file.name.localeCompare(b.file.name));
-      const box = list3.createEl("details", { cls: "hs-lib-folder" });
+      const box = list4.createEl("details", { cls: "hs-lib-folder" });
       box.open = this.filter !== "all" || !!this.search || this.open.has(folder) || folders.length === 1;
       box.ontoggle = () => {
         if (box.open) this.open.add(folder);
@@ -4662,9 +4662,9 @@ var import_obsidian2 = require("obsidian");
 async function seriesNames(plugin) {
   const out = /* @__PURE__ */ new Set();
   try {
-    const list3 = (0, import_obsidian2.parseYaml)(await plugin.app.vault.adapter.read(plugin.path("data/series.yml")));
-    if (Array.isArray(list3)) {
-      for (const s of list3) if (s?.name) out.add(String(s.name));
+    const list4 = (0, import_obsidian2.parseYaml)(await plugin.app.vault.adapter.read(plugin.path("data/series.yml")));
+    if (Array.isArray(list4)) {
+      for (const s of list4) if (s?.name) out.add(String(s.name));
     }
   } catch {
   }
@@ -4707,8 +4707,8 @@ var SeriesModal = class extends import_obsidian2.Modal {
   /** The part after the last one there is. */
   next(name) {
     if (!name) return 1;
-    const list3 = parts(this.plugin, name, this.post.lang).filter((p) => p.file !== this.post.file);
-    return list3.length ? Math.max(...list3.map((p) => p.part)) + 1 : 1;
+    const list4 = parts(this.plugin, name, this.post.lang).filter((p) => p.file !== this.post.file);
+    return list4.length ? Math.max(...list4.map((p) => p.part)) + 1 : 1;
   }
   draw() {
     const el = this.contentEl;
@@ -4745,11 +4745,11 @@ var SeriesModal = class extends import_obsidian2.Modal {
         t.inputEl.min = "1";
         t.setValue(String(this.part)).onChange((v) => {
           this.part = Math.max(1, parseInt(v) || 1);
-          this.drawParts(list3, name);
+          this.drawParts(list4, name);
         });
       });
-      const list3 = el.createDiv();
-      this.drawParts(list3, name);
+      const list4 = el.createDiv();
+      this.drawParts(list4, name);
     }
     const s = new import_obsidian2.Setting(el);
     if (this.app.metadataCache.getFileCache(this.post.file)?.frontmatter?.Series)
@@ -5280,11 +5280,11 @@ var DashboardView = class extends import_obsidian5.ItemView {
     }
     bar.createEl("button", { text: "+ New post" }).onclick = () => this.plugin.newPost();
     const shown = rows.filter((r) => this.filter === "all" || (this.filter === "work" ? r.errors || r.warnings.length : r.lang === this.filter));
-    for (const [title, list3] of [["Drafts", shown.filter((r) => r.draft)], ["Published", shown.filter((r) => !r.draft)]]) {
-      el.createEl("h4", { text: `${title} (${list3.length})` });
-      if (!list3.length) el.createDiv({ cls: "hs-hint", text: title === "Drafts" ? "No drafts." : "Nothing published yet." });
+    for (const [title, list4] of [["Drafts", shown.filter((r) => r.draft)], ["Published", shown.filter((r) => !r.draft)]]) {
+      el.createEl("h4", { text: `${title} (${list4.length})` });
+      if (!list4.length) el.createDiv({ cls: "hs-hint", text: title === "Drafts" ? "No drafts." : "Nothing published yet." });
       const ul = el.createEl("ul", { cls: "hs-dash-list" });
-      for (const r of list3) {
+      for (const r of list4) {
         const li = ul.createEl("li");
         li.onclick = () => void this.app.workspace.getLeaf(false).openFile(r.file);
         const top = li.createDiv("hs-dash-top");
@@ -6112,6 +6112,128 @@ var ShortcodeModal = class extends import_obsidian9.Modal {
   }
 };
 
+// src/details.ts
+var import_obsidian10 = require("obsidian");
+var str = (v) => v === null || v === void 0 ? "" : String(v);
+var list3 = (v) => Array.isArray(v) ? v.map(str).filter(Boolean) : str(v).split(",").map((s) => s.trim()).filter(Boolean);
+var DetailsModal = class extends import_obsidian10.Modal {
+  constructor(app, post, fm, topics, allTags) {
+    super(app);
+    this.post = post;
+    this.topics = topics;
+    this.allTags = allTags;
+    this.title = str(fm.Title);
+    this.description = str(fm.Description);
+    const pub = fm.Published;
+    this.published = pub instanceof Date ? pub.toISOString().slice(0, 10) : str(pub).slice(0, 10);
+    this.tags = list3(fm.Tags).join(", ");
+    this.topic = str(fm.Topic);
+    this.place = str(fm.Place);
+    this.hasPlace = post.section === "life" || "Place" in fm;
+    this.draft = !!fm.Draft;
+    this.pinned = !!fm.Pinned;
+  }
+  onOpen() {
+    this.setTitle("Post details");
+    this.modalEl.addClass("hs-modal");
+    const el = this.contentEl;
+    const bn = this.post.lang === "bn";
+    new import_obsidian10.Setting(el).setName("Title").addText((t) => t.setValue(this.title).setPlaceholder(bn ? "\u09AA\u09CB\u09B8\u09CD\u099F\u09C7\u09B0 \u09A8\u09BE\u09AE" : "The post's name").onChange((v) => this.title = v));
+    const desc = new import_obsidian10.Setting(el).setName("Description").setDesc("Shows in the lists and on Google. Around 100\u2013160 characters reads best.");
+    const count2 = el.createDiv("hs-desc-count");
+    const meter = () => {
+      const n = this.description.trim().length;
+      count2.setText(`${n} characters${n < 50 ? " \u2014 a bit short" : n > 170 ? " \u2014 Google will cut it" : n >= 100 && n <= 160 ? " \u2014 good length" : ""}`);
+      count2.toggleClass("is-warn", n < 50 || n > 170);
+      count2.toggleClass("is-good", n >= 100 && n <= 160);
+    };
+    desc.addTextArea((t) => {
+      t.setValue(this.description).onChange((v) => {
+        this.description = v;
+        meter();
+      });
+      t.inputEl.rows = 3;
+      t.inputEl.addClass("hs-desc-input");
+    });
+    meter();
+    new import_obsidian10.Setting(el).setName("Published").setDesc("The date on the post.").addText((t) => {
+      t.setValue(this.published).setPlaceholder("2026-12-04").onChange((v) => this.published = v);
+      t.inputEl.type = "date";
+    });
+    if (this.topics.length || this.topic) {
+      new import_obsidian10.Setting(el).setName("Topic").addDropdown((d) => {
+        d.addOption("", "\u2014 none \u2014");
+        for (const t of this.topics) d.addOption(t.key, bn && t.nameBn ? t.nameBn : t.name);
+        if (this.topic && !this.topics.some((t) => t.key === this.topic)) d.addOption(this.topic, this.topic);
+        d.setValue(this.topic).onChange((v) => this.topic = v);
+      });
+    }
+    const tagsSetting = new import_obsidian10.Setting(el).setName("Tags").setDesc("Comma separated, in English. Tap a tag below to add it.");
+    let tagsInput = null;
+    tagsSetting.addText((t) => {
+      tagsInput = t.inputEl;
+      t.setValue(this.tags).setPlaceholder("dotnet, css").onChange((v) => this.tags = v);
+    });
+    const chips = el.createDiv("hs-tag-chips");
+    const drawChips = () => {
+      chips.empty();
+      const have = new Set(list3(this.tags).map((t) => t.toLowerCase()));
+      for (const tag2 of this.allTags.filter((t) => !have.has(t.toLowerCase())).slice(0, 24)) {
+        const chip = chips.createEl("button", { cls: "hs-tag-chip", text: tag2, attr: { type: "button" } });
+        chip.onclick = () => {
+          this.tags = [...list3(this.tags), tag2].join(", ");
+          if (tagsInput) tagsInput.value = this.tags;
+          drawChips();
+        };
+      }
+    };
+    drawChips();
+    if (this.hasPlace) {
+      new import_obsidian10.Setting(el).setName("Place").setDesc("Where it happened, for a life post.").addText((t) => t.setValue(this.place).setPlaceholder(bn ? "\u09A2\u09BE\u0995\u09BE" : "Dhaka").onChange((v) => this.place = v));
+    }
+    new import_obsidian10.Setting(el).setName("Draft").setDesc("Drafts stay off the site until published.").addToggle((t) => t.setValue(this.draft).onChange((v) => this.draft = v));
+    new import_obsidian10.Setting(el).setName("Pinned").setDesc("Shows in the remembered section.").addToggle((t) => t.setValue(this.pinned).onChange((v) => this.pinned = v));
+    new import_obsidian10.Setting(el).addButton((b) => b.setButtonText("Cancel").onClick(() => this.close())).addButton((b) => b.setButtonText("Save").setCta().onClick(() => void this.save()));
+  }
+  async save() {
+    if (!this.title.trim()) return new import_obsidian10.Notice("The post needs a title.");
+    const tags = [...new Set(list3(this.tags).map((t) => t.toLowerCase()))];
+    await this.app.fileManager.processFrontMatter(this.post.file, (fm) => {
+      fm.Title = this.title.trim();
+      if (this.description.trim()) fm.Description = this.description.trim();
+      else delete fm.Description;
+      if (this.published.trim()) fm.Published = this.published.trim();
+      else delete fm.Published;
+      if (this.topic) fm.Topic = this.topic;
+      else delete fm.Topic;
+      if (tags.length) fm.Tags = tags;
+      else delete fm.Tags;
+      if (this.hasPlace) {
+        if (this.place.trim()) fm.Place = this.place.trim();
+        else delete fm.Place;
+      }
+      if (this.draft) fm.Draft = true;
+      else delete fm.Draft;
+      if (this.pinned) fm.Pinned = true;
+      else delete fm.Pinned;
+    });
+    new import_obsidian10.Notice("Post details saved.");
+    this.close();
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+function collectTags(app, inputPrefix) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const f of app.vault.getMarkdownFiles()) {
+    if (!f.path.startsWith(inputPrefix)) continue;
+    const fm = app.metadataCache.getFileCache(f)?.frontmatter;
+    for (const tag2 of list3(fm?.Tags)) counts.set(tag2, (counts.get(tag2) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t);
+}
+
 // src/smartpaste.ts
 var CURSOR2 = "\u2038";
 var q = (s) => `"${s.replace(/"/g, "\u201D")}"`;
@@ -6229,7 +6351,7 @@ function smartPaste(pasted, selection = "") {
 }
 
 // src/toolbar.ts
-var import_obsidian10 = require("obsidian");
+var import_obsidian11 = require("obsidian");
 function wrap(editor, marker) {
   const from = editor.getCursor("from"), to = editor.getCursor("to");
   const sel = editor.getSelection();
@@ -6299,7 +6421,7 @@ function attachToolbar(view, actions) {
   const bar = view.containerEl.createDiv("hs-toolbar");
   for (const b of BUTTONS) {
     const btn = bar.createEl("button", { cls: "hs-toolbar-btn", attr: { type: "button", "aria-label": b.label, title: b.label } });
-    (0, import_obsidian10.setIcon)(btn, b.icon);
+    (0, import_obsidian11.setIcon)(btn, b.icon);
     btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       b.run(view.editor, actions);
@@ -6327,7 +6449,7 @@ function detachToolbar(bar) {
 }
 
 // src/explorer.ts
-var import_obsidian11 = require("obsidian");
+var import_obsidian12 = require("obsidian");
 var USEFUL = /\.(md|jpe?g|png|webp|gif|pdf)$/i;
 var SHOWN_TOP = ["input", "photos", "docs"];
 var ALSO_HIDDEN = ["docs/guidebook/shots"];
@@ -6337,14 +6459,14 @@ function hiddenFolders(app, root) {
   const walk = (folder) => {
     let any = false;
     for (const c of folder.children) {
-      if (c instanceof import_obsidian11.TFolder) any = walk(c) || any;
-      else if (c instanceof import_obsidian11.TFile && USEFUL.test(c.name)) any = true;
+      if (c instanceof import_obsidian12.TFolder) any = walk(c) || any;
+      else if (c instanceof import_obsidian12.TFile && USEFUL.test(c.name)) any = true;
     }
     useful.set(folder.path, any);
     return any;
   };
   const top = root ? app.vault.getAbstractFileByPath(root) : app.vault.getRoot();
-  if (!(top instanceof import_obsidian11.TFolder)) return [];
+  if (!(top instanceof import_obsidian12.TFolder)) return [];
   walk(top);
   const out = [];
   for (const [path, any] of [...useful].sort((a, b) => a[0].length - b[0].length)) {
@@ -6429,7 +6551,7 @@ var DEFAULTS = {
 var IMAGE3 = /\.(jpe?g|png|webp|gif)$/i;
 var q2 = (s) => `"${s.replace(/"/g, "\u201D")}"`;
 var attr2 = (k, v) => v.trim() ? ` ${k}=${q2(v.trim())}` : "";
-var SitePlugin = class extends import_obsidian12.Plugin {
+var SitePlugin = class extends import_obsidian13.Plugin {
   constructor() {
     super(...arguments);
     this.settings = DEFAULTS;
@@ -6462,12 +6584,12 @@ var SitePlugin = class extends import_obsidian12.Plugin {
     step("settings", () => this.addSettingTab(new SiteSettings(this.app, this)));
     step("editor chips", () => this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo), (view, at) => this.editAt(view, at))));
     step("preview follows the cursor", () => {
-      const follow = (0, import_obsidian12.debounce)((file, line) => {
+      const follow = (0, import_obsidian13.debounce)((file, line) => {
         for (const l of this.app.workspace.getLeavesOfType(PREVIEW)) l.view.follow(file, line);
       }, 250, true);
       this.registerEditorExtension(import_view2.EditorView.updateListener.of((u) => {
         if (!u.selectionSet && !u.docChanged) return;
-        const file = u.state.field(import_obsidian12.editorInfoField, false)?.file;
+        const file = u.state.field(import_obsidian13.editorInfoField, false)?.file;
         if (file && this.app.workspace.getLeavesOfType(PREVIEW).length) follow(file, u.state.doc.lineAt(u.state.selection.main.head).number - 1);
       }));
     });
@@ -6491,7 +6613,7 @@ var SitePlugin = class extends import_obsidian12.Plugin {
       }, 3e3);
     });
     this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
-      if (leaf?.view instanceof import_obsidian12.MarkdownView && this.post(leaf.view.file)) this.lastPost = leaf.view.file;
+      if (leaf?.view instanceof import_obsidian13.MarkdownView && this.post(leaf.view.file)) this.lastPost = leaf.view.file;
     }));
     const actions = [
       { id: "add-photos", group: "Write", name: "Add photos", icon: "image-plus", editor: true, top: true, run: (e) => this.addPhotosAny(e) },
@@ -6503,6 +6625,7 @@ var SitePlugin = class extends import_obsidian12.Plugin {
       { id: "share", group: "See", name: "How it looks when shared (Facebook, WhatsApp)", icon: "share-2", editor: true, run: () => this.shareCard() },
       { id: "publish", group: "Publish", name: "Check and publish", icon: "send", editor: true, top: true, run: () => this.checkPost(true) },
       { id: "check", group: "Publish", name: "Check the post (photos, alt text, links)", icon: "list-checks", editor: true, run: () => this.checkPost(false) },
+      { id: "details", group: "This post", name: "Post details (title, description, tags \u2026)", icon: "list", editor: true, top: true, run: () => this.postDetails() },
       { id: "cover", group: "This post", name: "Choose the cover photo", icon: "image", editor: true, run: () => this.chooseCover() },
       { id: "series", group: "This post", name: "Series: add to one or change the part", icon: "list-ordered", editor: true, run: () => this.series() },
       { id: "translate", group: "This post", name: "Translation (\u09AC\u09BE\u0982\u09B2\u09BE \u21C4 English)", icon: "languages", editor: true, run: () => this.translation() },
@@ -6573,7 +6696,7 @@ var SitePlugin = class extends import_obsidian12.Plugin {
       this.tidy = () => {
         style.textContent = this.settings.tidyFiles ? hidingCss(hiddenFolders(this.app, this.settings.siteRoot)) : "";
       };
-      const soon = (0, import_obsidian12.debounce)(() => this.tidy(), 800, true);
+      const soon = (0, import_obsidian13.debounce)(() => this.tidy(), 800, true);
       this.app.workspace.onLayoutReady(() => {
         this.tidy();
         this.registerEvent(this.app.vault.on("create", soon));
@@ -6607,14 +6730,14 @@ var SitePlugin = class extends import_obsidian12.Plugin {
         } else insert(editor, made.text);
       }));
     });
-    if (failed.length) new import_obsidian12.Notice(`hasib site: some parts didn't start. Send this to fix it:
+    if (failed.length) new import_obsidian13.Notice(`hasib site: some parts didn't start. Send this to fix it:
 ${failed.join("\n")}`, 0);
   }
   /** The buttons at the top of each open post (and none on other notes). */
   buttons(actions) {
     for (const v of this.views()) {
       const view = v;
-      const wantToolbar = import_obsidian12.Platform.isMobile && this.settings.writingToolbar && view.getMode() === "source" && !!this.post(view.file);
+      const wantToolbar = import_obsidian13.Platform.isMobile && this.settings.writingToolbar && view.getMode() === "source" && !!this.post(view.file);
       if (wantToolbar && !view.hsToolbar) {
         view.hsToolbar = attachToolbar(view, {
           photo: (e) => this.addPhotosAny(e),
@@ -6643,11 +6766,11 @@ ${failed.join("\n")}`, 0);
   }
   /** The open notes' views. Tabs Obsidian hasn't loaded yet (after a restart) have no editor, so they're left out. */
   views() {
-    return this.app.workspace.getLeavesOfType("markdown").map((l) => l.view).filter((v) => v instanceof import_obsidian12.MarkdownView && !!v.editor);
+    return this.app.workspace.getLeavesOfType("markdown").map((l) => l.view).filter((v) => v instanceof import_obsidian13.MarkdownView && !!v.editor);
   }
   // ------------------------------------------------------------------ paths
   path(p) {
-    return (0, import_obsidian12.normalizePath)(this.settings.siteRoot ? `${this.settings.siteRoot}/${p}` : p);
+    return (0, import_obsidian13.normalizePath)(this.settings.siteRoot ? `${this.settings.siteRoot}/${p}` : p);
   }
   /** The post in a file; with no argument, the active file. A tab not loaded yet has no file: that's no post. */
   post(...args) {
@@ -6663,7 +6786,7 @@ ${failed.join("\n")}`, 0);
   }
   needPost() {
     const p = this.post();
-    if (!p) new import_obsidian12.Notice("Open a post first (a file under input/).");
+    if (!p) new import_obsidian13.Notice("Open a post first (a file under input/).");
     return p;
   }
   photoFolder(post) {
@@ -6673,11 +6796,11 @@ ${failed.join("\n")}`, 0);
     const post = this.post(file);
     if (!post) return null;
     const f = this.app.vault.getAbstractFileByPath(`${this.photoFolder(post)}/${photo}`);
-    return f instanceof import_obsidian12.TFile ? this.app.vault.getResourcePath(f) : null;
+    return f instanceof import_obsidian13.TFile ? this.app.vault.getResourcePath(f) : null;
   }
   shot(name) {
     const f = this.app.vault.getAbstractFileByPath(this.path(`docs/guidebook/shots/${name}.jpg`));
-    return f instanceof import_obsidian12.TFile ? this.app.vault.getResourcePath(f) : null;
+    return f instanceof import_obsidian13.TFile ? this.app.vault.getResourcePath(f) : null;
   }
   photosIn(post) {
     const prefix2 = this.photoFolder(post) + "/";
@@ -6702,7 +6825,7 @@ ${failed.join("\n")}`, 0);
   }
   // ------------------------------------------------------------------ actions
   openMenu(actions) {
-    const editor = this.app.workspace.getActiveViewOfType(import_obsidian12.MarkdownView)?.editor ?? null;
+    const editor = this.app.workspace.getActiveViewOfType(import_obsidian13.MarkdownView)?.editor ?? null;
     new ActionModal(this.app, actions.filter((a) => !a.editor || editor && this.post()), (a) => a.run(editor)).open();
   }
   async importFromPhone(_post, multiple = true) {
@@ -6711,7 +6834,7 @@ ${failed.join("\n")}`, 0);
   /** Photos from outside the vault, made ready: upright, shrunk, EXIF gone (but the date kept). */
   async prepare(files) {
     if (!files.length) return [];
-    const note2 = new import_obsidian12.Notice(`Getting ${files.length} photo${files.length > 1 ? "s" : ""} ready\u2026`, 0);
+    const note2 = new import_obsidian13.Notice(`Getting ${files.length} photo${files.length > 1 ? "s" : ""} ready\u2026`, 0);
     const picks = [];
     try {
       for (const f of files) {
@@ -6720,7 +6843,7 @@ ${failed.join("\n")}`, 0);
         picks.push({ name: goodName(f.name), thumb: p.thumb, alt: "", note: "", data: p.data, taken });
       }
     } catch (e) {
-      new import_obsidian12.Notice(String(e.message ?? e));
+      new import_obsidian13.Notice(String(e.message ?? e));
     } finally {
       note2.hide();
     }
@@ -6738,7 +6861,7 @@ ${failed.join("\n")}`, 0);
   }
   /** The editor of the open post whose photos are in this folder, if there is one. */
   editorFor(folder) {
-    const view = this.app.workspace.getActiveViewOfType(import_obsidian12.MarkdownView) ?? (this.lastPost ? this.views().find((v) => v.file === this.lastPost) : void 0);
+    const view = this.app.workspace.getActiveViewOfType(import_obsidian13.MarkdownView) ?? (this.lastPost ? this.views().find((v) => v.file === this.lastPost) : void 0);
     const post = view ? this.post(view.file) : null;
     return view && post && post.folder === folder ? view.editor : null;
   }
@@ -6752,7 +6875,7 @@ ${failed.join("\n")}`, 0);
   series() {
     const post = this.needPost();
     if (!post) return;
-    if (!["tech", "life"].includes(post.section)) return new import_obsidian12.Notice("Only tech and life posts can be in a series.");
+    if (!["tech", "life"].includes(post.section)) return new import_obsidian13.Notice("Only tech and life posts can be in a series.");
     new SeriesModal(this, post).open();
   }
   /** What a link on the site points at, for the checklist. */
@@ -6767,7 +6890,7 @@ ${failed.join("\n")}`, 0);
         const md2 = [`input${p}.md`, `input${p}/index.md`].find(has);
         if (md2) {
           const f = vault.getAbstractFileByPath(this.path(md2));
-          return f instanceof import_obsidian12.TFile && this.app.metadataCache.getFileCache(f)?.frontmatter?.Draft ? "draft" : "ok";
+          return f instanceof import_obsidian13.TFile && this.app.metadataCache.getFileCache(f)?.frontmatter?.Draft ? "draft" : "ok";
         }
         if ([`input${p}.cshtml`, `input${p}/index.cshtml`, `input${p}`, `output${p}.html`, `output${p}/index.html`, `output${p}`].some(has)) return "ok";
         return MADE.test(p) ? "ok" : "missing";
@@ -6777,7 +6900,7 @@ ${failed.join("\n")}`, 0);
   /** Turns an Obsidian embed (![[Pasted image.png]]) into a photo in the post's folder, through the photo form. */
   async adoptEmbed(post, embed) {
     const file = this.app.metadataCache.getFirstLinkpathDest(embed.name, post.file.path);
-    if (!file) return new import_obsidian12.Notice(`Can't find ${embed.name} in the vault.`);
+    if (!file) return new import_obsidian13.Notice(`Can't find ${embed.name} in the vault.`);
     const data = await this.app.vault.readBinary(file);
     const type = file.extension === "png" ? "image/png" : file.extension === "webp" ? "image/webp" : "image/jpeg";
     const picks = await this.prepare([new File([data], file.name, { type })]);
@@ -6788,7 +6911,7 @@ ${failed.join("\n")}`, 0);
     const text2 = editor.getValue();
     const at = text2.indexOf(`[[${embed.name}`);
     const from = text2.lastIndexOf("![[", at), to = text2.indexOf("]]", at) + 2;
-    if (at < 0 || from < 0) return new import_obsidian12.Notice("The embed has moved: run the check again.");
+    if (at < 0 || from < 0) return new import_obsidian13.Notice("The embed has moved: run the check again.");
     new PhotoModal(this, editor, post, picks, { range: { from, to }, after: async () => {
       if (!/^photos\//.test(file.path.slice(this.settings.siteRoot ? this.settings.siteRoot.length + 1 : 0))) await this.app.fileManager.trashFile(file);
     } }).open();
@@ -6803,7 +6926,7 @@ ${failed.join("\n")}`, 0);
     const post = this.needPost();
     if (!post) return;
     const files = this.photosIn(post);
-    if (!files.length) return new import_obsidian12.Notice(`No photos in ${this.photoFolder(post)} yet. Use "Add photos from the phone".`);
+    if (!files.length) return new import_obsidian13.Notice(`No photos in ${this.photoFolder(post)} yet. Use "Add photos from the phone".`);
     new PhotoChooser(this, files, true, (chosen) => {
       const picks = chosen.map((f) => ({ name: f.name, thumb: this.app.vault.getResourcePath(f), alt: "", note: "" }));
       new PhotoModal(this, editor, post, picks).open();
@@ -6817,14 +6940,23 @@ ${failed.join("\n")}`, 0);
     const post = this.needPost();
     if (!post) return;
     const files = this.photosIn(post);
-    if (!files.length) return new import_obsidian12.Notice("Add photos to the post first.");
+    if (!files.length) return new import_obsidian13.Notice("Add photos to the post first.");
     new PhotoChooser(this, files, false, ([f]) => this.setCover(post, f.name)).open();
   }
   async setCover(post, name) {
     await this.app.fileManager.processFrontMatter(post.file, (fm) => {
       fm.CoverPhoto = name;
     });
-    new import_obsidian12.Notice(`Cover: ${name}`);
+    new import_obsidian13.Notice(`Cover: ${name}`);
+  }
+  /** The front-matter form: title, description, date, tags, topic, draft, pinned. */
+  async postDetails() {
+    const post = this.needPost();
+    if (!post) return;
+    const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
+    const topics = await this.yaml("data/topics.yml");
+    const options2 = topics?.[post.section] ?? [];
+    new DetailsModal(this.app, post, fm, options2, collectTags(this.app, this.path("input") + "/")).open();
   }
   async togglePinned() {
     const post = this.needPost();
@@ -6835,7 +6967,7 @@ ${failed.join("\n")}`, 0);
       if (now) fm.Pinned = true;
       else delete fm.Pinned;
     });
-    new import_obsidian12.Notice(now ? "Pinned: it shows in the remembered section." : "Not pinned any more.");
+    new import_obsidian13.Notice(now ? "Pinned: it shows in the remembered section." : "Not pinned any more.");
   }
   async markUpdated() {
     const post = this.needPost();
@@ -6843,7 +6975,7 @@ ${failed.join("\n")}`, 0);
     await this.app.fileManager.processFrontMatter(post.file, (fm) => {
       fm.Updated = iso(/* @__PURE__ */ new Date());
     });
-    new import_obsidian12.Notice("Updated date set to today.");
+    new import_obsidian13.Notice("Updated date set to today.");
   }
   /** The names of every shortcode the site has, read from its C# sources (class XShortcode). */
   async knownShortcodes() {
@@ -6864,14 +6996,14 @@ ${failed.join("\n")}`, 0);
   async checkPost(publish) {
     const post = this.needPost();
     if (!post) return;
-    const view = this.app.workspace.getActiveViewOfType(import_obsidian12.MarkdownView);
+    const view = this.app.workspace.getActiveViewOfType(import_obsidian13.MarkdownView);
     const text2 = view?.file === post.file ? view.editor.getValue() : await this.app.vault.read(post.file);
     const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text2);
     let fm = {};
     try {
-      fm = m ? (0, import_obsidian12.parseYaml)(m[1]) ?? {} : {};
+      fm = m ? (0, import_obsidian13.parseYaml)(m[1]) ?? {} : {};
     } catch {
-      return new import_obsidian12.Notice("The front matter (between the --- lines) has a mistake in it.");
+      return new import_obsidian13.Notice("The front matter (between the --- lines) has a mistake in it.");
     }
     const body = m ? text2.slice(m[0].length) : text2;
     const issues = check(fm, body, this.photosIn(post).map((f) => f.name), await this.knownShortcodes(), ["tech", "life"].includes(post.section), this.links());
@@ -6881,8 +7013,8 @@ ${failed.join("\n")}`, 0);
     await this.app.fileManager.processFrontMatter(post.file, (f) => {
       delete f.Draft;
     });
-    if (!this.settings.pushAfterPublish) return new import_obsidian12.Notice("Draft removed. Commit and push to put it on the site.");
-    new import_obsidian12.Notice("Draft removed. Pushing it to the site\u2026");
+    if (!this.settings.pushAfterPublish) return new import_obsidian13.Notice("Draft removed. Commit and push to put it on the site.");
+    new import_obsidian13.Notice("Draft removed. Pushing it to the site\u2026");
     window.setTimeout(() => this.push(this.postUrl(post)), 1500);
   }
   newPost() {
@@ -6891,7 +7023,7 @@ ${failed.join("\n")}`, 0);
   // ------------------------------------------------------------------ the site
   async readProfile() {
     try {
-      const p = (0, import_obsidian12.parseYaml)(await this.app.vault.adapter.read(this.path("data/profile.yml"))) ?? {};
+      const p = (0, import_obsidian13.parseYaml)(await this.app.vault.adapter.read(this.path("data/profile.yml"))) ?? {};
       this.author = String(p.name ?? "");
       this.brand = String(p.wordmark || String(p.shortName ?? "").toLowerCase());
     } catch {
@@ -6917,7 +7049,7 @@ ${failed.join("\n")}`, 0);
       for (const f of new Set([...css.matchAll(/url\((["']?)\/fonts\/([^)"']+)\1\)/g)].map((m) => m[2]))) {
         const file = this.path(`input/fonts/${f}`);
         if (!await this.app.vault.adapter.exists(file)) continue;
-        const data = (0, import_obsidian12.arrayBufferToBase64)(await this.app.vault.adapter.readBinary(file));
+        const data = (0, import_obsidian13.arrayBufferToBase64)(await this.app.vault.adapter.readBinary(file));
         css = css.split(`/fonts/${f}`).join(`data:font/woff2;base64,${data}`);
       }
       return css;
@@ -6944,18 +7076,18 @@ ${failed.join("\n")}`, 0);
   async translation() {
     const post = this.needPost();
     if (!post) return;
-    if (!["tech", "life"].includes(post.section)) return new import_obsidian12.Notice("Only tech and life posts have translations.");
+    if (!["tech", "life"].includes(post.section)) return new import_obsidian13.Notice("Only tech and life posts have translations.");
     const other2 = post.lang === "bn" ? "en" : "bn";
     const path = this.path(`input/${other2 === "bn" ? "bn/" : ""}${post.section}/${post.file.basename}.md`);
     let file = this.app.vault.getAbstractFileByPath(path);
-    if (!(file instanceof import_obsidian12.TFile)) {
+    if (!(file instanceof import_obsidian13.TFile)) {
       const text2 = await this.app.vault.read(post.file);
       const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text2);
       let fm = {};
       try {
-        fm = m ? (0, import_obsidian12.parseYaml)(m[1]) ?? {} : {};
+        fm = m ? (0, import_obsidian13.parseYaml)(m[1]) ?? {} : {};
       } catch {
-        return new import_obsidian12.Notice("The front matter has a mistake in it: fix it first.");
+        return new import_obsidian13.Notice("The front matter has a mistake in it: fix it first.");
       }
       const key = String(fm.Translation ?? post.file.basename);
       const keep = ["Title", "Description", "Published", "Topic", "Tags", "CoverPhoto", "CoverAlt", "PilePhotos", "Place", "When", "Series", "SeriesPart"];
@@ -6969,7 +7101,7 @@ ${failed.join("\n")}`, 0);
         f.Translation = key;
         if (!f.Photos) f.Photos = post.folder;
       });
-      new import_obsidian12.Notice(`Made ${path} as a draft, with the same photos. Translate the words, the photos stay.`);
+      new import_obsidian13.Notice(`Made ${path} as a draft, with the same photos. Translate the words, the photos stay.`);
     }
     const open = this.app.workspace.getLeavesOfType("markdown").find((l) => l.view.file === file);
     if (open) return this.app.workspace.revealLeaf(open);
@@ -7015,7 +7147,7 @@ ${failed.join("\n")}`, 0);
   }
   async yaml(p) {
     try {
-      return (0, import_obsidian12.parseYaml)(await this.app.vault.adapter.read(this.path(p))) ?? null;
+      return (0, import_obsidian13.parseYaml)(await this.app.vault.adapter.read(this.path(p))) ?? null;
     } catch {
       return null;
     }
@@ -7032,15 +7164,15 @@ ${failed.join("\n")}`, 0);
   }
   editAtCursor(editor) {
     const s = this.shortcodeAt(editor, editor.posToOffset(editor.getCursor()));
-    if (!s) return new import_obsidian12.Notice("Put the cursor inside a <?! \u2026 ?> first.");
+    if (!s) return new import_obsidian13.Notice("Put the cursor inside a <?! \u2026 ?> first.");
     this.edit(editor, s);
   }
   /** From the ✎ button in the editor: the note it's in may not be the active one. */
   editAt(view, at) {
     const md2 = this.views().find((v) => v.editor.cm === view);
-    if (!md2) return new import_obsidian12.Notice("Couldn't find this note's editor. Tap inside the note once and try again.");
+    if (!md2) return new import_obsidian13.Notice("Couldn't find this note's editor. Tap inside the note once and try again.");
     const s = this.shortcodeAt(md2.editor, at);
-    if (!s) return new import_obsidian12.Notice("Couldn't read this shortcode: is its tag closed with ?> or /?>");
+    if (!s) return new import_obsidian13.Notice("Couldn't read this shortcode: is its tag closed with ?> or /?>");
     this.edit(md2.editor, s, md2.file);
   }
   edit(editor, s, file = null) {
@@ -7052,7 +7184,7 @@ ${failed.join("\n")}`, 0);
       return new ShortcodeModal(this.app, editor, s, this, lang).open();
     }
     const post = file ? this.post(file) : this.needPost();
-    if (!post) return new import_obsidian12.Notice("This note isn't a post (a file under input/).");
+    if (!post) return new import_obsidian13.Notice("This note isn't a post (a file under input/).");
     if (s.name === "moment") return new MomentModal(this, editor, post, s.args, range).open();
     if (!layout) return;
     const url = (name) => this.photoUrl(post.file, name) ?? "";
@@ -7124,7 +7256,7 @@ function insert(editor, text2, range) {
   editor.setCursor(editor.offsetToPos(editor.posToOffset(cur) + target));
   editor.focus();
 }
-var ActionModal = class extends import_obsidian12.FuzzySuggestModal {
+var ActionModal = class extends import_obsidian13.FuzzySuggestModal {
   constructor(app, actions, pick) {
     super(app);
     this.actions = actions;
@@ -7139,7 +7271,7 @@ var ActionModal = class extends import_obsidian12.FuzzySuggestModal {
   }
   renderSuggestion(m, el) {
     el.addClass("hs-action");
-    (0, import_obsidian12.setIcon)(el.createSpan("hs-action-icon"), m.item.icon);
+    (0, import_obsidian13.setIcon)(el.createSpan("hs-action-icon"), m.item.icon);
     el.createSpan({ cls: "hs-action-name", text: m.item.name });
     el.createSpan({ cls: "hs-action-group", text: m.item.group });
   }
@@ -7147,7 +7279,7 @@ var ActionModal = class extends import_obsidian12.FuzzySuggestModal {
     this.pick(a);
   }
 };
-var DividerModal = class extends import_obsidian12.FuzzySuggestModal {
+var DividerModal = class extends import_obsidian13.FuzzySuggestModal {
   constructor(app, editor, range) {
     super(app);
     this.editor = editor;
@@ -7165,7 +7297,7 @@ var DividerModal = class extends import_obsidian12.FuzzySuggestModal {
     else insert(this.editor, id === "stars" ? "<?! divider /?>" : `<?! divider ${id} /?>`, this.range);
   }
 };
-var BlockModal = class extends import_obsidian12.Modal {
+var BlockModal = class extends import_obsidian13.Modal {
   constructor(app, editor) {
     super(app);
     this.editor = editor;
@@ -7178,10 +7310,10 @@ var BlockModal = class extends import_obsidian12.Modal {
       cls: "hs-block-search",
       attr: { type: "search", placeholder: "Search blocks, e.g. ticket, rating, map\u2026" }
     });
-    const list3 = el.createDiv("hs-block-list");
+    const list4 = el.createDiv("hs-block-list");
     const draw2 = () => {
       const q3 = search.value.trim().toLowerCase();
-      list3.empty();
+      list4.empty();
       let shown = 0;
       for (const group of BLOCK_GROUPS) {
         const ids = group.ids.filter((id) => {
@@ -7190,11 +7322,11 @@ var BlockModal = class extends import_obsidian12.Modal {
           return id.includes(q3) || help.about.toLowerCase().includes(q3) || help.options.some((o) => o.name.toLowerCase().includes(q3));
         });
         if (!ids.length) continue;
-        list3.createDiv({ cls: "hs-block-group", text: group.title });
+        list4.createDiv({ cls: "hs-block-group", text: group.title });
         for (const id of ids) {
           shown++;
           const help = BLOCK_HELP[id];
-          const row = list3.createEl("button", { cls: "hs-block-row", attr: { type: "button" } });
+          const row = list4.createEl("button", { cls: "hs-block-row", attr: { type: "button" } });
           const head = row.createDiv("hs-block-row-head");
           head.createSpan({ cls: "hs-block-name", text: id });
           head.createSpan({ cls: "hs-block-about", text: help.about });
@@ -7206,7 +7338,7 @@ var BlockModal = class extends import_obsidian12.Modal {
           };
         }
       }
-      if (!shown) list3.createDiv({ cls: "hs-hint", text: `No block matches "${search.value.trim()}".` });
+      if (!shown) list4.createDiv({ cls: "hs-hint", text: `No block matches "${search.value.trim()}".` });
     };
     search.addEventListener("input", draw2);
     draw2();
@@ -7216,7 +7348,7 @@ var BlockModal = class extends import_obsidian12.Modal {
     this.contentEl.empty();
   }
 };
-var TextModal = class extends import_obsidian12.Modal {
+var TextModal = class extends import_obsidian13.Modal {
   constructor(app, title, placeholder, done) {
     super(app);
     this.title = title;
@@ -7226,7 +7358,7 @@ var TextModal = class extends import_obsidian12.Modal {
   onOpen() {
     this.setTitle(this.title);
     let value = "";
-    new import_obsidian12.Setting(this.contentEl).addText((t) => {
+    new import_obsidian13.Setting(this.contentEl).addText((t) => {
       t.setPlaceholder(this.placeholder).onChange((v) => value = v);
       t.inputEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && value.trim()) {
@@ -7236,7 +7368,7 @@ var TextModal = class extends import_obsidian12.Modal {
       });
       setTimeout(() => t.inputEl.focus(), 50);
     });
-    new import_obsidian12.Setting(this.contentEl).addButton((b) => b.setButtonText("Add").setCta().onClick(() => {
+    new import_obsidian13.Setting(this.contentEl).addButton((b) => b.setButtonText("Add").setCta().onClick(() => {
       if (!value.trim()) return;
       this.close();
       this.done(value.trim());
@@ -7246,7 +7378,7 @@ var TextModal = class extends import_obsidian12.Modal {
     this.contentEl.empty();
   }
 };
-var PhotoChooser = class extends import_obsidian12.Modal {
+var PhotoChooser = class extends import_obsidian13.Modal {
   constructor(plugin, files, many, done) {
     super(plugin.app);
     this.plugin = plugin;
@@ -7280,8 +7412,8 @@ var PhotoChooser = class extends import_obsidian12.Modal {
         });
       };
     }
-    if (this.many) new import_obsidian12.Setting(this.contentEl).addButton((b) => b.setButtonText("Next").setCta().onClick(() => {
-      if (!this.chosen.length) return new import_obsidian12.Notice("Tap at least one photo.");
+    if (this.many) new import_obsidian13.Setting(this.contentEl).addButton((b) => b.setButtonText("Next").setCta().onClick(() => {
+      if (!this.chosen.length) return new import_obsidian13.Notice("Tap at least one photo.");
       this.close();
       this.done(this.chosen);
     }));
@@ -7290,7 +7422,7 @@ var PhotoChooser = class extends import_obsidian12.Modal {
     this.contentEl.empty();
   }
 };
-var PhotoModal = class extends import_obsidian12.Modal {
+var PhotoModal = class extends import_obsidian13.Modal {
   constructor(plugin, editor, post, picks, opts = {}) {
     super(plugin.app);
     this.plugin = plugin;
@@ -7345,9 +7477,9 @@ var PhotoModal = class extends import_obsidian12.Modal {
     this.setTitle(`${this.opts.args ? "Change: " : ""}${this.picks.length} photo${this.picks.length > 1 ? "s" : ""}`);
     this.modalEl.addClass("hs-modal");
     const { contentEl } = this;
-    const list3 = contentEl.createDiv("hs-picks");
+    const list4 = contentEl.createDiv("hs-picks");
     this.picks.forEach((p, i) => {
-      const row = list3.createDiv("hs-pick");
+      const row = list4.createDiv("hs-pick");
       row.createEl("img", { attr: { src: p.thumb, alt: "" } });
       const fields = row.createDiv("hs-pick-fields");
       if (p.data) {
@@ -7371,7 +7503,7 @@ var PhotoModal = class extends import_obsidian12.Modal {
       };
       row.dataset.i = String(i);
     });
-    new import_obsidian12.Setting(contentEl).setName("Layout").addDropdown((d) => {
+    new import_obsidian13.Setting(contentEl).setName("Layout").addDropdown((d) => {
       for (const l of LAYOUTS) d.addOption(l.id, l.name);
       d.setValue(this.layout).onChange((v) => {
         this.layout = v;
@@ -7382,7 +7514,7 @@ var PhotoModal = class extends import_obsidian12.Modal {
     this.live.mount(contentEl);
     this.options = contentEl.createDiv();
     this.draw();
-    new import_obsidian12.Setting(contentEl).addButton((b) => b.setButtonText(this.opts.args ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
+    new import_obsidian13.Setting(contentEl).addButton((b) => b.setButtonText(this.opts.args ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
   }
   draw() {
     const el = this.options;
@@ -7399,7 +7531,7 @@ var PhotoModal = class extends import_obsidian12.Modal {
       i.toggle(!!notePh);
     });
     if (layout.frames.length > 1) {
-      new import_obsidian12.Setting(el).setName("Frame").setDesc("How the photo is dressed. A mood name works too.").addDropdown((d) => {
+      new import_obsidian13.Setting(el).setName("Frame").setDesc("How the photo is dressed. A mood name works too.").addDropdown((d) => {
         for (const f2 of layout.frames) d.addOption(f2, frameName(f2));
         d.setValue(this.frame).onChange((v) => {
           this.frame = v;
@@ -7408,17 +7540,17 @@ var PhotoModal = class extends import_obsidian12.Modal {
       });
       if (this.frame) this.preview(el, `frame-${this.frame}`);
     }
-    new import_obsidian12.Setting(el).setName("Caption").addText((t) => t.setValue(this.caption).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Caption").addText((t) => t.setValue(this.caption).onChange((v) => {
       this.caption = v;
       this.live.soon();
     }));
     if (this.layout === "photo") {
-      new import_obsidian12.Setting(el).setName("Size").addDropdown((d) => d.addOptions({ "": "Normal", s: "Small", l: "Large" }).setValue(this.size).onChange((v) => {
+      new import_obsidian13.Setting(el).setName("Size").addDropdown((d) => d.addOptions({ "": "Normal", s: "Small", l: "Large" }).setValue(this.size).onChange((v) => {
         this.size = v;
         this.live.soon();
       }));
       if (!["boarding-pass", "postcard"].includes(this.frame))
-        new import_obsidian12.Setting(el).setName("Beside the text").setDesc("The text wraps around it; on a phone it sits on its own.").addDropdown((d) => d.addOptions({ "": "No", left: "Left", right: "Right" }).setValue(this.side).onChange((v) => {
+        new import_obsidian13.Setting(el).setName("Beside the text").setDesc("The text wraps around it; on a phone it sits on its own.").addDropdown((d) => d.addOptions({ "": "No", left: "Left", right: "Right" }).setValue(this.side).onChange((v) => {
           this.side = v;
           this.live.soon();
         }));
@@ -7430,19 +7562,19 @@ var PhotoModal = class extends import_obsidian12.Modal {
       wants.add("date");
     }
     if (f?.hint) el.createDiv({ cls: "hs-hint", text: f.hint });
-    if (wants.has("place")) new import_obsidian12.Setting(el).setName("Place").addText((t) => t.setValue(this.place).onChange((v) => {
+    if (wants.has("place")) new import_obsidian13.Setting(el).setName("Place").addText((t) => t.setValue(this.place).onChange((v) => {
       this.place = v;
       this.live.soon();
     }));
-    if (wants.has("date")) new import_obsidian12.Setting(el).setName("Date").addText((t) => t.setValue(this.date).onChange((v) => {
+    if (wants.has("date")) new import_obsidian13.Setting(el).setName("Date").addText((t) => t.setValue(this.date).onChange((v) => {
       this.date = v;
       this.live.soon();
     }));
-    if (wants.has("label")) new import_obsidian12.Setting(el).setName("Label").addText((t) => t.setValue(this.label).onChange((v) => {
+    if (wants.has("label")) new import_obsidian13.Setting(el).setName("Label").addText((t) => t.setValue(this.label).onChange((v) => {
       this.label = v;
       this.live.soon();
     }));
-    if (!this.opts.args) new import_obsidian12.Setting(el).setName("Make the first photo the cover").setDesc("Shown in the lists, the share card and Google; not on the page.").addToggle((t) => t.setValue(this.cover).onChange((v) => this.cover = v));
+    if (!this.opts.args) new import_obsidian13.Setting(el).setName("Make the first photo the cover").setDesc("Shown in the lists, the share card and Google; not on the page.").addToggle((t) => t.setValue(this.cover).onChange((v) => this.cover = v));
     this.live.soon();
   }
   preview(el, shot) {
@@ -7451,12 +7583,12 @@ var PhotoModal = class extends import_obsidian12.Modal {
   }
   async finish() {
     const missing = this.picks.filter((p) => !p.alt.trim()).length;
-    if (missing) return new import_obsidian12.Notice(`Write the alt text for ${missing === 1 ? "the photo" : `all ${missing} photos`}: it's what a screen reader says, and what Google reads.`);
+    if (missing) return new import_obsidian13.Notice(`Write the alt text for ${missing === 1 ? "the photo" : `all ${missing} photos`}: it's what a screen reader says, and what Google reads.`);
     this.close();
     try {
       await this.plugin.save(this.post, this.picks);
     } catch (e) {
-      return new import_obsidian12.Notice(`Couldn't save the photos: ${e.message}`);
+      return new import_obsidian13.Notice(`Couldn't save the photos: ${e.message}`);
     }
     insert(this.editor, this.code(), this.opts.range);
     if (this.cover) await this.plugin.setCover(this.post, this.picks[0].name);
@@ -7488,7 +7620,7 @@ ${lines3.join(l === "story" ? "\n\n" : "\n")}
     this.contentEl.empty();
   }
 };
-var MomentModal = class extends import_obsidian12.Modal {
+var MomentModal = class extends import_obsidian13.Modal {
   constructor(plugin, editor, post, args, range) {
     super(plugin.app);
     this.plugin = plugin;
@@ -7539,11 +7671,11 @@ var MomentModal = class extends import_obsidian12.Modal {
     const el = this.contentEl;
     el.empty();
     const bn = this.post.lang === "bn";
-    new import_obsidian12.Setting(el).setName("Heading").addText((t) => t.setPlaceholder(bn ? "\u09AC\u09BE\u0981\u09B6\u09C7\u09B0 \u09AD\u09C7\u09B2\u09BE\u09AF\u09BC \u0995\u09AF\u09BC\u09C7\u0995 \u09AE\u09BF\u09A8\u09BF\u099F" : "A few minutes on a raft").setValue(this.title).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Heading").addText((t) => t.setPlaceholder(bn ? "\u09AC\u09BE\u0981\u09B6\u09C7\u09B0 \u09AD\u09C7\u09B2\u09BE\u09AF\u09BC \u0995\u09AF\u09BC\u09C7\u0995 \u09AE\u09BF\u09A8\u09BF\u099F" : "A few minutes on a raft").setValue(this.title).onChange((v) => {
       this.title = v;
       this.live.soon();
     }));
-    const photo = new import_obsidian12.Setting(el).setName("Photo");
+    const photo = new import_obsidian13.Setting(el).setName("Photo");
     if (this.photo) {
       photo.controlEl.createEl("img", { cls: "hs-moment-thumb", attr: { src: this.photo.thumb, alt: "" } });
       photo.setDesc(this.photo.data ? "New, from the phone" : this.photo.name);
@@ -7564,31 +7696,31 @@ var MomentModal = class extends import_obsidian12.Modal {
       this.draw();
     }).open()));
     if (this.photo?.data) {
-      new import_obsidian12.Setting(el).setName("File name").setDesc("English, with dashes").addText((t) => t.setPlaceholder("bamboo-raft").setValue(this.photo.name).onChange((v) => {
+      new import_obsidian13.Setting(el).setName("File name").setDesc("English, with dashes").addText((t) => t.setPlaceholder("bamboo-raft").setValue(this.photo.name).onChange((v) => {
         this.photo.name = v;
         this.live.soon();
       }));
     }
-    if (this.photo) new import_obsidian12.Setting(el).setName("Alt text").addTextArea((t) => t.setValue(this.alt).onChange((v) => {
+    if (this.photo) new import_obsidian13.Setting(el).setName("Alt text").addTextArea((t) => t.setValue(this.alt).onChange((v) => {
       this.alt = v;
       this.live.soon();
     }));
-    new import_obsidian12.Setting(el).setName("Date").setDesc(this.photo?.taken ? "From the photo" : "").addText((t) => t.setValue(this.date).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Date").setDesc(this.photo?.taken ? "From the photo" : "").addText((t) => t.setValue(this.date).onChange((v) => {
       this.date = v;
       this.live.soon();
     }));
-    new import_obsidian12.Setting(el).setName("Time").addText((t) => t.setValue(this.time).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Time").addText((t) => t.setValue(this.time).onChange((v) => {
       this.time = v;
       this.live.soon();
     }));
-    new import_obsidian12.Setting(el).setName("Place").addText((t) => t.setValue(this.place).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Place").addText((t) => t.setValue(this.place).onChange((v) => {
       this.place = v;
       this.live.soon();
     }));
     if (this.photo) {
       const wide = MOMENT_WIDE.includes(this.frame);
       if (wide && ["split", "taped"].includes(this.look)) this.look = "";
-      new import_obsidian12.Setting(el).setName("Look").setDesc(this.frame ? "Where the photo sits; the frame dresses it." : "Where the photo sits, and how it's dressed.").addDropdown((d) => {
+      new import_obsidian13.Setting(el).setName("Look").setDesc(this.frame ? "Where the photo sits; the frame dresses it." : "Where the photo sits, and how it's dressed.").addDropdown((d) => {
         for (const [id, name] of MOMENT_LOOKS) if (!wide || !["split", "taped"].includes(id)) d.addOption(id, name);
         d.setValue(this.look).onChange((v) => {
           this.look = v;
@@ -7599,7 +7731,7 @@ var MomentModal = class extends import_obsidian12.Modal {
         const src = this.plugin.shot(`moment-${this.look || "polaroid"}`);
         if (src) el.createEl("img", { cls: "hs-preview", attr: { src, alt: "" } });
       }
-      new import_obsidian12.Setting(el).setName("Frame").setDesc("Optional. Instead of the look's own print.").addDropdown((d) => {
+      new import_obsidian13.Setting(el).setName("Frame").setDesc("Optional. Instead of the look's own print.").addDropdown((d) => {
         d.addOption("", "None: the look's own");
         for (const f of MOMENT_FRAMES) d.addOption(f, frameName(f) + (MOMENT_WIDE.includes(f) ? " (wide: polaroid or full look)" : ""));
         d.setValue(this.frame).onChange((v) => {
@@ -7614,7 +7746,7 @@ var MomentModal = class extends import_obsidian12.Modal {
       }
     }
     this.live.mount(el);
-    new import_obsidian12.Setting(el).addButton((b) => b.setButtonText(this.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
+    new import_obsidian13.Setting(el).addButton((b) => b.setButtonText(this.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
   }
   /** The shortcode as it will be written; the preview reads this same code back. */
   code() {
@@ -7622,8 +7754,8 @@ var MomentModal = class extends import_obsidian12.Modal {
     return `<?! moment ${q2(this.title.trim() || "\u2026")}${attr2("date", this.date)}${attr2("time", this.time)}${attr2("place", this.place)}${photo} /?>`;
   }
   async finish() {
-    if (!this.title.trim()) return new import_obsidian12.Notice("Give the moment a heading.");
-    if (this.photo && !this.alt.trim()) return new import_obsidian12.Notice("Write the alt text for the photo.");
+    if (!this.title.trim()) return new import_obsidian13.Notice("Give the moment a heading.");
+    if (this.photo && !this.alt.trim()) return new import_obsidian13.Notice("Write the alt text for the photo.");
     this.close();
     if (this.photo?.data) await this.plugin.save(this.post, [this.photo]);
     insert(this.editor, this.code() + (this.range ? "" : "\n\n" + CURSOR), this.range);
@@ -7632,7 +7764,7 @@ var MomentModal = class extends import_obsidian12.Modal {
     this.contentEl.empty();
   }
 };
-var ChoiceModal = class extends import_obsidian12.Modal {
+var ChoiceModal = class extends import_obsidian13.Modal {
   constructor(app, title, choices) {
     super(app);
     this.title = title;
@@ -7640,7 +7772,7 @@ var ChoiceModal = class extends import_obsidian12.Modal {
   }
   onOpen() {
     this.setTitle(this.title);
-    const s = new import_obsidian12.Setting(this.contentEl);
+    const s = new import_obsidian13.Setting(this.contentEl);
     for (const [label, run] of this.choices) s.addButton((b) => b.setButtonText(label).onClick(() => {
       this.close();
       run();
@@ -7650,7 +7782,7 @@ var ChoiceModal = class extends import_obsidian12.Modal {
     this.contentEl.empty();
   }
 };
-var CheckModal = class extends import_obsidian12.Modal {
+var CheckModal = class extends import_obsidian13.Modal {
   constructor(plugin, post, issues, publish, draft, outside = []) {
     super(plugin.app);
     this.plugin = plugin;
@@ -7672,9 +7804,9 @@ var CheckModal = class extends import_obsidian12.Modal {
     this.setTitle(errors.length ? `${errors.length} thing${errors.length > 1 ? "s" : ""} to fix` : this.issues.length ? "Nearly there" : "All good");
     if (!this.issues.length) el.createDiv({ cls: "hs-ok", text: "No problems found: the photos, alt text, links and front matter all check out." });
     if (errors.length) el.createDiv({ cls: "hs-hint", text: "The red ones would stop the site's build or show up broken." });
-    const list3 = el.createEl("ul", { cls: "hs-issues" });
+    const list4 = el.createEl("ul", { cls: "hs-issues" });
     for (const issue of [...errors, ...this.issues.filter((i) => i.level === "warn")]) {
-      const li = list3.createEl("li", { cls: `hs-issue is-${issue.level}` });
+      const li = list4.createEl("li", { cls: `hs-issue is-${issue.level}` });
       li.createSpan({ text: issue.text });
       if (issue.unused) {
         const thumb = this.plugin.photoUrl(this.post.file, issue.unused);
@@ -7691,11 +7823,11 @@ var CheckModal = class extends import_obsidian12.Modal {
       };
     }
     const unused = this.issues.filter((i) => i.unused);
-    if (unused.length > 1) new import_obsidian12.Setting(el).setDesc(`${unused.length} photos aren't used.`).addButton((b) => b.setButtonText("Delete them all").setWarning().onClick(() => this.trash(unused)));
+    if (unused.length > 1) new import_obsidian13.Setting(el).setDesc(`${unused.length} photos aren't used.`).addButton((b) => b.setButtonText("Delete them all").setWarning().onClick(() => this.trash(unused)));
     if (this.outside.length) {
-      new import_obsidian12.Setting(el).setName("Links to other sites").setDesc(`${this.outside.length} in the post. Checking needs the internet.`).addButton((b) => b.setButtonText(this.checking ? "Checking\u2026" : "Check them").setDisabled(this.checking).onClick(() => this.tryOutside()));
+      new import_obsidian13.Setting(el).setName("Links to other sites").setDesc(`${this.outside.length} in the post. Checking needs the internet.`).addButton((b) => b.setButtonText(this.checking ? "Checking\u2026" : "Check them").setDisabled(this.checking).onClick(() => this.tryOutside()));
     }
-    const actions = new import_obsidian12.Setting(el);
+    const actions = new import_obsidian13.Setting(el);
     if (this.publish && this.draft) {
       actions.addButton((b) => {
         b.setButtonText(errors.length ? "Fix these first" : this.issues.length ? "Publish anyway" : "Publish").onClick(async () => {
@@ -7730,7 +7862,7 @@ var CheckModal = class extends import_obsidian12.Modal {
     const bad = [];
     await Promise.all(this.outside.map(async (url) => {
       try {
-        const res = await (0, import_obsidian12.requestUrl)({ url, method: "GET", throw: false, headers: { "User-Agent": "Mozilla/5.0 (link check)" } });
+        const res = await (0, import_obsidian13.requestUrl)({ url, method: "GET", throw: false, headers: { "User-Agent": "Mozilla/5.0 (link check)" } });
         if (res.status === 404 || res.status === 410 || res.status >= 500) bad.push({ level: "warn", text: `${url} answers ${res.status}: the page may be gone.`, tag: "links" });
       } catch {
         bad.push({ level: "warn", text: `${url} doesn't answer: the address may be wrong.`, tag: "links" });
@@ -7739,14 +7871,14 @@ var CheckModal = class extends import_obsidian12.Modal {
     this.checking = false;
     this.outside = [];
     this.issues.push(...bad);
-    if (!bad.length) new import_obsidian12.Notice("Every outside link works.");
+    if (!bad.length) new import_obsidian13.Notice("Every outside link works.");
     this.draw();
   }
   onClose() {
     this.contentEl.empty();
   }
 };
-var ShareModal = class extends import_obsidian12.Modal {
+var ShareModal = class extends import_obsidian13.Modal {
   constructor(app, html2) {
     super(app);
     this.html = html2;
@@ -7762,7 +7894,7 @@ var ShareModal = class extends import_obsidian12.Modal {
     this.contentEl.empty();
   }
 };
-var NewPostModal = class extends import_obsidian12.Modal {
+var NewPostModal = class extends import_obsidian13.Modal {
   constructor(plugin) {
     super(plugin.app);
     this.plugin = plugin;
@@ -7784,7 +7916,7 @@ var NewPostModal = class extends import_obsidian12.Modal {
     this.modalEl.addClass("hs-modal");
     try {
       const yml = await this.app.vault.adapter.read(this.plugin.path("data/topics.yml"));
-      this.topics = (0, import_obsidian12.parseYaml)(yml) ?? {};
+      this.topics = (0, import_obsidian13.parseYaml)(yml) ?? {};
     } catch {
       this.topics = {};
     }
@@ -7794,58 +7926,58 @@ var NewPostModal = class extends import_obsidian12.Modal {
   draw() {
     const el = this.contentEl;
     el.empty();
-    new import_obsidian12.Setting(el).setName("Language").addDropdown((d) => d.addOptions({ bn: "\u09AC\u09BE\u0982\u09B2\u09BE", en: "English" }).setValue(this.lang).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Language").addDropdown((d) => d.addOptions({ bn: "\u09AC\u09BE\u0982\u09B2\u09BE", en: "English" }).setValue(this.lang).onChange((v) => {
       this.lang = v;
       this.draw();
     }));
-    new import_obsidian12.Setting(el).setName("Section").addDropdown((d) => d.addOptions({ life: "Life", tech: "Tech" }).setValue(this.section).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Section").addDropdown((d) => d.addOptions({ life: "Life", tech: "Tech" }).setValue(this.section).onChange((v) => {
       this.section = v;
       this.topic = "";
       this.draw();
     }));
-    new import_obsidian12.Setting(el).setName("Kind").setDesc(KINDS.find((k) => k.id === this.kind)?.hint ?? "").addDropdown((d) => d.addOptions(Object.fromEntries(KINDS.map((k) => [k.id, k.name]))).setValue(this.kind).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Kind").setDesc(KINDS.find((k) => k.id === this.kind)?.hint ?? "").addDropdown((d) => d.addOptions(Object.fromEntries(KINDS.map((k) => [k.id, k.name]))).setValue(this.kind).onChange((v) => {
       this.kind = v;
       const k = KINDS.find((x) => x.id === v);
       if (k?.section) this.section = k.section;
       this.draw();
     }));
     let slugInput;
-    new import_obsidian12.Setting(el).setName("Title").addText((t) => t.setValue(this.title).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Title").addText((t) => t.setValue(this.title).onChange((v) => {
       this.title = v;
       if (!this.slugTouched) {
         this.slug = slugify(v);
         slugInput?.setValue(this.slug);
       }
     }));
-    new import_obsidian12.Setting(el).setName("Address").setDesc("English, with dashes: it becomes the link and the photo folder, e.g. thanchi-november-2026").addText((t) => {
+    new import_obsidian13.Setting(el).setName("Address").setDesc("English, with dashes: it becomes the link and the photo folder, e.g. thanchi-november-2026").addText((t) => {
       slugInput = t;
       t.setValue(this.slug).onChange((v) => {
         this.slug = v;
         this.slugTouched = true;
       });
     });
-    new import_obsidian12.Setting(el).setName("Description").setDesc("One or two lines: shown in lists and on Google.").addTextArea((t) => t.setValue(this.description).onChange((v) => this.description = v));
+    new import_obsidian13.Setting(el).setName("Description").setDesc("One or two lines: shown in lists and on Google.").addTextArea((t) => t.setValue(this.description).onChange((v) => this.description = v));
     const topics = this.topics[this.section] ?? [];
-    if (topics.length) new import_obsidian12.Setting(el).setName("Topic").addDropdown((d) => {
+    if (topics.length) new import_obsidian13.Setting(el).setName("Topic").addDropdown((d) => {
       d.addOption("", "\u2014");
       for (const t of topics) d.addOption(t.key, this.lang === "bn" && t.nameBn ? t.nameBn : t.name);
       d.setValue(this.topic).onChange((v) => this.topic = v);
     });
-    new import_obsidian12.Setting(el).setName("Tags").setDesc("Comma separated, in English").addText((t) => t.setValue(this.tags).onChange((v) => this.tags = v));
-    if (this.allSeries.length) new import_obsidian12.Setting(el).setName("Series").setDesc("Optional: it becomes the next part. A new series: use Series in the post tools.").addDropdown((d) => {
+    new import_obsidian13.Setting(el).setName("Tags").setDesc("Comma separated, in English").addText((t) => t.setValue(this.tags).onChange((v) => this.tags = v));
+    if (this.allSeries.length) new import_obsidian13.Setting(el).setName("Series").setDesc("Optional: it becomes the next part. A new series: use Series in the post tools.").addDropdown((d) => {
       d.addOption("", "\u2014");
       for (const n of this.allSeries) d.addOption(n, n);
       d.setValue(this.series).onChange((v) => this.series = v);
     });
-    new import_obsidian12.Setting(el).addButton((b) => b.setButtonText("Create").setCta().onClick(() => this.create()));
+    new import_obsidian13.Setting(el).addButton((b) => b.setButtonText("Create").setCta().onClick(() => this.create()));
   }
   async create() {
     const slug = slugify(this.slug);
-    if (!this.title.trim()) return new import_obsidian12.Notice("Give it a title.");
-    if (!slug) return new import_obsidian12.Notice("Give it an address in English letters.");
+    if (!this.title.trim()) return new import_obsidian13.Notice("Give it a title.");
+    if (!slug) return new import_obsidian13.Notice("Give it an address in English letters.");
     const dir = this.plugin.path(`input/${this.lang === "bn" ? "bn/" : ""}${this.section}`);
     const path = `${dir}/${slug}.md`;
-    if (await this.app.vault.adapter.exists(path)) return new import_obsidian12.Notice(`${path} already exists.`);
+    if (await this.app.vault.adapter.exists(path)) return new import_obsidian13.Notice(`${path} already exists.`);
     const tags = this.tags.split(",").map((t) => slugify(t)).filter(Boolean);
     const fm = [
       "---",
@@ -7867,15 +7999,15 @@ var NewPostModal = class extends import_obsidian12.Modal {
     this.close();
     const leaf = this.app.workspace.getLeaf(false);
     await leaf.openFile(file);
-    const editor = this.app.workspace.getActiveViewOfType(import_obsidian12.MarkdownView)?.editor;
+    const editor = this.app.workspace.getActiveViewOfType(import_obsidian13.MarkdownView)?.editor;
     if (editor) editor.setCursor(mark >= 0 ? editor.offsetToPos(fm.length + mark) : { line: editor.lastLine(), ch: 0 });
-    new import_obsidian12.Notice("Created as a draft. Photos go into photos/" + slug + "/");
+    new import_obsidian13.Notice("Created as a draft. Photos go into photos/" + slug + "/");
   }
   onClose() {
     this.contentEl.empty();
   }
 };
-var SiteSettings = class extends import_obsidian12.PluginSettingTab {
+var SiteSettings = class extends import_obsidian13.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -7885,57 +8017,57 @@ var SiteSettings = class extends import_obsidian12.PluginSettingTab {
     el.empty();
     const s = this.plugin.settings;
     const save = () => this.plugin.saveSettings();
-    new import_obsidian12.Setting(el).setName("Site folder").setDesc("Where the site's repo is in this vault. Empty when the vault is the repo itself.").addText((t) => t.setPlaceholder("portfolio").setValue(s.siteRoot).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Site folder").setDesc("Where the site's repo is in this vault. Empty when the vault is the repo itself.").addText((t) => t.setPlaceholder("portfolio").setValue(s.siteRoot).onChange((v) => {
       s.siteRoot = v.trim().replace(/^\/+|\/+$/g, "");
       save();
     }));
-    new import_obsidian12.Setting(el).setName("New posts in").addDropdown((d) => d.addOptions({ bn: "\u09AC\u09BE\u0982\u09B2\u09BE", en: "English" }).setValue(s.defaultLang).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("New posts in").addDropdown((d) => d.addOptions({ bn: "\u09AC\u09BE\u0982\u09B2\u09BE", en: "English" }).setValue(s.defaultLang).onChange((v) => {
       s.defaultLang = v;
       save();
     }));
-    new import_obsidian12.Setting(el).setName("Longest side of a photo").setDesc("Photos are shrunk to this before they're saved. The site makes its own sizes from it; 2400 is plenty.").addText((t) => t.setValue(String(s.maxSize)).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Longest side of a photo").setDesc("Photos are shrunk to this before they're saved. The site makes its own sizes from it; 2400 is plenty.").addText((t) => t.setValue(String(s.maxSize)).onChange((v) => {
       const n = parseInt(v);
       if (n >= 800) {
         s.maxSize = n;
         save();
       }
     }));
-    new import_obsidian12.Setting(el).setName("JPEG quality").setDesc("0.5 to 1. 0.85 looks the same and is a third of the size.").addSlider((sl) => sl.setLimits(0.5, 1, 0.05).setValue(s.quality).setDynamicTooltip().onChange((v) => {
+    new import_obsidian13.Setting(el).setName("JPEG quality").setDesc("0.5 to 1. 0.85 looks the same and is a third of the size.").addSlider((sl) => sl.setLimits(0.5, 1, 0.05).setValue(s.quality).setDynamicTooltip().onChange((v) => {
       s.quality = v;
       save();
     }));
-    new import_obsidian12.Setting(el).setName("Only the folders for writing").setDesc("The file list shows input/, photos/ and the guidebook, and only the folders in them with posts, pages, photos or PDFs. The site's code and build stay on disk, just out of sight.").addToggle((t) => t.setValue(s.tidyFiles).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Only the folders for writing").setDesc("The file list shows input/, photos/ and the guidebook, and only the folders in them with posts, pages, photos or PDFs. The site's code and build stay on disk, just out of sight.").addToggle((t) => t.setValue(s.tidyFiles).onChange((v) => {
       s.tidyFiles = v;
       save();
       this.plugin.tidy();
     }));
-    new import_obsidian12.Setting(el).setName("Smart paste").setDesc("In a post, a pasted YouTube, Spotify, Maps, CodePen or Figma link becomes its block, any other lone link becomes a link card, a link pasted over words links the words, and terminal output or a stack trace becomes a terminal/error block.").addToggle((t) => t.setValue(s.smartPaste).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Smart paste").setDesc("In a post, a pasted YouTube, Spotify, Maps, CodePen or Figma link becomes its block, any other lone link becomes a link card, a link pasted over words links the words, and terminal output or a stack trace becomes a terminal/error block.").addToggle((t) => t.setValue(s.smartPaste).onChange((v) => {
       s.smartPaste = v;
       save();
     }));
-    new import_obsidian12.Setting(el).setName("Slash menu").setDesc("In a post, typing / at the start of a line (or after a space) lists every block, photo layout and moment to insert, filtered as you type.").addToggle((t) => t.setValue(s.slashMenu).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Slash menu").setDesc("In a post, typing / at the start of a line (or after a space) lists every block, photo layout and moment to insert, filtered as you type.").addToggle((t) => t.setValue(s.slashMenu).onChange((v) => {
       s.slashMenu = v;
       save();
     }));
-    new import_obsidian12.Setting(el).setName("Writing toolbar").setDesc("On the phone, a bar at the bottom of a post: heading, bold, link, quote, list, divider, block and photos as taps.").addToggle((t) => t.setValue(s.writingToolbar).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Writing toolbar").setDesc("On the phone, a bar at the bottom of a post: heading, bold, link, quote, list, divider, block and photos as taps.").addToggle((t) => t.setValue(s.writingToolbar).onChange((v) => {
       s.writingToolbar = v;
       save();
       this.plugin.refreshChrome();
     }));
-    new import_obsidian12.Setting(el).setName("Git and the deploy").setHeading();
-    new import_obsidian12.Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.").addToggle((t) => t.setValue(s.pullOnOpen).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Git and the deploy").setHeading();
+    new import_obsidian13.Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.").addToggle((t) => t.setValue(s.pullOnOpen).onChange((v) => {
       s.pullOnOpen = v;
       save();
     }));
-    new import_obsidian12.Setting(el).setName("Push after Publish").setDesc("Publish also commits, pushes and shows the deploy in the status bar.").addToggle((t) => t.setValue(s.pushAfterPublish).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("Push after Publish").setDesc("Publish also commits, pushes and shows the deploy in the status bar.").addToggle((t) => t.setValue(s.pushAfterPublish).onChange((v) => {
       s.pushAfterPublish = v;
       save();
     }));
-    new import_obsidian12.Setting(el).setName("GitHub repo").setDesc("owner/name. Empty: read from the vault's .git/config.").addText((t) => t.setPlaceholder("SMHasibHasnain/portfolio").setValue(s.githubRepo).onChange((v) => {
+    new import_obsidian13.Setting(el).setName("GitHub repo").setDesc("owner/name. Empty: read from the vault's .git/config.").addText((t) => t.setPlaceholder("SMHasibHasnain/portfolio").setValue(s.githubRepo).onChange((v) => {
       s.githubRepo = v.trim();
       save();
     }));
-    new import_obsidian12.Setting(el).setName("GitHub token").setDesc("Only if the repo is private: a fine-grained token with Actions: read. Kept on this device (data.json is not committed).").addText((t) => {
+    new import_obsidian13.Setting(el).setName("GitHub token").setDesc("Only if the repo is private: a fine-grained token with Actions: read. Kept on this device (data.json is not committed).").addText((t) => {
       t.inputEl.type = "password";
       t.setValue(s.githubToken).onChange((v) => {
         s.githubToken = v.trim();

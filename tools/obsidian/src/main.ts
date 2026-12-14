@@ -17,6 +17,7 @@ import { KINDS, template } from "./templates";
 import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
 import { ShortcodeSuggest } from "./suggest";
 import { ShortcodeModal } from "./editform";
+import { collectTags, DetailsModal, TopicOption } from "./details";
 import { LivePreview, PhotoShapes, renderShortcode } from "./livepreview";
 import { smartPaste } from "./smartpaste";
 import { attachToolbar, detachToolbar } from "./toolbar";
@@ -143,6 +144,7 @@ export default class SitePlugin extends Plugin {
       { id: "share", group: "See", name: "How it looks when shared (Facebook, WhatsApp)", icon: "share-2", editor: true, run: () => this.shareCard() },
       { id: "publish", group: "Publish", name: "Check and publish", icon: "send", editor: true, top: true, run: () => this.checkPost(true) },
       { id: "check", group: "Publish", name: "Check the post (photos, alt text, links)", icon: "list-checks", editor: true, run: () => this.checkPost(false) },
+      { id: "details", group: "This post", name: "Post details (title, description, tags …)", icon: "list", editor: true, top: true, run: () => this.postDetails() },
       { id: "cover", group: "This post", name: "Choose the cover photo", icon: "image", editor: true, run: () => this.chooseCover() },
       { id: "series", group: "This post", name: "Series: add to one or change the part", icon: "list-ordered", editor: true, run: () => this.series() },
       { id: "translate", group: "This post", name: "Translation (বাংলা ⇄ English)", icon: "languages", editor: true, run: () => this.translation() },
@@ -487,6 +489,16 @@ export default class SitePlugin extends Plugin {
   async setCover(post: Post, name: string) {
     await this.app.fileManager.processFrontMatter(post.file, fm => { fm.CoverPhoto = name; });
     new Notice(`Cover: ${name}`);
+  }
+
+  /** The front-matter form: title, description, date, tags, topic, draft, pinned. */
+  async postDetails() {
+    const post = this.needPost();
+    if (!post) return;
+    const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
+    const topics = await this.yaml("data/topics.yml");
+    const options = (topics?.[post.section] as TopicOption[] | undefined) ?? [];
+    new DetailsModal(this.app, post, fm, options, collectTags(this.app, this.path("input") + "/")).open();
   }
 
   async togglePinned() {

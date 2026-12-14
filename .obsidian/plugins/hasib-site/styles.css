@@ -248,3 +248,11 @@
 .hs-toolbar-btn svg { width: 22px; height: 22px; }
 /* Room to scroll the last lines clear of the toolbar. */
 .hs-has-toolbar .cm-scroller, .hs-has-toolbar .markdown-preview-view { padding-bottom: 64px; }
+
+/* The Post details form */
+.hs-desc-input { width: 100%; }
+.hs-desc-count { font-size: 0.85em; color: var(--text-muted); margin: -4px 0 8px; }
+.hs-desc-count.is-warn { color: var(--color-orange); }
+.hs-desc-count.is-good { color: var(--color-green); }
+.hs-tag-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.hs-tag-chip { height: auto; padding: 3px 10px; border-radius: 99px; font-size: 0.85em; cursor: pointer; }
