@@ -3676,11 +3676,11 @@ var deco = (cls, t) => `<span${cls ? ` class="${cls}"` : ""} data-t="${attr(t)}"
 var small = (t) => `<small data-t="${attr(t)}" aria-hidden="true"></small>`;
 var field = (name, value) => `<span>${small(name)}${value}</span>`;
 var icon2 = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
-function whereSpan(place, date) {
-  const w = [place, date].filter((s) => s && s.trim()).map((s) => text(s)).join(" \xB7 ");
+function whereSpan(place, date2) {
+  const w = [place, date2].filter((s) => s && s.trim()).map((s) => text(s)).join(" \xB7 ");
   return w ? `<span class="ph-where">${w}</span>` : "";
 }
-var plain = (place, date) => [place, date].filter((s) => s && s.trim()).map((s) => text(s)).join(" \xB7 ");
+var plain = (place, date2) => [place, date2].filter((s) => s && s.trim()).map((s) => text(s)).join(" \xB7 ");
 var capWrap = (cap, where) => !cap && !where ? "" : `<figcaption>${cap}${where}</figcaption>`;
 function tornEdge(seed, depth = 7) {
   const r = new Seeded(seed);
@@ -3744,8 +3744,8 @@ var Renderer = class {
   item(p, alt, note2, extra = "") {
     return `<div class="ph-item" style="${this.style(p)}${extra}">${this.zoom(p, alt)}` + (note2 && note2.trim() ? `<span class="ph-note">${text(note2)}</span>` : "") + "</div>";
   }
-  caption(caption, place, date) {
-    const where = plain(place, date);
+  caption(caption, place, date2) {
+    const where = plain(place, date2);
     if (!caption?.trim() && !where) return "";
     return "<figcaption>" + (caption?.trim() ? `<span class="ph-cap">${text(caption)}</span>` : "") + (where ? `<span class="ph-where">${where}</span>` : "") + "</figcaption>";
   }
@@ -3753,16 +3753,16 @@ var Renderer = class {
     const asked = (get(args, "frame") ?? fallback).toLowerCase();
     return MOODS[asked] ?? asked;
   }
-  inside(frame, p, file, zoom, caption, place, date, label) {
+  inside(frame, p, file, zoom, caption, place, date2, label) {
     const T = (k) => this.T(k);
     const cap = caption && caption.trim() ? `<span class="ph-cap">${text(caption)}</span>` : "";
-    const where = whereSpan(place, date);
+    const where = whereSpan(place, date2);
     const rnd = new Seeded(this.input.folder + "/" + file);
     const over = (html2) => zoom.slice(0, zoom.lastIndexOf("</a>")) + html2 + "</a>";
     switch (frame) {
       case "boarding-pass": {
         const [from, to] = route(place, T("frame.home"));
-        const row = field(T("frame.date"), date?.trim() ? text(date) : "\u2014") + field(T("frame.seat"), deco("", `${rnd.int(2, 30)}${"ABCD"[rnd.int(0, 4)]}`)) + field(T("frame.gate"), deco("", String(rnd.int(1, 12)).padStart(2, "0")));
+        const row = field(T("frame.date"), date2?.trim() ? text(date2) : "\u2014") + field(T("frame.seat"), deco("", `${rnd.int(2, 30)}${"ABCD"[rnd.int(0, 4)]}`)) + field(T("frame.gate"), deco("", String(rnd.int(1, 12)).padStart(2, "0")));
         return zoom + "<figcaption>" + deco("bp-head", label ?? T("frame.boarding-pass")) + `<span class="bp-route"><span>${small(T("frame.from"))}${from}</span><i aria-hidden="true">\u2708</i><span>${small(T("frame.to"))}${to}</span></span><span class="bp-row">${row}</span>` + cap + `<span class="bp-code" aria-hidden="true"></span></figcaption>`;
       }
       case "dossier":
@@ -3780,7 +3780,7 @@ var Renderer = class {
       }
       case "receipt": {
         const head = place?.trim() ? text(place) : deco("", T("frame.receipt"));
-        const when = date?.trim() ? `<span>${text(date)}</span>` : "";
+        const when = date2?.trim() ? `<span>${text(date2)}</span>` : "";
         return `<span class="rc-head"><b>${head}</b>${when}${deco("", `#${rnd.int(1e3, 9999)}`)}</span>` + zoom + "<figcaption>" + cap + `<span class="rc-total">${deco("", T("frame.total"))}${label === void 0 ? deco("", T("frame.worth-it")) : `<span>${text(label)}</span>`}</span>` + deco("rc-foot", T("frame.thank-you-come-again")) + `<span class="bp-code" aria-hidden="true"></span></figcaption>`;
       }
       case "evidence": {
@@ -3791,11 +3791,11 @@ var Renderer = class {
         const head = label ?? T("frame.top-secret-eyes-only");
         let bars = "";
         for (let i = 0; i < 5; i++) bars += `<i style="width:${rnd.int(14, 44)}%"></i>`;
-        return deco("cl-head", head) + zoom + "<figcaption>" + cap + `<span class="cl-bars" aria-hidden="true">${bars}</span><span class="ph-where">${deco("", `${T("frame.case-no")} ${rnd.int(10, 99)}-${rnd.int(100, 999)}` + (where ? " \xB7 " : ""))}${plain(place, date)}</span></figcaption>`;
+        return deco("cl-head", head) + zoom + "<figcaption>" + cap + `<span class="cl-bars" aria-hidden="true">${bars}</span><span class="ph-where">${deco("", `${T("frame.case-no")} ${rnd.int(10, 99)}-${rnd.int(100, 999)}` + (where ? " \xB7 " : ""))}${plain(place, date2)}</span></figcaption>`;
       }
       case "surveillance": {
         const pad2 = (n) => String(n).padStart(2, "0");
-        const stamp = date?.trim() ? `<span>${text(date)}</span>` : deco("", `${pad2(rnd.int(0, 24))}:${pad2(rnd.int(0, 60))}:${pad2(rnd.int(0, 60))}`);
+        const stamp = date2?.trim() ? `<span>${text(date2)}</span>` : deco("", `${pad2(rnd.int(0, 24))}:${pad2(rnd.int(0, 60))}:${pad2(rnd.int(0, 60))}`);
         const spot = place?.trim() ? `<span>${text(place)}</span>` : "<span></span>";
         return over(`<span class="sv-hud"><b data-t="REC" aria-hidden="true"></b>${deco("", `CAM ${pad2(rnd.int(1, 16))}`)}${stamp}${spot}</span>`) + capWrap(cap, "");
       }
@@ -3804,11 +3804,11 @@ var Renderer = class {
       case "glitch":
         return over(`<span class="gl gl-c" aria-hidden="true"></span><span class="gl gl-r" aria-hidden="true"></span><span class="gl gl-s" aria-hidden="true"></span>` + deco("gl-tag", label ?? T("frame.no-signal"))) + capWrap(cap, where);
       case "magazine": {
-        const issue = `${T("frame.no")} ${rnd.int(1, 60)}` + (date?.trim() ? " \xB7 " + date.trim() : "");
+        const issue = `${T("frame.no")} ${rnd.int(1, 60)}` + (date2?.trim() ? " \xB7 " + date2.trim() : "");
         return over(deco("mg-mast", label ?? T("frame.notebook")) + deco("mg-issue", issue) + `<span class="mg-code" aria-hidden="true"><span class="bp-code"></span></span>`) + (!cap && !place?.trim() ? "" : `<figcaption>${cap}${place?.trim() ? `<span class="ph-where">${text(place)}</span>` : ""}</figcaption>`);
       }
       case "gazette": {
-        const line = `${T("frame.extra")} \xB7 ` + (date?.trim() ? date.trim() + " \xB7 " : "") + T("frame.price-one-taka");
+        const line = `${T("frame.extra")} \xB7 ` + (date2?.trim() ? date2.trim() + " \xB7 " : "") + T("frame.price-one-taka");
         return "<figcaption>" + deco("gz-mast", label ?? T("frame.the-daily-notebook")) + deco("gz-line", line) + cap + (place?.trim() ? `<span class="ph-where">${text(place)}</span>` : "") + "</figcaption>" + zoom + `<span class="np-lines gz-lines" aria-hidden="true"></span>`;
       }
       case "washi":
@@ -3873,12 +3873,12 @@ var Renderer = class {
   }
   moment(a) {
     const title = get(a, "title", 0) ?? "";
-    const date = get(a, "date", 1), time2 = get(a, "time", 2), place = get(a, "place", 3), file = get(a, "photo", 4), look = get(a, "look", 6)?.toLowerCase();
+    const date2 = get(a, "date", 1), time2 = get(a, "time", 2), place = get(a, "place", 3), file = get(a, "photo", 4), look = get(a, "look", 6)?.toLowerCase();
     const alt = get(a, "alt", 5) ?? "";
     const asked = get(a, "frame", 8)?.trim().toLowerCase();
     const frame = asked ? MOODS[asked] ?? asked : null;
     const wide = !!frame && MOMENT_WIDE.includes(frame);
-    const when = [date, time2].filter(Boolean).join(" \xB7 ");
+    const when = [date2, time2].filter(Boolean).join(" \xB7 ");
     const p = file ? this.input.photo(file) : null;
     const placeSpan = (pl) => `<span class="moment-place">${icon2("i-pin")}${text(pl)}</span>`;
     let html2 = `<div class="moment"${look ? ` data-look="${look}"` : ""}${wide ? " data-wide" : ""}><header class="moment-head">`;
@@ -3889,7 +3889,7 @@ var Renderer = class {
     if (file && frame) {
       if (!p) return html2 + `<figure class="moment-frame">${this.missing(file)}</figure></div>`;
       const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : "";
-      const inside = this.inside(frame, p, file, this.zoom(p, alt), void 0, wide ? place : void 0, wide ? date : void 0);
+      const inside = this.inside(frame, p, file, this.zoom(p, alt), void 0, wide ? place : void 0, wide ? date2 : void 0);
       html2 += `<figure class="moment-frame ph ph--photo f-${frame} ph-m" style="${this.style(p)}${extra}">${inside}</figure>`;
     } else if (file) {
       html2 += p ? `<figure class="moment-photo" style="${this.style(p)}">${this.zoom(p, alt)}${place ? `<figcaption>${placeSpan(place)}</figcaption>` : ""}</figure>` : `<figure class="moment-photo">${this.missing(file)}</figure>`;
@@ -3926,8 +3926,8 @@ var Renderer = class {
         }).join("") + "</dl>";
       case "receipt": {
         let h = `<div class="blk blk-receipt"><div class="rc-paper"><p class="rc-shop">${esc2(get(a, "title", 0) ?? T("block.what-it-cost"))}</p>`;
-        const date = get(a, "date");
-        if (date) h += `<p class="rc-date">${esc2(date)}</p>`;
+        const date2 = get(a, "date");
+        if (date2) h += `<p class="rc-date">${esc2(date2)}</p>`;
         h += `<dl class="rc-lines">` + facts2(c).map(([k, v]) => `<div${/^total$/i.test(k) || k === "\u09AE\u09CB\u099F" ? ` class="rc-total"` : ""}><dt>${esc2(k)}</dt><dd>${esc2(v)}</dd></div>`).join("") + "</dl>";
         return h + `<p class="rc-foot">${esc2(get(a, "footer") ?? T("block.thank-you-come-again"))}</p></div></div>`;
       }
@@ -4381,14 +4381,14 @@ function article(p) {
     body = `<div class="hs-missing">${esc2(String(e))}</div>`;
   }
   const d = p.published;
-  const date = d && !isNaN(+d) ? p.lang === "bn" ? `${r.digits(d.getDate())} ${BN[d.getMonth()]} ${r.digits(d.getFullYear())}` : `${d.getDate()} ${EN[d.getMonth()]} ${d.getFullYear()}` : "";
+  const date2 = d && !isNaN(+d) ? p.lang === "bn" ? `${r.digits(d.getDate())} ${BN[d.getMonth()]} ${r.digits(d.getFullYear())}` : `${d.getDate()} ${EN[d.getMonth()]} ${d.getFullYear()}` : "";
   const moments = body.includes(`class="leg `);
   return `<article class="sheet post post--${esc2(p.section)}${moments ? " post--moments" : ""}" lang="${p.lang}">
 <aside class="sheet-margin"></aside>
 <div class="sheet-main"><header class="post-head">
 <p class="kicker"><span class="cat cat--${esc2(p.section)}">${esc2(r.T("sec." + p.section))}</span>${p.draft ? ` <span class="pill pill--draft">${esc2(r.T("post.draft"))}</span>` : ""}</p>
 <h1>${esc2(p.title)}</h1>
-${date ? `<p class="post-date"><time>${date}</time></p>` : ""}
+${date2 ? `<p class="post-date"><time>${date2}</time></p>` : ""}
 ${p.description ? `<p class="post-desc">${esc2(p.description)}</p>` : ""}
 </header>
 <div class="prose">${body}</div></div></article>`;
@@ -6117,120 +6117,357 @@ var ShortcodeModal = class extends import_obsidian9.Modal {
 var import_obsidian10 = require("obsidian");
 var str = (v) => v === null || v === void 0 ? "" : String(v);
 var list3 = (v) => Array.isArray(v) ? v.map(str).filter(Boolean) : str(v).split(",").map((s) => s.trim()).filter(Boolean);
+var date = (v) => v instanceof Date ? v.toISOString().slice(0, 10) : str(v).slice(0, 10);
 var DetailsModal = class extends import_obsidian10.Modal {
-  constructor(app, post, fm, topics, allTags, focus) {
+  constructor(app, post, fm, topics, allTags, focus, extras = { projects: [], series: [], icons: [], photos: [] }) {
     super(app);
     this.post = post;
     this.topics = topics;
     this.allTags = allTags;
     this.focus = focus;
-    this.title = str(fm.Title);
-    this.description = str(fm.Description);
-    const pub = fm.Published;
-    this.published = pub instanceof Date ? pub.toISOString().slice(0, 10) : str(pub).slice(0, 10);
-    this.tags = list3(fm.Tags).join(", ");
-    this.topic = str(fm.Topic);
-    this.place = str(fm.Place);
-    this.hasPlace = post.section === "life" || "Place" in fm;
-    this.draft = !!fm.Draft;
-    this.pinned = !!fm.Pinned;
+    this.extras = extras;
+    this.v = {};
+    this.toggles = {};
+    this.inputs = /* @__PURE__ */ new Map();
+    this.bodies = /* @__PURE__ */ new Map();
+    this.headers = /* @__PURE__ */ new Map();
+    this.fm = fm;
+    for (const key of [
+      "Title",
+      "Description",
+      "Topic",
+      "Place",
+      "When",
+      "CoverPhoto",
+      "CoverAlt",
+      "PhotoSize",
+      "Image",
+      "Icon",
+      "Series",
+      "Project",
+      "PaperTitle",
+      "PaperVenue",
+      "PaperLink",
+      "PaperCode",
+      "Translation",
+      "TranslatedFrom"
+    ])
+      this.v[key] = str(fm[key]);
+    this.v.Published = date(fm.Published);
+    this.v.Updated = date(fm.Updated);
+    this.v.Tags = list3(fm.Tags).join(", ");
+    this.v.PaperAuthors = list3(fm.PaperAuthors).join(", ");
+    this.v.PilePhotos = list3(fm.PilePhotos).join(", ");
+    this.v.SeriesPart = fm.SeriesPart === void 0 ? "" : str(fm.SeriesPart);
+    this.v.PaperYear = fm.PaperYear === void 0 ? "" : str(fm.PaperYear);
+    this.toggles.Draft = !!fm.Draft;
+    this.toggles.Pinned = !!fm.Pinned;
+    this.toggles.Numbered = fm.Numbered !== false;
+  }
+  isSet(key) {
+    if (key === "Numbered") return this.fm.Numbered === false;
+    if (key in this.toggles) return this.toggles[key];
+    return !!str(this.fm[key]).trim() || Array.isArray(this.fm[key]) && this.fm[key].length > 0;
+  }
+  groups() {
+    const bn = this.post.lang === "bn";
+    const ex = this.extras;
+    const dropdown = (values, current) => {
+      const opts = [["", "\u2014 none \u2014"], ...values.map((v) => [v, v])];
+      if (current && !values.includes(current)) opts.push([current, current]);
+      return opts;
+    };
+    return [
+      { name: "Main", fields: [
+        { key: "Title", label: "Title", desc: "The post's name. Required.", example: bn ? "\u09AA\u09CB\u09B8\u09CD\u099F\u09C7\u09B0 \u09A8\u09BE\u09AE" : "The post's name" },
+        { key: "Description", label: "Description", desc: "One or two sentences; used in the lists, on Google, the share card and RSS. Around 100\u2013160 characters reads best." },
+        { key: "Published", label: "Published", desc: "The date on the post. A future date keeps it hidden until then.", kind: "date" },
+        { key: "Updated", label: "Updated", desc: "Only if you later change the post in a way readers should know about.", kind: "date" },
+        {
+          key: "Topic",
+          label: "Topic",
+          desc: "The category inside this section.",
+          kind: "dropdown",
+          options: [
+            ["", "\u2014 none \u2014"],
+            ...this.topics.map((t) => [t.key, bn && t.nameBn ? t.nameBn : t.name]),
+            ...this.v.Topic && !this.topics.some((t) => t.key === this.v.Topic) ? [[this.v.Topic, this.v.Topic]] : []
+          ]
+        },
+        { key: "Tags", label: "Tags", desc: "Comma separated, in English. The first tag with a logo becomes the post's icon. Tap a tag below to add it.", example: "dotnet, css", kind: "list" }
+      ] },
+      { name: "Photos and icon", fields: [
+        {
+          key: "CoverPhoto",
+          label: "Cover photo (CoverPhoto)",
+          desc: "Shown in the lists, the share card and Google; not on the page itself.",
+          kind: ex.photos.length ? "dropdown" : "text",
+          options: dropdown(ex.photos, this.v.CoverPhoto),
+          example: "hills.jpg"
+        },
+        { key: "CoverAlt", label: "Cover alt text (CoverAlt)", desc: "What the cover photo shows, for screen readers and Google.", example: "Clouds over the hills at dawn" },
+        {
+          key: "PilePhotos",
+          label: "Photo pile (PilePhotos)",
+          desc: "Up to three photos dropped in a pile in the lists and on the share card. Empty: the cover and the post's first photos are used. Tap a photo to add it.",
+          example: "a.jpg, b.jpg, c.jpg",
+          kind: "list",
+          chips: ex.photos,
+          chipAppend: true
+        },
+        {
+          key: "PhotoSize",
+          label: "Photo size (PhotoSize)",
+          desc: "How big this post's photos are by default; a photo can still say its own size.",
+          kind: "dropdown",
+          options: [
+            ["", "\u2014 default (medium) \u2014"],
+            ["s", "Small"],
+            ["m", "Medium"],
+            ["l", "Large"],
+            ...this.v.PhotoSize && !["s", "m", "l"].includes(this.v.PhotoSize) ? [[this.v.PhotoSize, this.v.PhotoSize]] : []
+          ]
+        },
+        { key: "Image", label: "Share image (Image)", desc: "A ready-made picture for Facebook/WhatsApp instead of the generated card.", example: "/assets/posts/cover.png" },
+        {
+          key: "Icon",
+          label: "Icon",
+          desc: "Overrides the icon the tags/topic would give. A file in /assets/icons, or a doodle id. Tap one to use it.",
+          example: "postgresql.svg or #d-coffee",
+          chips: ex.icons
+        }
+      ] },
+      { name: "Series and project", fields: [
+        {
+          key: "Series",
+          label: "Series",
+          desc: "Posts with the same series name are linked together, in part order. Tap an existing one to join it.",
+          example: "Building ServiceHub BD",
+          chips: ex.series
+        },
+        { key: "SeriesPart", label: "Series part (SeriesPart)", desc: "This post's number in the series.", example: "1", kind: "number" },
+        {
+          key: "Project",
+          label: "Project",
+          desc: "Puts the post in that project's build log on the work page.",
+          kind: "dropdown",
+          options: dropdown(ex.projects, this.v.Project)
+        }
+      ] },
+      { name: "Paper", fields: [
+        { key: "PaperTitle", label: "Paper title (PaperTitle)", desc: "If the post is about a paper, this shows a paper card under the title.", example: "Attention Is All You Need" },
+        { key: "PaperAuthors", label: "Paper authors (PaperAuthors)", desc: "Comma separated; more than three become \u201CA, B and 6 others\u201D.", example: "Vaswani, Shazeer, Parmar", kind: "list" },
+        { key: "PaperVenue", label: "Paper venue (PaperVenue)", desc: "Where the paper appeared.", example: "NeurIPS" },
+        { key: "PaperYear", label: "Paper year (PaperYear)", desc: "The year it appeared.", example: "2017", kind: "number" },
+        { key: "PaperLink", label: "Paper link (PaperLink)", desc: "An arXiv id, a DOI, or any link.", example: "1706.03762" },
+        { key: "PaperCode", label: "Paper code (PaperCode)", desc: "The paper's code, if there is any.", example: "https://github.com/\u2026" }
+      ] },
+      { name: "Place and time", fields: [
+        { key: "Place", label: "Place", desc: "Where it happened.", example: bn ? "\u09AC\u09BE\u09A8\u09CD\u09A6\u09B0\u09AC\u09BE\u09A8, \u09AC\u09BE\u0982\u09B2\u09BE\u09A6\u09C7\u09B6" : "Bandarban, Bangladesh" },
+        { key: "When", label: "When", desc: "When it happened, in words \u2014 shown with the place.", example: bn ? "\u09E7\u09E8\u2013\u09E7\u09EB \u0986\u0997\u09B8\u09CD\u099F \u09E8\u09E6\u09E8\u09EC" : "12\u201315 August 2026" }
+      ] },
+      { name: "Other", fields: [
+        ...this.post.section === "tech" || this.fm.Numbered !== void 0 ? [{ key: "Numbered", label: "Numbered headings", desc: "Tech posts number their headings (1, 1.1, 2 \u2026). Turn off for a post where that looks wrong.", kind: "toggle" }] : [],
+        { key: "Pinned", label: "Pinned", desc: "Shows on the film strip at the top of the section's page.", kind: "toggle" },
+        { key: "Draft", label: "Draft", desc: "Drafts stay off the site until published.", kind: "toggle" },
+        { key: "Translation", label: "Translation key", desc: "Links the English and Bangla versions; both must carry the same key. The translation command sets this \u2014 edit only to fix a mismatch.", example: "stop-mocking-db" },
+        {
+          key: "TranslatedFrom",
+          label: "Translated from",
+          desc: "Only on the translated version: which language it was translated from.",
+          kind: "dropdown",
+          options: [
+            ["", "\u2014 none \u2014"],
+            ["en", "English"],
+            ["bn", "Bangla"],
+            ...this.v.TranslatedFrom && !["en", "bn"].includes(this.v.TranslatedFrom) ? [[this.v.TranslatedFrom, this.v.TranslatedFrom]] : []
+          ]
+        }
+      ] }
+    ];
   }
   onOpen() {
     this.setTitle("Post details");
     this.modalEl.addClass("hs-modal");
     const el = this.contentEl;
-    const bn = this.post.lang === "bn";
-    let titleInput = null;
-    new import_obsidian10.Setting(el).setName("Title").addText((t) => {
-      titleInput = t.inputEl;
-      t.setValue(this.title).setPlaceholder(bn ? "\u09AA\u09CB\u09B8\u09CD\u099F\u09C7\u09B0 \u09A8\u09BE\u09AE" : "The post's name").onChange((v) => this.title = v);
-    });
-    const desc = new import_obsidian10.Setting(el).setName("Description").setDesc("Shows in the lists and on Google. Around 100\u2013160 characters reads best.");
-    const count2 = el.createDiv("hs-desc-count");
-    const meter = () => {
-      const n = this.description.trim().length;
-      count2.setText(`${n} characters${n < 50 ? " \u2014 a bit short" : n > 170 ? " \u2014 Google will cut it" : n >= 100 && n <= 160 ? " \u2014 good length" : ""}`);
-      count2.toggleClass("is-warn", n < 50 || n > 170);
-      count2.toggleClass("is-good", n >= 100 && n <= 160);
-    };
-    let descInput = null;
-    desc.addTextArea((t) => {
-      descInput = t.inputEl;
-      t.setValue(this.description).onChange((v) => {
-        this.description = v;
-        meter();
-      });
-      t.inputEl.rows = 3;
-      t.inputEl.addClass("hs-desc-input");
-    });
-    meter();
-    new import_obsidian10.Setting(el).setName("Published").setDesc("The date on the post.").addText((t) => {
-      t.setValue(this.published).setPlaceholder("2026-12-04").onChange((v) => this.published = v);
-      t.inputEl.type = "date";
-    });
-    if (this.topics.length || this.topic) {
-      new import_obsidian10.Setting(el).setName("Topic").addDropdown((d) => {
-        d.addOption("", "\u2014 none \u2014");
-        for (const t of this.topics) d.addOption(t.key, bn && t.nameBn ? t.nameBn : t.name);
-        if (this.topic && !this.topics.some((t) => t.key === this.topic)) d.addOption(this.topic, this.topic);
-        d.setValue(this.topic).onChange((v) => this.topic = v);
-      });
-    }
-    const tagsSetting = new import_obsidian10.Setting(el).setName("Tags").setDesc("Comma separated, in English. Tap a tag below to add it.");
-    let tagsInput = null;
-    tagsSetting.addText((t) => {
-      tagsInput = t.inputEl;
-      t.setValue(this.tags).setPlaceholder("dotnet, css").onChange((v) => this.tags = v);
-    });
-    const chips = el.createDiv("hs-tag-chips");
-    const drawChips = () => {
-      chips.empty();
-      const have = new Set(list3(this.tags).map((t) => t.toLowerCase()));
-      for (const tag2 of this.allTags.filter((t) => !have.has(t.toLowerCase())).slice(0, 24)) {
-        const chip = chips.createEl("button", { cls: "hs-tag-chip", text: tag2, attr: { type: "button" } });
+    const groups = this.groups();
+    const unset = groups.flatMap((g) => g.fields.filter((f) => f.key !== "Title" && f.kind !== "toggle" && !this.isSet(f.key)).map((f) => ({ group: g.name, field: f })));
+    if (unset.length) {
+      el.createDiv({ cls: "hs-prop-add-label", text: "Add a property \u2014 tap one to fill it in:" });
+      const chips = el.createDiv("hs-tag-chips");
+      for (const { group, field: field2 } of unset) {
+        const chip = chips.createEl("button", {
+          cls: "hs-tag-chip",
+          attr: { type: "button", title: field2.desc },
+          text: field2.example ? `${field2.label.split(" (")[0]} \u2014 ${field2.example}` : field2.label.split(" (")[0]
+        });
         chip.onclick = () => {
-          this.tags = [...list3(this.tags), tag2].join(", ");
-          if (tagsInput) tagsInput.value = this.tags;
-          drawChips();
+          chip.remove();
+          this.openGroup(group);
+          this.land(field2.key);
+        };
+      }
+    }
+    for (const group of groups) {
+      const open = group.name === "Main" || group.fields.some((f) => this.isSet(f.key));
+      const header = el.createEl("button", { cls: "hs-prop-group", attr: { type: "button" } });
+      const body = el.createDiv("hs-prop-body");
+      this.headers.set(group.name, header);
+      this.bodies.set(group.name, body);
+      const setKeys = group.fields.filter((f) => this.isSet(f.key)).map((f) => f.label.split(" (")[0]);
+      header.dataset.summary = setKeys.length ? setKeys.join(", ") : "nothing set";
+      header.onclick = () => this.toggleGroup(group.name);
+      body.toggle(open);
+      this.paintHeader(group.name, open);
+      for (const field2 of group.fields) this.drawField(body, field2);
+    }
+    if (this.fm.Photos !== void 0)
+      new import_obsidian10.Setting(el).setName("Photo folder (Photos)").setDesc(`This post's photos live in photos/${str(this.fm.Photos)}/ (shared with its translation). The plugin manages this; it isn't edited here.`);
+    if (this.fm.Sample)
+      new import_obsidian10.Setting(el).setName("Sample").setDesc("This is dummy content (Sample: true). Delete sample posts before the real ones go up.");
+    if (this.focus) this.land(this.focus === "title" ? "Title" : "Description");
+    new import_obsidian10.Setting(el).addButton((b) => b.setButtonText("Cancel").onClick(() => this.close())).addButton((b) => b.setButtonText("Save").setCta().onClick(() => void this.save()));
+  }
+  paintHeader(name, open) {
+    const header = this.headers.get(name);
+    if (header) header.setText(`${open ? "\u25BE" : "\u25B8"} ${name} \u2014 ${header.dataset.summary ?? ""}`);
+  }
+  toggleGroup(name) {
+    const body = this.bodies.get(name);
+    if (!body) return;
+    const open = body.style.display === "none";
+    body.toggle(open);
+    this.paintHeader(name, open);
+  }
+  openGroup(name) {
+    this.bodies.get(name)?.toggle(true);
+    this.paintHeader(name, true);
+  }
+  land(key) {
+    const input = this.inputs.get(key);
+    setTimeout(() => {
+      input?.scrollIntoView({ block: "center" });
+      input?.focus();
+      if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) input.select();
+    }, 80);
+  }
+  drawField(el, f) {
+    const setting = new import_obsidian10.Setting(el).setName(f.label).setDesc(f.desc);
+    if (f.kind === "toggle") {
+      setting.addToggle((t) => t.setValue(this.toggles[f.key]).onChange((v) => this.toggles[f.key] = v));
+      return;
+    }
+    if (f.kind === "dropdown") {
+      setting.addDropdown((d) => {
+        for (const [value, label] of f.options ?? []) d.addOption(value, label);
+        d.setValue(this.v[f.key] ?? "").onChange((v) => this.v[f.key] = v);
+        this.inputs.set(f.key, d.selectEl);
+      });
+      return;
+    }
+    if (f.key === "Description") {
+      const count2 = el.createDiv("hs-desc-count");
+      const meter = () => {
+        const n = (this.v.Description ?? "").trim().length;
+        count2.setText(`${n} characters${n < 50 ? " \u2014 a bit short" : n > 170 ? " \u2014 Google will cut it" : n >= 100 && n <= 160 ? " \u2014 good length" : ""}`);
+        count2.toggleClass("is-warn", n < 50 || n > 170);
+        count2.toggleClass("is-good", n >= 100 && n <= 160);
+      };
+      setting.addTextArea((t) => {
+        t.setValue(this.v.Description).setPlaceholder("One or two sentences about the post.").onChange((v) => {
+          this.v.Description = v;
+          meter();
+        });
+        t.inputEl.rows = 3;
+        t.inputEl.addClass("hs-desc-input");
+        this.inputs.set(f.key, t.inputEl);
+      });
+      el.appendChild(count2);
+      meter();
+      return;
+    }
+    let input = null;
+    setting.addText((t) => {
+      input = t.inputEl;
+      t.setValue(this.v[f.key] ?? "").setPlaceholder(f.example ?? "").onChange((v) => this.v[f.key] = v);
+      if (f.kind === "date") t.inputEl.type = "date";
+      if (f.kind === "number") {
+        t.inputEl.type = "number";
+        t.inputEl.inputMode = "numeric";
+      }
+      this.inputs.set(f.key, t.inputEl);
+    });
+    const chipValues = f.key === "Tags" ? this.allTags : f.chips ?? [];
+    if (!chipValues.length) return;
+    const chips = el.createDiv("hs-tag-chips" + (chipValues.length > 24 ? " hs-chips-scroll" : ""));
+    const draw2 = () => {
+      chips.empty();
+      const have = new Set(list3(this.v[f.key]).map((s) => s.toLowerCase()));
+      const shown = chipValues.filter((c) => f.chipAppend || f.key === "Tags" ? !have.has(c.toLowerCase()) : c !== this.v[f.key]);
+      for (const value of f.key === "Tags" ? shown.slice(0, 24) : shown) {
+        const chip = chips.createEl("button", { cls: "hs-tag-chip", text: value, attr: { type: "button" } });
+        chip.onclick = () => {
+          this.v[f.key] = f.chipAppend || f.key === "Tags" ? [...list3(this.v[f.key]), value].join(", ") : value;
+          if (input) input.value = this.v[f.key];
+          draw2();
         };
       }
     };
-    drawChips();
-    if (this.hasPlace) {
-      new import_obsidian10.Setting(el).setName("Place").setDesc("Where it happened, for a life post.").addText((t) => t.setValue(this.place).setPlaceholder(bn ? "\u09A2\u09BE\u0995\u09BE" : "Dhaka").onChange((v) => this.place = v));
-    }
-    new import_obsidian10.Setting(el).setName("Draft").setDesc("Drafts stay off the site until published.").addToggle((t) => t.setValue(this.draft).onChange((v) => this.draft = v));
-    new import_obsidian10.Setting(el).setName("Pinned").setDesc("Shows in the remembered section.").addToggle((t) => t.setValue(this.pinned).onChange((v) => this.pinned = v));
-    if (this.focus) {
-      const input = this.focus === "title" ? titleInput : descInput;
-      setTimeout(() => {
-        input?.scrollIntoView({ block: "center" });
-        input?.focus();
-        input?.select();
-      }, 80);
-    }
-    new import_obsidian10.Setting(el).addButton((b) => b.setButtonText("Cancel").onClick(() => this.close())).addButton((b) => b.setButtonText("Save").setCta().onClick(() => void this.save()));
+    draw2();
   }
   async save() {
-    if (!this.title.trim()) return new import_obsidian10.Notice("The post needs a title.");
-    const tags = [...new Set(list3(this.tags).map((t) => t.toLowerCase()))];
+    if (!this.v.Title.trim()) return new import_obsidian10.Notice("The post needs a title.");
+    const v = this.v;
+    const text2 = (fm, key) => {
+      if (v[key]?.trim()) fm[key] = v[key].trim();
+      else delete fm[key];
+    };
+    const num3 = (fm, key) => {
+      const n = parseInt(v[key], 10);
+      if (v[key].trim() && !Number.isNaN(n)) fm[key] = n;
+      else delete fm[key];
+    };
+    const names = (fm, key, lower = false) => {
+      const items = [...new Set(list3(v[key]).map((s) => lower ? s.toLowerCase() : s))];
+      if (items.length) fm[key] = items;
+      else delete fm[key];
+    };
     await this.app.fileManager.processFrontMatter(this.post.file, (fm) => {
-      fm.Title = this.title.trim();
-      if (this.description.trim()) fm.Description = this.description.trim();
-      else delete fm.Description;
-      if (this.published.trim()) fm.Published = this.published.trim();
-      else delete fm.Published;
-      if (this.topic) fm.Topic = this.topic;
-      else delete fm.Topic;
-      if (tags.length) fm.Tags = tags;
-      else delete fm.Tags;
-      if (this.hasPlace) {
-        if (this.place.trim()) fm.Place = this.place.trim();
-        else delete fm.Place;
+      fm.Title = v.Title.trim();
+      for (const key of [
+        "Description",
+        "Published",
+        "Updated",
+        "Topic",
+        "CoverPhoto",
+        "CoverAlt",
+        "PhotoSize",
+        "Image",
+        "Icon",
+        "Series",
+        "Project",
+        "PaperTitle",
+        "PaperVenue",
+        "PaperLink",
+        "PaperCode",
+        "Place",
+        "When",
+        "Translation",
+        "TranslatedFrom"
+      ])
+        text2(fm, key);
+      names(fm, "Tags", true);
+      names(fm, "PaperAuthors");
+      names(fm, "PilePhotos");
+      num3(fm, "SeriesPart");
+      num3(fm, "PaperYear");
+      if (this.post.section === "tech" || this.fm.Numbered !== void 0) {
+        if (this.toggles.Numbered) delete fm.Numbered;
+        else fm.Numbered = false;
       }
-      if (this.draft) fm.Draft = true;
+      if (this.toggles.Draft) fm.Draft = true;
       else delete fm.Draft;
-      if (this.pinned) fm.Pinned = true;
+      if (this.toggles.Pinned) fm.Pinned = true;
       else delete fm.Pinned;
     });
     new import_obsidian10.Notice("Post details saved.");
@@ -6965,14 +7202,29 @@ ${failed.join("\n")}`, 0);
     });
     new import_obsidian13.Notice(`Cover: ${name}`);
   }
-  /** The front-matter form: title, description, date, tags, topic, draft, pinned. */
+  /** The front-matter form: every property, grouped, with explanations and choices. */
   async postDetails(focus, forPost) {
     const post = forPost ?? this.needPost();
     if (!post) return;
     const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
     const topics = await this.yaml("data/topics.yml");
     const options2 = topics?.[post.section] ?? [];
-    new DetailsModal(this.app, post, fm, options2, collectTags(this.app, this.path("input") + "/"), focus).open();
+    const work = this.path("input/work") + "/";
+    const projects = this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(work) && !f.path.slice(work.length).includes("/")).map((f) => f.basename).sort();
+    const iconMap = await this.yaml("data/icons.yml");
+    const icons = new Set(Object.values(iconMap ?? {}).map(String));
+    try {
+      const partial = await this.app.vault.adapter.read(this.path("input/_partials/_Icons.cshtml"));
+      for (const m of partial.matchAll(/id="(d-[a-z0-9-]+)"/g)) icons.add("#" + m[1]);
+    } catch {
+    }
+    const extras = {
+      projects,
+      series: await seriesNames(this),
+      icons: [...icons].sort(),
+      photos: this.photosIn(post).map((f) => f.name)
+    };
+    new DetailsModal(this.app, post, fm, options2, collectTags(this.app, this.path("input") + "/"), focus, extras).open();
   }
   /** From the checklist: jump to an issue in the post, opening its ✎ form when it has one. */
   async openIssue(post, issue, addPhotos = false) {

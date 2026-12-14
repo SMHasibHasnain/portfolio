@@ -17,7 +17,7 @@ import { KINDS, template } from "./templates";
 import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
 import { ShortcodeSuggest } from "./suggest";
 import { ShortcodeModal } from "./editform";
-import { collectTags, DetailsModal, TopicOption } from "./details";
+import { collectTags, DetailsExtras, DetailsModal, TopicOption } from "./details";
 import { LivePreview, PhotoShapes, renderShortcode } from "./livepreview";
 import { smartPaste } from "./smartpaste";
 import { attachToolbar, detachToolbar } from "./toolbar";
@@ -491,14 +491,29 @@ export default class SitePlugin extends Plugin {
     new Notice(`Cover: ${name}`);
   }
 
-  /** The front-matter form: title, description, date, tags, topic, draft, pinned. */
+  /** The front-matter form: every property, grouped, with explanations and choices. */
   async postDetails(focus?: "title" | "description", forPost?: Post) {
     const post = forPost ?? this.needPost();
     if (!post) return;
     const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
     const topics = await this.yaml("data/topics.yml");
     const options = (topics?.[post.section] as TopicOption[] | undefined) ?? [];
-    new DetailsModal(this.app, post, fm, options, collectTags(this.app, this.path("input") + "/"), focus).open();
+    // The finite choices for the form's dropdowns and chips.
+    const work = this.path("input/work") + "/";
+    const projects = this.app.vault.getMarkdownFiles()
+      .filter(f => f.path.startsWith(work) && !f.path.slice(work.length).includes("/"))
+      .map(f => f.basename).sort();
+    const iconMap = await this.yaml("data/icons.yml");
+    const icons = new Set<string>(Object.values(iconMap ?? {}).map(String));
+    try { // the hand-drawn doodles, #d-… in the icons partial
+      const partial = await this.app.vault.adapter.read(this.path("input/_partials/_Icons.cshtml"));
+      for (const m of partial.matchAll(/id="(d-[a-z0-9-]+)"/g)) icons.add("#" + m[1]);
+    } catch { /* no partial, no doodles */ }
+    const extras: DetailsExtras = {
+      projects, series: await seriesNames(this), icons: [...icons].sort(),
+      photos: this.photosIn(post).map(f => f.name),
+    };
+    new DetailsModal(this.app, post, fm, options, collectTags(this.app, this.path("input") + "/"), focus, extras).open();
   }
 
   /** From the checklist: jump to an issue in the post, opening its ✎ form when it has one. */
