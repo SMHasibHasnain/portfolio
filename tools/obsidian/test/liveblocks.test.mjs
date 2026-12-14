@@ -38,8 +38,10 @@ assert.ok(scoped.includes(".blk-body") || scoped.includes(".leg-body"), "class n
 assert.ok(!scoped.includes(":host(:host("), "no double-wrapped host");
 assert.ok(scoped.includes(".hs-live-root::before{display:none!important}"), "paper backdrop neutralised");
 assert.ok(scoped.includes("min-height:0!important"), "body's min-height:100vh neutralised, no screen-tall sheet under a block");
-assert.ok(scoped.includes(".hs-live-root .prose>:first-child{margin-top:0!important"), "block's site top margin zeroed, no empty paper band above it");
-assert.ok(scoped.includes(".hs-live-root .prose>:last-child{margin-bottom:0!important"), "block's site bottom margin zeroed");
+assert.ok(scoped.includes(".hs-live-root .prose>*{margin-top:0!important;margin-bottom:0!important}"), "every drawn block's site outer margins zeroed, no empty band above or below");
+assert.ok(scoped.includes("background:transparent!important"), "root paper transparent, remaining spacing shows the editor background");
+assert.ok(!scoped.includes(">:first-child{margin-top:0!important;padding-top:0}"), "card inner top padding kept, label stays inside the border");
+assert.ok(!scoped.includes(">:last-child{margin-bottom:0!important;padding-bottom:0}"), "card inner bottom padding kept");
 
 // All font families for live blocks (handwriting included), vault addresses.
 const fontsCss = readFileSync(new URL("../../../input/css/fonts.css", import.meta.url), "utf8");

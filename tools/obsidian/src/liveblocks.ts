@@ -65,10 +65,16 @@ export const inRanges = (ranges: { from: number; to: number }[], at: number) =>
  * position:fixed — inside the editor that would paint over everything; and
  * body is min-height:100vh, a full page — left alone, every block would sit
  * on a screen-tall sheet of dotted paper). The site also spaces blocks from
- * the text above them (.blk margin-top:1.8em, .ph 2.4em, .leg 4.2em) —
- * in the editor the widget's own small margin does that, so the first
- * child's top (and last child's bottom) margin/padding is zeroed, or every
- * block starts with a band of empty dotted paper.
+ * the text above them (.blk margin-top:1.8em, .ph 2.4em, .leg 4.2em,
+ * .blk-rule 2.6em, a dossier frame 3.6em) — in the editor the widget's own
+ * small margin does that, so the drawn block's outer top/bottom margins are
+ * zeroed. Its inner padding is NOT touched: that is the card's own design
+ * (zeroing it put the tldr/glossary label on the card's border).
+ * The root's paper background goes transparent too: any spacing that
+ * remains then shows the editor's own background instead of a dotted band,
+ * and the text stays readable because the host's data-theme follows
+ * Obsidian's theme, so the site's --ink is dark-on-light or light-on-dark
+ * exactly as the editor around it.
  */
 export function scopeSiteCss(css: string): string {
   const scoped = css
@@ -80,11 +86,12 @@ export function scopeSiteCss(css: string): string {
 :host{display:block;contain:content;height:auto;min-height:0}
 .hs-live-root{font:400 17px/1.65 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;height:auto;min-height:0!important;display:block}
 .hs-live-root::before{display:none!important}
-.hs-live-root{margin:0;padding:0}
+.hs-live-root{margin:0;padding:0;background:transparent!important;background-image:none!important}
 .hs-live-root .prose{margin:0;padding:0}
-.hs-live-root .prose>:first-child{margin-top:0!important;padding-top:0}
-.hs-live-root .prose>:last-child{margin-bottom:0!important;padding-bottom:0}
-.hs-live-root .prose>:is(.leg,.moment,.blk,.ph,figure){margin-top:0!important;margin-bottom:0!important}
+.hs-live-root .prose>*{margin-top:0!important;margin-bottom:0!important}
+.hs-live-root .prose>:is(.leg,.moment,.blk,.ph,figure,.blk-rule){margin-top:0!important;margin-bottom:0!important}
+.hs-live-root .moment-head{margin-top:0;padding-top:0}
+.hs-live-root .blk-quote{padding-top:14px}
 .hs-live-root img{max-width:100%}
 .hs-live-root a{pointer-events:none}
 .hs-missing{border:2px dashed #c0392b;color:#c0392b;padding:18px;border-radius:8px;font:500 14px/1.4 system-ui;margin:1.4em 0;background:rgb(192 57 43/.06)}
