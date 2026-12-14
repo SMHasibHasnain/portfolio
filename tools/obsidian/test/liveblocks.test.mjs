@@ -38,6 +38,8 @@ assert.ok(scoped.includes(".blk-body") || scoped.includes(".leg-body"), "class n
 assert.ok(!scoped.includes(":host(:host("), "no double-wrapped host");
 assert.ok(scoped.includes(".hs-live-root::before{display:none!important}"), "paper backdrop neutralised");
 assert.ok(scoped.includes("min-height:0!important"), "body's min-height:100vh neutralised, no screen-tall sheet under a block");
+assert.ok(scoped.includes(".hs-live-root .prose>:first-child{margin-top:0!important"), "block's site top margin zeroed, no empty paper band above it");
+assert.ok(scoped.includes(".hs-live-root .prose>:last-child{margin-bottom:0!important"), "block's site bottom margin zeroed");
 
 // All font families for live blocks (handwriting included), vault addresses.
 const fontsCss = readFileSync(new URL("../../../input/css/fonts.css", import.meta.url), "utf8");

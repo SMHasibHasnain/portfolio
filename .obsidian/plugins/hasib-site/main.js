@@ -4867,7 +4867,11 @@ function scopeSiteCss(css) {
 :host{display:block;contain:content;height:auto;min-height:0}
 .hs-live-root{font:400 17px/1.65 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;height:auto;min-height:0!important;display:block}
 .hs-live-root::before{display:none!important}
-.hs-live-root .prose{margin:0}
+.hs-live-root{margin:0;padding:0}
+.hs-live-root .prose{margin:0;padding:0}
+.hs-live-root .prose>:first-child{margin-top:0!important;padding-top:0}
+.hs-live-root .prose>:last-child{margin-bottom:0!important;padding-bottom:0}
+.hs-live-root .prose>:is(.leg,.moment,.blk,.ph,figure){margin-top:0!important;margin-bottom:0!important}
 .hs-live-root img{max-width:100%}
 .hs-live-root a{pointer-events:none}
 .hs-missing{border:2px dashed #c0392b;color:#c0392b;padding:18px;border-radius:8px;font:500 14px/1.4 system-ui;margin:1.4em 0;background:rgb(192 57 43/.06)}
