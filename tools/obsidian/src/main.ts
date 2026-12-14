@@ -2,7 +2,7 @@ import {
   App, arrayBufferToBase64, debounce, Editor, editorInfoField, FuzzySuggestModal, MarkdownView, Menu, Modal, normalizePath, Notice,
   FuzzyMatch, parseYaml, Plugin, PluginSettingTab, requestUrl, setIcon, Setting, TFile,
 } from "obsidian";
-import { BLOCKS, BlockTemplate, CURSOR, DIVIDERS, FRAMES, frameName, LAYOUTS, MOMENT_LOOKS } from "./catalog";
+import { BLOCK_GROUPS, BLOCK_HELP, blockText, CURSOR, DIVIDERS, exampleShortcode, FRAMES, frameName, LAYOUTS, MOMENT_LOOKS } from "./catalog";
 import { MOMENT_FRAMES, MOMENT_WIDE } from "./render";
 import { day, digits, iso, Lang, time } from "./dates";
 import { check, Issue, Links, LinkState, outsideLinks } from "./check";
@@ -795,11 +795,51 @@ class DividerModal extends FuzzySuggestModal<[string, string]> {
   }
 }
 
-class BlockModal extends FuzzySuggestModal<BlockTemplate> {
-  constructor(app: App, private editor: Editor) { super(app); this.setPlaceholder("Which block?"); }
-  getItems() { return BLOCKS; }
-  getItemText(b: BlockTemplate) { return b.name; }
-  onChooseItem(b: BlockTemplate) { insert(this.editor, b.text); }
+/** Every block the site knows (all of BLOCK_HELP), grouped, searchable, with an example each. */
+class BlockModal extends Modal {
+  constructor(app: App, private editor: Editor) { super(app); }
+
+  onOpen() {
+    this.setTitle("Add a block");
+    this.modalEl.addClass("hs-modal", "hs-block-picker");
+    const el = this.contentEl;
+    const search = el.createEl("input", {
+      cls: "hs-block-search", attr: { type: "search", placeholder: "Search blocks, e.g. ticket, rating, map…" },
+    });
+    const list = el.createDiv("hs-block-list");
+    const draw = () => {
+      const q = search.value.trim().toLowerCase();
+      list.empty();
+      let shown = 0;
+      for (const group of BLOCK_GROUPS) {
+        const ids = group.ids.filter(id => {
+          const help = BLOCK_HELP[id];
+          if (!help || !q) return !!help;
+          return id.includes(q) || help.about.toLowerCase().includes(q)
+            || help.options.some(o => o.name.toLowerCase().includes(q));
+        });
+        if (!ids.length) continue;
+        list.createDiv({ cls: "hs-block-group", text: group.title });
+        for (const id of ids) {
+          shown++;
+          const help = BLOCK_HELP[id];
+          const row = list.createEl("button", { cls: "hs-block-row", attr: { type: "button" } });
+          const head = row.createDiv("hs-block-row-head");
+          head.createSpan({ cls: "hs-block-name", text: id });
+          head.createSpan({ cls: "hs-block-about", text: help.about });
+          const example = exampleShortcode(id, help).replace(/\s+/g, " ");
+          row.createDiv({ cls: "hs-block-example-line", text: example.length > 110 ? example.slice(0, 110) + "…" : example });
+          row.onclick = () => { this.close(); insert(this.editor, blockText(id)); };
+        }
+      }
+      if (!shown) list.createDiv({ cls: "hs-hint", text: `No block matches "${search.value.trim()}".` });
+    };
+    search.addEventListener("input", draw);
+    draw();
+    setTimeout(() => search.focus(), 50);
+  }
+
+  onClose() { this.contentEl.empty(); }
 }
 
 class TextModal extends Modal {

@@ -785,3 +785,54 @@ export const BLOCK_HELP: Record<string, BlockHelp> = {
     example: "B-trees, explained with a phone book.",
   },
 };
+
+/** The picker groups, in BLOCKS.md's order. Every block in BLOCK_HELP is in exactly one. */
+export const BLOCK_GROUPS: { title: string; ids: string[] }[] = [
+  { title: "Writing", ids: ["tldr", "timeline", "steps", "proscons", "stats", "receipt", "phone", "glossary", "flashcard", "ticket", "messages", "keys", "quote", "divider"] },
+  { title: "Code & backend", ids: ["endpoint", "http", "tests", "tree", "dbtable", "diff", "bench", "error", "commit", "adr"] },
+  { title: "Research & AI", ids: ["model", "results", "confusion", "sparkline", "chat", "prompt", "hypothesis"] },
+  { title: "Objects", ids: ["browser", "terminal", "spec", "folder", "poster", "lab", "paperpage"] },
+  { title: "Media cards", ids: ["movie", "book", "album", "podcast", "place", "certificate", "event", "app", "game"] },
+  { title: "Social", ids: ["social", "comments"] },
+  { title: "Embeds", ids: ["yt", "spotify", "map", "pen", "figma", "frame", "video", "audio", "pdf", "repo", "linkcard"] },
+];
+
+/** A value as the tag writes it: bare when it's one plain word, quoted otherwise. */
+function bareValue(v: string): string {
+  const clean = v.replace(/"/g, "”").replace(/\s*\n\s*/g, " ");
+  return /^[\w.+\-/:#@%]+$/.test(clean) ? clean : `"${clean}"`;
+}
+
+/** Writes a shortcode from its options and what's inside it. */
+export function writeShortcode(name: string, args: { key: string; value: string }[], content: string | null): string {
+  const parts = args.filter(a => a.key || a.value.trim())
+    .map(a => (a.key ? `${a.key}="${a.value.replace(/"/g, "”").replace(/\s*\n\s*/g, " ")}"` : bareValue(a.value)));
+  const open = `<?! ${name}${parts.length ? " " + parts.join(" ") : ""}`;
+  return content === null ? `${open} /?>` : `${open} ?>\n${content.replace(/\s+$/, "")}\n<?!/ ${name} ?>`;
+}
+
+/** The example shortcode the help builds: every option, filled with its example. */
+export function exampleShortcode(name: string, help: BlockHelp): string {
+  const args = help.options.map(o => ({ key: o.positional ? "" : o.name, value: o.example }));
+  return writeShortcode(name, args, help.example === undefined ? "…" : help.example);
+}
+
+/**
+ * What tapping a block in the picker puts in the post, CURSOR marking where the
+ * cursor lands. The hand-written templates keep their shape; the rest start from
+ * their example, cursor inside the content, or at the first option's value.
+ */
+export function blockText(id: string): string {
+  const template = BLOCKS.find(b => b.id === id);
+  if (template) return template.text;
+  const help = BLOCK_HELP[id];
+  if (!help) return `<?! ${id} ${CURSOR}?>\n\n<?!/ ${id} ?>`;
+  const text = exampleShortcode(id, help);
+  if (help.example) {
+    const at = text.indexOf("?>\n");
+    if (at >= 0) return text.slice(0, at + 3) + CURSOR + text.slice(at + 3);
+  }
+  const first = help.options[0]?.example;
+  const at = first ? text.indexOf(first) : -1;
+  return at >= 0 ? text.slice(0, at) + CURSOR + text.slice(at) : text;
+}

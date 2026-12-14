@@ -3,7 +3,7 @@ var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __defNormalProp = (obj, key, value2) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value: value2 }) : obj[key] = value2;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -17,7 +17,7 @@ var __copyProps = (to, from, except, desc) => {
   return to;
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-var __publicField = (obj, key, value2) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value2);
+var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
 // src/main.ts
 var main_exports = {};
@@ -776,6 +776,46 @@ var BLOCK_HELP = {
     example: "B-trees, explained with a phone book."
   }
 };
+var BLOCK_GROUPS = [
+  { title: "Writing", ids: ["tldr", "timeline", "steps", "proscons", "stats", "receipt", "phone", "glossary", "flashcard", "ticket", "messages", "keys", "quote", "divider"] },
+  { title: "Code & backend", ids: ["endpoint", "http", "tests", "tree", "dbtable", "diff", "bench", "error", "commit", "adr"] },
+  { title: "Research & AI", ids: ["model", "results", "confusion", "sparkline", "chat", "prompt", "hypothesis"] },
+  { title: "Objects", ids: ["browser", "terminal", "spec", "folder", "poster", "lab", "paperpage"] },
+  { title: "Media cards", ids: ["movie", "book", "album", "podcast", "place", "certificate", "event", "app", "game"] },
+  { title: "Social", ids: ["social", "comments"] },
+  { title: "Embeds", ids: ["yt", "spotify", "map", "pen", "figma", "frame", "video", "audio", "pdf", "repo", "linkcard"] }
+];
+function bareValue(v) {
+  const clean = v.replace(/"/g, "\u201D").replace(/\s*\n\s*/g, " ");
+  return /^[\w.+\-/:#@%]+$/.test(clean) ? clean : `"${clean}"`;
+}
+function writeShortcode(name, args, content) {
+  const parts2 = args.filter((a) => a.key || a.value.trim()).map((a) => a.key ? `${a.key}="${a.value.replace(/"/g, "\u201D").replace(/\s*\n\s*/g, " ")}"` : bareValue(a.value));
+  const open = `<?! ${name}${parts2.length ? " " + parts2.join(" ") : ""}`;
+  return content === null ? `${open} /?>` : `${open} ?>
+${content.replace(/\s+$/, "")}
+<?!/ ${name} ?>`;
+}
+function exampleShortcode(name, help) {
+  const args = help.options.map((o) => ({ key: o.positional ? "" : o.name, value: o.example }));
+  return writeShortcode(name, args, help.example === void 0 ? "\u2026" : help.example);
+}
+function blockText(id) {
+  const template2 = BLOCKS.find((b) => b.id === id);
+  if (template2) return template2.text;
+  const help = BLOCK_HELP[id];
+  if (!help) return `<?! ${id} ${CURSOR}?>
+
+<?!/ ${id} ?>`;
+  const text2 = exampleShortcode(id, help);
+  if (help.example) {
+    const at2 = text2.indexOf("?>\n");
+    if (at2 >= 0) return text2.slice(0, at2 + 3) + CURSOR + text2.slice(at2 + 3);
+  }
+  const first = help.options[0]?.example;
+  const at = first ? text2.indexOf(first) : -1;
+  return at >= 0 ? text2.slice(0, at) + CURSOR + text2.slice(at) : text2;
+}
 
 // node_modules/marked/lib/marked.esm.js
 function _getDefaults() {
@@ -880,7 +920,7 @@ var lheadingCore = /^(?!bull |blockCode|fences|blockquote|heading|html|table)((?
 var lheading = edit(lheadingCore).replace(/bull/g, bullet).replace(/blockCode/g, /(?: {4}| {0,3}\t)/).replace(/fences/g, / {0,3}(?:`{3,}|~{3,})/).replace(/blockquote/g, / {0,3}>/).replace(/heading/g, / {0,3}#{1,6}/).replace(/html/g, / {0,3}<[^\n>]+>\n/).replace(/\|table/g, "").getRegex();
 var lheadingGfm = edit(lheadingCore).replace(/bull/g, bullet).replace(/blockCode/g, /(?: {4}| {0,3}\t)/).replace(/fences/g, / {0,3}(?:`{3,}|~{3,})/).replace(/blockquote/g, / {0,3}>/).replace(/heading/g, / {0,3}#{1,6}/).replace(/html/g, / {0,3}<[^\n>]+>\n/).replace(/table/g, / {0,3}\|?(?:[:\- ]*\|)+[\:\- ]*\n/).getRegex();
 var _paragraph = /^([^\n]+(?:\n(?!hr|heading|lheading|blockquote|fences|list|html|table| +\n)[^\n]+)*)/;
-var blockText = /^[^\n]+/;
+var blockText2 = /^[^\n]+/;
 var _blockLabel = /(?!\s*\])(?:\\.|[^\[\]\\])+/;
 var def = edit(/^ {0,3}\[(label)\]: *(?:\n[ \t]*)?([^<\s][^\s]*|<.*?>)(?:(?: +(?:\n[ \t]*)?| *\n[ \t]*)(title))? *(?:\n+|$)/).replace("label", _blockLabel).replace("title", /(?:"(?:\\"?|[^"\\])*"|'[^'\n]*(?:\n[^'\n]+)*\n?'|\([^()]*\))/).getRegex();
 var list = edit(/^( {0,3}bull)([ \t][^\n]+?)?(?:\n|$)/).replace(/bull/g, bullet).getRegex();
@@ -905,7 +945,7 @@ var blockNormal = {
   newline,
   paragraph,
   table: noopTest,
-  text: blockText
+  text: blockText2
 };
 var gfmTable = edit(
   "^ *([^\\n ].*)\\n {0,3}((?:\\| *)?:?-+:? *(?:\\| *:?-+:? *)*(?:\\| *)?)(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)"
@@ -3634,7 +3674,7 @@ var Seeded = class {
 };
 var deco = (cls, t) => `<span${cls ? ` class="${cls}"` : ""} data-t="${attr(t)}" aria-hidden="true"></span>`;
 var small = (t) => `<small data-t="${attr(t)}" aria-hidden="true"></small>`;
-var field = (name, value2) => `<span>${small(name)}${value2}</span>`;
+var field = (name, value) => `<span>${small(name)}${value}</span>`;
 var icon2 = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 function whereSpan(place, date) {
   const w = [place, date].filter((s) => s && s.trim()).map((s) => text(s)).join(" \xB7 ");
@@ -4593,14 +4633,14 @@ var PhotoInfo = class extends import_obsidian.Modal {
     const el = this.contentEl;
     el.empty();
     this.setTitle(`Rename ${item.file.name}`);
-    let value2 = item.file.basename;
+    let value = item.file.basename;
     new import_obsidian.Setting(el).setName("New name").setDesc("English, with dashes. The posts that use it are changed too.").addText((t) => {
-      t.setValue(value2).onChange((v) => value2 = v);
+      t.setValue(value).onChange((v) => value = v);
       window.setTimeout(() => t.inputEl.select(), 50);
     });
     new import_obsidian.Setting(el).addButton((b) => b.setButtonText("Rename").setCta().onClick(async () => {
-      const name = `${slugify(value2)}.${ext}`;
-      if (!slugify(value2)) return new import_obsidian.Notice("Use English letters.");
+      const name = `${slugify(value)}.${ext}`;
+      if (!slugify(value)) return new import_obsidian.Notice("Use English letters.");
       if (name === item.file.name) return this.close();
       const to = `${item.file.parent.path}/${name}`;
       if (await this.app.vault.adapter.exists(to)) return new import_obsidian.Notice(`${name} is already in the folder.`);
@@ -5724,21 +5764,6 @@ var ShortcodeSuggest = class extends import_obsidian7.EditorSuggest {
 // src/editform.ts
 var import_obsidian8 = require("obsidian");
 var ORDINAL = ["First value", "Second value", "Third value", "Fourth value", "Fifth value"];
-function value(v) {
-  const clean = v.replace(/"/g, "\u201D").replace(/\s*\n\s*/g, " ");
-  return /^[\w.+\-/:#@%]+$/.test(clean) ? clean : `"${clean}"`;
-}
-function writeShortcode(name, args, content) {
-  const parts2 = args.filter((a) => a.key || a.value.trim()).map((a) => a.key ? `${a.key}="${a.value.replace(/"/g, "\u201D").replace(/\s*\n\s*/g, " ")}"` : value(a.value));
-  const open = `<?! ${name}${parts2.length ? " " + parts2.join(" ") : ""}`;
-  return content === null ? `${open} /?>` : `${open} ?>
-${content.replace(/\s+$/, "")}
-<?!/ ${name} ?>`;
-}
-function exampleShortcode(name, help) {
-  const args = help.options.map((o) => ({ key: o.positional ? "" : o.name, value: o.example }));
-  return writeShortcode(name, args, help.example === void 0 ? "\u2026" : help.example);
-}
 var shellCache = /* @__PURE__ */ new Map();
 var ShortcodeModal = class extends import_obsidian8.Modal {
   constructor(app, editor, s, plugin = null, lang = "en") {
@@ -6785,20 +6810,55 @@ var DividerModal = class extends import_obsidian10.FuzzySuggestModal {
     else insert(this.editor, id === "stars" ? "<?! divider /?>" : `<?! divider ${id} /?>`, this.range);
   }
 };
-var BlockModal = class extends import_obsidian10.FuzzySuggestModal {
+var BlockModal = class extends import_obsidian10.Modal {
   constructor(app, editor) {
     super(app);
     this.editor = editor;
-    this.setPlaceholder("Which block?");
   }
-  getItems() {
-    return BLOCKS;
+  onOpen() {
+    this.setTitle("Add a block");
+    this.modalEl.addClass("hs-modal", "hs-block-picker");
+    const el = this.contentEl;
+    const search = el.createEl("input", {
+      cls: "hs-block-search",
+      attr: { type: "search", placeholder: "Search blocks, e.g. ticket, rating, map\u2026" }
+    });
+    const list3 = el.createDiv("hs-block-list");
+    const draw2 = () => {
+      const q2 = search.value.trim().toLowerCase();
+      list3.empty();
+      let shown = 0;
+      for (const group of BLOCK_GROUPS) {
+        const ids = group.ids.filter((id) => {
+          const help = BLOCK_HELP[id];
+          if (!help || !q2) return !!help;
+          return id.includes(q2) || help.about.toLowerCase().includes(q2) || help.options.some((o) => o.name.toLowerCase().includes(q2));
+        });
+        if (!ids.length) continue;
+        list3.createDiv({ cls: "hs-block-group", text: group.title });
+        for (const id of ids) {
+          shown++;
+          const help = BLOCK_HELP[id];
+          const row = list3.createEl("button", { cls: "hs-block-row", attr: { type: "button" } });
+          const head = row.createDiv("hs-block-row-head");
+          head.createSpan({ cls: "hs-block-name", text: id });
+          head.createSpan({ cls: "hs-block-about", text: help.about });
+          const example = exampleShortcode(id, help).replace(/\s+/g, " ");
+          row.createDiv({ cls: "hs-block-example-line", text: example.length > 110 ? example.slice(0, 110) + "\u2026" : example });
+          row.onclick = () => {
+            this.close();
+            insert(this.editor, blockText(id));
+          };
+        }
+      }
+      if (!shown) list3.createDiv({ cls: "hs-hint", text: `No block matches "${search.value.trim()}".` });
+    };
+    search.addEventListener("input", draw2);
+    draw2();
+    setTimeout(() => search.focus(), 50);
   }
-  getItemText(b) {
-    return b.name;
-  }
-  onChooseItem(b) {
-    insert(this.editor, b.text);
+  onClose() {
+    this.contentEl.empty();
   }
 };
 var TextModal = class extends import_obsidian10.Modal {
@@ -6810,21 +6870,21 @@ var TextModal = class extends import_obsidian10.Modal {
   }
   onOpen() {
     this.setTitle(this.title);
-    let value2 = "";
+    let value = "";
     new import_obsidian10.Setting(this.contentEl).addText((t) => {
-      t.setPlaceholder(this.placeholder).onChange((v) => value2 = v);
+      t.setPlaceholder(this.placeholder).onChange((v) => value = v);
       t.inputEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && value2.trim()) {
+        if (e.key === "Enter" && value.trim()) {
           this.close();
-          this.done(value2.trim());
+          this.done(value.trim());
         }
       });
       setTimeout(() => t.inputEl.focus(), 50);
     });
     new import_obsidian10.Setting(this.contentEl).addButton((b) => b.setButtonText("Add").setCta().onClick(() => {
-      if (!value2.trim()) return;
+      if (!value.trim()) return;
       this.close();
-      this.done(value2.trim());
+      this.done(value.trim());
     }));
   }
   onClose() {

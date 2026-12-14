@@ -3,31 +3,13 @@
 // the block (BLOCK_HELP) is written out at the top: every option it takes, with an example,
 // as a chip to tap, an example shortcode, and a live preview of how it will look.
 import { App, debounce, Editor, Modal, normalizePath, Notice, parseYaml, Setting } from "obsidian";
-import { BLOCK_HELP, BLOCKS, BlockHelp, BlockOption } from "./catalog";
+import { BLOCK_HELP, BLOCKS, BlockHelp, BlockOption, exampleShortcode, writeShortcode } from "./catalog";
 import { shell, styleText } from "./page";
 import { Renderer } from "./render";
 import { Arg, Shortcode } from "./shortcodes";
 import type SitePlugin from "./main";
 
 const ORDINAL = ["First value", "Second value", "Third value", "Fourth value", "Fifth value"];
-
-/** A value as the tag writes it: bare when it's one plain word, quoted otherwise. */
-function value(v: string): string {
-  const clean = v.replace(/"/g, "”").replace(/\s*\n\s*/g, " ");
-  return /^[\w.+\-/:#@%]+$/.test(clean) ? clean : `"${clean}"`;
-}
-
-export function writeShortcode(name: string, args: Arg[], content: string | null): string {
-  const parts = args.filter(a => a.key || a.value.trim()).map(a => (a.key ? `${a.key}="${a.value.replace(/"/g, "”").replace(/\s*\n\s*/g, " ")}"` : value(a.value)));
-  const open = `<?! ${name}${parts.length ? " " + parts.join(" ") : ""}`;
-  return content === null ? `${open} /?>` : `${open} ?>\n${content.replace(/\s+$/, "")}\n<?!/ ${name} ?>`;
-}
-
-/** The example shortcode the help builds: every option, filled with its example. */
-function exampleShortcode(name: string, help: BlockHelp): string {
-  const args = help.options.map(o => ({ key: o.positional ? "" : o.name, value: o.example }));
-  return writeShortcode(name, args, help.example === undefined ? "…" : help.example);
-}
 
 /** The preview shell, kept between forms: reading and parsing the site's CSS and fonts
  *  on every pen tap is the heavy part. Keyed by the files' mtimes, so a CSS change
