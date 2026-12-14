@@ -81,7 +81,8 @@ public static class Seo
             ["@type"] = "Person",
             ["@id"] = Origin + "/#person",
             ["name"] = p.Name,
-            ["alternateName"] = p.NameBn,
+            ["alternateName"] = new JsonArray(new[] { p.NameBn }.Concat(p.AlternateNames)
+                .Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().Select(n => (JsonNode)n).ToArray()),
             ["jobTitle"] = p.Role,
             ["url"] = Origin + "/",
             ["email"] = "mailto:" + p.Email,

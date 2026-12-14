@@ -2,6 +2,11 @@
 name: S M Hasib Hasnain
 shortName: Hasib
 nameBn: এস এম হাসিব হাসনাইন
+# Other forms of my name, told to Google (JSON-LD alternateName) so a search for any
+# of them finds the same person. Edit freely; the site shows none of these.
+alternateNames:
+  - হাসিব হাসনাইন
+  - Hasib Hasnain
 # The word in the header logo and on the social cards. Leave empty to use shortName in
 # lower case. After changing it, run: python3 tools/make-logo.py
 wordmark: hasib

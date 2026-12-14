@@ -88,6 +88,9 @@ public sealed class Profile
     public string ShortName { get; set; } = "";
     public string NameBn { get; set; } = "";
 
+    /// <summary>Other forms of the name, for JSON-LD alternateName (profile.yml). Not shown on the site.</summary>
+    public List<string> AlternateNames { get; set; } = new();
+
     /// <summary>
     /// The word in the header logo and on the social cards. Empty means the short name in
     /// lower case. After changing it, run tools/make-logo.py to redraw the header logo.
