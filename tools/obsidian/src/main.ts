@@ -17,6 +17,7 @@ import { KINDS, template } from "./templates";
 import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
 import { ShortcodeSuggest } from "./suggest";
 import { ShortcodeModal } from "./editform";
+import { LivePreview, PhotoShapes, renderShortcode } from "./livepreview";
 import { smartPaste } from "./smartpaste";
 import { attachToolbar, detachToolbar } from "./toolbar";
 import { hiddenFolders, hidingCss } from "./explorer";
@@ -956,6 +957,13 @@ class PhotoModal extends Modal {
   private label = "";
   private cover: boolean;
   private options!: HTMLElement;
+  private shapes = new PhotoShapes(() => this.live.soon());
+  private live = new LivePreview(this.plugin, this.post.lang, strings => {
+    const s = findAll(this.code())[0];
+    if (!s) return "";
+    return renderShortcode(this.post.lang, strings, this.plugin.author, this.post.folder, s,
+      file => { const pick = this.picks.find(x => x.name === file); return pick ? this.shapes.info(pick.thumb) : null; });
+  });
 
   constructor(private plugin: SitePlugin, private editor: Editor, private post: Post, private picks: Pick[],
     private opts: { layout?: string; args?: Arg[]; range?: Range; after?: () => Promise<void> } = {}) {
@@ -994,14 +1002,14 @@ class PhotoModal extends Modal {
       const fields = row.createDiv("hs-pick-fields");
       if (p.data) {
         const name = fields.createEl("input", { type: "text", attr: { placeholder: "file name in English: bamboo-raft", value: p.name } });
-        name.oninput = () => (p.name = name.value);
+        name.oninput = () => { p.name = name.value; this.live.soon(); };
       } else fields.createDiv({ cls: "hs-pick-name", text: p.name });
       const alt = fields.createEl("textarea", { attr: { rows: "2", placeholder: "What's in it, for someone who can't see it (alt)" } });
       alt.value = p.alt;
-      alt.oninput = () => (p.alt = alt.value);
+      alt.oninput = () => { p.alt = alt.value; this.live.soon(); };
       const note = fields.createEl("textarea", { cls: "hs-note", attr: { rows: "1", placeholder: "" } });
       note.value = p.note;
-      note.oninput = () => (p.note = note.value);
+      note.oninput = () => { p.note = note.value; this.live.soon(); };
       row.dataset.i = String(i);
     });
 
@@ -1009,6 +1017,7 @@ class PhotoModal extends Modal {
       for (const l of LAYOUTS) d.addOption(l.id, l.name);
       d.setValue(this.layout).onChange(v => { this.layout = v; this.frame = ""; this.draw(); });
     });
+    this.live.mount(contentEl);
     this.options = contentEl.createDiv();
     this.draw();
 
@@ -1036,25 +1045,26 @@ class PhotoModal extends Modal {
       if (this.frame) this.preview(el, `frame-${this.frame}`);
     }
 
-    new Setting(el).setName("Caption").addText(t => t.setValue(this.caption).onChange(v => (this.caption = v)));
+    new Setting(el).setName("Caption").addText(t => t.setValue(this.caption).onChange(v => { this.caption = v; this.live.soon(); }));
 
     if (this.layout === "photo") {
-      new Setting(el).setName("Size").addDropdown(d => d.addOptions({ "": "Normal", s: "Small", l: "Large" }).setValue(this.size).onChange(v => (this.size = v)));
+      new Setting(el).setName("Size").addDropdown(d => d.addOptions({ "": "Normal", s: "Small", l: "Large" }).setValue(this.size).onChange(v => { this.size = v; this.live.soon(); }));
       if (!["boarding-pass", "postcard"].includes(this.frame))
         new Setting(el).setName("Beside the text").setDesc("The text wraps around it; on a phone it sits on its own.")
-          .addDropdown(d => d.addOptions({ "": "No", left: "Left", right: "Right" }).setValue(this.side).onChange(v => (this.side = v)));
+          .addDropdown(d => d.addOptions({ "": "No", left: "Left", right: "Right" }).setValue(this.side).onChange(v => { this.side = v; this.live.soon(); }));
     }
 
     const f = FRAMES.find(x => x.id === this.frame);
     const wants = new Set<string>(f?.wants ?? []);
     if (this.layout === "booth") { wants.add("place"); wants.add("date"); }
     if (f?.hint) el.createDiv({ cls: "hs-hint", text: f.hint });
-    if (wants.has("place")) new Setting(el).setName("Place").addText(t => t.setValue(this.place).onChange(v => (this.place = v)));
-    if (wants.has("date")) new Setting(el).setName("Date").addText(t => t.setValue(this.date).onChange(v => (this.date = v)));
-    if (wants.has("label")) new Setting(el).setName("Label").addText(t => t.setValue(this.label).onChange(v => (this.label = v)));
+    if (wants.has("place")) new Setting(el).setName("Place").addText(t => t.setValue(this.place).onChange(v => { this.place = v; this.live.soon(); }));
+    if (wants.has("date")) new Setting(el).setName("Date").addText(t => t.setValue(this.date).onChange(v => { this.date = v; this.live.soon(); }));
+    if (wants.has("label")) new Setting(el).setName("Label").addText(t => t.setValue(this.label).onChange(v => { this.label = v; this.live.soon(); }));
 
     if (!this.opts.args) new Setting(el).setName("Make the first photo the cover").setDesc("Shown in the lists, the share card and Google; not on the page.")
       .addToggle(t => t.setValue(this.cover).onChange(v => (this.cover = v)));
+    this.live.soon();
   }
 
   private preview(el: HTMLElement, shot: string) {
@@ -1104,6 +1114,13 @@ class PhotoModal extends Modal {
 
 /** One stop on a trip: a heading in the margin with the date, time, place and a photo. */
 class MomentModal extends Modal {
+  private shapes = new PhotoShapes(() => this.live.soon());
+  private live = new LivePreview(this.plugin, this.post.lang, strings => {
+    const s = findAll(this.code())[0];
+    if (!s) return "";
+    return renderShortcode(this.post.lang, strings, this.plugin.author, this.post.folder, s,
+      file => this.photo && this.photo.name === file ? this.shapes.info(this.photo.thumb) : null);
+  });
   private title = "";
   private date: string;
   private time: string;
@@ -1143,7 +1160,7 @@ class MomentModal extends Modal {
     const el = this.contentEl;
     el.empty();
     const bn = this.post.lang === "bn";
-    new Setting(el).setName("Heading").addText(t => t.setPlaceholder(bn ? "বাঁশের ভেলায় কয়েক মিনিট" : "A few minutes on a raft").setValue(this.title).onChange(v => (this.title = v)));
+    new Setting(el).setName("Heading").addText(t => t.setPlaceholder(bn ? "বাঁশের ভেলায় কয়েক মিনিট" : "A few minutes on a raft").setValue(this.title).onChange(v => { this.title = v; this.live.soon(); }));
 
     const photo = new Setting(el).setName("Photo");
     if (this.photo) {
@@ -1164,13 +1181,13 @@ class MomentModal extends Modal {
         this.draw();
       }).open()));
     if (this.photo?.data) {
-      new Setting(el).setName("File name").setDesc("English, with dashes").addText(t => t.setPlaceholder("bamboo-raft").setValue(this.photo!.name).onChange(v => (this.photo!.name = v)));
+      new Setting(el).setName("File name").setDesc("English, with dashes").addText(t => t.setPlaceholder("bamboo-raft").setValue(this.photo!.name).onChange(v => { this.photo!.name = v; this.live.soon(); }));
     }
-    if (this.photo) new Setting(el).setName("Alt text").addTextArea(t => t.setValue(this.alt).onChange(v => (this.alt = v)));
+    if (this.photo) new Setting(el).setName("Alt text").addTextArea(t => t.setValue(this.alt).onChange(v => { this.alt = v; this.live.soon(); }));
 
-    new Setting(el).setName("Date").setDesc(this.photo?.taken ? "From the photo" : "").addText(t => t.setValue(this.date).onChange(v => (this.date = v)));
-    new Setting(el).setName("Time").addText(t => t.setValue(this.time).onChange(v => (this.time = v)));
-    new Setting(el).setName("Place").addText(t => t.setValue(this.place).onChange(v => (this.place = v)));
+    new Setting(el).setName("Date").setDesc(this.photo?.taken ? "From the photo" : "").addText(t => t.setValue(this.date).onChange(v => { this.date = v; this.live.soon(); }));
+    new Setting(el).setName("Time").addText(t => t.setValue(this.time).onChange(v => { this.time = v; this.live.soon(); }));
+    new Setting(el).setName("Place").addText(t => t.setValue(this.place).onChange(v => { this.place = v; this.live.soon(); }));
     if (this.photo) {
       // A wide frame only fits the centred looks.
       const wide = MOMENT_WIDE.includes(this.frame);
@@ -1194,7 +1211,14 @@ class MomentModal extends Modal {
         if (wide) el.createDiv({ cls: "hs-hint", text: "The place and date go on it: write the place as a route, like ঢাকা → থানচি." });
       }
     }
+    this.live.mount(el);
     new Setting(el).addButton(b => b.setButtonText(this.range ? "Save" : "Add to the post").setCta().onClick(() => this.finish()));
+  }
+
+  /** The shortcode as it will be written; the preview reads this same code back. */
+  private code(): string {
+    const photo = this.photo ? attr("photo", this.photo.name) + attr("alt", this.alt) + attr("look", this.look) + attr("frame", this.frame) : "";
+    return `<?! moment ${q(this.title.trim() || "…")}${attr("date", this.date)}${attr("time", this.time)}${attr("place", this.place)}${photo} /?>`;
   }
 
   private async finish() {
@@ -1202,8 +1226,7 @@ class MomentModal extends Modal {
     if (this.photo && !this.alt.trim()) return new Notice("Write the alt text for the photo.");
     this.close();
     if (this.photo?.data) await this.plugin.save(this.post, [this.photo]);
-    const photo = this.photo ? attr("photo", this.photo.name) + attr("alt", this.alt) + attr("look", this.look) + attr("frame", this.frame) : "";
-    insert(this.editor, `<?! moment ${q(this.title.trim())}${attr("date", this.date)}${attr("time", this.time)}${attr("place", this.place)}${photo} /?>` + (this.range ? "" : "\n\n" + CURSOR), this.range);
+    insert(this.editor, this.code() + (this.range ? "" : "\n\n" + CURSOR), this.range);
   }
 
   onClose() { this.contentEl.empty(); }
