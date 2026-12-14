@@ -4912,20 +4912,24 @@ var LiveBlock = class extends import_view.WidgetType {
     return heights.get(this.key) ?? -1;
   }
   toDOM(view) {
+    try {
+      return this.build(view);
+    } catch (e) {
+      console.error("hasib site: live block widget", e);
+      const host2 = document.createElement("div");
+      host2.className = "hs-live-block hs-missing";
+      host2.textContent = "Block \u2014 tap to change it";
+      this.wireTap(host2, view);
+      return host2;
+    }
+  }
+  build(view) {
     const host2 = document.createElement("div");
     host2.className = "hs-live-block";
     host2.setAttribute("lang", this.live.lang);
     host2.setAttribute("data-theme", this.live.theme);
     host2.setAttribute("data-section", this.live.section);
     host2.title = "Tap to change it";
-    const root = host2.attachShadow({ mode: "open" });
-    if (typeof this.live.sheet === "string") {
-      const style = document.createElement("style");
-      style.textContent = this.live.sheet;
-      root.appendChild(style);
-    } else {
-      root.adoptedStyleSheets = [this.live.sheet];
-    }
     const wrap2 = document.createElement("div");
     wrap2.className = "hs-live-root";
     wrap2.innerHTML = `${this.live.icons}<div class="prose">${this.live.html}</div>`;
@@ -4934,7 +4938,42 @@ var LiveBlock = class extends import_view.WidgetType {
       img.decoding = "async";
       img.draggable = false;
     }
-    root.appendChild(wrap2);
+    let root = null;
+    try {
+      root = host2.attachShadow({ mode: "open" });
+    } catch {
+      root = null;
+    }
+    if (root) {
+      let adopted = false;
+      if (typeof this.live.sheet !== "string") {
+        try {
+          root.adoptedStyleSheets = [this.live.sheet];
+          adopted = true;
+        } catch {
+          adopted = false;
+        }
+      }
+      if (!adopted) {
+        const style = document.createElement("style");
+        try {
+          style.textContent = typeof this.live.sheet === "string" ? this.live.sheet : Array.from(this.live.sheet.cssRules).map((r) => r.cssText).join("\n");
+        } catch {
+          style.textContent = "";
+        }
+        root.appendChild(style);
+      }
+      root.appendChild(wrap2);
+    } else {
+      host2.appendChild(wrap2);
+    }
+    this.wireTap(host2, view);
+    requestAnimationFrame(() => {
+      if (host2.isConnected && host2.offsetHeight) heights.set(this.key, host2.offsetHeight);
+    });
+    return host2;
+  }
+  wireTap(host2, view) {
     let down = null;
     host2.addEventListener("touchstart", (e) => {
       const t = e.changedTouches[0];
@@ -4959,10 +4998,6 @@ var LiveBlock = class extends import_view.WidgetType {
       e.stopPropagation();
       this.edit(view, this.at);
     });
-    requestAnimationFrame(() => {
-      if (host2.isConnected && host2.offsetHeight) heights.set(this.key, host2.offsetHeight);
-    });
-    return host2;
   }
   ignoreEvent() {
     return true;
@@ -5025,104 +5060,130 @@ function kind(name) {
   return "block";
 }
 var parsed = /* @__PURE__ */ new WeakMap();
-function build(view, resolve, edit2, host2) {
-  const all = [];
-  const liveRanges = [];
-  const file = view.state.field(import_obsidian3.editorInfoField, false)?.file ?? null;
-  const drawn = [];
-  const livePreview = view.state.field(import_obsidian3.editorLivePreviewField, false) ?? false;
-  if (host2.enabled() && livePreview && file) {
-    let hit = parsed.get(view.state.doc);
-    if (!hit) {
-      const text3 = view.state.doc.toString();
-      hit = { text: text3, codes: findAll(text3), quiet: quietRanges(text3) };
-      parsed.set(view.state.doc, hit);
-    }
-    const { text: text2, codes, quiet } = hit;
+function parse(state) {
+  let hit = parsed.get(state.doc);
+  if (!hit) {
+    const text2 = state.doc.toString();
+    hit = { text: text2, codes: findAll(text2), quiet: quietRanges(text2) };
+    parsed.set(state.doc, hit);
+  }
+  return hit;
+}
+function liveDecorations(state, edit2, host2) {
+  try {
+    const file = state.field(import_obsidian3.editorInfoField, false)?.file ?? null;
+    const livePreview = state.field(import_obsidian3.editorLivePreviewField, false) ?? false;
+    if (!host2.enabled() || !livePreview || !file) return import_view.Decoration.none;
+    const { text: text2, codes, quiet } = parse(state);
     const moments = codes.filter((s) => s.name === "moment");
     const looks = looksFor(moments.map((s) => {
       const frame = get(s.args, "frame", 8)?.trim().toLowerCase();
       return { look: get(s.args, "look", 6)?.toLowerCase() ?? null, wide: !!frame && MOMENT_WIDE.includes(frame) };
     }), file.basename);
     const lookOf = new Map(moments.map((s, i) => [s.from, looks[i]]));
+    const ranges = [];
     for (const s of codes) {
       if (!isLiveBlock(s.name) || inRanges(quiet, s.from) || !standsAlone(text2, s.from, s.to)) continue;
-      if (!view.visibleRanges.some((r) => s.to >= r.from && s.from <= r.to)) continue;
-      const rendered = host2.render(file, s, lookOf.get(s.from) ?? null);
-      if (!rendered) continue;
-      const key = `${file.path}|${rendered.version}|${rendered.theme}|${text2.slice(s.from, s.to)}`;
-      const deco2 = import_view.Decoration.replace({ widget: new LiveBlock(s.from, key, rendered, edit2), block: true });
-      liveRanges.push(deco2.range(s.from, s.to));
-      drawn.push({ from: s.from, to: s.to });
-    }
-  }
-  const isDrawn = (at) => drawn.some((d) => at >= d.from && at < d.to);
-  const thumb = (photo) => {
-    const src = resolve(file, photo);
-    return src ? import_view.Decoration.widget({ widget: new Thumb(src), side: 1 }) : null;
-  };
-  for (const { from, to } of view.visibleRanges) {
-    let pos2 = from;
-    while (pos2 <= to) {
-      const line = view.state.doc.lineAt(pos2);
-      const text2 = line.text;
-      const found = [];
-      const row = PHOTO_LINE.exec(text2);
-      if (row && !isDrawn(line.from)) {
-        const t = thumb(row[2]);
-        const start = line.from + (row[1]?.length ?? 0);
-        if (t) found.push({ from: start, to: start, deco: t });
-        found.push({ from: start, to: start + row[2].length, deco: import_view.Decoration.mark({ class: "hs-file" }) });
+      try {
+        const rendered = host2.render(file, s, lookOf.get(s.from) ?? null);
+        if (!rendered) continue;
+        const key = `${file.path}|${rendered.version}|${rendered.theme}|${text2.slice(s.from, s.to)}`;
+        ranges.push(import_view.Decoration.replace({ widget: new LiveBlock(s.from, key, rendered, edit2), block: true }).range(s.from, s.to));
+      } catch (e) {
+        console.error("hasib site: live block render", e);
       }
-      TAG2.lastIndex = 0;
-      let m;
-      while (m = TAG2.exec(text2)) {
-        const a = line.from + m.index, z = a + m[0].length;
-        if (isDrawn(a)) continue;
-        const k = kind(m[2]);
-        const nameAt = a + m[0].indexOf(m[2], 3);
-        found.push({ from: a, to: z, deco: import_view.Decoration.mark({ class: `hs-sc hs-sc--${k}${m[1] ? " hs-sc--close" : ""}` }) });
-        found.push({ from: nameAt, to: nameAt + m[2].length, deco: import_view.Decoration.mark({ class: "hs-sc-name" }) });
-        if (!m[1]) found.push({ from: z, to: z, deco: import_view.Decoration.widget({ widget: new EditButton(a, edit2), side: 2 }) });
-        if (!m[1] && (k === "photo" || k === "moment")) {
-          const p = PHOTO_ARG.exec(m[3]);
-          const t = p ? thumb(p[1]) : null;
-          if (t) found.push({ from: z, to: z, deco: t });
+    }
+    return import_view.Decoration.set(ranges, true);
+  } catch (e) {
+    console.error("hasib site: live blocks", e);
+    return import_view.Decoration.none;
+  }
+}
+function chipDecorations(view, resolve, edit2, live) {
+  try {
+    const file = view.state.field(import_obsidian3.editorInfoField, false)?.file ?? null;
+    const drawn = [];
+    live.between(0, view.state.doc.length, (from, to) => {
+      drawn.push({ from, to });
+    });
+    const isDrawn = (at) => drawn.some((d) => at >= d.from && at < d.to);
+    const all = [];
+    const thumb = (photo) => {
+      const src = resolve(file, photo);
+      return src ? import_view.Decoration.widget({ widget: new Thumb(src), side: 1 }) : null;
+    };
+    for (const { from, to } of view.visibleRanges) {
+      let pos2 = from;
+      while (pos2 <= to) {
+        const line = view.state.doc.lineAt(pos2);
+        const text2 = line.text;
+        const found = [];
+        const row = PHOTO_LINE.exec(text2);
+        if (row && !isDrawn(line.from)) {
+          const t = thumb(row[2]);
+          const start = line.from + (row[1]?.length ?? 0);
+          if (t) found.push({ from: start, to: start, deco: t });
+          found.push({ from: start, to: start + row[2].length, deco: import_view.Decoration.mark({ class: "hs-file" }) });
         }
+        TAG2.lastIndex = 0;
+        let m;
+        while (m = TAG2.exec(text2)) {
+          const a = line.from + m.index, z = a + m[0].length;
+          if (isDrawn(a)) continue;
+          const k = kind(m[2]);
+          const nameAt = a + m[0].indexOf(m[2], 3);
+          found.push({ from: a, to: z, deco: import_view.Decoration.mark({ class: `hs-sc hs-sc--${k}${m[1] ? " hs-sc--close" : ""}` }) });
+          found.push({ from: nameAt, to: nameAt + m[2].length, deco: import_view.Decoration.mark({ class: "hs-sc-name" }) });
+          if (!m[1]) found.push({ from: z, to: z, deco: import_view.Decoration.widget({ widget: new EditButton(a, edit2), side: 2 }) });
+          if (!m[1] && (k === "photo" || k === "moment")) {
+            const p = PHOTO_ARG.exec(m[3]);
+            const t = p ? thumb(p[1]) : null;
+            if (t) found.push({ from: z, to: z, deco: t });
+          }
+        }
+        for (const f of found) all.push(f.deco.range(f.from, f.to));
+        pos2 = line.to + 1;
       }
-      for (const f of found) all.push(f.deco.range(f.from, f.to));
-      pos2 = line.to + 1;
     }
+    return import_view.Decoration.set(all, true);
+  } catch (e) {
+    console.error("hasib site: shortcode chips", e);
+    return import_view.Decoration.none;
   }
-  return {
-    decorations: import_view.Decoration.set([...all, ...liveRanges], true),
-    live: import_view.Decoration.set(liveRanges, true)
-  };
 }
 function shortcodeHighlighter(resolve, edit2, host2) {
-  return import_view.ViewPlugin.fromClass(
-    class {
-      constructor(view) {
-        const built = build(view, resolve, edit2, host2);
-        this.decorations = built.decorations;
-        this.live = built.live;
+  const liveField = import_state.StateField.define({
+    create: (state) => liveDecorations(state, edit2, host2),
+    update: (value, tr) => {
+      const fileOf = (state) => state.field(import_obsidian3.editorInfoField, false)?.file?.path ?? null;
+      const previewOf = (state) => state.field(import_obsidian3.editorLivePreviewField, false) ?? false;
+      if (tr.docChanged || fileOf(tr.startState) !== fileOf(tr.state) || previewOf(tr.startState) !== previewOf(tr.state) || tr.effects.some((e) => e.is(refreshLiveBlocks))) {
+        return liveDecorations(tr.state, edit2, host2);
       }
-      update(u) {
-        if (u.docChanged || u.viewportChanged || u.transactions.some((t) => t.effects.some((e) => e.is(refreshLiveBlocks)))) {
-          const built = build(u.view, resolve, edit2, host2);
-          this.decorations = built.decorations;
-          this.live = built.live;
-        }
-      }
+      return value;
     },
-    {
-      decorations: (v) => v.decorations,
+    provide: (field2) => [
+      import_view.EditorView.decorations.from(field2),
       // The cursor steps over a drawn block whole, and backspace takes it
       // whole, the way Obsidian treats its own embeds. Tap to change it;
       // source mode shows the text.
-      provide: (plugin) => import_view.EditorView.atomicRanges.of((view) => view.plugin(plugin)?.live ?? import_view.Decoration.none)
-    }
+      import_view.EditorView.atomicRanges.of((view) => view.state.field(field2, false) ?? import_view.Decoration.none)
+    ]
+  });
+  const chips = import_view.ViewPlugin.fromClass(
+    class {
+      constructor(view) {
+        this.decorations = chipDecorations(view, resolve, edit2, view.state.field(liveField, false) ?? import_view.Decoration.none);
+      }
+      update(u) {
+        if (u.docChanged || u.viewportChanged || u.startState.field(liveField, false) !== u.state.field(liveField, false) || u.transactions.some((t) => t.effects.some((e) => e.is(refreshLiveBlocks)))) {
+          this.decorations = chipDecorations(u.view, resolve, edit2, u.state.field(liveField, false) ?? import_view.Decoration.none);
+        }
+      }
+    },
+    { decorations: (v) => v.decorations }
   );
+  return [liveField, chips];
 }
 
 // src/preview.ts
