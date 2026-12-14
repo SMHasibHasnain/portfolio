@@ -1,6 +1,5 @@
 // Shortcodes in the editor: each <?! ... ?> tag gets a coloured chip, and photo names get a small thumbnail,
-// so a post full of tags still reads like a post. With live blocks on (the default), a phase-1
-// shortcode standing alone in a post is drawn as the thing itself instead — the site's HTML in a
+// so a post full of tags still reads like a post. With live blocks on (the default), a shortcode standing alone in a post is drawn as the thing itself instead — the site's HTML in a
 // shadow root (see liveblocks.ts) — and tapping it opens its form. Source mode, other blocks,
 // inline shortcodes and the setting off all keep the chips exactly as before.
 import { EditorState, Extension, Range, StateEffect, StateField } from "@codemirror/state";

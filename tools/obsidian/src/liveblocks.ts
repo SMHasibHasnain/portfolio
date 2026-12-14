@@ -1,21 +1,45 @@
-// Live blocks in the editor (phase 1): a shortcode standing alone in a post is
+// Live blocks in the editor: a shortcode standing alone in a post is
 // drawn as the thing itself — the site's HTML in a shadow root, dressed by the
 // site's own CSS — instead of its <?! … ?> text. This file is the pure part:
 // which blocks are drawn, when one stands alone, and how the site's stylesheet
 // is bent to live inside a shadow root without leaking into Obsidian.
 // editor.ts holds the CodeMirror widget; main.ts loads the CSS and renders.
 
-/** Phase 1: photo layouts, moment, divider, and the simple writing blocks.
- *  Everything else (embeds, media cards, code/research blocks, keys…) keeps
- *  its chip for now. No pullquote/callout block exists on the site; quote and
- *  tldr are the nearest things. */
+/** Every block the site knows, drawn live when it stands alone: photo
+ *  layouts, moment, and all 60 catalog blocks except keys (below). Embeds
+ *  draw as their poster/facade — the renderer never emits a live player —
+ *  and video/audio keep preload="none" with pointer events off in the
+ *  scoped CSS, so nothing loads or plays in the editor; tap edits instead.
+ *  No pullquote/callout block exists on the site; quote and tldr are the
+ *  nearest things. Keep in step with catalog BLOCK_GROUPS — the test
+ *  accounts for every catalog block. */
 export const LIVE_BLOCKS = new Set([
-  // photo layouts
+  // photo layouts and moment (not catalog blocks)
   "photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story",
-  "moment", "divider",
-  // simple writing blocks
-  "tldr", "quote", "ticket", "steps", "timeline", "proscons", "stats", "glossary", "receipt",
+  "moment",
+  // writing
+  "tldr", "timeline", "steps", "proscons", "stats", "receipt", "phone", "glossary",
+  "flashcard", "ticket", "messages", "quote", "divider",
+  // code & backend
+  "endpoint", "http", "tests", "tree", "dbtable", "diff", "bench", "error", "commit", "adr",
+  // research & AI (sparkline only reaches here standing alone; inline in a
+  // sentence it keeps its chip, like everything else)
+  "model", "results", "confusion", "sparkline", "chat", "prompt", "hypothesis",
+  // objects
+  "browser", "terminal", "spec", "folder", "poster", "lab", "paperpage",
+  // media cards
+  "movie", "book", "album", "podcast", "place", "certificate", "event", "app", "game",
+  // social
+  "social", "comments",
+  // embeds (poster/facade only, never a live player)
+  "yt", "spotify", "map", "pen", "figma", "frame", "video", "audio", "pdf", "repo", "linkcard",
 ]);
+
+/** Catalog blocks that never draw live, with why. Everything else in
+ *  BLOCK_GROUPS must be in LIVE_BLOCKS (the test checks). */
+export const INLINE_ONLY: Record<string, string> = {
+  keys: "a keyboard shortcut inside a sentence; a block widget would break the line it sits in",
+};
 
 export const isLiveBlock = (name: string) => LIVE_BLOCKS.has(name);
 
@@ -94,6 +118,10 @@ export function scopeSiteCss(css: string): string {
 .hs-live-root .blk-quote{padding-top:14px}
 .hs-live-root img{max-width:100%}
 .hs-live-root a{pointer-events:none}
+.hs-live-root .prose>*{max-width:100%}
+.hs-live-root pre,.hs-live-root .blk-results,.hs-live-root .blk-confusion,.hs-live-root .blk-db{overflow-x:auto;max-width:100%}
+.hs-live-root table{max-width:100%}
+.hs-live-root video,.hs-live-root audio,.hs-live-root iframe{pointer-events:none;max-width:100%}
 .hs-missing{border:2px dashed #c0392b;color:#c0392b;padding:18px;border-radius:8px;font:500 14px/1.4 system-ui;margin:1.4em 0;background:rgb(192 57 43/.06)}
 `;
 }

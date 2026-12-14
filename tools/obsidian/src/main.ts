@@ -1761,7 +1761,7 @@ class SiteSettings extends PluginSettingTab {
       .addToggle(t => t.setValue(s.writingToolbar).onChange(v => { s.writingToolbar = v; save(); this.plugin.refreshChrome(); }));
     new Setting(el).setName("Site fonts in the editor").setDesc("Write in the site's own fonts, from the repo itself: Newsreader for the text, Fraunces for headings, Hind Siliguri for Bangla, JetBrains Mono for code. Obsidian's menus keep their own font. Only the parts a post needs are loaded, so the phone barely notices.")
       .addToggle(t => t.setValue(s.editorFonts).onChange(v => { s.editorFonts = v; save(); void this.plugin.applyEditorFonts(); }));
-    new Setting(el).setName("Live blocks in the editor").setDesc("In Live Preview, a photo, moment, divider, tldr, quote, ticket, steps, timeline, pros/cons, stats, glossary or receipt standing alone in a post is drawn as the thing itself, the way the site shows it, instead of its <?! … ?> text. Tap a drawn block to change it; source mode always shows the text. Turn it off to get the coloured chips back at once.")
+    new Setting(el).setName("Live blocks in the editor").setDesc("In Live Preview, a photo, moment or any block standing alone in a post is drawn as the thing itself, the way the site shows it, instead of its <?! … ?> text. Embeds show their poster only; nothing plays or loads a player. Tap a drawn block to change it; source mode always shows the text. Turn it off to get the coloured chips back at once.")
       .addToggle(t => t.setValue(s.liveBlocks).onChange(v => { s.liveBlocks = v; save(); if (v) void this.plugin.loadLiveAssets(); this.plugin.refreshLive(); }));
 
     new Setting(el).setName("Git and the deploy").setHeading();

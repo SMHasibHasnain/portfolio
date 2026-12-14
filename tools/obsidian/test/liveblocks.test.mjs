@@ -2,16 +2,23 @@
 // the site's CSS is scoped into a shadow root), run with: npm test
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { allFontCss, inRanges, isLiveBlock, LIVE_BLOCKS, quietRanges, scopeSiteCss, standsAlone } from "../src/liveblocks.ts";
+import { allFontCss, INLINE_ONLY, inRanges, isLiveBlock, LIVE_BLOCKS, quietRanges, scopeSiteCss, standsAlone } from "../src/liveblocks.ts";
+import { BLOCK_GROUPS, BLOCK_HELP } from "../src/catalog.ts";
 
-// Phase 1 set: photo layouts, moment, divider, simple writing blocks.
-for (const name of ["photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story",
-  "moment", "divider", "tldr", "quote", "ticket", "steps", "timeline", "proscons", "stats", "glossary", "receipt"])
+// Every catalog block is accounted for: drawn live, or inline-only with a
+// reason. Photo layouts and moment draw live too (not catalog blocks).
+const catalog = BLOCK_GROUPS.flatMap(g => g.ids);
+assert.equal(catalog.length, 60);
+assert.deepEqual(new Set(catalog), new Set(Object.keys(BLOCK_HELP)));
+for (const name of catalog)
+  assert.ok(isLiveBlock(name) !== (name in INLINE_ONLY), `${name}: live or inline-only, not both/neither`);
+for (const [name, why] of Object.entries(INLINE_ONLY)) {
+  assert.ok(catalog.includes(name), `${name} is a catalog block`);
+  assert.ok(why.length > 10, `${name} has a reason`);
+}
+for (const name of ["photo", "wide", "pair", "grid", "scatter", "mosaic", "stack", "booth", "collage", "story", "moment"])
   assert.ok(isLiveBlock(name), name);
-// Embeds, media cards, code/research blocks and inline keys keep their chips.
-for (const name of ["yt", "spotify", "map", "movie", "book", "terminal", "endpoint", "keys", "social", "linkcard"])
-  assert.ok(!isLiveBlock(name), name);
-assert.equal(LIVE_BLOCKS.size, 21);
+assert.equal(LIVE_BLOCKS.size, 11 + catalog.length - Object.keys(INLINE_ONLY).length);
 
 // Standing alone: whitespace around it on its lines, nothing else.
 const post = "intro\n\n<?! tldr ?>\nhello\n<?!/ tldr ?>\n\ntext <?! quote ?>x<?!/ quote ?> more\n  <?! divider /?>  \n";
@@ -42,6 +49,8 @@ assert.ok(scoped.includes(".hs-live-root .prose>*{margin-top:0!important;margin-
 assert.ok(scoped.includes("background:transparent!important"), "root paper transparent, remaining spacing shows the editor background");
 assert.ok(!scoped.includes(">:first-child{margin-top:0!important;padding-top:0}"), "card inner top padding kept, label stays inside the border");
 assert.ok(!scoped.includes(">:last-child{margin-bottom:0!important;padding-bottom:0}"), "card inner bottom padding kept");
+assert.ok(scoped.includes("overflow-x:auto"), "wide tables/terminal/code scroll inside the widget");
+assert.ok(scoped.includes("video,.hs-live-root audio,.hs-live-root iframe{pointer-events:none"), "no live player interaction in the editor");
 
 // All font families for live blocks (handwriting included), vault addresses.
 const fontsCss = readFileSync(new URL("../../../input/css/fonts.css", import.meta.url), "utf8");

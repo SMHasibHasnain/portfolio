@@ -4809,7 +4809,7 @@ var import_obsidian3 = require("obsidian");
 
 // src/liveblocks.ts
 var LIVE_BLOCKS = /* @__PURE__ */ new Set([
-  // photo layouts
+  // photo layouts and moment (not catalog blocks)
   "photo",
   "wide",
   "pair",
@@ -4821,17 +4821,73 @@ var LIVE_BLOCKS = /* @__PURE__ */ new Set([
   "collage",
   "story",
   "moment",
-  "divider",
-  // simple writing blocks
+  // writing
   "tldr",
-  "quote",
-  "ticket",
-  "steps",
   "timeline",
+  "steps",
   "proscons",
   "stats",
+  "receipt",
+  "phone",
   "glossary",
-  "receipt"
+  "flashcard",
+  "ticket",
+  "messages",
+  "quote",
+  "divider",
+  // code & backend
+  "endpoint",
+  "http",
+  "tests",
+  "tree",
+  "dbtable",
+  "diff",
+  "bench",
+  "error",
+  "commit",
+  "adr",
+  // research & AI (sparkline only reaches here standing alone; inline in a
+  // sentence it keeps its chip, like everything else)
+  "model",
+  "results",
+  "confusion",
+  "sparkline",
+  "chat",
+  "prompt",
+  "hypothesis",
+  // objects
+  "browser",
+  "terminal",
+  "spec",
+  "folder",
+  "poster",
+  "lab",
+  "paperpage",
+  // media cards
+  "movie",
+  "book",
+  "album",
+  "podcast",
+  "place",
+  "certificate",
+  "event",
+  "app",
+  "game",
+  // social
+  "social",
+  "comments",
+  // embeds (poster/facade only, never a live player)
+  "yt",
+  "spotify",
+  "map",
+  "pen",
+  "figma",
+  "frame",
+  "video",
+  "audio",
+  "pdf",
+  "repo",
+  "linkcard"
 ]);
 var isLiveBlock = (name) => LIVE_BLOCKS.has(name);
 function standsAlone(text2, from, to) {
@@ -4875,6 +4931,10 @@ function scopeSiteCss(css) {
 .hs-live-root .blk-quote{padding-top:14px}
 .hs-live-root img{max-width:100%}
 .hs-live-root a{pointer-events:none}
+.hs-live-root .prose>*{max-width:100%}
+.hs-live-root pre,.hs-live-root .blk-results,.hs-live-root .blk-confusion,.hs-live-root .blk-db{overflow-x:auto;max-width:100%}
+.hs-live-root table{max-width:100%}
+.hs-live-root video,.hs-live-root audio,.hs-live-root iframe{pointer-events:none;max-width:100%}
 .hs-missing{border:2px dashed #c0392b;color:#c0392b;padding:18px;border-radius:8px;font:500 14px/1.4 system-ui;margin:1.4em 0;background:rgb(192 57 43/.06)}
 `;
 }
@@ -9459,7 +9519,7 @@ var SiteSettings = class extends import_obsidian14.PluginSettingTab {
       save();
       void this.plugin.applyEditorFonts();
     }));
-    new import_obsidian14.Setting(el).setName("Live blocks in the editor").setDesc("In Live Preview, a photo, moment, divider, tldr, quote, ticket, steps, timeline, pros/cons, stats, glossary or receipt standing alone in a post is drawn as the thing itself, the way the site shows it, instead of its <?! \u2026 ?> text. Tap a drawn block to change it; source mode always shows the text. Turn it off to get the coloured chips back at once.").addToggle((t) => t.setValue(s.liveBlocks).onChange((v) => {
+    new import_obsidian14.Setting(el).setName("Live blocks in the editor").setDesc("In Live Preview, a photo, moment or any block standing alone in a post is drawn as the thing itself, the way the site shows it, instead of its <?! \u2026 ?> text. Embeds show their poster only; nothing plays or loads a player. Tap a drawn block to change it; source mode always shows the text. Turn it off to get the coloured chips back at once.").addToggle((t) => t.setValue(s.liveBlocks).onChange((v) => {
       s.liveBlocks = v;
       save();
       if (v) void this.plugin.loadLiveAssets();
