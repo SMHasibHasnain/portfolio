@@ -14,8 +14,6 @@ export type Resolver = (file: TFile | null, photo: string) => string | null;
 /** Opens the form for the shortcode whose opening tag starts at this offset. */
 export type Editing = (view: EditorView, at: number) => void;
 
-const EDITABLE = new Set(["photo", "moment", "divider"]);
-
 class EditButton extends WidgetType {
   constructor(readonly at: number, readonly edit: Editing) { super(); }
   eq(other: EditButton) { return other.at === this.at; }
@@ -83,7 +81,7 @@ function build(view: EditorView, resolve: Resolver, edit: Editing): DecorationSe
         const nameAt = a + m[0].indexOf(m[2], 3);
         found.push({ from: a, to: z, deco: Decoration.mark({ class: `hs-sc hs-sc--${k}${m[1] ? " hs-sc--close" : ""}` }) });
         found.push({ from: nameAt, to: nameAt + m[2].length, deco: Decoration.mark({ class: "hs-sc-name" }) });
-        if (!m[1] && EDITABLE.has(k)) found.push({ from: z, to: z, deco: Decoration.widget({ widget: new EditButton(a, edit), side: 2 }) });
+        if (!m[1]) found.push({ from: z, to: z, deco: Decoration.widget({ widget: new EditButton(a, edit), side: 2 }) });
         if (!m[1] && (k === "photo" || k === "moment")) {
           const p = PHOTO_ARG.exec(m[3]);
           const t = p ? thumb(p[1]) : null;

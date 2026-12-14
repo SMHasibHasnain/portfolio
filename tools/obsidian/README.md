@@ -19,7 +19,7 @@ Open the menu with the **pen** icon in the ribbon (on a phone: the ☰ menu, or 
 | Add a block | tldr, quote, steps, timeline, proscons, receipt, messages, map, yt and more, with the cursor already inside. |
 | Choose the cover photo | Tap a photo to make it `CoverPhoto`. |
 | Show the site preview | A pane (the **eye** icon) that shows the post the way the site will, and updates as you type. It has a phone-width button and a light/dark switch. |
-| Change the … under the cursor | Opens the form for a photo, moment or divider that's already in the post, filled in, and saves it back in place. The **✎** button after the tag does the same. |
+| Change the shortcode under the cursor | Opens the form for whatever `<?! … ?>` is there, filled in, and saves it back in place. Photos, moments and dividers get their own forms; every other block (tldr, quote, map, terminal …) gets one with its options as fields and what's inside it as text, with Save and Delete. The **✎** button after every tag does the same. |
 | Check the post | Lists anything that would stop the site's build, in red: a missing photo, missing alt text, a frame the layout can't take, too many photos for a collage, a shortcode the site doesn't have. Links too: Obsidian's `[[links]]`, links to `.md` files, and addresses on the site that don't exist are red; a link to a draft is yellow. A pasted `![[photo]]` gets a **Fix** button that turns it into a proper photo. In yellow: no cover, a description too short or too long, photos in the folder the post doesn't use (with Delete, or Delete them all). **Check them** tries the links to other sites over the internet. |
 | Make or open the translation | Opens the same post in the other language beside this one. If there isn't one yet, it makes it as a draft: the same front matter, the same body to translate, and `Photos:` pointing at this post's folder, so the photos aren't copied. Both get the same `Translation:` key. |
 | How it looks when shared | The post's social card, and how Facebook, WhatsApp and X show the link. It uses the card from the last build (`output/og/…`) when there is one; otherwise a close likeness of it. |
@@ -59,6 +59,10 @@ Then, in Obsidian:
 2. Settings → Community plugins: turn off Restricted mode, then turn on **hasib site**.
 
 `.obsidian/app.json` already hides `output/`, `cache/` and the other build folders from the file list.
+
+## A tidy file list
+
+Most of the repo is the site's code and build, which Obsidian can't open anyway. The plugin hides those folders from the file list: it shows `input/`, `photos/` and `docs/` (the guidebook), and in them only the folders with posts, pages, photos or PDFs. A new folder (a new post's photos) shows up by itself. Nothing is moved: the site still builds from the same places. Turn it off in the settings to see everything. `.obsidian/app.json` also keeps those folders out of search.
 
 ## Git and the deploy
 

@@ -55,3 +55,9 @@ export function styleText(strings: Record<string, string>): string {
   const css = (s: string) => '"' + [...s].map(c => (c === "\\" ? "\\\\" : c === '"' ? '\\"' : c === "<" ? "\\3c " : c === "\n" ? "\\a " : c)).join("") + '"';
   return ":root{" + Object.entries(strings).filter(([k]) => k.startsWith("css.")).map(([k, v]) => `--t-${k.slice(4)}:${css(String(v))}`).join(";") + "}";
 }
+
+/** A pane that couldn't draw says why, instead of staying blank. */
+export function paneError(el: HTMLElement, e: unknown) {
+  console.error("hasib site", e);
+  el.createDiv({ cls: "hs-hint is-warn", text: `hasib site couldn't draw this: ${(e as Error)?.message ?? e}` });
+}

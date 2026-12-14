@@ -1,5 +1,20 @@
 {
-  "userIgnoreFilters": ["output/", "cache/", "temp/", "bin/", "obj/", ".img-cache/", ".og-cache/", "tools/obsidian/node_modules/", "src/"],
+  "userIgnoreFilters": [
+    "output/",
+    "cache/",
+    "temp/",
+    "bin/",
+    "obj/",
+    ".img-cache/",
+    ".og-cache/",
+    "tools/obsidian/node_modules/",
+    "src/",
+    "og/",
+    "wwwroot/",
+    "tools/",
+    "data/",
+    "docs/guidebook/shots/"
+  ],
   "attachmentFolderPath": "photos",
   "newFileLocation": "folder",
   "newFileFolderPath": "input/bn/life",

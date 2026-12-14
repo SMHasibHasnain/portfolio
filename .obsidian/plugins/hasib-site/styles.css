@@ -150,3 +150,6 @@
 .hs-series li { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 6px; }
 .hs-series li.is-me { background: var(--background-modifier-hover); font-weight: 600; }
 .hs-series-n { min-width: 1.6em; text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- the ✎ form for any shortcode */
+.hs-sc-content { width: 100%; font-family: var(--font-monospace); font-size: 0.88em; line-height: 1.5; resize: vertical; }

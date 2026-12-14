@@ -2,6 +2,7 @@
 import { debounce, ItemView, parseYaml, TFile, WorkspaceLeaf } from "obsidian";
 import { check } from "./check";
 import type SitePlugin from "./main";
+import { paneError } from "./page";
 
 export const DASHBOARD = "hs-dashboard";
 
@@ -81,7 +82,7 @@ export class DashboardView extends ItemView {
       const rows = await Promise.all(files.map(f => this.row(f, keys)));
       rows.sort((a, b) => b.published.localeCompare(a.published));
       this.render(rows);
-    } finally { this.busy = false; }
+    } catch (e) { paneError(this.contentEl, e); } finally { this.busy = false; }
   }
 
   private render(rows: Row[]) {

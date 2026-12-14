@@ -4,6 +4,7 @@ import { debounce, ItemView, Modal, Notice, parseYaml, Setting, TFile, Workspace
 import { check } from "./check";
 import { processPhoto, slugify } from "./images";
 import type SitePlugin from "./main";
+import { paneError } from "./page";
 
 export const LIBRARY = "hs-library";
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
@@ -83,8 +84,10 @@ export class LibraryView extends ItemView {
   }
 
   async reload() {
-    this.items = await survey(this.plugin);
-    this.render();
+    try {
+      this.items = await survey(this.plugin);
+      this.render();
+    } catch (e) { paneError(this.contentEl, e); }
   }
 
   private render() {

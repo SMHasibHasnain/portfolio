@@ -151,6 +151,14 @@ export class PreviewView extends ItemView {
   }
 
   async update() {
+    this.contentEl.querySelector(".hs-preview-error")?.remove();
+    try { await this.draw(); } catch (e) {
+      console.error("hasib site preview", e);
+      this.contentEl.insertAfter?.(createDiv({ cls: "hs-preview-error hs-hint is-warn", text: `The preview couldn't draw this: ${(e as Error)?.message ?? e}` }), this.contentEl.querySelector(".hs-preview-bar"));
+    }
+  }
+
+  private async draw() {
     const file = this.file;
     if (!this.frame) return;
     const post = file ? this.plugin.post(file) : null;

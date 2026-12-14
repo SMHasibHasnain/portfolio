@@ -31,7 +31,8 @@ export function parseArgs(raw: string): Arg[] {
   return out;
 }
 
-export function findAll(text: string): Shortcode[] {
+/** The shortcodes in a text; nested: also the ones inside another (a photo in a block). */
+export function findAll(text: string, nested = false): Shortcode[] {
   const tags: { close: boolean; name: string; raw: string; from: number; to: number }[] = [];
   TAG.lastIndex = 0;
   let m: RegExpExecArray | null;
@@ -60,6 +61,7 @@ export function findAll(text: string): Shortcode[] {
   }
   // Skip anything inside another shortcode (a photo line inside a block is the block's).
   out.sort((a, b) => a.from - b.from);
+  if (nested) return out;
   const top: Shortcode[] = [];
   for (const s of out) if (!top.length || s.from >= top[top.length - 1].to) top.push(s);
   return top;

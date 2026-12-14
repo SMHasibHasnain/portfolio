@@ -16,6 +16,8 @@ import { Card, sharePage } from "./sharecard";
 import { KINDS, template } from "./templates";
 import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
 import { ShortcodeSuggest } from "./suggest";
+import { ShortcodeModal } from "./editform";
+import { hiddenFolders, hidingCss } from "./explorer";
 import { EditorView } from "@codemirror/view";
 import { takenAt } from "./exif";
 import { goodName, pickFiles, processPhoto, slugify } from "./images";
@@ -34,11 +36,14 @@ interface Settings {
   githubRepo: string;
   /** Only needed if the repo is private (read-only Actions access is enough). */
   githubToken: string;
+  /** Show only the folders for writing in the file list. */
+  tidyFiles: boolean;
 }
 
 const DEFAULTS: Settings = {
   siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85,
   pullOnOpen: true, pushAfterPublish: true, githubRepo: "", githubToken: "",
+  tidyFiles: true,
 };
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 
@@ -72,11 +77,22 @@ export default class SitePlugin extends Plugin {
   private known: Set<string> | null = null;
   private fonts: Promise<string> | null = null;
   deploy!: DeployWatch;
+  /** Redraws which folders the file list hides. */
+  tidy: () => void = () => {};
 
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
-    this.addSettingTab(new SiteSettings(this.app, this));
-    this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo), (view, at) => this.editAt(view, at)));
+    // Each part starts on its own: one that fails doesn't take the rest down, and says why.
+    const failed: string[] = [];
+    const step = (name: string, run: () => void) => {
+      try { run(); } catch (e) {
+        console.error(`hasib site: ${name}`, e);
+        failed.push(`${name}: ${(e as Error)?.message ?? e}`);
+      }
+    };
+    step("settings", () => this.addSettingTab(new SiteSettings(this.app, this)));
+    step("editor chips", () => this.registerEditorExtension(shortcodeHighlighter((file, photo) => this.photoUrl(file, photo), (view, at) => this.editAt(view, at))));
+    step("preview follows the cursor", () => {
     // The preview follows the cursor.
     const follow = debounce((file: TFile, line: number) => {
       for (const l of this.app.workspace.getLeavesOfType(PREVIEW)) (l.view as PreviewView).follow(file, line);
@@ -86,15 +102,20 @@ export default class SitePlugin extends Plugin {
       const file = u.state.field(editorInfoField, false)?.file;
       if (file && this.app.workspace.getLeavesOfType(PREVIEW).length) follow(file, u.state.doc.lineAt(u.state.selection.main.head).number - 1);
     }));
-    this.registerEditorSuggest(new ShortcodeSuggest(this));
-    this.registerView(PREVIEW, leaf => new PreviewView(leaf, this));
-    this.registerView(DASHBOARD, leaf => new DashboardView(leaf, this));
-    this.registerView(LIBRARY, leaf => new LibraryView(leaf, this));
-    this.deploy = new DeployWatch(this.addStatusBarItem(), () => this.repo(), () => this.settings.githubToken, id => this.registerInterval(id));
+    });
+    step("suggestions", () => this.registerEditorSuggest(new ShortcodeSuggest(this)));
+    step("panes", () => {
+      this.registerView(PREVIEW, leaf => new PreviewView(leaf, this));
+      this.registerView(DASHBOARD, leaf => new DashboardView(leaf, this));
+      this.registerView(LIBRARY, leaf => new LibraryView(leaf, this));
+    });
+    step("deploy status", () => {
+      this.deploy = new DeployWatch(this.addStatusBarItem(), () => this.repo(), () => this.settings.githubToken, id => this.registerInterval(id));
+    });
     void this.readProfile();
     this.app.workspace.onLayoutReady(() => {
       // A moment for the Git plugin to load first.
-      if (this.settings.pullOnOpen) window.setTimeout(() => runGit(this.app, "pull", true), 3000);
+      if (this.settings.pullOnOpen) window.setTimeout(() => { try { runGit(this.app, "pull", true); } catch (e) { console.error("hasib site: pull", e); } }, 3000);
     });
     this.registerEvent(this.app.workspace.on("active-leaf-change", leaf => {
       if (leaf?.view instanceof MarkdownView && this.post(leaf.view.file)) this.lastPost = leaf.view.file;
@@ -106,7 +127,7 @@ export default class SitePlugin extends Plugin {
       { id: "moment", group: "Write", name: "Add a moment (a stop on a trip)", icon: "map-pin", editor: true, top: true, run: e => this.addMoment(e) },
       { id: "block", group: "Write", name: "Add a block (tldr, quote, steps …)", icon: "blocks", editor: true, top: true, run: e => new BlockModal(this.app, e).open() },
       { id: "divider", group: "Write", name: "Add a divider line", icon: "minus", editor: true, run: e => new DividerModal(this.app, e).open() },
-      { id: "edit", group: "Write", name: "Change the photo or moment under the cursor", icon: "pencil", editor: true, top: true, run: e => this.editAtCursor(e) },
+      { id: "edit", group: "Write", name: "Change the shortcode under the cursor (✎)", icon: "pencil", editor: true, top: true, run: e => this.editAtCursor(e) },
       { id: "preview", group: "See", name: "Site preview", icon: "eye", run: () => PreviewView.open(this, this.app.workspace.getActiveFile() ?? this.lastPost) },
       { id: "share", group: "See", name: "How it looks when shared (Facebook, WhatsApp)", icon: "share-2", editor: true, run: () => this.shareCard() },
       { id: "publish", group: "Publish", name: "Check and publish", icon: "send", editor: true, top: true, run: () => this.checkPost(true) },
@@ -121,9 +142,10 @@ export default class SitePlugin extends Plugin {
       { id: "library", group: "Site", name: "All photos", icon: "images", run: () => LibraryView.open(this) },
       { id: "push", group: "Git", name: "Commit and push", icon: "upload-cloud", run: () => this.push() },
       { id: "pull", group: "Git", name: "Pull the latest", icon: "download-cloud", run: () => runGit(this.app, "pull") },
-      { id: "deploy", group: "Git", name: "Check the deploy on GitHub", icon: "activity", run: () => this.deploy.watch(0) },
+      { id: "deploy", group: "Git", name: "Check the deploy on GitHub", icon: "activity", run: () => this.deploy?.watch(0) },
     ];
 
+    step("commands", () => {
     for (const a of actions) {
       if (a.editor) this.addCommand({ id: a.id, name: a.name, icon: a.icon, editorCallback: e => a.run(e) });
       else this.addCommand({ id: a.id, name: a.name, icon: a.icon, callback: () => a.run(null!) });
@@ -135,6 +157,7 @@ export default class SitePlugin extends Plugin {
     this.addRibbonIcon("eye", "Site preview", () => PreviewView.open(this, this.app.workspace.getActiveFile() ?? this.lastPost));
     this.addRibbonIcon("layout-list", "All posts", () => DashboardView.open(this));
     this.addRibbonIcon("images", "All photos", () => LibraryView.open(this));
+    });
 
     // Long-press (phone) or right click in the editor: the few used most, and the rest behind one item.
     this.registerEvent(this.app.workspace.on("editor-menu", (menu: Menu, editor: Editor) => {
@@ -145,51 +168,80 @@ export default class SitePlugin extends Plugin {
 
     // Buttons at the top of a post: add photos, see it, and every other tool.
     const buttons = () => {
-      for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
-        const view = leaf.view as MarkdownView & { hsButtons?: HTMLElement[] };
-        const isPost = !!this.post(view.file);
-        if (isPost && !view.hsButtons) {
-          view.hsButtons = [
-            view.addAction("pen-line", "Post tools", () => this.openMenu(actions)),
-            view.addAction("eye", "Site preview", () => PreviewView.open(this, view.file)),
-            view.addAction("image-plus", "Add photos", () => this.addPhotosAny(view.editor)),
-          ];
-        } else if (!isPost && view.hsButtons) {
-          view.hsButtons.forEach(b => b.remove());
-          delete view.hsButtons;
-        }
-      }
+      try { this.buttons(actions); } catch (e) { console.error("hasib site: buttons", e); }
     };
+    step("buttons at the top of a post", () => {
     this.app.workspace.onLayoutReady(buttons);
     this.registerEvent(this.app.workspace.on("file-open", buttons));
     this.registerEvent(this.app.workspace.on("layout-change", buttons));
     this.register(() => {
-      for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
-        const view = leaf.view as MarkdownView & { hsButtons?: HTMLElement[] };
+      for (const v of this.views()) {
+        const view = v as MarkdownView & { hsButtons?: HTMLElement[] };
         view.hsButtons?.forEach(b => b.remove());
         delete view.hsButtons;
       }
     });
-
+    });
     // A photo pasted or dropped into a post goes through Add photos (shrunk, EXIF gone, alt text),
     // instead of Obsidian's ![[Pasted image]] in the vault's root, which the site can't show.
     const takeImages = (files: FileList | null | undefined, evt: Event, editor: Editor) => {
       const images = Array.from(files ?? []).filter(f => f.type.startsWith("image/"));
-      const post = this.post();
+      const post = this.post(this.views().find(v => v.editor === editor)?.file ?? null);
       if (!images.length || !post || evt.defaultPrevented) return;
       evt.preventDefault();
       void this.prepare(images).then(picks => { if (picks.length) new PhotoModal(this, editor, post, picks).open(); });
     };
-    this.registerEvent(this.app.workspace.on("editor-paste", (evt, editor) => takeImages(evt.clipboardData?.files, evt, editor)));
-    this.registerEvent(this.app.workspace.on("editor-drop", (evt, editor) => takeImages(evt.dataTransfer?.files, evt, editor)));
+    step("tidy file list", () => {
+      const style = document.head.createEl("style", { attr: { id: "hs-tidy-files" } });
+      this.register(() => style.remove());
+      this.tidy = () => { style.textContent = this.settings.tidyFiles ? hidingCss(hiddenFolders(this.app, this.settings.siteRoot)) : ""; };
+      const soon = debounce(() => this.tidy(), 800, true);
+      this.app.workspace.onLayoutReady(() => {
+        this.tidy();
+        this.registerEvent(this.app.vault.on("create", soon));
+        this.registerEvent(this.app.vault.on("delete", soon));
+        this.registerEvent(this.app.vault.on("rename", soon));
+      });
+    });
+    step("pasting photos", () => {
+      this.registerEvent(this.app.workspace.on("editor-paste", (evt, editor) => takeImages(evt.clipboardData?.files, evt, editor)));
+      this.registerEvent(this.app.workspace.on("editor-drop", (evt, editor) => takeImages(evt.dataTransfer?.files, evt, editor)));
+    });
+
+    if (failed.length) new Notice(`hasib site: some parts didn't start. Send this to fix it:\n${failed.join("\n")}`, 0);
+  }
+
+  /** The buttons at the top of each open post (and none on other notes). */
+  private buttons(actions: Action[]) {
+    for (const v of this.views()) {
+      const view = v as MarkdownView & { hsButtons?: HTMLElement[] };
+      const isPost = !!this.post(view.file);
+      if (isPost && !view.hsButtons) {
+        view.hsButtons = [
+          view.addAction("pen-line", "Post tools", () => this.openMenu(actions)),
+          view.addAction("eye", "Site preview", () => PreviewView.open(this, view.file)),
+          view.addAction("image-plus", "Add photos", () => this.addPhotosAny(view.editor)),
+        ];
+      } else if (!isPost && view.hsButtons) {
+        view.hsButtons.forEach(b => b.remove());
+        delete view.hsButtons;
+      }
+    }
   }
 
   async saveSettings() { await this.saveData(this.settings); }
 
+  /** The open notes' views. Tabs Obsidian hasn't loaded yet (after a restart) have no editor, so they're left out. */
+  views(): MarkdownView[] {
+    return this.app.workspace.getLeavesOfType("markdown").map(l => l.view).filter((v): v is MarkdownView => v instanceof MarkdownView && !!v.editor);
+  }
+
   // ------------------------------------------------------------------ paths
   path(p: string) { return normalizePath(this.settings.siteRoot ? `${this.settings.siteRoot}/${p}` : p); }
 
-  post(file: TFile | null = this.app.workspace.getActiveFile()): Post | null {
+  /** The post in a file; with no argument, the active file. A tab not loaded yet has no file: that's no post. */
+  post(...args: [TFile | null | undefined] | []): Post | null {
+    const file = args.length ? args[0] : this.app.workspace.getActiveFile();
     if (!file || file.extension !== "md") return null;
     const input = this.path("input") + "/";
     if (!file.path.startsWith(input)) return null;
@@ -287,14 +339,14 @@ export default class SitePlugin extends Plugin {
 
   /** The editor of the open post whose photos are in this folder, if there is one. */
   editorFor(folder: string): Editor | null {
-    const view = this.app.workspace.getActiveViewOfType(MarkdownView) ?? (this.lastPost ? this.app.workspace.getLeavesOfType("markdown").map(l => l.view as MarkdownView).find(v => v.file === this.lastPost) : undefined);
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView) ?? (this.lastPost ? this.views().find(v => v.file === this.lastPost) : undefined);
     const post = view ? this.post(view.file) : null;
     return view && post && post.folder === folder ? view.editor : null;
   }
 
   /** Photos from the post's folder into the post, through the photo form. */
   placePhotos(editor: Editor, files: TFile[]) {
-    const view = this.app.workspace.getLeavesOfType("markdown").map(l => l.view as MarkdownView).find(v => v.editor === editor);
+    const view = this.views().find(v => v.editor === editor);
     const post = this.post(view?.file ?? null);
     if (!post) return;
     new PhotoModal(this, editor, post, files.map(f => ({ name: f.name, thumb: this.app.vault.getResourcePath(f), alt: "", note: "" }))).open();
@@ -588,34 +640,39 @@ export default class SitePlugin extends Plugin {
 
   // ------------------------------------------------------------------ editing what's there
   /** The shortcode at an offset in the open note, with its text range. */
+  /** The shortcode whose tag starts at this offset, else the innermost one around it (a photo inside a block wins). */
   private shortcodeAt(editor: Editor, offset: number): Shortcode | null {
-    const all = findAll(editor.getValue());
-    return all.find(s => offset >= s.from && offset <= s.to) ?? null;
+    const all = findAll(editor.getValue(), true);
+    return all.find(s => s.from === offset)
+      ?? all.filter(s => offset >= s.from && offset <= s.to).sort((a, b) => (a.to - a.from) - (b.to - b.from))[0]
+      ?? null;
   }
 
   editAtCursor(editor: Editor) {
     const s = this.shortcodeAt(editor, editor.posToOffset(editor.getCursor()));
-    if (!s) return new Notice("Put the cursor inside a photo, moment or divider first.");
+    if (!s) return new Notice("Put the cursor inside a <?! … ?> first.");
     this.edit(editor, s);
   }
 
-  /** From the ✎ button in the editor. */
+  /** From the ✎ button in the editor: the note it's in may not be the active one. */
   editAt(view: EditorView, at: number) {
-    const md = this.app.workspace.getLeavesOfType("markdown").map(l => l.view as MarkdownView)
-      .find(v => (v.editor as unknown as { cm?: EditorView }).cm === view);
-    if (!md) return;
+    const md = this.views().find(v => (v.editor as unknown as { cm?: EditorView }).cm === view);
+    if (!md) return new Notice("Couldn't find this note's editor. Tap inside the note once and try again.");
     const s = this.shortcodeAt(md.editor, at);
-    if (s) this.edit(md.editor, s);
+    if (!s) return new Notice("Couldn't read this shortcode: is its tag closed with ?> or /?>");
+    this.edit(md.editor, s, md.file);
   }
 
-  edit(editor: Editor, s: Shortcode) {
-    const post = this.needPost();
-    if (!post) return;
+  edit(editor: Editor, s: Shortcode, file: TFile | null = null) {
     const range = { from: s.from, to: s.to };
     if (s.name === "divider") return new DividerModal(this.app, editor, range).open();
-    if (s.name === "moment") return new MomentModal(this, editor, post, s.args, range).open();
     const layout = LAYOUTS.find(l => l.id === s.name);
-    if (!layout) return new Notice(`A ${s.name} block is plain text: change it right in the note.`);
+    // Everything that isn't a photo or a moment: its options and text in a form of its own.
+    if (s.name !== "moment" && !layout) return new ShortcodeModal(this.app, editor, s).open();
+    const post = file ? this.post(file) : this.needPost();
+    if (!post) return new Notice("This note isn't a post (a file under input/).");
+    if (s.name === "moment") return new MomentModal(this, editor, post, s.args, range).open();
+    if (!layout) return;
     const url = (name: string) => this.photoUrl(post.file, name) ?? "";
     const picks: Pick[] = s.name === "photo" || s.name === "wide"
       ? [{ name: get(s.args, "src", 0) ?? "", alt: get(s.args, "alt", 1) ?? "", note: "", thumb: "" }]
@@ -646,7 +703,7 @@ export default class SitePlugin extends Plugin {
   /** Commit and push with the Git plugin, then watch the deploy; `then` is opened from the status bar once it's live. */
   push(then?: string) {
     const since = Date.now();
-    if (runGit(this.app, "sync")) void this.deploy.watch(since, then);
+    if (runGit(this.app, "sync")) void this.deploy?.watch(since, then);
   }
 }
 
@@ -1288,6 +1345,9 @@ class SiteSettings extends PluginSettingTab {
       .addText(t => t.setValue(String(s.maxSize)).onChange(v => { const n = parseInt(v); if (n >= 800) { s.maxSize = n; save(); } }));
     new Setting(el).setName("JPEG quality").setDesc("0.5 to 1. 0.85 looks the same and is a third of the size.")
       .addSlider(sl => sl.setLimits(0.5, 1, 0.05).setValue(s.quality).setDynamicTooltip().onChange(v => { s.quality = v; save(); }));
+
+    new Setting(el).setName("Only the folders for writing").setDesc("The file list shows input/, photos/ and the guidebook, and only the folders in them with posts, pages, photos or PDFs. The site's code and build stay on disk, just out of sight.")
+      .addToggle(t => t.setValue(s.tidyFiles).onChange(v => { s.tidyFiles = v; save(); this.plugin.tidy(); }));
 
     new Setting(el).setName("Git and the deploy").setHeading();
     new Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.")
