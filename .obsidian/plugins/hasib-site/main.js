@@ -163,6 +163,619 @@ var SHORTCODE_NAMES = [
   "divider",
   ...BLOCKS.map((b) => b.id)
 ];
+var opt = (name, example, hint, at) => ({ name, example, hint, at });
+var pos = (name, example, hint) => ({ name, example, hint, positional: true });
+var rating = () => opt("rating", "4.5/5", "stars out of five: 4/5, 4.5 or 8/10");
+var link = (example = "https://example.com") => opt("link", example, "where the title links to");
+var cover = (name, example) => opt(name, example, "an image; without one a cover is drawn from the title");
+var BLOCK_HELP = {
+  // ---- objects from the case studies
+  browser: {
+    about: "a browser window",
+    options: [
+      opt("url", "chatrabash.vercel.app", "the address in the bar", 0),
+      opt("image", "/assets/app.png", "a screenshot instead of the text inside"),
+      opt("alt", "The booking page", "what the screenshot shows, for screen readers")
+    ],
+    inside: "Facts (Role: Backend) become a list; anything else is Markdown.",
+    example: "Role: Backend\nTeam: 3"
+  },
+  terminal: {
+    about: "a terminal, commands and output",
+    options: [
+      opt("title", "servicehub", "the name in the title bar", 0),
+      opt("cursor", "false", "false hides the blinking cursor at the end")
+    ],
+    inside: "$ lines are commands, # lines are comments, the rest is output.",
+    example: "$ dotnet test\nPassed! - Failed: 0, Passed: 56"
+  },
+  spec: {
+    about: "a blueprint spec sheet",
+    options: [
+      opt("name", "servicehub-bd", "the thing being specified", 0),
+      opt("title", "SPEC", "the heading (SPEC if left out)"),
+      opt("stamp", "56 of 56 tests pass", "a stamp across the corner")
+    ],
+    inside: "Facts, one per line: Runtime: .NET 10",
+    example: "Runtime: .NET 10\nDatabase: PostgreSQL"
+  },
+  folder: {
+    about: "a manila client file",
+    options: [
+      opt("tab", "Chatrabash", "the label on the folder tab", 0),
+      opt("quote", "Booking a slot takes ten seconds now.", "a testimonial taped to the file"),
+      opt("by", "The hostel manager", "who said the quote")
+    ],
+    inside: "Facts, one per line: Client: \u2026",
+    example: "Client: A student hostel\nWork: Booking system"
+  },
+  poster: {
+    about: "a film poster with credits",
+    options: [
+      opt("title", "The Last Booking", "the big title", 0),
+      opt("kicker", "A final-year project", "the small line above the title"),
+      opt("quote", "It just works.", "a review quote under the credits"),
+      opt("by", "The examiner", "who said the quote")
+    ],
+    inside: "Facts become the credits: Directed by: \u2026",
+    example: "Directed by: S M Hasib Hasnain\nStarring: ASP.NET Core"
+  },
+  lab: {
+    about: "graph paper with handwritten labels",
+    options: [],
+    inside: "Facts only, one per line: Tried: \u2026",
+    example: "Tried: Redis for the slot lock\nFound: A unique index was enough"
+  },
+  paperpage: {
+    about: "the first page of a paper",
+    options: [
+      opt("venue", "DIU Research Day 2026", "where it was (or will be) presented"),
+      opt("status", "accepted", "in-progress, under-review, accepted, published or preprint"),
+      opt("authors", "S M Hasib Hasnain; A Rahman", "the authors, separated by ;")
+    ],
+    inside: "The abstract, in Markdown.",
+    example: "We built a booking system that cannot double-book a slot\u2026"
+  },
+  // ---- backend and code
+  endpoint: {
+    about: "one API endpoint",
+    options: [
+      pos("method", "POST", "the HTTP method: GET, POST, PUT, DELETE\u2026"),
+      pos("path", "/api/bookings", "the route"),
+      pos("status", "201", "the status it answers with"),
+      opt("auth", "Customer", "who may call it"),
+      opt("lang", "json", "the language of the request/response (json if left out)")
+    ],
+    inside: "One line on what it does, then @ request and @ response sections.",
+    example: 'Books one slot for the signed-in customer.\n@ request\n{ "slotId": 42 }\n@ response\n{ "id": 1077 }'
+  },
+  http: {
+    about: "a raw request and response, side by side",
+    options: [],
+    inside: "@ request and @ response sections, written as they go over the wire.",
+    example: "@ request\nPOST /api/bookings HTTP/1.1\nContent-Type: application/json\n\n@ response\nHTTP/1.1 201 Created"
+  },
+  tests: {
+    about: "a test run with a pass/fail bar",
+    options: [
+      opt("title", "ServiceHub.Tests", "the test project's name", 0),
+      opt("time", "4.2 s", "how long the run took"),
+      opt("passed", "56", "a count, when there are no + lines inside"),
+      opt("failed", "0", "a count, when there are no - lines inside"),
+      opt("skipped", "1", "a count, when there are no ~ lines inside")
+    ],
+    inside: "One test per line: + passed, - failed, ~ skipped.",
+    example: "+ Booking_a_free_slot_returns_201\n- Refund_after_cancel_is_issued"
+  },
+  tree: {
+    about: "a folder tree",
+    options: [opt("title", "ServiceHub", "the heading above the tree", 0)],
+    inside: "Indentation (two spaces a level) makes the tree. A # after a name is a comment; a * before one highlights it.",
+    example: "src/\n  Api/\n    Program.cs  # starts here\n  * Domain/     # the rules live here"
+  },
+  dbtable: {
+    about: "one database table",
+    options: [
+      pos("name", "Bookings", "the table's name"),
+      opt("note", "one row per slot", "a note beside the name")
+    ],
+    inside: "One column per line: name type, then any of pk, fk Target, null, unique, and a # note.",
+    example: "Id int pk\nSlotId int fk Slots unique\nStatus text # Pending, Confirmed"
+  },
+  diff: {
+    about: "before and after, side by side",
+    options: [
+      opt("lang", "csharp", "the language, for highlighting the side-by-side form", 0),
+      opt("title", "Program.cs", "a heading above the diff")
+    ],
+    inside: "@ before and @ after sections, or a unified diff with + and - lines.",
+    example: "@ before\nvar slot = slots.First();\n@ after\nvar slot = slots.FirstOrDefault();"
+  },
+  bench: {
+    about: "bars scaled to the largest number",
+    options: [
+      opt("title", "Booking a slot", "the heading", 0),
+      opt("unit", "ms", "the unit after every value"),
+      opt("better", "lower", "lower or higher: the best bar turns green")
+    ],
+    inside: "One bar per line: Label | value | note",
+    example: "With the index | 12 | warm\nWithout | 340 | a full scan"
+  },
+  error: {
+    about: "the exact error, then what it meant",
+    options: [opt("title", "SqlException: timeout", "the heading (an unhandled exception if left out)", 0)],
+    inside: "The exact error first, then @ sections such as @ what it meant and @ the fix.",
+    example: "System.TimeoutException: The operation timed out.\n@ the fix\nThe query had no index on SlotId."
+  },
+  commit: {
+    about: "a commit",
+    options: [
+      opt("hash", "a1b2c3d", "the commit hash (the first seven show)", 0),
+      opt("branch", "main", "the branch it landed on"),
+      opt("date", "14 Dec 2026", "when it was made"),
+      opt("add", "120", "lines added"),
+      opt("del", "34", "lines removed"),
+      opt("url", "https://github.com/SMHasibHasnain/servicehub-bd/commit/a1b2c3d", "where the commit lives")
+    ],
+    inside: "The subject on the first line, the body under it.",
+    example: "Stop two customers booking the same slot\n\nA unique index does what the lock could not."
+  },
+  adr: {
+    about: "a decision record",
+    options: [
+      opt("id", "ADR-001", "the record's number"),
+      opt("title", "PostgreSQL for bookings", "the decision, in a line", 0),
+      opt("status", "accepted", "accepted, proposed, superseded or rejected"),
+      opt("date", "14 Dec 2026", "when it was decided")
+    ],
+    inside: "@ context, @ decision and @ consequences sections (any heads work).",
+    example: "@ context\nTwo customers booked the same slot.\n@ decision\nA unique index on SlotId.\n@ consequences\nThe second booking fails fast, with a clear error."
+  },
+  // ---- research and AI
+  model: {
+    about: "a model card",
+    options: [
+      opt("name", "bangla-bert-base", "the model's name", 0),
+      opt("link", "https://huggingface.co/example/bangla-bert-base", "where the model lives"),
+      opt("kind", "Fine-tune", "the small label above the name")
+    ],
+    inside: "Facts: Base, Params, Data, Metric, License\u2026",
+    example: "Base: bert-base-multilingual\nParams: 110M\nMetric: F1 0.87"
+  },
+  results: {
+    about: "a results table, best number per column in bold",
+    options: [
+      opt("better", "higher", "higher or lower, or one per column: higher; lower"),
+      opt("baseline", "mBERT", "the row others show \u25B2/\u25BC against"),
+      opt("caption", "Test set, 3 runs", "the caption above the table", 0)
+    ],
+    inside: "A pipe table, first column the model names.",
+    example: "| Model | F1 | Acc |\n| mBERT | 0.81 | 0.84 |\n| Ours | 0.87 | 0.88 |"
+  },
+  confusion: {
+    about: "a confusion matrix",
+    options: [
+      opt("labels", "positive; neutral; negative", "the class names, separated by ;"),
+      opt("caption", "Rows are true, columns predicted", "the caption above the matrix")
+    ],
+    inside: "One row of numbers per line: rows are the true class, columns the predicted.",
+    example: "50 3 1\n4 41 6\n0 5 47"
+  },
+  sparkline: {
+    about: "a small line chart, inline in a sentence",
+    options: [
+      opt("values", "2.1, 1.4, 0.9, 0.7", "the numbers, separated by commas", 0),
+      opt("label", "loss", "a label beside (or above) the line"),
+      opt("size", "large", "large for a full-width chart; leave out for inline")
+    ],
+    example: null
+  },
+  chat: {
+    about: "a conversation with a model",
+    options: [opt("model", "Claude", "the model's name, at the top", 0)],
+    inside: "@ me (or @ you, @ user) sits on the right; any other name on the left.",
+    example: "@ me\nWhy did the booking fail?\n@ Claude\nThe slot was already taken."
+  },
+  prompt: {
+    about: "a prompt on an index card, with a copy button",
+    options: [opt("title", "Summarise a post", "what the prompt is for", 0)],
+    inside: "@ system and @ user sections, each with its own copy button.",
+    example: "@ system\nYou summarise Bangla posts in two lines.\n@ user\nSummarise this post: \u2026"
+  },
+  hypothesis: {
+    about: "a notebook entry with a verdict stamp",
+    options: [
+      opt("verdict", "right", "right, wrong or mixed", 0),
+      opt("date", "14 Dec 2026", "when you tried it")
+    ],
+    inside: "Any @ sections: @ I thought, @ I tried, @ what happened\u2026",
+    example: "@ I thought\nAn index would fix the timeout.\n@ what happened\nIt did: 340 ms became 12 ms."
+  },
+  // ---- writing and stories
+  tldr: {
+    about: "the point first",
+    options: [opt("title", "In short", "the heading (in short if left out)", 0)],
+    inside: "Markdown, usually a short list.",
+    example: "- A unique index stops double bookings\n- The lock was never needed"
+  },
+  timeline: {
+    about: "when things happened",
+    options: [],
+    inside: "@ when | what, with optional Markdown under each.",
+    example: "@ Mar 2026 | First prototype\n@ Dec 2026 | The defence"
+  },
+  steps: {
+    about: "numbered steps",
+    options: [],
+    inside: "@ Title for each step, or @ [x] Title for one that's done. Markdown under a step belongs to it.",
+    example: "@ [x] Draw the schema\n@ Write the migration\n@ Ship it"
+  },
+  proscons: {
+    about: "pros and cons, side by side",
+    options: [],
+    inside: "@ pros and @ cons sections. Any two (or three) heads work.",
+    example: "@ pros\n- Fast to write\n@ cons\n- Hard to test"
+  },
+  stats: {
+    about: "big numbers",
+    options: [],
+    inside: "One number per line: value | label | note",
+    example: "56 | tests passing | all green\n12 ms | booking a slot | with the index"
+  },
+  receipt: {
+    about: "a till receipt",
+    options: [
+      opt("title", "Star Kabab", "the shop's name", 0),
+      opt("date", "14 Dec 2026", "the date on the receipt"),
+      opt("footer", "Thank you, come again", "the line at the bottom")
+    ],
+    inside: "Item: amount per line; a Total: line is set apart.",
+    example: "Tea: 20\nParatha: 30\nTotal: 50"
+  },
+  phone: {
+    about: "a phone around a mobile screenshot",
+    options: [
+      opt("image", "/assets/app.png", "the screenshot (required)", 0),
+      opt("alt", "The booking screen", "what the screenshot shows, for screen readers (required)"),
+      opt("caption", "Booking a slot, on the phone", "a caption under the phone")
+    ],
+    example: null
+  },
+  glossary: {
+    about: "words explained, English in Bangla",
+    options: [opt("title", "Words in this post", "the heading", 0)],
+    inside: "Term: meaning, one per line.",
+    example: "Idempotent: \u098F\u0995\u0987 \u0995\u09BE\u099C \u09AC\u09BE\u09B0\u09AC\u09BE\u09B0 \u0995\u09B0\u09B2\u09C7\u0993 \u09AB\u09B2 \u098F\u0995\u0987 \u09A5\u09BE\u0995\u09C7"
+  },
+  flashcard: {
+    about: "a question that opens to its answer",
+    options: [opt("q", "What stops two bookings for one slot?", "the question", 0)],
+    inside: "The answer, shown when the card is tapped.",
+    example: "A unique index on SlotId."
+  },
+  ticket: {
+    about: "a bug or a postmortem",
+    options: [
+      opt("id", "BUG-12", "the ticket number (BUG if left out)"),
+      opt("title", "Grey text fails contrast", "what went wrong, in a line", 0),
+      opt("severity", "low", "low, medium, high or critical"),
+      opt("status", "fixed", "fixed, open, wontfix\u2026 shown as a pill")
+    ],
+    inside: "@ symptom, @ cause, @ fix and @ lesson sections.",
+    example: "@ symptom\nThe grey text was hard to read.\n@ cause\nContrast was 2.9:1.\n@ fix\nDarkened it to pass 4.5:1.\n@ lesson\nCheck contrast before shipping."
+  },
+  messages: {
+    about: "a chat app thread",
+    options: [opt("title", "Rahim", "the person or group; its first letter is the avatar", 0)],
+    inside: "@ me 10:42 sits on the right, @ Anyone 10:40 on the left. Leave out real names and numbers without permission.",
+    example: "@ me 10:42\nSlot-ta book hoyeche?\n@ Rahim 10:43\nHya, hoyeche."
+  },
+  keys: {
+    about: "keyboard keys, inline",
+    options: [pos("combo", "Ctrl+Shift+P", "the keys, joined with +")],
+    example: null
+  },
+  quote: {
+    about: "a big pull quote",
+    options: [
+      opt("by", "Edsger Dijkstra", "who said it", 0),
+      opt("source", "EWD 340", "where they said it"),
+      opt("link", "https://example.com/quote", "a link to the source")
+    ],
+    inside: "The quote itself, in Markdown.",
+    example: "Simplicity is prerequisite for reliability."
+  },
+  divider: {
+    about: "a line between parts of a post",
+    options: [
+      pos("look", "wave", "stars (the default), wave, pen, stitch, scissors, holes, torn, ledger, fleuron, trail, label or fade"),
+      pos("text", "\u09AA\u09B0\u09C7\u09B0 \u09A6\u09BF\u09A8", "the handwritten words, for the label look")
+    ],
+    example: null
+  },
+  // ---- media cards
+  movie: {
+    about: "a film, series, anime, documentary or short",
+    options: [
+      opt("title", "The Shawshank Redemption", "the title", 0),
+      opt("year", "1994", "the year"),
+      opt("kind", "film", "film, series, anime, documentary or short"),
+      opt("director", "Frank Darabont", "the director"),
+      opt("cast", "Tim Robbins, Morgan Freeman", "who is in it"),
+      opt("runtime", "142 min", "how long it runs"),
+      opt("seasons", "3", "how many seasons, for a series"),
+      opt("genre", "Drama", "the genre"),
+      cover("poster", "/assets/poster.jpg"),
+      rating(),
+      opt("watched", "Mar 2026", "when you watched it"),
+      link("https://www.imdb.com/title/tt0111161/")
+    ],
+    inside: "Your note on it, in Markdown.",
+    example: "Hope, done quietly."
+  },
+  book: {
+    about: "a book on your shelf",
+    options: [
+      opt("title", "The Pragmatic Programmer", "the title", 0),
+      opt("author", "David Thomas, Andrew Hunt", "the author"),
+      opt("year", "2019", "the year"),
+      opt("pages", "352", "how many pages"),
+      cover("cover", "/assets/cover.jpg"),
+      opt("status", "reading", "reading, read, want or dropped"),
+      opt("progress", "45", "how far through, 0\u2013100"),
+      rating(),
+      link("https://example.com/book")
+    ],
+    inside: "Your note on it, in Markdown.",
+    example: "Tracer bullets changed how I start projects."
+  },
+  album: {
+    about: "a record on repeat",
+    options: [
+      opt("title", "Kind of Blue", "the album", 0),
+      opt("artist", "Miles Davis", "the artist"),
+      opt("year", "1959", "the year"),
+      opt("genre", "Jazz", "the genre"),
+      cover("cover", "/assets/cover.jpg"),
+      opt("track", "So What", "the track on repeat"),
+      link("https://example.com/album")
+    ],
+    inside: "Your note on it, in Markdown.",
+    example: "For late-night debugging."
+  },
+  podcast: {
+    about: "an episode",
+    options: [
+      opt("show", "Syntax", "the show", 0),
+      opt("episode", "How databases lock", "the episode"),
+      opt("host", "Wes Bos, Scott Tolinski", "the hosts"),
+      opt("length", "42 min", "how long it is"),
+      opt("date", "Mar 2026", "when it came out"),
+      cover("cover", "/assets/cover.jpg"),
+      link("https://example.com/episode")
+    ],
+    inside: "Your note on it, in Markdown.",
+    example: "The locking part finally made sense."
+  },
+  place: {
+    about: "a postcard from a place",
+    options: [
+      opt("name", "Thanchi", "the place", 0),
+      opt("where", "Bandarban", "where it is"),
+      opt("date", "Nov 2026", "when you were there"),
+      cover("photo", "/assets/thanchi.jpg"),
+      opt("alt", "The river at Thanchi", "what the photo shows, for screen readers"),
+      opt("map", "https://maps.example.com/thanchi", "a link to it on a map")
+    ],
+    inside: "The message on the back of the postcard, in Markdown.",
+    example: "The river does all the talking here."
+  },
+  certificate: {
+    about: "a course or award",
+    options: [
+      opt("title", "ASP.NET Core Fundamentals", "what it is for", 0),
+      opt("issuer", "Daffodil International University", "who gave it"),
+      opt("date", "Dec 2026", "when it was given"),
+      opt("id", "CERT-2026-001", "the certificate number, beside the verify link"),
+      link("https://example.com/verify"),
+      opt("kind", "Certificate of completion", "the small line above the title"),
+      opt("to", "S M Hasib Hasnain", "who it was given to (you, if left out)")
+    ],
+    inside: "A note on it, in Markdown.",
+    example: "The final project was the booking system."
+  },
+  event: {
+    about: "a hackathon, talk or meetup, as a ticket stub",
+    options: [
+      opt("name", "DIU Hackathon", "the event", 0),
+      opt("date", "12 Mar 2026", "when it was"),
+      opt("place", "DIU", "where it was"),
+      opt("role", "Backend", "what you did there"),
+      opt("result", "4th of 120", "how it went"),
+      opt("kind", "Hackathon", "the label on the ticket"),
+      link("https://example.com/event")
+    ],
+    inside: "A note on it, in Markdown.",
+    example: "Built the booking API in six hours."
+  },
+  app: {
+    about: "an app you use",
+    options: [
+      opt("name", "Obsidian", "the app", 0),
+      opt("platform", "Android", "where it runs"),
+      opt("category", "Productivity", "what kind of app it is"),
+      cover("icon", "/assets/app-icon.png"),
+      link("https://obsidian.md"),
+      opt("price", "Free", "the button's text (Get if left out)")
+    ],
+    inside: "Your note on it, in Markdown.",
+    example: "Where these posts are written."
+  },
+  game: {
+    about: "a game, as a cartridge",
+    options: [
+      opt("title", "Hades", "the game", 0),
+      opt("year", "2020", "the year"),
+      opt("studio", "Supergiant Games", "who made it"),
+      opt("platform", "PC", "where you played it"),
+      opt("hours", "12", "hours played"),
+      rating(),
+      cover("cover", "/assets/cover.jpg"),
+      link("https://example.com/game")
+    ],
+    inside: "Your note on it, in Markdown.",
+    example: "One more run, every time."
+  },
+  // ---- social posts and comments
+  social: {
+    about: "one social post, drawn statically (nothing loads)",
+    options: [
+      opt("platform", "x", "x, threads, bluesky, mastodon, facebook, linkedin, reddit or instagram", 0),
+      opt("name", "S M Hasib Hasnain", "who posted it"),
+      opt("handle", "@hasibhasnain", "their handle"),
+      opt("date", "4 Mar 2026", "when it was posted"),
+      opt("likes", "120", "the like count (9800 shows as 9.8K)"),
+      opt("reposts", "14", "the repost/share count"),
+      opt("replies", "8", "the reply count"),
+      opt("views", "9800", "the view count (x, threads, bluesky, mastodon)"),
+      opt("comments", "23", "the comment count (facebook, linkedin, reddit, instagram)"),
+      opt("shares", "5", "the share count (facebook, linkedin)"),
+      opt("role", "Software Engineer", "the headline (linkedin)"),
+      opt("sub", "programming", "the subreddit, without r/ (reddit)"),
+      opt("title", "I built a booking system that cannot double-book", "the post title (reddit)"),
+      opt("score", "342", "the vote score (reddit)"),
+      opt("avatar", "/assets/avatar.jpg", "their picture; without one, a letter"),
+      opt("verified", "true", "true shows the verified tick"),
+      opt("image", "/assets/post.jpg", "a picture in the post (instagram: the square photo)"),
+      opt("alt", "The booking page", "what the picture shows, for screen readers"),
+      opt("link", "https://example.com/post", "a link to the original post")
+    ],
+    inside: "The post, in Markdown. Quote public posts, or ones you have permission for.",
+    example: "Shipped the booking system today."
+  },
+  comments: {
+    about: "a comment thread, drawn statically",
+    options: [
+      opt("platform", "youtube", "youtube, reddit, github, hackernews, facebook, stackoverflow, devto, discord or blog", 0),
+      opt("title", "3 comments", "the heading")
+    ],
+    inside: "Each comment: @ name | when | score | flags (author, pinned, accepted). A > before the name is a reply, >> a reply to a reply.",
+    example: "@ A Reader | 2 days ago | 34 | pinned\nThe comment, in Markdown.\n@ > S M Hasib Hasnain | 1 day ago | 5 | author\nA reply."
+  },
+  // ---- embeds (nothing loads until the reader presses play)
+  yt: {
+    about: "a YouTube video, loaded on play",
+    options: [
+      pos("id or link", "aircAruvnKk", "the video id, or any YouTube link"),
+      opt("title", "How indexes work", "the title on the poster"),
+      opt("start", "42", "start at this many seconds"),
+      opt("caption", "The part about B-trees is the good bit", "a caption under it"),
+      opt("ratio", "16 / 9", "the shape: 16 / 9, 4 / 3, 1 / 1\u2026")
+    ],
+    example: null
+  },
+  spotify: {
+    about: "a Spotify track, album, playlist, episode or show, loaded on play",
+    options: [
+      pos("link", "https://open.spotify.com/track/...", "the Spotify link"),
+      opt("title", "So What", "the title on the poster"),
+      opt("artist", "Miles Davis", "the artist")
+    ],
+    example: null
+  },
+  map: {
+    about: "a place on a map, loaded on tap",
+    options: [
+      opt("q", "Nilgiri, Bandarban", "a search, opened in Google Maps"),
+      opt("lat", "21.92", "latitude: with lon, opened in OpenStreetMap instead"),
+      opt("lon", "92.33", "longitude, with lat"),
+      opt("zoom", "13", "how close in, with lat/lon"),
+      opt("title", "Nilgiri", "the title on the poster"),
+      opt("caption", "Where the clouds sit below you", "a caption under it")
+    ],
+    example: null
+  },
+  pen: {
+    about: "a CodePen, loaded on play",
+    options: [
+      opt("user", "hasibhasnain", "the CodePen user"),
+      opt("id", "abcdef", "the pen's id"),
+      opt("tab", "result", "result, html, css or js"),
+      opt("title", "A booking button", "the title on the poster")
+    ],
+    example: null
+  },
+  figma: {
+    about: "a Figma file, loaded on play",
+    options: [
+      pos("link", "https://www.figma.com/file/...", "the Figma link"),
+      opt("title", "Booking flow", "the title on the poster")
+    ],
+    example: null
+  },
+  frame: {
+    about: "any other page in a frame, loaded on play (a live demo, say)",
+    options: [
+      opt("src", "https://example.com/demo", "the page's address", 0),
+      opt("title", "Live demo", "the title on the poster"),
+      opt("ratio", "4 / 3", "the shape: 16 / 9, 4 / 3, 1 / 1\u2026")
+    ],
+    example: null
+  },
+  video: {
+    about: "a video from this site, loaded straight away",
+    options: [
+      pos("src", "/assets/demo.mp4", "the video file"),
+      opt("poster", "/assets/demo.jpg", "the picture shown before it plays"),
+      opt("caption", "Booking a slot, end to end", "a caption under it"),
+      opt("loop", "true", "true: silent, looping, no controls (for short screen recordings)")
+    ],
+    example: null
+  },
+  audio: {
+    about: "an audio note, drawn as a cassette",
+    options: [
+      pos("src", "/assets/note.mp3", "the audio file"),
+      opt("title", "A note from Thanchi", "the title on the cassette"),
+      opt("by", "S M Hasib Hasnain", "who recorded it")
+    ],
+    example: null
+  },
+  pdf: {
+    about: "a PDF viewer with a download button",
+    options: [
+      pos("src", "/assets/cv.pdf", "the PDF file"),
+      opt("title", "My CV", "the title in the bar"),
+      opt("pages", "2", "how many pages")
+    ],
+    example: null
+  },
+  repo: {
+    about: "a GitHub repository, written in by hand",
+    options: [
+      pos("repo", "SMHasibHasnain/servicehub-bd", "owner/name"),
+      opt("lang", "C#", "the main language"),
+      opt("stars", "12", "the star count"),
+      opt("forks", "2", "the fork count"),
+      opt("topics", "aspnetcore; postgresql", "the topics, separated by ;"),
+      opt("updated", "Mar 2026", "when it last changed"),
+      opt("visibility", "Public", "Public or Private")
+    ],
+    inside: "The description, in Markdown.",
+    example: "A booking system that cannot double-book a slot."
+  },
+  linkcard: {
+    about: "a link preview card",
+    options: [
+      pos("url", "https://example.com/post", "where the card links to"),
+      opt("title", "How indexes work", "the card's title"),
+      opt("site", "Example", "the site's name"),
+      opt("image", "/assets/card.jpg", "a picture for the card")
+    ],
+    inside: "The description, in Markdown.",
+    example: "B-trees, explained with a phone book."
+  }
+};
 
 // node_modules/marked/lib/marked.esm.js
 function _getDefaults() {
@@ -184,7 +797,7 @@ function changeDefaults(newDefaults) {
   _defaults = newDefaults;
 }
 var noopTest = { exec: () => null };
-function edit(regex, opt = "") {
+function edit(regex, opt2 = "") {
   let source = typeof regex === "string" ? regex : regex.source;
   const obj = {
     replace: (name, val) => {
@@ -194,7 +807,7 @@ function edit(regex, opt = "") {
       return obj;
     },
     getRegex: () => {
-      return new RegExp(source, opt);
+      return new RegExp(source, opt2);
     }
   };
   return obj;
@@ -344,7 +957,7 @@ var tag = edit(
   "^comment|^</[a-zA-Z][\\w:-]*\\s*>|^<[a-zA-Z][\\w-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>"
 ).replace("comment", _inlineComment).replace("attribute", /\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/).getRegex();
 var _inlineLabel = /(?:\[(?:\\.|[^\[\]\\])*\]|\\.|`[^`]*`|[^\[\]\\`])*?/;
-var link = edit(/^!?\[(label)\]\(\s*(href)(?:(?:[ \t]*(?:\n[ \t]*)?)(title))?\s*\)/).replace("label", _inlineLabel).replace("href", /<(?:\\.|[^\n<>\\])+>|[^ \t\n\x00-\x1f]*/).replace("title", /"(?:\\"?|[^"\\])*"|'(?:\\'?|[^'\\])*'|\((?:\\\)?|[^)\\])*\)/).getRegex();
+var link2 = edit(/^!?\[(label)\]\(\s*(href)(?:(?:[ \t]*(?:\n[ \t]*)?)(title))?\s*\)/).replace("label", _inlineLabel).replace("href", /<(?:\\.|[^\n<>\\])+>|[^ \t\n\x00-\x1f]*/).replace("title", /"(?:\\"?|[^"\\])*"|'(?:\\'?|[^'\\])*'|\((?:\\\)?|[^)\\])*\)/).getRegex();
 var reflink = edit(/^!?\[(label)\]\[(ref)\]/).replace("label", _inlineLabel).replace("ref", _blockLabel).getRegex();
 var nolink = edit(/^!?\[(ref)\](?:\[\])?/).replace("ref", _blockLabel).getRegex();
 var reflinkSearch = edit("reflink|nolink(?!\\()", "g").replace("reflink", reflink).replace("nolink", nolink).getRegex();
@@ -361,7 +974,7 @@ var inlineNormal = {
   emStrongRDelimAst,
   emStrongRDelimUnd,
   escape,
-  link,
+  link: link2,
   nolink,
   punctuation,
   reflink,
@@ -2189,8 +2802,8 @@ var Marked = class {
     });
     return this;
   }
-  setOptions(opt) {
-    this.defaults = { ...this.defaults, ...opt };
+  setOptions(opt2) {
+    this.defaults = { ...this.defaults, ...opt2 };
     return this;
   }
   lexer(src, options2) {
@@ -2202,8 +2815,8 @@ var Marked = class {
   parseMarkdown(blockType) {
     const parse2 = (src, options2) => {
       const origOpt = { ...options2 };
-      const opt = { ...this.defaults, ...origOpt };
-      const throwError = this.onError(!!opt.silent, !!opt.async);
+      const opt2 = { ...this.defaults, ...origOpt };
+      const throwError = this.onError(!!opt2.silent, !!opt2.async);
       if (this.defaults.async === true && origOpt.async === false) {
         return throwError(new Error("marked(): The async option was set to true by an extension. Remove async: false from the parse options object to return a Promise."));
       }
@@ -2213,29 +2826,29 @@ var Marked = class {
       if (typeof src !== "string") {
         return throwError(new Error("marked(): input parameter is of type " + Object.prototype.toString.call(src) + ", string expected"));
       }
-      if (opt.hooks) {
-        opt.hooks.options = opt;
-        opt.hooks.block = blockType;
+      if (opt2.hooks) {
+        opt2.hooks.options = opt2;
+        opt2.hooks.block = blockType;
       }
-      const lexer2 = opt.hooks ? opt.hooks.provideLexer() : blockType ? _Lexer.lex : _Lexer.lexInline;
-      const parser2 = opt.hooks ? opt.hooks.provideParser() : blockType ? _Parser.parse : _Parser.parseInline;
-      if (opt.async) {
-        return Promise.resolve(opt.hooks ? opt.hooks.preprocess(src) : src).then((src2) => lexer2(src2, opt)).then((tokens) => opt.hooks ? opt.hooks.processAllTokens(tokens) : tokens).then((tokens) => opt.walkTokens ? Promise.all(this.walkTokens(tokens, opt.walkTokens)).then(() => tokens) : tokens).then((tokens) => parser2(tokens, opt)).then((html2) => opt.hooks ? opt.hooks.postprocess(html2) : html2).catch(throwError);
+      const lexer2 = opt2.hooks ? opt2.hooks.provideLexer() : blockType ? _Lexer.lex : _Lexer.lexInline;
+      const parser2 = opt2.hooks ? opt2.hooks.provideParser() : blockType ? _Parser.parse : _Parser.parseInline;
+      if (opt2.async) {
+        return Promise.resolve(opt2.hooks ? opt2.hooks.preprocess(src) : src).then((src2) => lexer2(src2, opt2)).then((tokens) => opt2.hooks ? opt2.hooks.processAllTokens(tokens) : tokens).then((tokens) => opt2.walkTokens ? Promise.all(this.walkTokens(tokens, opt2.walkTokens)).then(() => tokens) : tokens).then((tokens) => parser2(tokens, opt2)).then((html2) => opt2.hooks ? opt2.hooks.postprocess(html2) : html2).catch(throwError);
       }
       try {
-        if (opt.hooks) {
-          src = opt.hooks.preprocess(src);
+        if (opt2.hooks) {
+          src = opt2.hooks.preprocess(src);
         }
-        let tokens = lexer2(src, opt);
-        if (opt.hooks) {
-          tokens = opt.hooks.processAllTokens(tokens);
+        let tokens = lexer2(src, opt2);
+        if (opt2.hooks) {
+          tokens = opt2.hooks.processAllTokens(tokens);
         }
-        if (opt.walkTokens) {
-          this.walkTokens(tokens, opt.walkTokens);
+        if (opt2.walkTokens) {
+          this.walkTokens(tokens, opt2.walkTokens);
         }
-        let html2 = parser2(tokens, opt);
-        if (opt.hooks) {
-          html2 = opt.hooks.postprocess(html2);
+        let html2 = parser2(tokens, opt2);
+        if (opt2.hooks) {
+          html2 = opt2.hooks.postprocess(html2);
         }
         return html2;
       } catch (e) {
@@ -2262,8 +2875,8 @@ var Marked = class {
   }
 };
 var markedInstance = new Marked();
-function marked(src, opt) {
-  return markedInstance.parse(src, opt);
+function marked(src, opt2) {
+  return markedInstance.parse(src, opt2);
 }
 marked.options = marked.setOptions = function(options2) {
   markedInstance.setOptions(options2);
@@ -2397,7 +3010,7 @@ function sections(content) {
 var esc = (s) => (s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var num = (v) => String(Number(v.toFixed(2)));
 var icon = (id, cls = "i") => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
-var link2 = (href, inner, cls) => href ? `<a href="${esc(href)}"${cls ? ` class="${cls}"` : ""}>${inner}</a>` : inner;
+var link3 = (href, inner, cls) => href ? `<a href="${esc(href)}"${cls ? ` class="${cls}"` : ""}>${inner}</a>` : inner;
 function dedent(s) {
   const lines2 = s.replace(/\r/g, "").split("\n");
   const indent = Math.min(...lines2.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length), 999);
@@ -2445,17 +3058,17 @@ var hue = (t) => hash(t) % 360;
 function facade(kind2, title, ratio, poster, label, caption, via, x) {
   return `<div class="blk blk-embed embed--${kind2}" style="--ratio:${esc(ratio)}"><div class="embed-stage">${poster}<a class="embed-go" href="#"><span class="embed-play" aria-hidden="true">${icon("i-play")}</span><span class="embed-label">${esc(label)}</span></a></div><p class="embed-cap">${caption ? `<span>${inline2(caption)}</span>` : ""}<span class="embed-via">${esc(x.T("block.embed-loads-from").replace("{via}", via))} \xB7 <a href="#">${esc(x.T("block.open"))}</a></span></p></div>`;
 }
-function cover(image, title, sub, cls, alt = "") {
+function cover2(image, title, sub, cls, alt = "") {
   return !image ? `<div class="${cls} md-standin" style="--h:${hue(title)}" aria-hidden="true"><span class="md-standin-t">${esc(title)}</span>${sub ? `<span class="md-standin-s">${esc(sub)}</span>` : ""}</div>` : `<img class="${cls}" src="${esc(image)}" alt="${esc(alt || title)}" loading="lazy">`;
 }
-function stars(rating, x) {
-  if (!rating) return "";
-  const p = rating.split("/");
+function stars(rating2, x) {
+  if (!rating2) return "";
+  const p = rating2.split("/");
   const v = tryNum(p[0]);
   if (v === null) return "";
   const o = p.length > 1 ? tryNum(p[1]) : null;
   const five = Math.round(v / (o && o > 0 ? o : 5) * 5 * 2) / 2;
-  let s = `<span class="md-stars" role="img" aria-label="${esc(rating)} ${x.T("block.stars")}">`;
+  let s = `<span class="md-stars" role="img" aria-label="${esc(rating2)} ${x.T("block.stars")}">`;
   for (let i = 1; i <= 5; i++) s += five >= i ? `<i class="on">\u2605</i>` : five >= i - 0.5 ? `<i class="half">\u2605</i>` : "<i>\u2605</i>";
   return s + "</span>";
 }
@@ -2590,9 +3203,9 @@ function renderBlock(name, a, content, x) {
       const title = get(a, "title", 0) ?? "";
       const kind2 = get(a, "kind") ?? "film";
       const kindLabel = kind2 === "series" ? T("block.series") : kind2 === "anime" ? "anime" : kind2 === "documentary" ? T("block.documentary") : kind2 === "short" ? T("block.short-film") : T("block.film");
-      let s = `<div class="blk blk-movie" style="--h:${hue(title)}"><div class="mv-poster-wrap">${cover(get(a, "poster"), title, get(a, "year") ?? "", "mv-poster")}</div>`;
+      let s = `<div class="blk blk-movie" style="--h:${hue(title)}"><div class="mv-poster-wrap">${cover2(get(a, "poster"), title, get(a, "year") ?? "", "mv-poster")}</div>`;
       s += `<div class="mv-info"><p class="mv-kind"><span class="mv-ticket">${esc(kindLabel)}</span>${get(a, "watched") ? `<span class="mv-watched">${T("block.watched")} ${esc(get(a, "watched"))}</span>` : ""}</p>`;
-      s += `<p class="mv-title">${link2(get(a, "link"), esc(title))}</p><p class="md-meta">${meta(get(a, "year"), get(a, "runtime"), get(a, "genre"), get(a, "seasons"))}</p>`;
+      s += `<p class="mv-title">${link3(get(a, "link"), esc(title))}</p><p class="md-meta">${meta(get(a, "year"), get(a, "runtime"), get(a, "genre"), get(a, "seasons"))}</p>`;
       if (get(a, "director")) s += `<p class="mv-credit"><span>${T("block.directed-by")}</span> ${esc(get(a, "director"))}</p>`;
       if (get(a, "cast")) s += `<p class="mv-credit"><span>${T("block.with")}</span> ${esc(get(a, "cast"))}</p>`;
       return s + stars(get(a, "rating"), x) + note(c) + "</div></div>";
@@ -2601,8 +3214,8 @@ function renderBlock(name, a, content, x) {
       const title = get(a, "title", 0) ?? "";
       const status = get(a, "status") ?? "read";
       const label = status === "reading" ? T("block.reading-now") : status === "want" ? T("block.want-to-read") : status === "dropped" ? T("block.put-down") : T("block.read");
-      let s = `<div class="blk blk-book"><div class="bk-cover-wrap">${cover(get(a, "cover"), title, get(a, "author") ?? "", "bk-cover")}</div><div class="bk-info">`;
-      s += `<p class="bk-status bk-status--${esc(status)}">${esc(label)}</p><p class="bk-title">${link2(get(a, "link"), esc(title))}</p>`;
+      let s = `<div class="blk blk-book"><div class="bk-cover-wrap">${cover2(get(a, "cover"), title, get(a, "author") ?? "", "bk-cover")}</div><div class="bk-info">`;
+      s += `<p class="bk-status bk-status--${esc(status)}">${esc(label)}</p><p class="bk-title">${link3(get(a, "link"), esc(title))}</p>`;
       s += `<p class="md-meta">${meta(get(a, "author"), get(a, "year"), get(a, "pages") ? get(a, "pages") + " " + T("block.pages") : void 0)}</p>`;
       const prog = numArg(a, "progress");
       if (prog !== null) s += `<p class="bk-progress"><span style="width:${num(Math.min(100, Math.max(0, prog)))}%"></span><em>${num(prog)}%</em></p>`;
@@ -2610,21 +3223,21 @@ function renderBlock(name, a, content, x) {
     }
     case "album": {
       const title = get(a, "title", 0) ?? "";
-      let s = `<div class="blk blk-album" style="--h:${hue(title)}"><div class="al-deck"><div class="al-vinyl" aria-hidden="true"><span class="al-label"></span></div>${cover(get(a, "cover"), title, get(a, "artist") ?? "", "al-cover")}</div>`;
-      s += `<div class="al-info"><p class="al-now">${T("block.on-repeat")}</p><p class="al-title">${link2(get(a, "link"), esc(title))}</p><p class="md-meta">${meta(get(a, "artist"), get(a, "year"), get(a, "genre"))}</p>`;
+      let s = `<div class="blk blk-album" style="--h:${hue(title)}"><div class="al-deck"><div class="al-vinyl" aria-hidden="true"><span class="al-label"></span></div>${cover2(get(a, "cover"), title, get(a, "artist") ?? "", "al-cover")}</div>`;
+      s += `<div class="al-info"><p class="al-now">${T("block.on-repeat")}</p><p class="al-title">${link3(get(a, "link"), esc(title))}</p><p class="md-meta">${meta(get(a, "artist"), get(a, "year"), get(a, "genre"))}</p>`;
       if (get(a, "track")) s += `<p class="al-track"><span aria-hidden="true">\u266A</span> ${esc(get(a, "track"))}</p>`;
       return s + note(c) + "</div></div>";
     }
     case "podcast": {
       const show = get(a, "show", 0) ?? "";
-      let s = `<div class="blk blk-podcast" style="--h:${hue(show)}">${cover(get(a, "cover"), show, "", "pc-cover")}<div class="pc-info"><p class="pc-show">${esc(show)}</p><p class="pc-ep">${link2(get(a, "link"), esc(get(a, "episode") ?? ""))}</p><p class="pc-wave" aria-hidden="true">`;
+      let s = `<div class="blk blk-podcast" style="--h:${hue(show)}">${cover2(get(a, "cover"), show, "", "pc-cover")}<div class="pc-info"><p class="pc-show">${esc(show)}</p><p class="pc-ep">${link3(get(a, "link"), esc(get(a, "episode") ?? ""))}</p><p class="pc-wave" aria-hidden="true">`;
       const seed = hash(show + (get(a, "episode") ?? ""));
       for (let i = 0; i < 48; i++) s += `<i style="height:${Math.min(100, 18 + (seed >> i % 24 & 7) * 9 + i * 37 % 19)}%"></i>`;
       return s + `</p><p class="md-meta">${meta(get(a, "host"), get(a, "length"), get(a, "date"))}</p>` + note(c) + "</div></div>";
     }
     case "place": {
       const name2 = get(a, "name", 0) ?? "";
-      return `<div class="blk blk-postcard" style="--h:${hue(name2)}"><div class="post-front">${cover(get(a, "photo"), name2, get(a, "where") ?? "", "post-photo", get(a, "alt") ?? "")}<span class="post-greet">${esc(T("block.greetings-from"))} <b>${esc(name2)}</b></span></div><div class="post-back"><div class="post-msg blk-prose">${prose(c)}</div><div class="post-addr"><span class="post-stamp" aria-hidden="true">${icon("i-pin")}</span><span class="post-mark" aria-hidden="true">${esc(get(a, "date") ?? "")}</span><p>${link2(get(a, "map"), esc(get(a, "where") ?? name2))}</p></div></div></div>`;
+      return `<div class="blk blk-postcard" style="--h:${hue(name2)}"><div class="post-front">${cover2(get(a, "photo"), name2, get(a, "where") ?? "", "post-photo", get(a, "alt") ?? "")}<span class="post-greet">${esc(T("block.greetings-from"))} <b>${esc(name2)}</b></span></div><div class="post-back"><div class="post-msg blk-prose">${prose(c)}</div><div class="post-addr"><span class="post-stamp" aria-hidden="true">${icon("i-pin")}</span><span class="post-mark" aria-hidden="true">${esc(get(a, "date") ?? "")}</span><p>${link3(get(a, "map"), esc(get(a, "where") ?? name2))}</p></div></div></div>`;
     }
     case "certificate": {
       let s = `<div class="blk blk-cert"><div class="cert-inner"><p class="cert-kicker">${esc(get(a, "kind") ?? T("block.certificate-of-completion"))}</p><p class="cert-title">${esc(get(a, "title", 0) ?? "")}</p><p class="cert-to">${esc(get(a, "to") ?? x.author)}</p>`;
@@ -2634,7 +3247,7 @@ function renderBlock(name, a, content, x) {
     }
     case "event": {
       const name2 = get(a, "name", 0) ?? "";
-      let s = `<div class="blk blk-event" style="--h:${hue(name2)}"><div class="ev-main"><p class="ev-kind">${esc(get(a, "kind") ?? T("block.admit-one"))}</p><p class="ev-name">${link2(get(a, "link"), esc(name2))}</p><p class="md-meta">${meta(get(a, "date"), get(a, "place"))}</p>` + note(c) + `</div><div class="ev-stub">`;
+      let s = `<div class="blk blk-event" style="--h:${hue(name2)}"><div class="ev-main"><p class="ev-kind">${esc(get(a, "kind") ?? T("block.admit-one"))}</p><p class="ev-name">${link3(get(a, "link"), esc(name2))}</p><p class="md-meta">${meta(get(a, "date"), get(a, "place"))}</p>` + note(c) + `</div><div class="ev-stub">`;
       if (get(a, "role")) s += `<p><span>${T("block.role")}</span>${esc(get(a, "role"))}</p>`;
       if (get(a, "result")) s += `<p class="ev-result"><span>${T("block.result")}</span>${esc(get(a, "result"))}</p>`;
       return s + `<p class="ev-no">\u2116 ${hash(name2) % 9e4 + 1e4}</p></div></div>`;
@@ -2646,7 +3259,7 @@ function renderBlock(name, a, content, x) {
     }
     case "game": {
       const title = get(a, "title", 0) ?? "";
-      let s = `<div class="blk blk-game" style="--h:${hue(title)}"><div class="gm-cart">${cover(get(a, "cover"), title, get(a, "platform") ?? "", "gm-cover")}</div><div class="gm-info"><p class="gm-press">${T("block.press-start")}</p><p class="gm-title">${link2(get(a, "link"), esc(title))}</p><p class="md-meta">${meta(get(a, "studio"), get(a, "year"), get(a, "platform"))}</p>`;
+      let s = `<div class="blk blk-game" style="--h:${hue(title)}"><div class="gm-cart">${cover2(get(a, "cover"), title, get(a, "platform") ?? "", "gm-cover")}</div><div class="gm-info"><p class="gm-press">${T("block.press-start")}</p><p class="gm-title">${link3(get(a, "link"), esc(title))}</p><p class="md-meta">${meta(get(a, "studio"), get(a, "year"), get(a, "platform"))}</p>`;
       if (get(a, "hours")) s += `<p class="gm-hours">\u23F1 ${esc(get(a, "hours"))} ${T("block.hours-played")}</p>`;
       return s + stars(get(a, "rating"), x) + note(c) + "</div></div>";
     }
@@ -2659,7 +3272,7 @@ function renderBlock(name, a, content, x) {
       const p = platform(get(a, "platform", 0));
       const name2 = get(a, "name") ?? x.author;
       const handle = get(a, "handle") ?? "";
-      const when = link2(get(a, "link") ? "#" : void 0, esc(get(a, "date") ?? ""), "so-date");
+      const when = link3(get(a, "link") ? "#" : void 0, esc(get(a, "date") ?? ""), "so-date");
       const body = prose(c);
       const image = get(a, "image");
       const img = image ? `<img class="so-media" src="${esc(image)}" alt="${esc(get(a, "alt") ?? "")}" loading="lazy">` : "";
@@ -2894,7 +3507,7 @@ function renderBlock(name, a, content, x) {
     }
     // ---- research
     case "model":
-      return `<div class="blk blk-model"><div class="model-head"><span class="model-glyph" aria-hidden="true">${icon("b-huggingface", "m")}</span><div><p class="model-kicker">${esc(get(a, "kind") ?? T("block.model-card"))}</p><p class="model-name">${link2(get(a, "link"), esc(get(a, "name", 0) ?? "model"))}</p></div></div>${dl(facts(c), "facts facts--model")}</div>`;
+      return `<div class="blk blk-model"><div class="model-head"><span class="model-glyph" aria-hidden="true">${icon("b-huggingface", "m")}</span><div><p class="model-kicker">${esc(get(a, "kind") ?? T("block.model-card"))}</p><p class="model-name">${link3(get(a, "link"), esc(get(a, "name", 0) ?? "model"))}</p></div></div>${dl(facts(c), "facts facts--model")}</div>`;
     case "results": {
       const rows = nonEmpty(c).map((l) => l.trim().replace(/^\||\|$/g, "").split("|").map((v) => v.trim())).filter((r) => !r.every((v) => v.length > 0 && /^[-:]+$/.test(v)));
       if (!rows.length) return "";
@@ -3590,10 +4203,10 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
       }
     }
   }
-  const cover2 = String(fm.CoverPhoto ?? "");
-  if (cover2) need(cover2, "CoverPhoto");
+  const cover3 = String(fm.CoverPhoto ?? "");
+  if (cover3) need(cover3, "CoverPhoto");
   for (const p of Array.isArray(fm.PilePhotos) ? fm.PilePhotos.map(String) : []) need(p, "PilePhotos");
-  if (!cover2 && folderFiles.length) warn("No cover photo: the lists and share card will use the first photo in the post.", "no cover", { cover: true });
+  if (!cover3 && folderFiles.length) warn("No cover photo: the lists and share card will use the first photo in the post.", "no cover", { cover: true });
   for (const f of folderFiles) if (!used.has(f)) warn(`"${f}" is in the folder but not in the post. It still goes into the repo.`, "unused photo", { unused: f });
   if (links) checkLinks(body, links, err, warn);
   return out;
@@ -4219,9 +4832,9 @@ function build(view, resolve, edit2) {
     return src ? import_view.Decoration.widget({ widget: new Thumb(src), side: 1 }) : null;
   };
   for (const { from, to } of view.visibleRanges) {
-    let pos = from;
-    while (pos <= to) {
-      const line = view.state.doc.lineAt(pos);
+    let pos2 = from;
+    while (pos2 <= to) {
+      const line = view.state.doc.lineAt(pos2);
       const text2 = line.text;
       const found = [];
       const row = PHOTO_LINE.exec(text2);
@@ -4247,7 +4860,7 @@ function build(view, resolve, edit2) {
         }
       }
       for (const f of found) all.push(f.deco.range(f.from, f.to));
-      pos = line.to + 1;
+      pos2 = line.to + 1;
     }
   }
   return import_view.Decoration.set(all, true);
@@ -4778,7 +5391,7 @@ ${right}
 <div class="foot"><span class="mark"><i></i><b>\u2713</b></span><b class="brand">${esc2(c.brand)}</b><span class="host">${esc2(c.host)}</span><span class="meta">${esc2(c.meta)}</span></div>
 </div>`;
 }
-var CSS = `
+var CSS2 = `
 body{margin:0;padding:16px;background:#eceae6;font-family:"IBM Plex Sans","Hind Siliguri",system-ui,sans-serif;color:#23201b}
 h3{font:600 13px system-ui;letter-spacing:.02em;color:#6b655c;margin:22px 0 8px}
 h3:first-child{margin-top:0}
@@ -4838,7 +5451,7 @@ function sharePage(c, fonts, icons) {
   const card = c.built ? `<img src="${c.built}" alt="">` : cardHtml(c);
   const domain = c.host;
   const scaled = `<div class="scale">${card}</div>`;
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${fonts}${CSS}</style></head><body>${icons}
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${fonts}${CSS2}</style></head><body>${icons}
 <h3>THE CARD</h3>${scaled}
 <p class="note">${c.built ? "The card from the last build." : "A close likeness: the real card is drawn when the site builds."}</p>
 <h3>FACEBOOK</h3><div class="fb">${scaled}<div class="t"><div class="d">${esc2(domain)}</div><div class="h">${esc2(c.title)}</div><div class="s">${esc2(c.description)}</div></div></div>
@@ -5122,34 +5735,90 @@ function writeShortcode(name, args, content) {
 ${content.replace(/\s+$/, "")}
 <?!/ ${name} ?>`;
 }
+function exampleShortcode(name, help) {
+  const args = help.options.map((o) => ({ key: o.positional ? "" : o.name, value: o.example }));
+  return writeShortcode(name, args, help.example === void 0 ? "\u2026" : help.example);
+}
 var ShortcodeModal = class extends import_obsidian8.Modal {
-  constructor(app, editor, s) {
+  constructor(app, editor, s, plugin = null, lang = "en") {
     super(app);
     this.editor = editor;
     this.s = s;
+    this.plugin = plugin;
+    this.lang = lang;
+    this.exampleOpen = false;
+    /** The preview iframe and its shell, kept across redraws so the site's CSS loads once. */
+    this.frame = null;
+    this.ready = null;
+    this.strings = null;
+    this.previewSoon = (0, import_obsidian8.debounce)(() => this.preview(), 250, true);
     this.args = s.args.map((a) => ({ ...a }));
     this.content = s.content;
+    this.help = BLOCK_HELP[s.name];
   }
   onOpen() {
     this.setTitle(`Change: ${this.s.name}`);
     this.modalEl.addClass("hs-modal");
     this.draw();
   }
-  draw() {
+  /** The bare values, in order: what the positional options line up with. */
+  bare() {
+    return this.args.filter((a) => !a.key);
+  }
+  /** Is this known option already in the form (by name, or as a bare value)? */
+  present(o) {
+    if (this.args.some((a) => a.key === o.name)) return true;
+    const positional = this.help?.options.filter((x) => x.positional) ?? [];
+    if (o.positional) return this.bare().length > positional.indexOf(o);
+    return o.at !== void 0 && this.bare().length > o.at;
+  }
+  /** The known option a field is, for its hint and example. */
+  known(a, bareAt) {
+    const options2 = this.help?.options ?? [];
+    if (a.key) return options2.find((o) => !o.positional && o.name === a.key);
+    return options2.filter((o) => o.positional)[bareAt] ?? options2.find((o) => o.at === bareAt);
+  }
+  /** Tapping a chip: the option joins the form, filled with its example, ready to edit. */
+  add(o) {
+    if (o.positional) {
+      const positional = this.help.options.filter((x) => x.positional);
+      const missing = positional.slice(this.bare().length, positional.indexOf(o) + 1);
+      const at = this.args.findIndex((a) => a.key);
+      this.args.splice(at < 0 ? this.args.length : at, 0, ...missing.map((x) => ({ key: "", value: x.example })));
+    } else {
+      this.args.push({ key: o.name, value: o.example });
+    }
+    this.draw(o.name);
+  }
+  draw(focus) {
     const el = this.contentEl;
     el.empty();
-    const about = BLOCKS.find((b) => b.id === this.s.name)?.name.split(": ")[1];
-    if (about) el.createDiv({ cls: "hs-hint", text: about });
+    const about = this.help?.about ?? BLOCKS.find((b) => b.id === this.s.name)?.name.split(": ")[1];
+    if (about) el.createDiv({ cls: "hs-hint", text: `${this.s.name}: ${about}` });
+    if (this.help) this.drawHelp(el, this.help);
+    this.drawPreview(el);
     let n = 0;
     for (const a of this.args) {
-      const label = a.key || (this.args.filter((x) => !x.key).length === 1 ? "Value" : ORDINAL[n] ?? `Value ${n + 1}`);
+      const known = this.known(a, n);
+      const label = a.key || known?.name || (this.bare().length === 1 ? "Value" : ORDINAL[n] ?? `Value ${n + 1}`);
       if (!a.key) n++;
       const row = new import_obsidian8.Setting(el).setName(label);
+      if (known) row.setDesc(`${known.hint} Example: ${known.example}`);
+      const changed = (v) => {
+        a.value = v;
+        this.previewSoon();
+      };
       if (a.value.length > 50) row.addTextArea((t) => {
-        t.setValue(a.value).onChange((v) => a.value = v);
+        t.setValue(a.value).onChange(changed);
         t.inputEl.rows = 2;
+        if (known) t.setPlaceholder(known.example);
+        t.inputEl.dataset.option = label;
       });
-      else row.addText((t) => t.setValue(a.value).onChange((v) => a.value = v));
+      else row.addText((t) => {
+        t.setValue(a.value).onChange(changed);
+        if (known) t.setPlaceholder(known.example);
+        t.inputEl.dataset.option = label;
+      });
       row.addExtraButton((b) => b.setIcon("x").setTooltip("Remove").onClick(() => {
         this.args.splice(this.args.indexOf(a), 1);
         this.draw();
@@ -5159,19 +5828,117 @@ var ShortcodeModal = class extends import_obsidian8.Modal {
     new import_obsidian8.Setting(el).setName("Add an option").setDesc("name and value, e.g. title and the words").addText((t) => t.setPlaceholder("name").onChange((v) => key = v.trim().toLowerCase())).addText((t) => t.setPlaceholder("value").onChange((v) => val = v)).addButton((b) => b.setButtonText("Add").onClick(() => {
       if (!/^[a-z][\w-]*$/.test(key)) return new import_obsidian8.Notice("The name is one English word.");
       this.args.push({ key, value: val });
-      this.draw();
+      this.draw(key);
     }));
     if (this.content !== null) {
       el.createEl("h4", { text: "Inside it" });
+      if (this.help?.inside) el.createDiv({ cls: "hs-hint", text: this.help.inside });
       const area = el.createEl("textarea", { cls: "hs-sc-content" });
       area.value = this.content;
       area.rows = Math.min(18, Math.max(4, this.content.split("\n").length + 1));
-      area.oninput = () => this.content = area.value;
+      area.oninput = () => {
+        this.content = area.value;
+        this.previewSoon();
+      };
     }
     new import_obsidian8.Setting(el).addButton((b) => b.setButtonText("Delete").setWarning().onClick(() => {
       if (!confirm(`Delete this ${this.s.name} from the post?`)) return;
       this.replace("");
     })).addButton((b) => b.setButtonText("Save").setCta().onClick(() => this.replace(writeShortcode(this.s.name, this.args, this.content))));
+    if (focus) {
+      const input = el.querySelector(`[data-option="${CSS.escape(focus)}"]`);
+      input?.focus();
+      input?.select();
+    }
+    this.previewSoon();
+  }
+  /** The options this block takes that aren't in the form yet, and an example of the whole thing. */
+  drawHelp(el, help) {
+    const missing = help.options.filter((o) => !this.present(o));
+    if (missing.length) {
+      const box = el.createDiv("hs-block-help");
+      box.createDiv({ cls: "hs-hint", text: "Options this block takes \u2014 tap one to add it:" });
+      const chips = box.createDiv("hs-option-chips");
+      for (const o of missing) {
+        const chip = chips.createEl("button", { cls: "hs-option-chip", attr: { type: "button" } });
+        chip.createSpan({ cls: "hs-option-name", text: o.positional ? o.example : o.name });
+        chip.createSpan({ cls: "hs-option-example", text: o.positional ? o.name : `\u2014 ${o.example}` });
+        chip.createSpan({ cls: "hs-option-hint", text: o.hint });
+        chip.onclick = () => this.add(o);
+      }
+    }
+    const details = el.createEl("details", { cls: "hs-block-example" });
+    details.open = this.exampleOpen;
+    details.ontoggle = () => this.exampleOpen = details.open;
+    details.createEl("summary", { text: "Example" });
+    details.createEl("pre", { text: exampleShortcode(this.s.name, help) });
+    if (help.inside && this.content === null) details.createDiv({ cls: "hs-hint", text: help.inside });
+  }
+  // ------------------------------------------------------------------ the live preview
+  drawPreview(el) {
+    if (!this.plugin) return;
+    const box = el.createDiv("hs-block-preview");
+    box.createDiv({ cls: "hs-hint", text: "How it will look:" });
+    this.frame ?? (this.frame = document.createElement("iframe"));
+    this.frame.className = "hs-block-preview-frame";
+    if (this.frame.srcdoc) this.frame.onload = () => this.preview();
+    box.appendChild(this.frame);
+    if (!this.ready) this.ready = this.loadShell().catch((e) => {
+      console.error("hasib site block preview", e);
+      box.createDiv({ cls: "hs-hint is-warn", text: "The preview couldn't load the site's CSS." });
+    });
+  }
+  async read(path) {
+    const p = (0, import_obsidian8.normalizePath)(path);
+    return await this.app.vault.adapter.exists(p) ? this.app.vault.adapter.read(p) : null;
+  }
+  /** The shell: the site's CSS (fonts pointing into the vault) and icons, as in the preview pane. */
+  async loadShell() {
+    const plugin = this.plugin;
+    const site = await this.read(plugin.path("output/css/site.css")) ?? await this.read(`${plugin.manifest.dir}/site.css`) ?? "";
+    const fonts = await plugin.siteFonts();
+    const blocks = await this.read(plugin.path("input/css/blocks.css")) ?? "";
+    const icons = await plugin.siteIcons();
+    let strings = {};
+    try {
+      strings = (0, import_obsidian8.parseYaml)(await this.read(plugin.path(`data/strings/${this.lang}.yml`)) ?? "") ?? {};
+    } catch {
+    }
+    this.strings = strings;
+    const html2 = shell(fonts + "\n" + site + "\n" + blocks + "\n" + styleText(strings), icons);
+    await new Promise((done) => {
+      this.frame.onload = () => done();
+      this.frame.srcdoc = html2;
+    });
+    this.preview();
+  }
+  /** Redraws just the block in the iframe; the form itself is left alone, so typing keeps its place. */
+  preview() {
+    const doc = this.frame?.contentDocument;
+    if (!doc?.getElementById("main") || !this.strings) return;
+    const r = new Renderer({
+      body: "",
+      lang: this.lang,
+      folder: "",
+      strings: this.strings,
+      photo: () => null,
+      author: this.plugin?.author ?? "",
+      seed: this.s.name
+    });
+    let html2;
+    try {
+      html2 = r.shortcode({ name: this.s.name, args: this.args, content: this.content, from: 0, to: 0, openTo: 0 });
+    } catch (e) {
+      html2 = `<div class="hs-missing">${this.s.name}: ${String(e)}</div>`;
+    }
+    doc.documentElement.lang = this.lang;
+    doc.documentElement.setAttribute("data-theme", document.body.hasClass("theme-dark") ? "dark" : "light");
+    doc.getElementById("main").innerHTML = `<div class="prose">${html2}</div>`;
+    requestAnimationFrame(() => {
+      if (!this.frame?.isConnected) return;
+      const height = doc.documentElement.scrollHeight;
+      this.frame.style.height = `${Math.min(Math.max(height, 72), 420)}px`;
+    });
   }
   replace(text2) {
     const at = this.editor.getValue().slice(this.s.from, this.s.from + this.s.name.length + 10);
@@ -5752,9 +6519,9 @@ ${failed.join("\n")}`, 0);
     if (leaf.view.file !== file) await leaf.openFile(file);
     this.app.workspace.setActiveLeaf(leaf, { focus: true });
     const editor = leaf.view.editor;
-    const pos = { line: Math.min(line, editor.lastLine()), ch: 0 };
-    editor.setCursor(pos);
-    editor.scrollIntoView({ from: pos, to: pos }, true);
+    const pos2 = { line: Math.min(line, editor.lastLine()), ch: 0 };
+    editor.setCursor(pos2);
+    editor.scrollIntoView({ from: pos2, to: pos2 }, true);
     editor.focus();
   }
   // ------------------------------------------------------------------ translation
@@ -5865,7 +6632,10 @@ ${failed.join("\n")}`, 0);
     const range = { from: s.from, to: s.to };
     if (s.name === "divider") return new DividerModal(this.app, editor, range).open();
     const layout = LAYOUTS.find((l) => l.id === s.name);
-    if (s.name !== "moment" && !layout) return new ShortcodeModal(this.app, editor, s).open();
+    if (s.name !== "moment" && !layout) {
+      const lang = (file ? this.post(file) : this.post())?.lang ?? (file?.path.includes("/bn/") ? "bn" : "en");
+      return new ShortcodeModal(this.app, editor, s, this, lang).open();
+    }
     const post = file ? this.post(file) : this.needPost();
     if (!post) return new import_obsidian10.Notice("This note isn't a post (a file under input/).");
     if (s.name === "moment") return new MomentModal(this, editor, post, s.args, range).open();

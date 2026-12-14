@@ -19,7 +19,7 @@ Open the menu with the **pen** icon in the ribbon (on a phone: the ☰ menu, or 
 | Add a block | tldr, quote, steps, timeline, proscons, receipt, messages, map, yt and more, with the cursor already inside. |
 | Choose the cover photo | Tap a photo to make it `CoverPhoto`. |
 | Show the site preview | A pane (the **eye** icon) that shows the post the way the site will, and updates as you type. It has a phone-width button and a light/dark switch. |
-| Change the shortcode under the cursor | Opens the form for whatever `<?! … ?>` is there, filled in, and saves it back in place. Photos, moments and dividers get their own forms; every other block (tldr, quote, map, terminal …) gets one with its options as fields and what's inside it as text, with Save and Delete. The **✎** button after every tag does the same. |
+| Change the shortcode under the cursor | Opens the form for whatever `<?! … ?>` is there, filled in, and saves it back in place. Photos, moments and dividers get their own forms; every other block (tldr, quote, map, terminal …) gets one with its options as fields and what's inside it as text, with Save and Delete. The **✎** button after every tag does the same. At the top of that form, every option the block takes is written out with an example — tap one to add it, filled in — with an example of the whole shortcode and a live preview of how the block will look as you type. |
 | Check the post | Lists anything that would stop the site's build, in red: a missing photo, missing alt text, a frame the layout can't take, too many photos for a collage, a shortcode the site doesn't have. Links too: Obsidian's `[[links]]`, links to `.md` files, and addresses on the site that don't exist are red; a link to a draft is yellow. A pasted `![[photo]]` gets a **Fix** button that turns it into a proper photo. In yellow: no cover, a description too short or too long, photos in the folder the post doesn't use (with Delete, or Delete them all). **Check them** tries the links to other sites over the internet. |
 | Make or open the translation | Opens the same post in the other language beside this one. If there isn't one yet, it makes it as a draft: the same front matter, the same body to translate, and `Photos:` pointing at this post's folder, so the photos aren't copied. Both get the same `Translation:` key. |
 | How it looks when shared | The post's social card, and how Facebook, WhatsApp and X show the link. It uses the card from the last build (`output/og/…`) when there is one; otherwise a close likeness of it. |
@@ -97,7 +97,8 @@ Run `npm run dev` again and reload Obsidian (or turn the plugin off and on). To 
 ## Files
 
 - `src/main.ts`: the commands, modals and settings.
-- `src/catalog.ts`: the layouts, frames, moods, moment looks, dividers and block templates. Keep it in step with `src/Photos/Frames.cs` and `BLOCKS.md`.
+- `src/catalog.ts`: the layouts, frames, moods, moment looks, dividers, block templates, and every block's options with examples (`BLOCK_HELP`, for the ✎ form). Keep it in step with `src/Photos/Frames.cs` and `BLOCKS.md`.
+- `src/editform.ts`: the ✎ form for a block: its fields, the options it takes as tappable chips, an example shortcode, and a live preview.
 - `src/images.ts`: picking, rotating, shrinking and re-encoding photos.
 - `src/exif.ts`: reads when a photo was taken.
 - `src/dates.ts`: dates and times in English and Bangla.

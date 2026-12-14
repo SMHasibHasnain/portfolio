@@ -153,3 +153,34 @@
 
 /* ---------------------------------------------------------------- the ✎ form for any shortcode */
 .hs-sc-content { width: 100%; font-family: var(--font-monospace); font-size: 0.88em; line-height: 1.5; resize: vertical; }
+
+/* The block's options, written out: a chip per option not in the form yet */
+.hs-block-help { margin: 4px 0 8px; }
+.hs-option-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hs-option-chip {
+  display: grid; gap: 1px; text-align: left; height: auto; max-width: 100%; flex: 1 1 150px;
+  padding: 6px 10px; border-radius: 10px; cursor: pointer;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-normal); font-size: var(--font-ui-small); line-height: 1.35;
+}
+.hs-option-chip:hover, .hs-option-chip:focus-visible { background: var(--background-modifier-hover); border-color: var(--interactive-accent); }
+.hs-option-name { font-family: var(--font-monospace); font-weight: 700; color: var(--color-purple); overflow-wrap: anywhere; }
+.hs-option-example { font-family: var(--font-monospace); color: var(--text-muted); overflow-wrap: anywhere; }
+.hs-option-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+/* An example of the whole shortcode, folded away until asked for */
+.hs-block-example { margin: 4px 0 8px; }
+.hs-block-example > summary { cursor: pointer; color: var(--text-muted); font-size: var(--font-ui-small); padding: 4px 0; }
+.hs-block-example > pre {
+  margin: 4px 0; padding: 10px 12px; border-radius: 8px; overflow-x: auto;
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+  font-family: var(--font-monospace); font-size: 0.85em; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+/* How the block will look, in the site's own CSS */
+.hs-block-preview { margin: 4px 0 10px; }
+.hs-block-preview-frame {
+  display: block; width: 100%; height: 120px; border: 0; border-radius: 8px;
+  background: #faf6ee; box-shadow: 0 0 0 1px var(--background-modifier-border);
+}

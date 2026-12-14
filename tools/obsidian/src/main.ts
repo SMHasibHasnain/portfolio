@@ -667,8 +667,12 @@ export default class SitePlugin extends Plugin {
     const range = { from: s.from, to: s.to };
     if (s.name === "divider") return new DividerModal(this.app, editor, range).open();
     const layout = LAYOUTS.find(l => l.id === s.name);
-    // Everything that isn't a photo or a moment: its options and text in a form of its own.
-    if (s.name !== "moment" && !layout) return new ShortcodeModal(this.app, editor, s).open();
+    // Everything that isn't a photo or a moment: its options and text in a form of its own,
+    // with the block's options written out and a live preview in the post's language.
+    if (s.name !== "moment" && !layout) {
+      const lang = (file ? this.post(file) : this.post())?.lang ?? (file?.path.includes("/bn/") ? "bn" : "en");
+      return new ShortcodeModal(this.app, editor, s, this, lang).open();
+    }
     const post = file ? this.post(file) : this.needPost();
     if (!post) return new Notice("This note isn't a post (a file under input/).");
     if (s.name === "moment") return new MomentModal(this, editor, post, s.args, range).open();
