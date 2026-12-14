@@ -14,6 +14,7 @@ Open the menu with the **pen** icon in the ribbon (on a phone: the ☰ menu, or 
 | Series | Puts the post in a series (or makes a new one, with a line about it in `data/series.yml`) and gives it a part number, showing the parts in order. New post can also put it in one, as the next part. |
 | Add photos | Asks whether they're new (from the phone) or already in the post's folder; with an empty folder it goes straight to the gallery. New ones: the gallery opens. Each photo is turned upright, shrunk to 2400 px and saved again as JPEG into `photos/<post>/`. **This removes GPS and all other EXIF data.** Then you give each one an English name and alt text, and choose the layout, frame, caption, size, side, place, date and label. A picture of each layout and frame (from `docs/guidebook/shots`) shows what you'll get. |
 | Pasting or dropping a photo into a post | Goes through Add photos too, instead of Obsidian's `![[Pasted image]]`, which the site can't show. |
+| Pasting a link or terminal output (smart paste) | In a post, a lone YouTube, Spotify, Google Maps, CodePen or Figma link becomes its block with the cursor in the title, any other lone link becomes a link card, and a link pasted over words links the words. Terminal output (`$ …` lines) becomes a terminal block and a stack trace an error block. Prose, markdown and code fences paste as they are. Turn it off in the settings ("Smart paste"). |
 | Add a moment | A trip stop with a heading, date, time, place, photo, look and, if you like, a frame (a short list that suits a trip; the wide ones only offer the centred looks). The date and time come from the photo's EXIF (read before it is removed) and are written in Bangla for a Bangla post. |
 | Add a divider line | Choose from the 12 looks. `label` asks for the words. |
 | Add a block | Every block the site knows (all 60 in `BLOCKS.md`), grouped by kind, with a search box (name, what it is, or an option like `rating`) and an example of each. Tap one and it goes in at the cursor, filled with its example, cursor inside ready to type over. |
@@ -106,6 +107,7 @@ Run `npm run dev` again and reload Obsidian (or turn the plugin off and on). To 
 - `src/exif.ts`: reads when a photo was taken.
 - `src/dates.ts`: dates and times in English and Bangla.
 - `src/editor.ts`: the chips, thumbnails and ✎ buttons in the editor.
+- `src/smartpaste.ts`: what a pasted link, coordinates, terminal output or stack trace becomes (`npm test` checks it).
 - `src/suggest.ts`: the suggestions while typing a shortcode.
 - `src/check.ts`: the checklist.
 - `src/shortcodes.ts`: reads shortcodes out of a post, the way Statiq does.

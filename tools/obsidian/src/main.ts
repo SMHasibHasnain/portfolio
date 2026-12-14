@@ -17,6 +17,7 @@ import { KINDS, template } from "./templates";
 import { Arg, findAll, get, photoLines, Shortcode, storySteps } from "./shortcodes";
 import { ShortcodeSuggest } from "./suggest";
 import { ShortcodeModal } from "./editform";
+import { smartPaste } from "./smartpaste";
 import { attachToolbar, detachToolbar } from "./toolbar";
 import { hiddenFolders, hidingCss } from "./explorer";
 import { EditorView } from "@codemirror/view";
@@ -41,12 +42,14 @@ interface Settings {
   tidyFiles: boolean;
   /** The writing toolbar at the bottom of a post (phone only). */
   writingToolbar: boolean;
+  /** A pasted link or terminal output becomes its block (yt, spotify, linkcard, terminal…). */
+  smartPaste: boolean;
 }
 
 const DEFAULTS: Settings = {
   siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85,
   pullOnOpen: true, pushAfterPublish: true, githubRepo: "", githubToken: "",
-  tidyFiles: true, writingToolbar: true,
+  tidyFiles: true, writingToolbar: true, smartPaste: true,
 };
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 
@@ -215,6 +218,30 @@ export default class SitePlugin extends Plugin {
     step("pasting photos", () => {
       this.registerEvent(this.app.workspace.on("editor-paste", (evt, editor) => takeImages(evt.clipboardData?.files, evt, editor)));
       this.registerEvent(this.app.workspace.on("editor-drop", (evt, editor) => takeImages(evt.dataTransfer?.files, evt, editor)));
+    });
+    // Smart paste: a lone link becomes its block (yt, spotify, map, pen, figma, else a
+    // link card), a link over words links the words, and plain terminal output or a stack
+    // trace becomes a terminal/error block. Anything else pastes as it is.
+    step("smart paste", () => {
+      this.registerEvent(this.app.workspace.on("editor-paste", (evt, editor) => {
+        if (!this.settings.smartPaste || evt.defaultPrevented) return;
+        if (Array.from(evt.clipboardData?.files ?? []).some(f => f.type.startsWith("image/"))) return; // photos, above
+        const file = this.views().find(v => v.editor === editor)?.file ?? null;
+        if (!this.post(file)) return;
+        const text = evt.clipboardData?.getData("text/plain") ?? "";
+        const made = smartPaste(text, editor.getSelection());
+        if (!made) return;
+        // Not inside a block, the front matter or a code fence: there, a paste is just text.
+        const at = editor.posToOffset(editor.getCursor("from"));
+        const whole = editor.getValue();
+        const fm = /^---\r?\n[\s\S]*?\r?\n---/.exec(whole);
+        if (fm && at < fm[0].length) return;
+        if ((whole.slice(0, at).match(/^```/gm) ?? []).length % 2 === 1) return;
+        if (findAll(whole, true).some(x => at > x.from && at < x.to)) return;
+        evt.preventDefault();
+        if (made.inline) { editor.replaceSelection(made.text); editor.focus(); }
+        else insert(editor, made.text);
+      }));
     });
 
     if (failed.length) new Notice(`hasib site: some parts didn't start. Send this to fix it:\n${failed.join("\n")}`, 0);
@@ -1412,6 +1439,8 @@ class SiteSettings extends PluginSettingTab {
 
     new Setting(el).setName("Only the folders for writing").setDesc("The file list shows input/, photos/ and the guidebook, and only the folders in them with posts, pages, photos or PDFs. The site's code and build stay on disk, just out of sight.")
       .addToggle(t => t.setValue(s.tidyFiles).onChange(v => { s.tidyFiles = v; save(); this.plugin.tidy(); }));
+    new Setting(el).setName("Smart paste").setDesc("In a post, a pasted YouTube, Spotify, Maps, CodePen or Figma link becomes its block, any other lone link becomes a link card, a link pasted over words links the words, and terminal output or a stack trace becomes a terminal/error block.")
+      .addToggle(t => t.setValue(s.smartPaste).onChange(v => { s.smartPaste = v; save(); }));
     new Setting(el).setName("Writing toolbar").setDesc("On the phone, a bar at the bottom of a post: heading, bold, link, quote, list, divider, block and photos as taps.")
       .addToggle(t => t.setValue(s.writingToolbar).onChange(v => { s.writingToolbar = v; save(); this.plugin.refreshChrome(); }));
 

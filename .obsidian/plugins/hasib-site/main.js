@@ -3193,13 +3193,13 @@ function renderBlock(name, a, content, x) {
     }
     case "frame": {
       const src = get(a, "src", 0) ?? "";
-      let host = src;
+      let host2 = src;
       try {
-        host = new URL(src).host;
+        host2 = new URL(src).host;
       } catch {
       }
       const title = get(a, "title") ?? src;
-      return facade("frame", title, get(a, "ratio") ?? "16 / 10", `<div class="embed-poster frame-poster" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><code>${esc(host)}</code></div>`, title, get(a, "caption"), get(a, "via") ?? host, x);
+      return facade("frame", title, get(a, "ratio") ?? "16 / 10", `<div class="embed-poster frame-poster" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><code>${esc(host2)}</code></div>`, title, get(a, "caption"), get(a, "via") ?? host2, x);
     }
     case "video": {
       const poster = get(a, "poster");
@@ -3230,13 +3230,13 @@ function renderBlock(name, a, content, x) {
     }
     case "linkcard": {
       const url = get(a, "url", 0) ?? "#";
-      let host = url;
+      let host2 = url;
       try {
-        host = new URL(url).host.replace("www.", "");
+        host2 = new URL(url).host.replace("www.", "");
       } catch {
       }
-      const img = get(a, "image") ? `<img class="lc-img" src="${esc(get(a, "image"))}" alt="" loading="lazy">` : `<span class="lc-img lc-img--none" style="--h:${hue(host)}" aria-hidden="true">${icon("i-link")}</span>`;
-      return `<a class="blk blk-linkcard" href="#"><span class="lc-text"><span class="lc-site">${esc(get(a, "site") ?? host)}</span><span class="lc-title">${esc(get(a, "title") ?? host)}</span>` + (c.trim() ? `<span class="lc-desc">${esc(c.trim())}</span>` : "") + `<span class="lc-url">${esc(host)}</span></span>${img}</a>`;
+      const img = get(a, "image") ? `<img class="lc-img" src="${esc(get(a, "image"))}" alt="" loading="lazy">` : `<span class="lc-img lc-img--none" style="--h:${hue(host2)}" aria-hidden="true">${icon("i-link")}</span>`;
+      return `<a class="blk blk-linkcard" href="#"><span class="lc-text"><span class="lc-site">${esc(get(a, "site") ?? host2)}</span><span class="lc-title">${esc(get(a, "title") ?? host2)}</span>` + (c.trim() ? `<span class="lc-desc">${esc(c.trim())}</span>` : "") + `<span class="lc-url">${esc(host2)}</span></span>${img}</a>`;
     }
     // ---- media
     case "movie": {
@@ -3392,12 +3392,12 @@ function renderBlock(name, a, content, x) {
       return `<div class="sheet-spec blk"><div class="spec-head"><span>${esc(get(a, "title") ?? T("block.spec"))}</span><span>${esc(get(a, "name", 0) ?? "")}</span></div>${dl(facts(c), "facts facts--spec")}` + (stamp ? `<span class="stamp stamp--pass">\u2713 ${esc(stamp)}</span>` : "") + "</div>";
     }
     case "folder": {
-      const q2 = get(a, "quote");
-      return `<div class="sheet-folder blk"><span class="folder-tab">${esc(get(a, "tab", 0) ?? T("block.file"))}</span>${dl(facts(c), "facts facts--form")}` + (q2 ? `<blockquote class="testimonial taped"><p>\u201C${esc(q2)}\u201D</p><footer>${esc(get(a, "by"))}</footer></blockquote>` : "") + "</div>";
+      const q3 = get(a, "quote");
+      return `<div class="sheet-folder blk"><span class="folder-tab">${esc(get(a, "tab", 0) ?? T("block.file"))}</span>${dl(facts(c), "facts facts--form")}` + (q3 ? `<blockquote class="testimonial taped"><p>\u201C${esc(q3)}\u201D</p><footer>${esc(get(a, "by"))}</footer></blockquote>` : "") + "</div>";
     }
     case "poster": {
-      const kicker = get(a, "kicker") ?? "", q2 = get(a, "quote");
-      return `<div class="sheet-poster blk">${kicker ? `<p class="poster-kicker">${esc(kicker)}</p>` : ""}<p class="poster-title">${esc(get(a, "title", 0) ?? "")}</p>${dl(facts(c), "credits")}` + (q2 ? `<blockquote class="laurel"><p>\u201C${esc(q2)}\u201D</p><footer>${esc(get(a, "by"))}</footer></blockquote>` : "") + "</div>";
+      const kicker = get(a, "kicker") ?? "", q3 = get(a, "quote");
+      return `<div class="sheet-poster blk">${kicker ? `<p class="poster-kicker">${esc(kicker)}</p>` : ""}<p class="poster-title">${esc(get(a, "title", 0) ?? "")}</p>${dl(facts(c), "credits")}` + (q3 ? `<blockquote class="laurel"><p>\u201C${esc(q3)}\u201D</p><footer>${esc(get(a, "by"))}</footer></blockquote>` : "") + "</div>";
     }
     case "lab":
       return `<div class="sheet-lab blk">` + facts(c).map(([k, v]) => `<div class="lab-row"><span class="hand">${esc(k.toLowerCase())}</span><p>${inline2(v)}</p></div>`).join("") + "</div>";
@@ -4317,7 +4317,7 @@ function draw(img, max) {
   ctx.drawImage(img, 0, 0, w, h);
   return canvas;
 }
-var blob = (c, type, q2) => new Promise((ok, fail) => c.toBlob((b) => b ? ok(b) : fail(new Error("The phone couldn't encode the photo.")), type, q2));
+var blob = (c, type, q3) => new Promise((ok, fail) => c.toBlob((b) => b ? ok(b) : fail(new Error("The phone couldn't encode the photo.")), type, q3));
 async function processPhoto(file, max, quality) {
   const img = await load(file);
   const canvas = draw(img, max);
@@ -4790,9 +4790,9 @@ var SeriesModal = class extends import_obsidian2.Modal {
   /** A new series gets its entry in data/series.yml, so its card has a line about it. */
   async describe(name) {
     const path = this.plugin.path("data/series.yml");
-    const q2 = (s) => `"${s.trim().replace(/\s+/g, " ").replace(/"/g, "\u201D")}"`;
-    const lines3 = [`- name: ${q2(name)}`];
-    if (this.about.trim()) lines3.push(`  ${this.post.lang === "bn" ? "aboutBn" : "about"}: ${q2(this.about)}`);
+    const q3 = (s) => `"${s.trim().replace(/\s+/g, " ").replace(/"/g, "\u201D")}"`;
+    const lines3 = [`- name: ${q3(name)}`];
+    if (this.about.trim()) lines3.push(`  ${this.post.lang === "bn" ? "aboutBn" : "about"}: ${q3(this.about)}`);
     const text2 = await this.app.vault.adapter.exists(path) ? await this.app.vault.adapter.read(path) : "";
     await this.app.vault.adapter.write(path, text2.replace(/\n*$/, "\n") + lines3.join("\n") + "\n");
   }
@@ -5695,7 +5695,7 @@ var ShortcodeSuggest = class extends import_obsidian7.EditorSuggest {
     return this.plugin.photosIn(post).map((f) => ({ label: f.name, hint: "", insert: f.name, thumb: this.app.vault.getResourcePath(f) }));
   }
   getSuggestions(ctx) {
-    const q2 = ctx.query.toLowerCase().replace(/^<\?!\s*/, "");
+    const q3 = ctx.query.toLowerCase().replace(/^<\?!\s*/, "");
     let items = [];
     switch (this.kind) {
       case "name":
@@ -5734,7 +5734,7 @@ var ShortcodeSuggest = class extends import_obsidian7.EditorSuggest {
         items = this.photos().map((p) => ({ ...p, insert: p.insert + " | " + CURSOR }));
         break;
     }
-    return items.filter((i) => i.label.toLowerCase().includes(q2) || i.hint.toLowerCase().includes(q2)).slice(0, 60);
+    return items.filter((i) => i.label.toLowerCase().includes(q3) || i.hint.toLowerCase().includes(q3)).slice(0, 60);
   }
   renderSuggestion(item, el) {
     el.addClass("hs-suggest");
@@ -6017,6 +6017,122 @@ var ShortcodeModal = class extends import_obsidian8.Modal {
   }
 };
 
+// src/smartpaste.ts
+var CURSOR2 = "\u2038";
+var q = (s) => `"${s.replace(/"/g, "\u201D")}"`;
+function oneUrl(pasted) {
+  const t = pasted.trim();
+  if (!t || /\s/.test(t)) return null;
+  let u;
+  try {
+    u = new URL(t);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+  if (!u.hostname.includes(".") && u.hostname !== "localhost") return null;
+  return u;
+}
+var host = (u) => u.hostname.toLowerCase().replace(/^www\./, "");
+function startSeconds(v) {
+  if (!v) return 0;
+  if (/^\d+$/.test(v)) return parseInt(v);
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(v);
+  return m ? +(m[1] ?? 0) * 3600 + +(m[2] ?? 0) * 60 + +(m[3] ?? 0) : 0;
+}
+function youtube(u) {
+  const h = host(u);
+  if (!["youtube.com", "m.youtube.com", "music.youtube.com", "youtube-nocookie.com", "youtu.be"].includes(h)) return null;
+  let id = "";
+  if (h === "youtu.be") id = u.pathname.split("/")[1] ?? "";
+  else if (u.pathname === "/watch") id = u.searchParams.get("v") ?? "";
+  else id = /^\/(?:shorts|live|embed|v)\/([\w-]+)/.exec(u.pathname)?.[1] ?? "";
+  if (!/^[\w-]{11}$/.test(id)) return null;
+  const start = startSeconds(u.searchParams.get("t") ?? u.searchParams.get("start"));
+  return { text: `<?! yt ${id} title="${CURSOR2}"${start ? ` start=${start}` : ""} /?>` };
+}
+function spotify(u) {
+  if (host(u) !== "open.spotify.com") return null;
+  const m = /^\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show)\/(\w+)/.exec(u.pathname);
+  if (!m) return null;
+  return { text: `<?! spotify https://open.spotify.com/${m[1]}/${m[2]} title="${CURSOR2}" artist="" /?>` };
+}
+function coordinates(text2) {
+  const m = /^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/.exec(text2.trim());
+  if (!m) return null;
+  const lat = parseFloat(m[1]), lon = parseFloat(m[2]);
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  return { text: `<?! map lat=${m[1]} lon=${m[2]} zoom=13 title="${CURSOR2}" /?>` };
+}
+function maps(u) {
+  const h = host(u);
+  const google = /(^|\.)google\.[a-z.]+$/.test(h) || h === "maps.google.com";
+  if (!(google && u.pathname.startsWith("/maps")) && h !== "maps.app.goo.gl" && !(h === "goo.gl" && u.pathname.startsWith("/maps"))) return null;
+  const at = /@(-?\d+\.\d+),(-?\d+\.\d+)(?:,(\d+(?:\.\d+)?)z)?/.exec(u.pathname);
+  if (at) return { text: `<?! map lat=${at[1]} lon=${at[2]} zoom=${at[3] ? Math.round(parseFloat(at[3])) : 13} title="${CURSOR2}" /?>` };
+  const place = /^\/maps\/place\/([^/@]+)/.exec(u.pathname)?.[1];
+  const query = u.searchParams.get("q") ?? u.searchParams.get("query") ?? (place ? decodeURIComponent(place.replace(/\+/g, " ")) : null);
+  if (query && !/^-?\d+\.\d+,-?\d+\.\d+$/.test(query)) return { text: `<?! map q=${q(query)} title="${CURSOR2}" /?>` };
+  if (query) return coordinates(query);
+  return null;
+}
+function codepen(u) {
+  if (host(u) !== "codepen.io") return null;
+  const m = /^\/([\w-]+)\/(?:pen|details|full|debug)\/(\w+)/.exec(u.pathname);
+  if (!m) return null;
+  return { text: `<?! pen user=${q(m[1])} id=${q(m[2])} title="${CURSOR2}" /?>` };
+}
+function figma(u) {
+  if (host(u) !== "figma.com") return null;
+  if (!/^\/(file|design|proto|board|slides)\//.test(u.pathname)) return null;
+  return { text: `<?! figma ${u.href} title="${CURSOR2}" /?>` };
+}
+function linkcard(u) {
+  return { text: `<?! linkcard ${u.href} title="${CURSOR2}" site=${q(host(u))} ?>
+
+<?!/ linkcard ?>` };
+}
+function terminalOrError(pasted) {
+  const text2 = pasted.replace(/\r\n?/g, "\n").trim();
+  const lines3 = text2.split("\n");
+  if (lines3.length < 2) return null;
+  if (/^(```|~~~)/.test(text2) || text2.includes("<?!")) return null;
+  const nonEmpty2 = lines3.filter((l) => l.trim());
+  const frames = nonEmpty2.filter((l) => /^\s+at [\w.$<>]+\s*\(/.test(l) || /^\s*File "[^"]+", line \d+/.test(l)).length;
+  const exception = nonEmpty2.some((l) => /^[\w.]+(Exception|Error)(:| )/.test(l.trim()) || /^Traceback \(most recent call last\):/.test(l.trim()));
+  if (exception && frames >= 2) {
+    return { text: `<?! error ?>
+${text2}
+
+@ the fix
+${CURSOR2}
+<?!/ error ?>` };
+  }
+  const commands2 = nonEmpty2.filter((l) => /^\s*\$\s+\S/.test(l) || /^PS [A-Z]:\\[^>]*>\s+\S/.test(l)).length;
+  const markdown = nonEmpty2.filter((l) => /^#{1,6}\s/.test(l) || /^[-*+]\s/.test(l)).length;
+  if (markdown > commands2) return null;
+  if (commands2 >= 2 || commands2 === 1 && nonEmpty2.length >= 3) {
+    return { text: `<?! terminal title="${CURSOR2}" ?>
+${text2}
+<?!/ terminal ?>` };
+  }
+  return null;
+}
+function smartPaste(pasted, selection = "") {
+  if (!pasted.trim() || pasted.includes("<?!")) return null;
+  const u = oneUrl(pasted);
+  if (u) {
+    const words = selection.trim();
+    if (words && !words.includes("\n")) {
+      return { text: `[${words.replace(/([[\]])/g, "\\$1")}](${u.href})`, inline: true };
+    }
+    if (selection) return null;
+    return youtube(u) ?? spotify(u) ?? maps(u) ?? codepen(u) ?? figma(u) ?? linkcard(u);
+  }
+  if (selection) return null;
+  return coordinates(pasted) ?? terminalOrError(pasted);
+}
+
 // src/toolbar.ts
 var import_obsidian9 = require("obsidian");
 function wrap(editor, marker) {
@@ -6211,11 +6327,12 @@ var DEFAULTS = {
   githubRepo: "",
   githubToken: "",
   tidyFiles: true,
-  writingToolbar: true
+  writingToolbar: true,
+  smartPaste: true
 };
 var IMAGE3 = /\.(jpe?g|png|webp|gif)$/i;
-var q = (s) => `"${s.replace(/"/g, "\u201D")}"`;
-var attr2 = (k, v) => v.trim() ? ` ${k}=${q(v.trim())}` : "";
+var q2 = (s) => `"${s.replace(/"/g, "\u201D")}"`;
+var attr2 = (k, v) => v.trim() ? ` ${k}=${q2(v.trim())}` : "";
 var SitePlugin = class extends import_obsidian11.Plugin {
   constructor() {
     super(...arguments);
@@ -6371,6 +6488,28 @@ var SitePlugin = class extends import_obsidian11.Plugin {
     step("pasting photos", () => {
       this.registerEvent(this.app.workspace.on("editor-paste", (evt, editor) => takeImages(evt.clipboardData?.files, evt, editor)));
       this.registerEvent(this.app.workspace.on("editor-drop", (evt, editor) => takeImages(evt.dataTransfer?.files, evt, editor)));
+    });
+    step("smart paste", () => {
+      this.registerEvent(this.app.workspace.on("editor-paste", (evt, editor) => {
+        if (!this.settings.smartPaste || evt.defaultPrevented) return;
+        if (Array.from(evt.clipboardData?.files ?? []).some((f) => f.type.startsWith("image/"))) return;
+        const file = this.views().find((v) => v.editor === editor)?.file ?? null;
+        if (!this.post(file)) return;
+        const text2 = evt.clipboardData?.getData("text/plain") ?? "";
+        const made = smartPaste(text2, editor.getSelection());
+        if (!made) return;
+        const at = editor.posToOffset(editor.getCursor("from"));
+        const whole = editor.getValue();
+        const fm = /^---\r?\n[\s\S]*?\r?\n---/.exec(whole);
+        if (fm && at < fm[0].length) return;
+        if ((whole.slice(0, at).match(/^```/gm) ?? []).length % 2 === 1) return;
+        if (findAll(whole, true).some((x) => at > x.from && at < x.to)) return;
+        evt.preventDefault();
+        if (made.inline) {
+          editor.replaceSelection(made.text);
+          editor.focus();
+        } else insert(editor, made.text);
+      }));
     });
     if (failed.length) new import_obsidian11.Notice(`hasib site: some parts didn't start. Send this to fix it:
 ${failed.join("\n")}`, 0);
@@ -6849,7 +6988,7 @@ ${failed.join("\n")}`, 0);
 function yamlLine(k, v) {
   if (Array.isArray(v)) return `${k}: [${v.map((x) => String(x)).join(", ")}]`;
   if (v instanceof Date) return `${k}: ${iso(v)}`;
-  if (typeof v === "string") return /^[\w./-]+$/.test(v) && !/^(true|false|null|yes|no)$/i.test(v) ? `${k}: ${v}` : `${k}: ${q(v)}`;
+  if (typeof v === "string") return /^[\w./-]+$/.test(v) && !/^(true|false|null|yes|no)$/i.test(v) ? `${k}: ${v}` : `${k}: ${q2(v)}`;
   return `${k}: ${String(v)}`;
 }
 function accentOf(theme, section) {
@@ -6926,7 +7065,7 @@ var DividerModal = class extends import_obsidian11.FuzzySuggestModal {
     return `${id}: ${look}`;
   }
   onChooseItem([id]) {
-    if (id === "label") new TextModal(this.app, "Words in the middle of the line", "\u09AA\u09B0\u09C7\u09B0 \u09A6\u09BF\u09A8", (t) => insert(this.editor, `<?! divider label ${q(t)} /?>`, this.range)).open();
+    if (id === "label") new TextModal(this.app, "Words in the middle of the line", "\u09AA\u09B0\u09C7\u09B0 \u09A6\u09BF\u09A8", (t) => insert(this.editor, `<?! divider label ${q2(t)} /?>`, this.range)).open();
     else insert(this.editor, id === "stars" ? "<?! divider /?>" : `<?! divider ${id} /?>`, this.range);
   }
 };
@@ -6945,14 +7084,14 @@ var BlockModal = class extends import_obsidian11.Modal {
     });
     const list3 = el.createDiv("hs-block-list");
     const draw2 = () => {
-      const q2 = search.value.trim().toLowerCase();
+      const q3 = search.value.trim().toLowerCase();
       list3.empty();
       let shown = 0;
       for (const group of BLOCK_GROUPS) {
         const ids = group.ids.filter((id) => {
           const help = BLOCK_HELP[id];
-          if (!help || !q2) return !!help;
-          return id.includes(q2) || help.about.toLowerCase().includes(q2) || help.options.some((o) => o.name.toLowerCase().includes(q2));
+          if (!help || !q3) return !!help;
+          return id.includes(q3) || help.about.toLowerCase().includes(q3) || help.options.some((o) => o.name.toLowerCase().includes(q3));
         });
         if (!ids.length) continue;
         list3.createDiv({ cls: "hs-block-group", text: group.title });
@@ -7310,7 +7449,7 @@ var MomentModal = class extends import_obsidian11.Modal {
     this.close();
     if (this.photo?.data) await this.plugin.save(this.post, [this.photo]);
     const photo = this.photo ? attr2("photo", this.photo.name) + attr2("alt", this.alt) + attr2("look", this.look) + attr2("frame", this.frame) : "";
-    insert(this.editor, `<?! moment ${q(this.title.trim())}${attr2("date", this.date)}${attr2("time", this.time)}${attr2("place", this.place)}${photo} /?>` + (this.range ? "" : "\n\n" + CURSOR), this.range);
+    insert(this.editor, `<?! moment ${q2(this.title.trim())}${attr2("date", this.date)}${attr2("time", this.time)}${attr2("place", this.place)}${photo} /?>` + (this.range ? "" : "\n\n" + CURSOR), this.range);
   }
   onClose() {
     this.contentEl.empty();
@@ -7533,12 +7672,12 @@ var NewPostModal = class extends import_obsidian11.Modal {
     const tags = this.tags.split(",").map((t) => slugify(t)).filter(Boolean);
     const fm = [
       "---",
-      `Title: ${q(this.title.trim())}`,
-      `Description: ${q(this.description.trim().replace(/\s+/g, " "))}`,
+      `Title: ${q2(this.title.trim())}`,
+      `Description: ${q2(this.description.trim().replace(/\s+/g, " "))}`,
       `Published: ${iso(/* @__PURE__ */ new Date())}`,
       this.topic ? `Topic: ${this.topic}` : "",
       tags.length ? `Tags: [${tags.join(", ")}]` : "",
-      this.series ? `Series: ${q(this.series)}` : "",
+      this.series ? `Series: ${q2(this.series)}` : "",
       this.series ? `SeriesPart: ${Math.max(0, ...parts(this.plugin, this.series, this.lang).map((p) => p.part)) + 1}` : "",
       ...this.kind === "trip" ? ['Place: ""', 'When: ""'] : [],
       "Draft: true",
@@ -7592,6 +7731,10 @@ var SiteSettings = class extends import_obsidian11.PluginSettingTab {
       s.tidyFiles = v;
       save();
       this.plugin.tidy();
+    }));
+    new import_obsidian11.Setting(el).setName("Smart paste").setDesc("In a post, a pasted YouTube, Spotify, Maps, CodePen or Figma link becomes its block, any other lone link becomes a link card, a link pasted over words links the words, and terminal output or a stack trace becomes a terminal/error block.").addToggle((t) => t.setValue(s.smartPaste).onChange((v) => {
+      s.smartPaste = v;
+      save();
     }));
     new import_obsidian11.Setting(el).setName("Writing toolbar").setDesc("On the phone, a bar at the bottom of a post: heading, bold, link, quote, list, divider, block and photos as taps.").addToggle((t) => t.setValue(s.writingToolbar).onChange((v) => {
       s.writingToolbar = v;
