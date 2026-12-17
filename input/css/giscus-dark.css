@@ -123,7 +123,7 @@ main textarea { font-size: 16px; line-height: 1.6; }
 
 /* The frame's own styles set a font on inner elements, so the site stack is
    forced here; headings and code keep their own stacks below it. */
-main { font-size: 17px; line-height: 1.65; }
+main { font-size: 17px; line-height: 1.65; background: #25221e; border: 1px solid rgb(237 230 217 / 0.17); border-radius: 10px; padding: 14px; }
 main * { font-family: "IBM Plex Sans", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif !important; }
 main .markdown-body { font-size: 17px; line-height: 1.7; }
 main .markdown-body :is(h1, h2, h3, h4, h5, h6) {
