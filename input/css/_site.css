@@ -2037,8 +2037,9 @@ html[data-section="resources"], .shelf { --sc: var(--pen); }
 .share-h .hand { font-size: 22px; color: var(--ink-2); }
 .share-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; }
 .share-list li[hidden] { display: none; }
-.share-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); font: 500 13.5px/1 var(--sans); color: var(--ink-2); text-decoration: none; transition: all 0.15s var(--ease); }
+.share-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--paper); font: 500 13.5px/1 var(--sans); color: var(--ink-2); text-decoration: none; transition: all 0.15s var(--ease); }
 .share-btn .m, .share-btn .i { width: 15px; height: 15px; }
+[data-theme="dark"] .share-btn { background: var(--card); }
 .share-btn:hover { color: #fff; border-color: transparent; background: var(--sb, var(--ink)); text-decoration: none; }
 .share-btn--x { --sb: #0f1419; } .share-btn--facebook { --sb: #1877f2; } .share-btn--linkedin { --sb: #0a66c2; } .share-btn--whatsapp { --sb: #1fa855; }
 .share-btn--telegram { --sb: #229ed9; } .share-btn--reddit { --sb: #ff4500; } .share-btn--email { --sb: var(--margin); } .share-btn--native { --sb: var(--pen); }
