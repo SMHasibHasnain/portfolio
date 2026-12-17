@@ -140,3 +140,7 @@ main .gsc-comment > div, main .gsc-reply > div { background: #f3ecdf; border: 1p
 
 main .gsc-header a[href*="giscus.app"], main .gsc-footer { display: none !important; }
 main .gsc-comments-count a, main .gsc-comment-header a[href*="#discussioncomment"], main .gsc-reply-header a[href*="#discussioncomment"] { pointer-events: none; text-decoration: none !important; color: inherit; }
+
+main .gsc-left-header > *:has(a[href*="giscus.app"]), main .gsc-header *:has(> a[href*="giscus.app"]) { display: none !important; }
+main .gsc-header { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; }
+main .gsc-left-header, main .gsc-right-header { display: flex !important; align-items: center !important; }
