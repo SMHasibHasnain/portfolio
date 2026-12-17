@@ -28,6 +28,7 @@ A longer guide in Bangla, with examples for every post type, photo layout and bl
 | Topics, series descriptions, tag icons | `data/topics.yml`, `data/series.yml`, `data/icons.yml` |
 | /now, skills, practice repos (`show: false` hides them on /work) | `data/now.yml`, `data/skills.yml`, `data/practice.yml` |
 | Fonts the site downloads | `fonts.download` and `fonts.version` in `data/theme.yml`, then `python3 tools/fetch-fonts.py` |
+| Comments under posts: on/off for the whole site, reactions | `data/comments.yml` (per post: `Comments: false` in its front matter) |
 
 ## Rules the build enforces
 
@@ -36,7 +37,7 @@ A longer guide in Bangla, with examples for every post type, photo layout and bl
 - `colors.light` and `colors.dark` in `theme.yml` name the same tokens. Social cards need `#rrggbb`.
 - Every section, project type and tab has its interface text, and a colour token of its own name
   (`tech`, `project-webapp`, or the tab's `color`).
-- `theme.yml`, `nav.yml`, `footer.yml`, `home.yml`, `sections.yml` and `project-types.yml` are read
+- `theme.yml`, `nav.yml`, `footer.yml`, `home.yml`, `sections.yml`, `project-types.yml` and `comments.yml` are read
   strictly: a misspelt key stops the build.
 
 ## Add a writing section

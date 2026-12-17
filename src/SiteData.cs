@@ -39,6 +39,7 @@ public static class SiteData
     public static HomeData Home => Load<HomeData>("home.yml", strict: true);
     public static SectionsData Sections => Load<SectionsData>("sections.yml", strict: true);
     public static ProjectTypesData ProjectTypes => Load<ProjectTypesData>("project-types.yml", strict: true);
+    public static CommentsData Comments => Load<CommentsData>("comments.yml", strict: true);
 
     public static SeriesInfo? FindSeries(string? name) =>
         name is null ? null : Series.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -329,4 +330,25 @@ public sealed class Topic
     public string About { get; set; } = "";
 
     public string NameIn(string lang) => lang == "bn" && NameBn.Length > 0 ? NameBn : Name;
+}
+
+/// <summary>
+/// Comments under posts (data/comments.yml): giscus on GitHub Discussions.
+/// The section renders only when <see cref="Ready"/> — the one-time setup in
+/// that file fills in the two ids. They are public identifiers, not secrets.
+/// </summary>
+public sealed class CommentsData
+{
+    public bool Enabled { get; set; } = true;
+    public string Repo { get; set; } = "";
+    public string RepoId { get; set; } = "";
+    public string Category { get; set; } = "Comments";
+    public string CategoryId { get; set; } = "";
+    public bool Reactions { get; set; } = true;
+
+    public bool Ready => Enabled
+        && !string.IsNullOrWhiteSpace(Repo)
+        && !string.IsNullOrWhiteSpace(RepoId)
+        && !string.IsNullOrWhiteSpace(Category)
+        && !string.IsNullOrWhiteSpace(CategoryId);
 }

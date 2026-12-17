@@ -43,6 +43,12 @@ public sealed record Post(
     /// <summary>"Pinned: true" puts the post on the shelf at the top of its section's page.</summary>
     public bool Pinned => Document.GetBool("Pinned");
 
+    /// <summary>
+    /// Comments under the post (giscus, data/comments.yml): on unless the front
+    /// matter says "Comments: false". Drafts and samples never show them.
+    /// </summary>
+    public bool CommentsOn => Document.GetBool("Comments", true) && !Draft && !IsSample;
+
     /// <summary>The paper this post is about, when the front matter names one (PaperTitle).</summary>
     public PaperRef? Paper => PaperRef.From(Document);
 

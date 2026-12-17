@@ -39,9 +39,21 @@ full guide, including the phone setup with GitSync.
 | C# helpers and pipelines (JSON API, sitemap) | `src/` |
 | Site settings, including the domain (`Host`, used by links, JSON-LD, sitemap, robots.txt and social cards) | `settings.yml` |
 | Header logo word and social card wordmark (`wordmark` in profile; redraw with `python3 tools/make-logo.py`) | `data/profile.yml` |
+| Comments under posts (giscus / GitHub Discussions; setup steps are in the file) | `data/comments.yml` |
 
 Every front matter key a post can use is listed in `input/tech/_directory.yml`;
 for projects, in `input/work/_directory.yml`.
+
+**Comments** sit under every post (after the share buttons), powered by
+[giscus](https://giscus.app) on GitHub Discussions: free, no ads or tracking,
+readers sign in with GitHub, and each post's thread is one Discussion in this
+repo, matched by the post's address — so renaming a post's address starts a
+fresh thread. The script loads only when the reader scrolls near it, and the
+theme follows the site's light/dark. A post turns its own comments off with
+`Comments: false` in the front matter (the Post details form has the toggle);
+drafts and samples never show them. The one-time setup (Discussions on, the
+giscus app installed, a "Comments" category, two public ids) is written out in
+`data/comments.yml`; until the ids are filled in, no comment section renders.
 
 **Project types** (`Type:`, listed in `data/project-types.yml`): `backend` (blueprint spec sheet), `webapp` (browser window),
 `client` (manila client file), `tool` (terminal), `creative` (film poster), `lab` (graph-paper lab notes), `research` (a paper's first page).

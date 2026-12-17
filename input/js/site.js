@@ -87,6 +87,54 @@
     }
   });
 
+  /* ---- Comments (giscus): the script loads only when the reader scrolls near,
+     so a post nobody comments on costs nothing. The theme follows the site's
+     light/dark, including when the reader flips it after the frame loaded. ---- */
+  var commentsBox = document.querySelector('[data-comments]');
+  if (commentsBox) {
+    var giscusTheme = function () {
+      return root.dataset.theme === 'dark' ? 'noborder_dark' : 'noborder_light';
+    };
+    var loadComments = function () {
+      var s = document.createElement('script');
+      s.src = 'https://giscus.app/client.js';
+      s.async = true;
+      s.crossOrigin = 'anonymous';
+      s.dataset.repo = commentsBox.dataset.repo;
+      s.dataset.repoId = commentsBox.dataset.repoId;
+      s.dataset.category = commentsBox.dataset.category;
+      s.dataset.categoryId = commentsBox.dataset.categoryId;
+      s.dataset.mapping = 'pathname';
+      s.dataset.strict = '1';
+      s.dataset.reactionsEnabled = commentsBox.dataset.reactions;
+      s.dataset.emitMetadata = '0';
+      s.dataset.inputPosition = 'bottom';
+      s.dataset.theme = giscusTheme();
+      s.dataset.lang = 'en';
+      s.dataset.loading = 'lazy';
+      commentsBox.querySelector('.giscus').appendChild(s);
+    };
+    if ('IntersectionObserver' in window) {
+      var cio = new IntersectionObserver(function (entries) {
+        if (!entries.some(function (e) { return e.isIntersecting; })) return;
+        cio.disconnect();
+        loadComments();
+      }, { rootMargin: '600px 0px' });
+      cio.observe(commentsBox);
+    } else {
+      loadComments();
+    }
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        var frame = commentsBox.querySelector('iframe.giscus-frame');
+        if (frame) {
+          frame.contentWindow.postMessage(
+            { giscus: { setConfig: { theme: giscusTheme() } } }, 'https://giscus.app');
+        }
+      });
+    }
+  }
+
   /* ---- Embeds: nothing from YouTube, Spotify or a map loads until the reader asks for it ---- */
   document.querySelectorAll('[data-embed]').forEach(function (box) {
     var go = box.querySelector('.embed-go');

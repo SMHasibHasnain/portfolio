@@ -1,0 +1,20 @@
+@* Comments under a post (giscus / GitHub Discussions, configured in data/comments.yml).
+   Nothing loads until the reader scrolls near: site.js watches for [data-comments]
+   and only then adds the giscus script, in the site's current light/dark theme.
+   Without JavaScript the heading and the note still explain where comments live. *@
+@model Site.Post
+@{
+    var cfg = SiteData.Comments;
+    string lang = Model.Lang;
+}
+@if (cfg.Ready && Model.CommentsOn)
+{
+  <section class="comments" aria-label="@Lang.T("comments.aria", lang)" data-comments
+           data-repo="@cfg.Repo" data-repo-id="@cfg.RepoId"
+           data-category="@cfg.Category" data-category-id="@cfg.CategoryId"
+           data-reactions="@(cfg.Reactions ? "1" : "0")">
+    <h2 class="hand">@Lang.T("comments.heading", lang)</h2>
+    <p class="comments-note">@Lang.T("comments.note", lang)</p>
+    <div class="giscus"></div>
+  </section>
+}

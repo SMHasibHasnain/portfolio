@@ -61,10 +61,13 @@ export class DetailsModal extends Modal {
     this.toggles.Pinned = !!fm.Pinned;
     // Numbered: tech headings are numbered unless it says false.
     this.toggles.Numbered = fm.Numbered !== false;
+    // Comments: on under every post unless it says false (data/comments.yml).
+    this.toggles.Comments = fm.Comments !== false;
   }
 
   private isSet(key: string): boolean {
     if (key === "Numbered") return this.fm.Numbered === false;
+    if (key === "Comments") return this.fm.Comments === false;
     if (key in this.toggles) return this.toggles[key];
     return !!str(this.fm[key]).trim() || (Array.isArray(this.fm[key]) && (this.fm[key] as unknown[]).length > 0);
   }
@@ -125,6 +128,7 @@ export class DetailsModal extends Modal {
         ...(this.post.section === "tech" || this.fm.Numbered !== undefined
           ? [{ key: "Numbered", label: "Numbered headings", desc: "Tech posts number their headings (1, 1.1, 2 …). Turn off for a post where that looks wrong.", kind: "toggle" as Kind }]
           : []),
+        { key: "Comments", label: "Comments", desc: "Readers can comment under this post (GitHub sign-in). Turn off for a post that should have no comments.", kind: "toggle" },
         { key: "Pinned", label: "Pinned", desc: "Shows on the film strip at the top of the section's page.", kind: "toggle" },
         { key: "Draft", label: "Draft", desc: "Drafts stay off the site until published.", kind: "toggle" },
         { key: "Translation", label: "Translation key", desc: "Links the English and Bangla versions; both must carry the same key. The translation command sets this — edit only to fix a mismatch.", example: "stop-mocking-db" },
@@ -300,6 +304,7 @@ export class DetailsModal extends Modal {
       if (this.post.section === "tech" || this.fm.Numbered !== undefined) {
         if (this.toggles.Numbered) delete fm.Numbered; else fm.Numbered = false;
       }
+      if (this.toggles.Comments) delete fm.Comments; else fm.Comments = false;
       if (this.toggles.Draft) fm.Draft = true; else delete fm.Draft;
       if (this.toggles.Pinned) fm.Pinned = true; else delete fm.Pinned;
     });

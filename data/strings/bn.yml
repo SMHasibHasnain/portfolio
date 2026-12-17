@@ -153,6 +153,11 @@ share.on: "{platform}-এ শেয়ার করুন"
 share.copied: "কপি হয়েছে ✓"
 share.copy: "লিংক কপি"
 
+# ---- comments: The giscus comment section under a post (data/comments.yml).
+comments.aria: "কমেন্ট"
+comments.heading: "কমেন্ট"
+comments.note: "GitHub দিয়ে সাইন ইন করে লিখুন। Markdown চলবে।"
+
 # ---- projects: Project cards, case study pages, project types (ptype.*) and research papers.
 paper.status.in-progress: "চলছে"
 paper.status.under-review: "রিভিউতে আছে"

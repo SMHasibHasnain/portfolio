@@ -14951,9 +14951,11 @@ var DetailsModal = class extends import_obsidian12.Modal {
     this.toggles.Draft = !!fm.Draft;
     this.toggles.Pinned = !!fm.Pinned;
     this.toggles.Numbered = fm.Numbered !== false;
+    this.toggles.Comments = fm.Comments !== false;
   }
   isSet(key) {
     if (key === "Numbered") return this.fm.Numbered === false;
+    if (key === "Comments") return this.fm.Comments === false;
     if (key in this.toggles) return this.toggles[key];
     return !!str(this.fm[key]).trim() || Array.isArray(this.fm[key]) && this.fm[key].length > 0;
   }
@@ -15056,6 +15058,7 @@ var DetailsModal = class extends import_obsidian12.Modal {
       ] },
       { name: "Other", fields: [
         ...this.post.section === "tech" || this.fm.Numbered !== void 0 ? [{ key: "Numbered", label: "Numbered headings", desc: "Tech posts number their headings (1, 1.1, 2 \u2026). Turn off for a post where that looks wrong.", kind: "toggle" }] : [],
+        { key: "Comments", label: "Comments", desc: "Readers can comment under this post (GitHub sign-in). Turn off for a post that should have no comments.", kind: "toggle" },
         { key: "Pinned", label: "Pinned", desc: "Shows on the film strip at the top of the section's page.", kind: "toggle" },
         { key: "Draft", label: "Draft", desc: "Drafts stay off the site until published.", kind: "toggle" },
         { key: "Translation", label: "Translation key", desc: "Links the English and Bangla versions; both must carry the same key. The translation command sets this \u2014 edit only to fix a mismatch.", example: "stop-mocking-db" },
@@ -15253,6 +15256,8 @@ var DetailsModal = class extends import_obsidian12.Modal {
         if (this.toggles.Numbered) delete fm.Numbered;
         else fm.Numbered = false;
       }
+      if (this.toggles.Comments) delete fm.Comments;
+      else fm.Comments = false;
       if (this.toggles.Draft) fm.Draft = true;
       else delete fm.Draft;
       if (this.toggles.Pinned) fm.Pinned = true;

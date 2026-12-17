@@ -231,6 +231,8 @@
 
       @await Html.PartialAsync("/_partials/_Share.cshtml", new ShareModel(post.Link, post.Title, lang))
 
+      @await Html.PartialAsync("/_partials/_Comments.cshtml", post)
+
       @if (series.Count > 1)
       {
         <nav class="pager" aria-label="@Lang.T("series.aria", lang)">

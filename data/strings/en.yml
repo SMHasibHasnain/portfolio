@@ -153,6 +153,11 @@ share.on: "Share on {platform}"
 share.copied: "Copied ✓"
 share.copy: "Copy link"
 
+# ---- comments: The giscus comment section under a post (data/comments.yml).
+comments.aria: "Comments"
+comments.heading: "comments"
+comments.note: "Sign in with GitHub to join in. Markdown works."
+
 # ---- projects: Project cards, case study pages, project types (ptype.*) and research papers.
 paper.status.in-progress: "In progress"
 paper.status.under-review: "Under review"
