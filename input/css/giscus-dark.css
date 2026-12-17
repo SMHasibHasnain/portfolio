@@ -144,3 +144,6 @@ main .gsc-comments-count a, main .gsc-comment-header a[href*="#discussioncomment
 main .gsc-left-header > *:has(a[href*="giscus.app"]), main .gsc-header *:has(> a[href*="giscus.app"]) { display: none !important; }
 main .gsc-header { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; }
 main .gsc-left-header, main .gsc-right-header { display: flex !important; align-items: center !important; }
+
+main .gsc-comments-count { display: none !important; }
+main:has(.gsc-timeline .gsc-comment) .gsc-comments-count { display: block !important; }
