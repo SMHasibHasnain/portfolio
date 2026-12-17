@@ -51,7 +51,8 @@ repo, matched by the post's address — so renaming a post's address starts a
 fresh thread. The script loads only when the reader scrolls near it, and the
 theme is the site's own (`input/css/giscus-light.css` and
 `giscus-dark.css`, the `data/theme.yml` colours written out for the giscus
-frame, served with a CORS header from `vercel.json`), following light/dark. A post turns its own comments off with
+frame, with the site's fonts loaded from the site itself; both served with
+CORS headers from `vercel.json`), following light/dark. A post turns its own comments off with
 `Comments: false` in the front matter (the Post details form has the toggle);
 drafts and samples never show them. The one-time setup (Discussions on, the
 giscus app installed, an Announcements-type category, two public ids) is written out in

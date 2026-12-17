@@ -88,3 +88,35 @@ main {
 }
 main .pagination-loader-container { background-image: url(https://github.com/images/modules/pulls/progressive-disclosure-line.svg); }
 main .gsc-loading-image { background-image: url(https://github.githubassets.com/images/mona-loading-default.gif); }
+
+/* Typography: the site's own fonts (data/theme.yml), loaded from the site
+   itself (the /fonts CORS header in vercel.json lets this frame read them).
+   Body IBM Plex Sans with Hind Siliguri for Bangla, headings Fraunces,
+   code JetBrains Mono — the same stacks and rhythm as the post text. */
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url(https://www.hasibhasnain.com/fonts/v1/ibm-plex-sans-normal-400-700-latin.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: italic; font-weight: 400 700; font-display: swap;
+  src: url(https://www.hasibhasnain.com/fonts/v1/ibm-plex-sans-italic-400-700-latin.woff2) format("woff2"); }
+@font-face { font-family: "Hind Siliguri"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(https://www.hasibhasnain.com/fonts/v1/hind-siliguri-normal-400-bengali.woff2) format("woff2"); }
+@font-face { font-family: "Hind Siliguri"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url(https://www.hasibhasnain.com/fonts/v1/hind-siliguri-normal-500-bengali.woff2) format("woff2"); }
+@font-face { font-family: "Hind Siliguri"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url(https://www.hasibhasnain.com/fonts/v1/hind-siliguri-normal-600-bengali.woff2) format("woff2"); }
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url(https://www.hasibhasnain.com/fonts/v1/fraunces-normal-300-900-latin.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url(https://www.hasibhasnain.com/fonts/v1/jetbrains-mono-normal-400-800-latin.woff2) format("woff2"); }
+main, main button, main input, main select, main textarea {
+  font-family: "IBM Plex Sans", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main .markdown-body { font-family: inherit; font-size: 16px; line-height: 1.7; }
+main .markdown-body :is(h1, h2, h3, h4, h5, h6) {
+  font-family: "Fraunces", "Hind Siliguri", Georgia, serif;
+  font-weight: 560; letter-spacing: -0.015em; line-height: 1.2;
+}
+main :is(code, pre, kbd, samp) {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+main .markdown-body code { font-size: 0.84em; }
+main textarea { font-size: 16px; line-height: 1.6; }
