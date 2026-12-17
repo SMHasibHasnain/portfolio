@@ -123,7 +123,7 @@ main textarea { font-size: 16px; line-height: 1.6; }
 
 /* The frame's own styles set a font on inner elements, so the site stack is
    forced here; headings and code keep their own stacks below it. */
-main { font-size: 17px; line-height: 1.65; background: #f3ecdf; border: 1px solid rgb(35 32 27 / 0.18); border-radius: 10px; padding: 14px; }
+main { font-size: 17px; line-height: 1.65; }
 main * { font-family: "IBM Plex Sans", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif !important; }
 main .markdown-body { font-size: 17px; line-height: 1.7; }
 main .markdown-body :is(h1, h2, h3, h4, h5, h6) {
@@ -134,3 +134,5 @@ main :is(code, pre, kbd, samp), main :is(code, pre) * {
 }
 main textarea { font-size: 17px; }
 main button { font-size: 15px; font-weight: 600; }
+
+main .gsc-comment-box { background: #f3ecdf; border: 1px solid rgb(35 32 27 / 0.18); border-radius: 10px; padding: 14px; }
