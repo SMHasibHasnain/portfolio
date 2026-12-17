@@ -88,12 +88,15 @@
   });
 
   /* ---- Comments (giscus): the script loads only when the reader scrolls near,
-     so a post nobody comments on costs nothing. The theme follows the site's
-     light/dark, including when the reader flips it after the frame loaded. ---- */
+     so a post nobody comments on costs nothing. The theme is the site's own
+     (input/css/giscus-light.css / giscus-dark.css, the data/theme.yml colours),
+     following light/dark including when the reader flips it after the frame
+     loaded. Bump the ?v= when those files change, so frames fetch them afresh. ---- */
   var commentsBox = document.querySelector('[data-comments]');
   if (commentsBox) {
     var giscusTheme = function () {
-      return root.dataset.theme === 'dark' ? 'noborder_dark' : 'noborder_light';
+      return location.origin + '/css/giscus-' +
+        (root.dataset.theme === 'dark' ? 'dark' : 'light') + '.css?v=1';
     };
     var loadComments = function () {
       var s = document.createElement('script');
