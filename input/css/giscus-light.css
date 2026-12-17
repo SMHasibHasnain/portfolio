@@ -137,3 +137,6 @@ main button { font-size: 15px; font-weight: 600; }
 
 main .gsc-comment-box { background: #f3ecdf; border: 1px solid rgb(35 32 27 / 0.18); border-radius: 10px; padding: 14px; }
 main .gsc-comment > div, main .gsc-reply > div { background: #f3ecdf; border: 1px solid rgb(35 32 27 / 0.18); border-radius: 10px; }
+
+main .gsc-header a[href*="giscus.app"], main .gsc-footer { display: none !important; }
+main .gsc-comments-count a, main .gsc-comment-header a[href*="#discussioncomment"], main .gsc-reply-header a[href*="#discussioncomment"] { pointer-events: none; text-decoration: none !important; color: inherit; }
