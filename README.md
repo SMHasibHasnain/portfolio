@@ -52,8 +52,8 @@ fresh thread. The script loads only when the reader scrolls near it, and the
 theme follows the site's light/dark. A post turns its own comments off with
 `Comments: false` in the front matter (the Post details form has the toggle);
 drafts and samples never show them. The one-time setup (Discussions on, the
-giscus app installed, a "Comments" category, two public ids) is written out in
-`data/comments.yml`; until the ids are filled in, no comment section renders.
+giscus app installed, an Announcements-type category, two public ids) is written out in
+`data/comments.yml`; while the ids are empty, no comment section renders.
 
 **Project types** (`Type:`, listed in `data/project-types.yml`): `backend` (blueprint spec sheet), `webapp` (browser window),
 `client` (manila client file), `tool` (terminal), `creative` (film poster), `lab` (graph-paper lab notes), `research` (a paper's first page).

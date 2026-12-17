@@ -2,21 +2,20 @@
 # Free, no ads, no tracking, no server: each post's comments live as one
 # Discussion in the repository below, and readers sign in with GitHub.
 #
-# One-time setup (the section stays hidden until repoId and categoryId are set):
-#   1. GitHub repo -> Settings -> General -> Features: turn on Discussions.
-#   2. Install the giscus app on this repo: https://github.com/apps/giscus
-#   3. In Discussions, make a category named "Comments" with the
-#      Announcements type (only maintainers and giscus can open threads there).
-#   4. Open https://giscus.app, type the repo, pick the Comments category,
-#      and copy data-repo-id / data-category-id from the snippet into the
-#      two fields below. They are public identifiers, not secrets.
+# Set up on 2026-12-18: Discussions on, the giscus app installed on this repo,
+# and the ids below copied from https://giscus.app. They are public
+# identifiers, not secrets. The category is the default "Announcements" one
+# (Announcements type: only maintainers and giscus can open threads there).
+# To use a dedicated category instead, make one in Discussions, then change
+# category + categoryId below to its name and id from giscus.app.
+# The section stays hidden while repoId or categoryId is empty.
 #
 # Per post: comments are on unless the post's front matter says
 # "Comments: false" (the Obsidian Post details form has the toggle).
 # Draft and sample posts never show comments.
 enabled: true
 repo: SMHasibHasnain/portfolio
-repoId: ""
-category: Comments
-categoryId: ""
+repoId: R_kgDOV-rM6w
+category: Announcements
+categoryId: DIC_kwDOV-rM684DNufq
 reactions: true
