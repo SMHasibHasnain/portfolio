@@ -136,3 +136,4 @@ main textarea { font-size: 17px; }
 main button { font-size: 15px; font-weight: 600; }
 
 main .gsc-comment-box { background: #f3ecdf; border: 1px solid rgb(35 32 27 / 0.18); border-radius: 10px; padding: 14px; }
+main .gsc-comment > div, main .gsc-reply > div { background: #f3ecdf; border: 1px solid rgb(35 32 27 / 0.18); border-radius: 10px; }

@@ -96,7 +96,7 @@
   if (commentsBox) {
     var giscusTheme = function () {
       return location.origin + '/css/giscus-' +
-        (root.dataset.theme === 'dark' ? 'dark' : 'light') + '.css?v=5';
+        (root.dataset.theme === 'dark' ? 'dark' : 'light') + '.css?v=6';
     };
     var loadComments = function () {
       var s = document.createElement('script');
