@@ -34,6 +34,8 @@ columns:
     links:
       - { text: GitHub, link: "{github}", icon: "#b-github", rel: me }
       - { text: LinkedIn, link: "{linkedin}", icon: "#b-linkedin", rel: me }
+      - { text: Facebook, link: "{facebook}", icon: "#b-facebook", rel: me }
+      - { text: Old blog, link: "{blog}", icon: "#i-paper", rel: me }
       - { research: true, rel: me }
       - { label: email, link: "mailto:{email}", icon: "#i-mail" }
       - { text: /api/me.json, link: /api/me.json, icon: "#i-rest", shared: true }

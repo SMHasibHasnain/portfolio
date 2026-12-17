@@ -151,7 +151,11 @@
 }
 @if (Document.GetBool("IsHome"))
 {
-<script type="application/ld+json">@Html.Raw(Seo.Home())</script>
+<script type="application/ld+json">@Html.Raw(Seo.Home(lang, canonical))</script>
+}
+else if (Document.GetString("Translation") == "page-about")
+{
+<script type="application/ld+json">@Html.Raw(Seo.About(lang, canonical))</script>
 }
 else if (post != null)
 {

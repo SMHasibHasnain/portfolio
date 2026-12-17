@@ -111,6 +111,9 @@ public sealed class Profile
     /// <summary>A Facebook profile link. Empty leaves it off the site.</summary>
     public string Facebook { get; set; } = "";
 
+    /// <summary>An older blog of mine (profile.yml). Empty leaves it off the site and out of sameAs.</summary>
+    public string Blog { get; set; } = "";
+
     /// <summary>A WhatsApp number, written any way ("+880 1640-660622"). Empty leaves it off.</summary>
     public string Whatsapp { get; set; } = "";
     public string Scholar { get; set; } = "";

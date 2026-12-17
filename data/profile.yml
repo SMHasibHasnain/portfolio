@@ -30,6 +30,10 @@ linkedin: https://www.linkedin.com/in/hasibhasnain
 # On the /work contact card. Leave one empty and it stays off the site.
 whatsapp: "+880 1640-660622"
 facebook: https://www.facebook.com/hasibhasnain01
+# My older blog. It links here as the main site; this site links back in the footer
+# and in the structured data (sameAs), so Google knows both are the same person.
+# Leave empty and it stays off the site.
+blog: https://smhasibhasnain.github.io/
 # Research profiles. Leave one empty and it stays off the site (footer, /work, JSON-LD, /api/me.json).
 # orcid takes the bare iD (0000-0002-1825-0097) or the full link.
 scholar: ""

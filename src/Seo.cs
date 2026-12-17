@@ -86,7 +86,15 @@ public static class Seo
             ["jobTitle"] = p.Role,
             ["url"] = Origin + "/",
             ["email"] = "mailto:" + p.Email,
-            ["image"] = Absolute(p.PhotoJpg),
+            // The portrait as an ImageObject with both name forms as its caption, so
+            // Google Images can tie the photo to the person, not just to the page.
+            ["image"] = new JsonObject
+            {
+                ["@type"] = "ImageObject",
+                ["contentUrl"] = Absolute(p.PhotoJpg),
+                ["caption"] = $"{p.Name} ({p.NameBn})",
+                ["name"] = p.Name,
+            },
             ["address"] = new JsonObject
             {
                 ["@type"] = "PostalAddress",
@@ -95,11 +103,17 @@ public static class Seo
             },
             ["alumniOf"] = new JsonObject { ["@type"] = "CollegeOrUniversity", ["name"] = p.University },
             ["knowsLanguage"] = new JsonArray(p.Languages.Select(l => (JsonNode)l).ToArray()),
-            ["sameAs"] = new JsonArray(new[] { p.Linkedin, p.Github }.Concat(p.ResearchLinks.Select(l => l.Url)).Concat(p.SocialLinks.Where(l => l.Icon == "#b-facebook").Select(l => l.Url)).Select(u => (JsonNode)u).ToArray()),
+            // Every other place that is also me: profiles, and the older blog, which
+            // links back here as the main site. Empty fields stay out.
+            ["sameAs"] = new JsonArray(new[] { p.Linkedin, p.Github, p.Blog }.Concat(p.ResearchLinks.Select(l => l.Url)).Concat(p.SocialLinks.Where(l => l.Icon == "#b-facebook").Select(l => l.Url)).Where(u => !string.IsNullOrWhiteSpace(u)).Distinct().Select(u => (JsonNode)u).ToArray()),
         };
     }
 
-    public static string Home() => Serialize(new JsonObject
+    /// <summary>
+    /// The home page (either language): the person, the site, and the page itself as a
+    /// ProfilePage about that person, which is how Google reads a personal site's home.
+    /// </summary>
+    public static string Home(string lang, string canonical) => Serialize(new JsonObject
     {
         ["@context"] = "https://schema.org",
         ["@graph"] = new JsonArray(
@@ -110,10 +124,31 @@ public static class Seo
                 ["@id"] = Origin + "/#website",
                 ["url"] = Origin + "/",
                 ["name"] = SiteData.Profile.Name,
+                ["alternateName"] = SiteData.Profile.NameBn,
                 ["inLanguage"] = new JsonArray("en", "bn"),
                 ["author"] = new JsonObject { ["@id"] = Origin + "/#person" },
-            }),
+                ["publisher"] = new JsonObject { ["@id"] = Origin + "/#person" },
+            },
+            ProfilePageNode(lang, canonical)),
     });
+
+    /// <summary>The About page (either language) as a ProfilePage about the person.</summary>
+    public static string About(string lang, string canonical) => Serialize(new JsonObject
+    {
+        ["@context"] = "https://schema.org",
+        ["@graph"] = new JsonArray(Person(), ProfilePageNode(lang, canonical)),
+    });
+
+    private static JsonObject ProfilePageNode(string lang, string canonical) => new()
+    {
+        ["@type"] = "ProfilePage",
+        ["@id"] = canonical + "#profilepage",
+        ["url"] = canonical,
+        ["name"] = lang == "bn" ? SiteData.Profile.NameBn : SiteData.Profile.Name,
+        ["inLanguage"] = lang,
+        ["isPartOf"] = new JsonObject { ["@id"] = Origin + "/#website" },
+        ["mainEntity"] = new JsonObject { ["@id"] = Origin + "/#person" },
+    };
 
     public static string Article(Post post, IEnumerable<Post> translations, string? image, IReadOnlyList<Site.Photos.PagePhoto>? photos = null)
     {
@@ -187,6 +222,11 @@ public static class Seo
             ["@type"] = "ImageObject",
             ["contentUrl"] = Absolute(photo.Url),
             ["description"] = photo.Alt,
+            ["caption"] = photo.Alt,
+            ["name"] = photo.Alt,
+            // Where to ask about using the photo; Google Images shows this as the
+            // license link next to the credit line.
+            ["acquireLicensePage"] = Origin + "/about",
             ["creator"] = new JsonObject { ["@type"] = "Person", ["@id"] = Origin + "/#person", ["name"] = SiteData.Profile.Name },
             ["creditText"] = SiteData.Profile.Name,
             ["copyrightNotice"] = $"© {post.Published.Year} {SiteData.Profile.Name}",
