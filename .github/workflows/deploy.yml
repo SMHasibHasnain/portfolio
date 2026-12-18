@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Get the code
         uses: actions/checkout@v4
+        with:
+         fetch-depth: 2
 
       - name: Install .NET 10
         uses: actions/setup-dotnet@v4
@@ -54,3 +56,33 @@ jobs:
         run: |
           cp vercel.json output/
           npx --yes vercel@latest deploy output --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
+
+      # Tell IndexNow (Bing, Yandex, and through them DuckDuckGo / ChatGPT
+      # search) about the site's URLs, but only when this push changed
+      # content. A failed ping never fails the deploy.
+      - name: Ping IndexNow
+        continue-on-error: true
+        run: |
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && \
+             ! git diff --name-only HEAD^ HEAD | grep -q '^input/.*\.md$'; then
+            echo "No content changed in this push; skipping IndexNow."
+            exit 0
+          fi
+          python3 - <<'EOF'
+          import json, re, urllib.request
+          settings = open("settings.yml").read()
+          key = re.search(r"^IndexNowKey:\s*(\S+)", settings, re.M).group(1)
+          host = re.search(r"^Host:\s*(\S+)", settings, re.M).group(1)
+          urls = re.findall(r"<loc>([^<]+)</loc>", open("output/sitemap.xml").read())
+          body = json.dumps({
+              "host": host,
+              "key": key,
+              "keyLocation": f"https://{host}/{key}.txt",
+              "urlList": urls,
+          }).encode()
+          req = urllib.request.Request(
+              "https://api.indexnow.org/indexnow", data=body,
+              headers={"Content-Type": "application/json; charset=utf-8"})
+          with urllib.request.urlopen(req, timeout=30) as r:
+              print(f"IndexNow: {len(urls)} URLs submitted, HTTP {r.status}")
+          EOF
