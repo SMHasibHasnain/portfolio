@@ -54,11 +54,20 @@ public sealed class SitemapPipeline : Pipeline
                 string xml = new XDocument(new XDeclaration("1.0", "utf-8", null), urlset).Declaration + "\n" + urlset;
                 // robots.txt points at the sitemap, so it needs the domain from settings.yml too.
                 string robots = $"User-agent: *\nAllow: /\n\nSitemap: {Seo.Absolute("/sitemap.xml")}\n";
-                return (object)new[]
+                var files = new List<IDocument>
                 {
                     context.CreateDocument(new NormalizedPath("sitemap.xml"), context.GetContentProvider(xml, MediaTypes.Xml)),
                     context.CreateDocument(new NormalizedPath("robots.txt"), context.GetContentProvider(robots, "text/plain")),
                 };
+                // IndexNow key file: /<key>.txt containing the key, which is how the
+                // deploy workflow's ping proves it speaks for this site.
+                string indexNowKey = context.Settings.GetString("IndexNowKey", "") ?? "";
+                if (indexNowKey.Length > 0)
+                {
+                    files.Add(context.CreateDocument(new NormalizedPath(indexNowKey + ".txt"),
+                        context.GetContentProvider(indexNowKey, "text/plain")));
+                }
+                return (object)files;
             })),
         };
 

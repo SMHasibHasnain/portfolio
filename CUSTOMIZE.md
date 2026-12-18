@@ -29,6 +29,7 @@ A longer guide in Bangla, with examples for every post type, photo layout and bl
 | /now, skills, practice repos (`show: false` hides them on /work) | `data/now.yml`, `data/skills.yml`, `data/practice.yml` |
 | Fonts the site downloads | `fonts.download` and `fonts.version` in `data/theme.yml`, then `python3 tools/fetch-fonts.py` |
 | Comments under posts: on/off for the whole site, reactions | `data/comments.yml` (per post: `Comments: false` in its front matter) |
+| IndexNow ping to Bing/Yandex after a content deploy (on/off) | `IndexNowKey` in `settings.yml` (empty = off) |
 
 ## Rules the build enforces
 

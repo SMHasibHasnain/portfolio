@@ -34,3 +34,10 @@ FooterBackToTopOnMobile: false
 # Installable on phones and readable offline (manifest, icons and a service worker; see src/Pwa.cs).
 # Set to false to turn it off: browsers that installed the site then remove it on their next visit.
 Pwa: true
+
+# IndexNow: after a deploy that changed content, the workflow pings Bing/Yandex
+# (and through them DuckDuckGo, ChatGPT search) with the sitemap URLs, so new
+# posts are found without waiting for a crawl. The key is public by design: the
+# build serves it at /<key>.txt to prove the ping comes from this site.
+# Empty turns the ping off. See .github/workflows/deploy.yml.
+IndexNowKey: b1c3e53ef2a249479ffcea4c39531329
