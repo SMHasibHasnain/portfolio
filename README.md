@@ -163,6 +163,13 @@ crop for real: it writes a new file (`name-crop.jpg`) beside the original, which
 as it is, and points the post at the crop. Cover and pile photos have no focus point;
 they crop from the centre.
 
+**Caption, credit, who is in it**: `caption="..."` prints under a photo (or a moment's
+photo), in the hand. `credit="Munjurul Islam"` names the photographer — it prints small
+under the caption ("Photo: …", "ছবি: …" in Bangla) and becomes the photo's creator,
+credit and copyright in Google's image data; without it, the author is credited.
+`depicts="hasib"` says the author is in the photo, so Google Images ties it to him even
+when a friend took it. Name him in the alt text too ("Hasib Hasnain beside Amiakhum").
+
 **A post as a photo story**: front matter `CoverPhoto: <file>` picks the post's cover, any
 photo in its folder, usually one of those in the text. The post page doesn't show it on top;
 lists, the share card and Google use it. `CoverAlt: "..."` describes it, and can be left out
@@ -200,6 +207,14 @@ they sit in a row of small cards under the description. Each links to its entry.
 becomes the Google location of the photos in that entry. Lists show "5 moments" for the post,
 which doesn't number its other headings.
 `input/life/sample-tour-bandarban.md` (and its Bangla version) shows it all.
+
+**A travel novel** (`Story: novel` in front matter): a long story in chapters inside an
+ordinary life post — no new post type. Chapters are the `##` headings; they get a chapter
+opener (the red margin line and a bigger title) and become the index in the margin (a row
+of chapter pills on a phone), replacing the moment list. Reading time is shown, because a
+novel is read, not just looked at. Moments still work inside it for the key scenes, and
+ordinary prose carries the rest; put a scene's big photo after the scene, not before it,
+so it lands as a reveal.
 
 **Pinned**: `Pinned: true` puts a post on an index card at the top of its section's page
 ("worth keeping"), newest first: a number, its title, `When` and `Place`, and its cover (or

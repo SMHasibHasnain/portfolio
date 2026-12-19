@@ -229,6 +229,7 @@ export class PreviewView extends ItemView {
       published: fm.Published ? new Date(String(fm.Published)) : null,
       section: post.section || "life",
       draft: !!fm.Draft,
+      story: String(fm.Story ?? ""),
       author: this.plugin.author,
       seed: file.basename,
     });

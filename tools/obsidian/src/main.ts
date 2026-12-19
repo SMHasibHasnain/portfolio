@@ -1507,6 +1507,8 @@ class PhotoModal extends Modal {
   private layout: string;
   private frame = "";
   private caption = "";
+  private credit = "";
+  private depicts = false;
   private size = "";
   private side = "";
   private place = "";
@@ -1537,6 +1539,8 @@ class PhotoModal extends Modal {
       const mood = FRAMES.find(f => f.mood && f.mood === this.frame);
       if (mood) this.frame = mood.id;
       this.caption = get(a, "caption", single ? 2 : 0) ?? "";
+      this.credit = get(a, "credit") ?? "";
+      this.depicts = (get(a, "depicts") ?? "").toLowerCase() === "hasib";
       this.size = get(a, "size")?.[0] ?? "";
       this.side = get(a, "side") ?? "";
       this.place = get(a, "place") ?? "";
@@ -1659,6 +1663,10 @@ class PhotoModal extends Modal {
     }
 
     new Setting(el).setName("Caption").addText(t => t.setValue(this.caption).onChange(v => { this.caption = v; this.live.soon(); }));
+    new Setting(el).setName("Photo credit").setDesc("Who took it, if not you. Prints small under the caption and goes to Google Images.").addText(t => t.setValue(this.credit).onChange(v => { this.credit = v; this.live.soon(); }));
+    if (this.layout === "photo" || this.layout === "wide")
+      new Setting(el).setName("I am in this photo").setDesc("Ties the photo to you on Google Images, even when a friend took it. Name yourself in the alt text too.")
+        .addToggle(t => t.setValue(this.depicts).onChange(v => { this.depicts = v; this.live.soon(); }));
 
     if (this.layout === "photo") {
       new Setting(el).setName("Size").addDropdown(d => d.addOptions({ "": "Normal", s: "Small", l: "Large" }).setValue(this.size).onChange(v => { this.size = v; this.live.soon(); }));
@@ -1704,10 +1712,10 @@ class PhotoModal extends Modal {
     const opts = attr("frame", this.frame) + attr("size", this.size) + attr("side", this.side) +
       attr("place", this.place && this.wants("place") ? this.place : "") + attr("date", this.date && this.wants("date") ? this.date : "") +
       attr("label", this.label && this.wants("label") ? this.label : "");
-    const cap = attr("caption", this.caption);
+    const cap = attr("caption", this.caption) + attr("credit", this.credit);
     if (l === "photo" || l === "wide") {
       const p = this.picks[0];
-      return `<?! ${l} ${p.name}${opts}${attr("alt", p.alt)}${cap}${attr("focus", p.focus ?? "")} /?>`;
+      return `<?! ${l} ${p.name}${opts}${attr("alt", p.alt)}${cap}${this.depicts ? attr("depicts", "hasib") : ""}${attr("focus", p.focus ?? "")} /?>`;
     }
     const lines = this.picks.map(p => {
       const focus = p.focus ? ` | focus ${p.focus}` : "";
@@ -1876,6 +1884,9 @@ class MomentModal extends Modal {
   /** The photo file the moment names in the post now (for Delete), even if the form picks another. */
   private originalPhoto = "";
   private alt = "";
+  private caption = "";
+  private credit = "";
+  private depicts = false;
   private look = "";
   private frame = "";
   private focus = "";
@@ -1897,6 +1908,9 @@ class MomentModal extends Modal {
         this.photo = { name: file, thumb: plugin.photoUrl(post.file, file) ?? "", alt: "", note: "" };
       }
       this.alt = get(args, "alt", 5) ?? "";
+      this.caption = get(args, "caption") ?? "";
+      this.credit = get(args, "credit") ?? "";
+      this.depicts = (get(args, "depicts") ?? "").toLowerCase() === "hasib";
       this.look = get(args, "look", 6) ?? "";
       const f = get(args, "frame", 8)?.toLowerCase() ?? "";
       this.frame = FRAMES.find(x => x.mood && x.mood === f)?.id ?? f;
@@ -1940,6 +1954,10 @@ class MomentModal extends Modal {
       new Setting(el).setName("File name").setDesc("English, with dashes").addText(t => t.setPlaceholder("bamboo-raft").setValue(this.photo!.name).onChange(v => { this.photo!.name = v; this.live.soon(); }));
     }
     if (this.photo) new Setting(el).setName("Alt text").addTextArea(t => t.setValue(this.alt).onChange(v => { this.alt = v; this.live.soon(); }));
+    if (this.photo) new Setting(el).setName("Caption").setDesc("Under the photo, in the hand.").addText(t => t.setValue(this.caption).onChange(v => { this.caption = v; this.live.soon(); }));
+    if (this.photo) new Setting(el).setName("Photo credit").setDesc("Who took it, if not you. Prints small under the caption and goes to Google Images.").addText(t => t.setValue(this.credit).onChange(v => { this.credit = v; this.live.soon(); }));
+    if (this.photo) new Setting(el).setName("I am in this photo").setDesc("Ties the photo to you on Google Images, even when a friend took it. Name yourself in the alt text too.")
+      .addToggle(t => t.setValue(this.depicts).onChange(v => { this.depicts = v; this.live.soon(); }));
     if (this.photo) new Setting(el).setName("Focus / crop")
       .setDesc(this.focus ? `Focus ${this.focus}: a crop keeps that part. The file is untouched.` : "Tap the part a crop must keep, or crop a new file out of the photo. The original stays.")
       .addButton(b => b.setButtonText("Open").onClick(() => {
@@ -2030,7 +2048,7 @@ class MomentModal extends Modal {
 
   /** The shortcode as it will be written; the preview reads this same code back. */
   private code(): string {
-    const photo = this.photo ? attr("photo", this.photo.name) + attr("alt", this.alt) + attr("look", this.look) + attr("frame", this.frame) + attr("focus", this.focus) : "";
+    const photo = this.photo ? attr("photo", this.photo.name) + attr("alt", this.alt) + attr("look", this.look) + attr("frame", this.frame) + attr("focus", this.focus) + attr("caption", this.caption) + attr("credit", this.credit) + (this.depicts ? attr("depicts", "hasib") : "") : "";
     return `<?! moment ${q(this.title.trim() || "…")}${attr("date", this.date)}${attr("time", this.time)}${attr("place", this.place)}${photo} /?>`;
   }
 
@@ -2244,7 +2262,8 @@ class NewPostModal extends Modal {
       tags.length ? `Tags: [${tags.join(", ")}]` : "",
       this.series ? `Series: ${q(this.series)}` : "",
       this.series ? `SeriesPart: ${Math.max(0, ...parts(this.plugin, this.series, this.lang).map(p => p.part)) + 1}` : "",
-      ...(this.kind === "trip" ? ["Place: \"\"", "When: \"\""] : []),
+      ...(this.kind === "trip" || this.kind === "novel" ? ["Place: \"\"", "When: \"\""] : []),
+      ...(this.kind === "novel" ? ["Story: novel"] : []),
       "Draft: true",
       "---",
     ].filter(Boolean).join("\n") + "\n\n";

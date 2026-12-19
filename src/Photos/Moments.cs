@@ -35,7 +35,7 @@ public sealed class MomentShortcode : SyncShortcode
 
     public override ShortcodeResult Execute(KeyValuePair<string, string>[] args, string content, IDocument document, IExecutionContext context)
     {
-        IMetadata a = args.ToDictionary("Title", "Date", "Time", "Place", "Photo", "Alt", "Look", "Id", "Frame", "Focus");
+        IMetadata a = args.ToDictionary("Title", "Date", "Time", "Place", "Photo", "Alt", "Look", "Id", "Frame", "Focus", "Caption", "Credit", "Depicts");
         string title = a.GetString("Title")?.Trim() is { Length: > 0 } t
             ? t
             : throw new InvalidOperationException($"{document.Source}: a moment needs a heading, as in <?! moment \"Night bus\" date=\"12 Aug 2026\" photo=\"bus.jpg\" alt=\"...\" /?>");
@@ -89,17 +89,22 @@ public sealed class MomentShortcode : SyncShortcode
         if (photo is not null && frame is not null)
         {
             string lang = document.GetString(SiteKeys.InLanguage, "en");
-            string zoom = PhotoHtml.Zoom(photo, alt!, "(min-width: 1180px) 780px, (min-width: 760px) 620px, 100vw", PhotoHtml.IsFirst(document));
-            string inside = Frames.Inside(frame, photo, zoom, null, wide ? place : null, wide ? date : null, null, lang);
+            string zoom = PhotoHtml.Zoom(photo, alt!, "(min-width: 1180px) 780px, (min-width: 760px) 620px, 100vw", PhotoHtml.IsFirst(document), a.GetString("Credit"), a.GetString("Depicts"));
+            string inside = Frames.Inside(frame, photo, zoom, a.GetString("Caption"), wide ? place : null, wide ? date : null, null, lang, a.GetString("Credit"));
             sb.Append($"<figure class=\"moment-frame ph ph--photo f-{frame} ph-m\" style=\"{PhotoHtml.Style(photo)}{Frames.Style(frame, photo)}{focus}\">")
               .Append(inside)
               .Append("</figure>");
         }
         else if (photo is not null)
         {
+            string lang = document.GetString(SiteKeys.InLanguage, "en");
+            string? caption = a.GetString("Caption");
+            string credit = PhotoHtml.Credit(a.GetString("Credit"), lang);
             sb.Append($"<figure class=\"moment-photo\" style=\"{PhotoHtml.Style(photo)}{focus}\">")
-              .Append(PhotoHtml.Zoom(photo, alt!, "(min-width: 1180px) 780px, (min-width: 760px) 620px, 100vw", PhotoHtml.IsFirst(document)))
-              .Append(place is null ? "" : $"<figcaption>{Place(place)}</figcaption>")
+              .Append(PhotoHtml.Zoom(photo, alt!, "(min-width: 1180px) 780px, (min-width: 760px) 620px, 100vw", PhotoHtml.IsFirst(document), a.GetString("Credit"), a.GetString("Depicts")))
+              .Append(place is null && string.IsNullOrWhiteSpace(caption) && credit.Length == 0
+                  ? ""
+                  : $"<figcaption>{(string.IsNullOrWhiteSpace(caption) ? "" : $"<span class=\"ph-cap\">{PhotoHtml.Text(caption)}</span>")}{(place is null ? "" : Place(place))}{credit}</figcaption>")
               .Append("</figure>");
         }
         return sb.Append("</div>").ToString();

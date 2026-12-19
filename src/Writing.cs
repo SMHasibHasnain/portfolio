@@ -43,6 +43,10 @@ public sealed record Post(
     /// <summary>"Pinned: true" puts the post on the shelf at the top of its section's page.</summary>
     public bool Pinned => Document.GetBool("Pinned");
 
+    /// <summary>"Story: novel" — a long story in chapters inside an ordinary life post:
+    /// chapter index instead of the moment list, reading time shown, chapter openers.</summary>
+    public bool IsNovel => string.Equals(Document.GetString("Story")?.Trim(), "novel", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Comments under the post (giscus, data/comments.yml): on unless the front
     /// matter says "Comments: false". Drafts and samples never show them.

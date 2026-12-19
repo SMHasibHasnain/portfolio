@@ -24,6 +24,8 @@
 #   Place:        Bandarban, Bangladesh        When: 12–15 August 2026
 #   PilePhotos:   [a.jpg, b.jpg, c.jpg]  (the photo pile in lists and on the share card)
 #   Pinned:       true   (on the film strip at the top of the section's page)
+#   Story:        novel  (a long story in chapters: chapter index, reading time,
+#                         chapter openers; moments still work inside it)
 #   Comments:     false  (comments are on under every post; false turns them off
 #                         for this post only — see data/comments.yml)
 #   Draft:        true   (hidden unless built with --setting ShowDrafts=true)

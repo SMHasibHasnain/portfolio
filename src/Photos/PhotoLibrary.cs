@@ -252,12 +252,18 @@ public static class PhotoLibrary
 /// A photo as it appears on a rendered page: its largest file, its alt text, and the place of
 /// the moment it sits under, if any (see Moments.cs).
 /// </summary>
-public sealed record PagePhoto(string Url, string Alt, string? Place = null);
+public sealed record PagePhoto(string Url, string Alt, string? Place = null, string? Credit = null, string? Depicts = null);
 
 public static partial class PagePhotos
 {
-    [GeneratedRegex(@"<a class=""ph-zoom"" href=""([^""]+)""[^>]*><img [^>]*?alt=""([^""]*)""")]
+    [GeneratedRegex(@"<a class=""ph-zoom"" href=""([^""]+)""([^>]*)><img [^>]*?alt=""([^""]*)""")]
     private static partial Regex Zoom();
+
+    private static string? Attr(string attrs, string name)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(attrs, $@" {name}=""([^""]*)""");
+        return m.Success ? System.Net.WebUtility.HtmlDecode(m.Groups[1].Value) : null;
+    }
 
     /// <summary>Every photo-shortcode picture in some HTML, once each, in page order.</summary>
     public static IReadOnlyList<PagePhoto> In(string html)
@@ -266,8 +272,10 @@ public static partial class PagePhotos
         return Zoom().Matches(html)
             .Select(m => new PagePhoto(
                 m.Groups[1].Value,
-                System.Net.WebUtility.HtmlDecode(m.Groups[2].Value),
-                places.LastOrDefault(p => p.At < m.Index).Place))
+                System.Net.WebUtility.HtmlDecode(m.Groups[3].Value),
+                places.LastOrDefault(p => p.At < m.Index).Place,
+                Attr(m.Groups[2].Value, "data-credit"),
+                Attr(m.Groups[2].Value, "data-depicts")))
             .DistinctBy(p => p.Url)
             .ToList();
     }

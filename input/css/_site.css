@@ -2055,5 +2055,33 @@ html[data-section="resources"], .shelf { --sc: var(--pen); }
 .comments .giscus, .comments .giscus-frame { width: 100%; }
 @media (max-width: 560px) { .share-btn span { display: none; } .share-btn { width: 38px; height: 38px; padding: 0; justify-content: center; } .share-btn--native span, .share-btn--copy span { display: inline; } .share-btn--native, .share-btn--copy { width: auto; padding: 0 13px; } }
 
+
+/* ---------- Story: novel (a long story in chapters, inside a life post) ----------
+   Same notebook theme: the chapter opener is the red margin line, the hand label
+   and the display serif; no new colours or fonts. Chapters are the h2 headings. */
+.post--novel .prose > h2 {
+  margin-top: 3.4em; padding-top: 0.85em; border-top: 2px solid var(--margin);
+  font-size: 1.95em; line-height: 1.3;
+}
+.post--novel .prose > h2:first-child { margin-top: 0.4em; }
+.post--novel .prose > h2 + p::first-line { font-weight: 600; }
+.post--novel.post--moments .toc { display: none; }
+@media (min-width: 1180px) { .post--novel.post--moments .toc { display: block; } }
+.chapter-nav { margin-top: 22px; overflow-x: auto; scrollbar-width: none; }
+.chapter-nav::-webkit-scrollbar { display: none; }
+.chapter-nav ol { list-style: none; display: flex; gap: 8px; width: max-content; padding: 2px 2px 8px; }
+.chapter-nav a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px;
+  border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card);
+  color: var(--ink-2); font-size: 14px; text-decoration: none; white-space: nowrap;
+}
+.chapter-nav a:hover { border-color: var(--margin); color: var(--ink); }
+@media (min-width: 1180px) { .chapter-nav { display: none; } }
+
+/* A photo's credit: quiet, under the caption, in the reading font — not the hand. */
+.ph-credit { display: block; margin-top: 3px; font: 400 12.5px/1.45 var(--sans); color: var(--ink-3); }
+:lang(bn) .ph-credit { font-size: 13px; }
+.moment-photo .ph-credit, .moment-frame .ph-credit { text-align: center; }
+
 /* Section, tab and project type colours: written from data/sections.yml, nav.yml and project-types.yml */
 /* @generated-styles */

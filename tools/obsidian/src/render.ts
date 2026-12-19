@@ -140,10 +140,14 @@ export class Renderer {
     return `<div class="ph-item" style="${this.style(p)}${extra}">${this.zoom(p, alt)}` + (note && note.trim() ? `<span class="ph-note">${text(note)}</span>` : "") + "</div>";
   }
 
-  private caption(caption?: string, place?: string, date?: string) {
+  private credit(credit?: string) {
+    return credit?.trim() ? `<span class="ph-credit">${text(this.T("photo.credit"))}: ${text(credit)}</span>` : "";
+  }
+
+  private caption(caption?: string, place?: string, date?: string, credit?: string) {
     const where = plain(place, date);
-    if (!caption?.trim() && !where) return "";
-    return "<figcaption>" + (caption?.trim() ? `<span class="ph-cap">${text(caption)}</span>` : "") + (where ? `<span class="ph-where">${where}</span>` : "") + "</figcaption>";
+    if (!caption?.trim() && !where && !credit?.trim()) return "";
+    return "<figcaption>" + (caption?.trim() ? `<span class="ph-cap">${text(caption)}</span>` : "") + (where ? `<span class="ph-where">${where}</span>` : "") + this.credit(credit) + "</figcaption>";
   }
 
   private frame(args: Arg[], fallback: string) {
@@ -151,9 +155,9 @@ export class Renderer {
     return MOODS[asked] ?? asked;
   }
 
-  private inside(frame: string, p: PhotoInfo, file: string, zoom: string, caption?: string, place?: string, date?: string, label?: string) {
+  private inside(frame: string, p: PhotoInfo, file: string, zoom: string, caption?: string, place?: string, date?: string, label?: string, credit?: string) {
     const T = (k: string) => this.T(k);
-    const cap = caption && caption.trim() ? `<span class="ph-cap">${text(caption)}</span>` : "";
+    const cap = (caption && caption.trim() ? `<span class="ph-cap">${text(caption)}</span>` : "") + this.credit(credit);
     const where = whereSpan(place, date);
     const rnd = new Seeded(this.input.folder + "/" + file);
     const over = (html: string) => zoom.slice(0, zoom.lastIndexOf("</a>")) + html + "</a>";
@@ -239,7 +243,7 @@ export class Renderer {
       classes = ` ph-${size}` + (side ? ` ph-side ph-${side}` : "");
     }
     const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : frame === "newspaper" ? ";" + tornEdge(this.input.folder + "/" + file + "/np", 4) : "";
-    const inside = this.inside(frame, p, file, this.zoom(p, alt), get(a, "caption", 2), get(a, "place"), get(a, "date"), get(a, "label"));
+    const inside = this.inside(frame, p, file, this.zoom(p, alt), get(a, "caption", 2), get(a, "place"), get(a, "date"), get(a, "label"), get(a, "credit"));
     return `<figure class="ph ph--${layout} f-${frame}${classes}" style="${this.style(p)}${extra}${this.focus(get(a, "focus"))}">${inside}</figure>`;
   }
 
@@ -255,7 +259,7 @@ export class Renderer {
       const p = photos[i];
       html += p ? this.item(p, it.alt, notes ? it.note : null, (extra?.(i, items.length) ?? "") + this.focus(it.focus)) : this.missing(it.file);
     });
-    return html + after + "</div>" + this.caption(get(a, "caption", 0), get(a, "place"), get(a, "date")) + "</figure>";
+    return html + after + "</div>" + this.caption(get(a, "caption", 0), get(a, "place"), get(a, "date"), get(a, "credit")) + "</figure>";
   }
 
   private story(a: Arg[], content: string | null) {
@@ -303,11 +307,14 @@ export class Renderer {
       // In a frame: the frame dresses it, the look only places it (src/Photos/Moments.cs).
       if (!p) return html + `<figure class="moment-frame">${this.missing(file)}</figure></div>`;
       const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : "";
-      const inside = this.inside(frame, p, file, this.zoom(p, alt), undefined, wide ? place : undefined, wide ? date : undefined);
+      const inside = this.inside(frame, p, file, this.zoom(p, alt), get(a, "caption"), wide ? place : undefined, wide ? date : undefined, undefined, get(a, "credit"));
       html += `<figure class="moment-frame ph ph--photo f-${frame} ph-m" style="${this.style(p)}${extra}${this.focus(get(a, "focus", 9))}">${inside}</figure>`;
     } else if (file) {
+      const cap = get(a, "caption")?.trim() ? `<span class="ph-cap">${text(get(a, "caption")!)}</span>` : "";
+      const fig = cap || place || get(a, "credit")?.trim()
+        ? `<figcaption>${cap}${place ? placeSpan(place) : ""}${this.credit(get(a, "credit"))}</figcaption>` : "";
       html += p
-        ? `<figure class="moment-photo" style="${this.style(p)}${this.focus(get(a, "focus", 9))}">${this.zoom(p, alt)}${place ? `<figcaption>${placeSpan(place)}</figcaption>` : ""}</figure>`
+        ? `<figure class="moment-photo" style="${this.style(p)}${this.focus(get(a, "focus", 9))}">${this.zoom(p, alt)}${fig}</figure>`
         : `<figure class="moment-photo">${this.missing(file)}</figure>`;
     }
     return html + "</div>";

@@ -47,7 +47,7 @@ export class DetailsModal extends Modal {
     super(app);
     this.fm = fm;
     for (const key of ["Title", "Description", "Topic", "Place", "When", "CoverPhoto", "CoverAlt",
-      "PhotoSize", "Image", "Icon", "Series", "Project", "PaperTitle", "PaperVenue", "PaperLink",
+      "PhotoSize", "Image", "Icon", "Series", "Project", "PaperTitle", "PaperVenue", "PaperLink", "Story",
       "PaperCode", "Translation", "TranslatedFrom"])
       this.v[key] = str(fm[key]);
     this.v.Published = date(fm.Published);
@@ -123,6 +123,9 @@ export class DetailsModal extends Modal {
       { name: "Place and time", fields: [
         { key: "Place", label: "Place", desc: "Where it happened.", example: bn ? "বান্দরবান, বাংলাদেশ" : "Bandarban, Bangladesh" },
         { key: "When", label: "When", desc: "When it happened, in words — shown with the place.", example: bn ? "১২–১৫ আগস্ট ২০২৬" : "12–15 August 2026" },
+        { key: "Story", label: "Story (Story)", desc: "Novel: a long story in chapters. The ## headings become chapters with an index and reading time; moments still work inside. Still an ordinary Life post.", kind: "dropdown",
+          options: [["", "— ordinary post —"], ["novel", "Novel: chapters, index, reading time"],
+            ...(this.v.Story && this.v.Story !== "novel" ? [[this.v.Story, this.v.Story] as [string, string]] : [])] },
       ]},
       { name: "Other", fields: [
         ...(this.post.section === "tech" || this.fm.Numbered !== undefined
@@ -294,7 +297,7 @@ export class DetailsModal extends Modal {
       fm.Title = v.Title.trim();
       for (const key of ["Description", "Published", "Updated", "Topic", "CoverPhoto", "CoverAlt",
         "PhotoSize", "Image", "Icon", "Series", "Project", "PaperTitle", "PaperVenue", "PaperLink",
-        "PaperCode", "Place", "When", "Translation", "TranslatedFrom"])
+        "PaperCode", "Place", "When", "Translation", "TranslatedFrom", "Story"])
         text(fm, key);
       names(fm, "Tags", true);
       names(fm, "PaperAuthors");

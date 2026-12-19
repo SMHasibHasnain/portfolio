@@ -61,8 +61,11 @@ public static class PhotoHtml
             + " decoding=\"async\">";
     }
 
-    public static string Zoom(Photo p, string alt, string sizes, bool first) =>
-        $"<a class=\"ph-zoom\" href=\"{p.Url(p.Largest)}\" data-w=\"{p.Width}\" data-h=\"{p.Height}\">{Img(p, alt, sizes, first)}</a>";
+    public static string Zoom(Photo p, string alt, string sizes, bool first, string? credit = null, string? depicts = null) =>
+        $"<a class=\"ph-zoom\" href=\"{p.Url(p.Largest)}\" data-w=\"{p.Width}\" data-h=\"{p.Height}\""
+        + (string.IsNullOrWhiteSpace(credit) ? "" : $" data-credit=\"{Attr(credit.Trim())}\"")
+        + (string.IsNullOrWhiteSpace(depicts) ? "" : $" data-depicts=\"{Attr(depicts.Trim().ToLowerInvariant())}\"")
+        + $">{Img(p, alt, sizes, first)}</a>";
 
     /// <summary>One picture in a row: the picture and, for frames with room to write, a short note.</summary>
     public static string Item(Photo p, string alt, string? note, string sizes, bool first, string extra = "") =>
@@ -71,10 +74,10 @@ public static class PhotoHtml
         + "</div>";
 
     /// <summary>The caption, and where and when, which some frames print in their own way (a postmark, a dateline).</summary>
-    public static string Caption(string? caption, string? place = null, string? date = null)
+    public static string Caption(string? caption, string? place = null, string? date = null, string? credit = null, string lang = "en")
     {
         string where = string.Join(" · ", new[] { place, date }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => Text(s!)));
-        if (string.IsNullOrWhiteSpace(caption) && where.Length == 0)
+        if (string.IsNullOrWhiteSpace(caption) && where.Length == 0 && string.IsNullOrWhiteSpace(credit))
         {
             return "";
         }
@@ -82,8 +85,16 @@ public static class PhotoHtml
         return "<figcaption>"
             + (string.IsNullOrWhiteSpace(caption) ? "" : $"<span class=\"ph-cap\">{Text(caption)}</span>")
             + (where.Length == 0 ? "" : $"<span class=\"ph-where\">{where}</span>")
+            + Credit(credit, lang)
             + "</figcaption>";
     }
+
+    /// <summary>Who took the photo, under the caption: credit="Munjurul Islam" prints
+    /// "Photo: Munjurul Islam" (ছবি: … in Bangla). The image schema reads the same name.</summary>
+    public static string Credit(string? credit, string lang = "en") =>
+        string.IsNullOrWhiteSpace(credit)
+            ? ""
+            : $"<span class=\"ph-credit\">{Text(Lang.T("photo.credit", lang))}: {Text(credit)}</span>";
 
     public static string Style(Photo p) =>
         $"--ar:{p.Aspect.ToString("0.####", CultureInfo.InvariantCulture)};--ph:{p.Color}";
@@ -192,7 +203,7 @@ public static class PhotoHtml
     public static string Text(string s) => s.Trim().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
     internal static IMetadata Args(KeyValuePair<string, string>[] args, params string[] positional) =>
-        args.ToDictionary(positional.Concat(new[] { "Frame", "Caption", "Place", "Date", "Label", "Size", "Side", "Focus" }).Distinct().ToArray());
+        args.ToDictionary(positional.Concat(new[] { "Frame", "Caption", "Place", "Date", "Label", "Size", "Side", "Focus", "Credit", "Depicts" }).Distinct().ToArray());
 
     public const string SizeKey = "PhotoSize";
 
@@ -253,7 +264,7 @@ public static class PhotoHtml
             throw new InvalidOperationException($"{doc.Source}: {layout} is always full width; size= and side= are for photo.");
         }
 
-        string inside = Frames.Inside(frame, p, Zoom(p, alt, sizes, IsFirst(doc)), a.GetString("Caption"), a.GetString("Place"), a.GetString("Date"), a.GetString("Label"), doc.GetString(SiteKeys.InLanguage, "en"));
+        string inside = Frames.Inside(frame, p, Zoom(p, alt, sizes, IsFirst(doc), a.GetString("Credit"), a.GetString("Depicts")), a.GetString("Caption"), a.GetString("Place"), a.GetString("Date"), a.GetString("Label"), doc.GetString(SiteKeys.InLanguage, "en"), a.GetString("Credit"));
         return $"<figure class=\"ph ph--{layout} f-{frame}{classes}\" style=\"{Style(p)}{Frames.Style(frame, p)}{FocusStyle(a.GetString("Focus"), doc, layout)}\">{inside}</figure>";
     }
 
@@ -283,7 +294,7 @@ public static class PhotoHtml
         {
             sb.Append(Item(photos[i], items[i].Alt, notes ? items[i].Note : null, sizes, IsFirst(doc), (extra?.Invoke(i, items.Count) ?? "") + FocusStyle(items[i].Focus, doc, layout)));
         }
-        sb.Append(after).Append("</div>").Append(Caption(a.GetString("Caption"), a.GetString("Place"), a.GetString("Date"))).Append("</figure>");
+        sb.Append(after).Append("</div>").Append(Caption(a.GetString("Caption"), a.GetString("Place"), a.GetString("Date"), a.GetString("Credit"), doc.GetString(SiteKeys.InLanguage, "en"))).Append("</figure>");
         return sb.ToString();
     }
 }

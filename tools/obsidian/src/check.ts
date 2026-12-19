@@ -62,6 +62,12 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
     if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file, missingPhoto: true, ...more });
   };
   const alt = (a: string | undefined, file: string, where: string, more: Partial<Issue> = {}) => { if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file, ...more }); };
+  const story = String(fm.Story ?? "").trim().toLowerCase();
+  if (story && story !== "novel") err(`Story: "${fm.Story}" — the only story kind is "novel" (chapters, index, reading time).`);
+  if (story === "novel" && !/^##\s+\S/m.test(body)) warn("Story: novel, but no ## chapter headings yet: chapters are the ## headings.", "chapters");
+  const depicts = (raw: string | undefined, where: string, spot: Partial<Issue>) => {
+    if (raw !== undefined && raw.trim().toLowerCase() !== "hasib") err(`${where}: depicts="${raw}" — only depicts="hasib" works (you are in the photo).`, spot);
+  };
   const focus = (raw: string | undefined, where: string, spot: Partial<Issue>) => {
     if (raw !== undefined && !parseFocus(raw)) err(`${where}: focus="${raw}" should be two percentages, like focus="30% 20%".`, spot);
   };
@@ -81,6 +87,7 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
       const size = get(s.args, "size");
       if (size && !["s", "m", "l", "small", "medium", "large"].includes(size)) err(`${where}: size="${size}" should be s, m or l.`, spot);
       focus(get(s.args, "focus"), where, spot);
+      depicts(get(s.args, "depicts"), where, spot);
       if (s.name === "wide" && (size || side)) err(`${where}: wide is always full width; size= and side= are for photo.`, spot);
       if (side && ["boarding-pass", "postcard", "travel", "arrival"].includes(get(s.args, "frame") ?? "")) err(`${where}: a ${get(s.args, "frame")} is too wide to sit beside the text.`, spot);
     } else if (s.name === "moment") {
@@ -88,6 +95,8 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
       const file = get(s.args, "photo", 4);
       if (file) { need(file, where, spot); alt(get(s.args, "alt", 5), file, where, spot); }
       focus(get(s.args, "focus", 9), where, spot);
+      depicts(get(s.args, "depicts"), where, spot);
+      if ((get(s.args, "caption") || get(s.args, "credit") || get(s.args, "depicts")) && !file) err(`${where}: caption/credit/depicts but no photo.`, spot);
       if (get(s.args, "focus", 9) && !file) err(`${where}: focus= but no photo.`, spot);
       const look = get(s.args, "look", 6);
       if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`, spot);

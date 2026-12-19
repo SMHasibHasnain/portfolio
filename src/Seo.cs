@@ -227,9 +227,13 @@ public static class Seo
             // Where to ask about using the photo; Google Images shows this as the
             // license link next to the credit line.
             ["acquireLicensePage"] = Origin + "/about",
-            ["creator"] = new JsonObject { ["@type"] = "Person", ["@id"] = Origin + "/#person", ["name"] = SiteData.Profile.Name },
-            ["creditText"] = SiteData.Profile.Name,
-            ["copyrightNotice"] = $"© {post.Published.Year} {SiteData.Profile.Name}",
+            // credit="…" names the photographer; without it the author took the photo.
+            // A named photographer is not the site's Person, so no @id for them.
+            ["creator"] = string.IsNullOrWhiteSpace(photo.Credit)
+                ? new JsonObject { ["@type"] = "Person", ["@id"] = Origin + "/#person", ["name"] = SiteData.Profile.Name }
+                : new JsonObject { ["@type"] = "Person", ["name"] = photo.Credit },
+            ["creditText"] = string.IsNullOrWhiteSpace(photo.Credit) ? SiteData.Profile.Name : photo.Credit,
+            ["copyrightNotice"] = $"© {post.Published.Year} {(string.IsNullOrWhiteSpace(photo.Credit) ? SiteData.Profile.Name : photo.Credit)}",
         };
         // A photo under a moment with its own place is placed there. (Not "inside" the post's
         // place: the night bus out of Dhaka is part of a Bandarban trip but not in Bandarban.)
@@ -240,6 +244,12 @@ public static class Seo
         else if (post.Place is { Length: > 0 } place)
         {
             node["contentLocation"] = new JsonObject { ["@type"] = "Place", ["name"] = place };
+        }
+        // depicts="hasib": the author is in the photo, so Google Images can tie it to him
+        // even when a friend pressed the shutter.
+        if (string.Equals(photo.Depicts, "hasib", StringComparison.OrdinalIgnoreCase))
+        {
+            node["about"] = new JsonObject { ["@type"] = "Person", ["@id"] = Origin + "/#person", ["name"] = SiteData.Profile.Name };
         }
         return node;
     }

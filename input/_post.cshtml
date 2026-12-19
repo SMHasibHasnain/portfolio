@@ -21,11 +21,26 @@
     // A trip story told in moments (src/Photos/Moments.cs) doesn't number its headings.
     var moments = Site.Photos.Moments.In(body);
     bool numbered = moments.Count == 0 && (SiteData.Sections.Find(post.Section)?.Numbered ?? false) && Document.GetBool("Numbered", true);
+    // Story: novel — chapters (the h2 headings) are the index, not the moments.
+    bool novel = post.IsNovel;
+    // Chapters are the h2 headings, minus the moments' own headings inside them.
+    var momentTitles = new System.Collections.Generic.HashSet<string>(moments.Select(m => m.Title));
+    var chapters = new System.Collections.Generic.List<IDocument>();
+    if (novel && headings != null)
+    {
+        foreach (var h in headings.Where(h => h.GetInt(Keys.Level) == 2))
+        {
+            string text = System.Text.RegularExpressions.Regex.Replace(await h.GetContentStringAsync(), "<[^>]+>", "").Trim();
+            if (!momentTitles.Contains(text)) chapters.Add(h);
+        }
+    }
+    System.Collections.Generic.IEnumerable<IDocument> tocHeadings;
+    if (novel) { tocHeadings = chapters; } else { tocHeadings = headings; }
 }
-<article class="sheet post post--@post.Kind post--@post.Category@(numbered ? " numbered" : "")@(moments.Count > 0 ? " post--moments" : "")" lang="@lang">
+<article class="sheet post post--@post.Kind post--@post.Category@(numbered ? " numbered" : "")@(moments.Count > 0 ? " post--moments" : "")@(novel ? " post--novel" : "")" lang="@lang">
   <aside class="sheet-margin">
     <a class="back" href="@backHref"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>@Lang.T("sec." + post.Section, lang)</a>
-    @if (moments.Count > 1)
+    @if (!novel && moments.Count > 1)
     {
       @* On a wide screen every entry waits in the margin, the one being read marked (site.js). *@
       <nav class="entries-side" aria-label="@Lang.T("moments.aria", lang)">
@@ -48,12 +63,12 @@
         </ol>
       </nav>
     }
-    @if (headings != null && headings.Count > 1)
+    @if (novel ? chapters.Count > 1 : headings != null && headings.Count > 1)
     {
-      <nav class="toc" aria-label="@Lang.T("contents", lang)">
-        <p class="toc-title">@Lang.T("contents", lang)</p>
+      <nav class="toc" aria-label="@Lang.T(novel ? "novel.chapters" : "contents", lang)">
+        <p class="toc-title">@Lang.T(novel ? "novel.chapters" : "contents", lang)</p>
         <ol>
-        @foreach (var h in headings)
+        @foreach (var h in tocHeadings)
         {
           <li class="toc-l@(h.GetInt(Keys.Level))"><a href="#@h.GetString(Keys.HeadingId)">@Html.Raw(await h.GetContentStringAsync())</a></li>
         }
@@ -89,7 +104,7 @@
       {
         <p class="post-desc">@post.Description</p>
       }
-      @if (moments.Count > 1)
+      @if (!novel && moments.Count > 1)
       {
         @* Every entry at a glance, side by side: its photo, when, and its heading. On a wide screen the margin has them instead. *@
         <nav class="entries-nav" aria-label="@Lang.T("moments.aria", lang)">
@@ -112,11 +127,23 @@
           </ol>
         </nav>
       }
-      @if (moments.Count == 0 || !string.IsNullOrWhiteSpace(post.Place) || !string.IsNullOrWhiteSpace(post.When))
+      @if (novel && chapters.Count > 1)
+      {
+        @* On a phone the chapters sit in a row under the description (the margin has them on a wide screen). *@
+        <nav class="chapter-nav" aria-label="@Lang.T("novel.chapters", lang)">
+          <ol>
+          @foreach (var h in chapters)
+          {
+            <li><a href="#@h.GetString(Keys.HeadingId)">@Html.Raw(await h.GetContentStringAsync())</a></li>
+          }
+          </ol>
+        </nav>
+      }
+      @if (novel || moments.Count == 0 || !string.IsNullOrWhiteSpace(post.Place) || !string.IsNullOrWhiteSpace(post.When))
       {
       <p class="post-meta">
-        @* A trip told in moments is looked at, not timed: no reading time. *@
-        @if (moments.Count == 0)
+        @* A trip told in moments is looked at, not timed: no reading time. A novel is read, so it is timed. *@
+        @if (novel || moments.Count == 0)
         {
           <span>@Lang.Digits(minutes, lang) @Lang.T("min", lang)</span>
         }

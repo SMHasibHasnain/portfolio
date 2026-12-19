@@ -57,10 +57,10 @@ public static class Frames
         Moods.TryGetValue(name, out string? frame) ? frame : name;
 
     /// <summary>Everything inside the &lt;figure&gt; of a single photo, in this frame.</summary>
-    public static string Inside(string frame, Photo p, string zoom, string? caption, string? place, string? date, string? label, string lang)
+    public static string Inside(string frame, Photo p, string zoom, string? caption, string? place, string? date, string? label, string lang, string? credit = null)
     {
         string T(string key) => Lang.T(key, lang);
-        string cap = string.IsNullOrWhiteSpace(caption) ? "" : $"<span class=\"ph-cap\">{PhotoHtml.Text(caption)}</span>";
+        string cap = (string.IsNullOrWhiteSpace(caption) ? "" : $"<span class=\"ph-cap\">{PhotoHtml.Text(caption)}</span>") + PhotoHtml.Credit(credit, lang);
         string where = Where(place, date);
         var rnd = new Seeded(p.Folder + "/" + p.Name);
 

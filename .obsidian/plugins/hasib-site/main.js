@@ -7425,7 +7425,7 @@ var FOR_ROWS = [NONE, "deckle", "corners"];
 var FOR_SCATTER = ["deckle", "corners", NONE];
 var FOR_STORY = [NONE, "deckle", "corners", "window"];
 var LAYOUTS = [
-  { id: "photo", name: "photo: one photo", count: [1, 1], frames: FOR_PHOTO, hint: "One photo in the text. Can take any frame, a size, a side and a focus point." },
+  { id: "photo", name: "photo: one photo", count: [1, 1], frames: FOR_PHOTO, hint: "One photo in the text. Can take any frame, a size, a side, a focus point, a caption and a photo credit." },
   { id: "wide", name: "wide: full width", count: [1, 1], frames: FOR_WIDE, hint: "One photo, wider than the text." },
   { id: "pair", name: "pair: two side by side", count: [2, 2], frames: FOR_ROWS, hint: "Two photos next to each other." },
   { id: "grid", name: "grid: an even grid", count: [3, 12], frames: FOR_ROWS, hint: "Three or more, the same size." },
@@ -11336,18 +11336,21 @@ var Renderer = class {
   item(p, alt, note2, extra = "") {
     return `<div class="ph-item" style="${this.style(p)}${extra}">${this.zoom(p, alt)}` + (note2 && note2.trim() ? `<span class="ph-note">${text(note2)}</span>` : "") + "</div>";
   }
-  caption(caption, place, date2) {
+  credit(credit) {
+    return credit?.trim() ? `<span class="ph-credit">${text(this.T("photo.credit"))}: ${text(credit)}</span>` : "";
+  }
+  caption(caption, place, date2, credit) {
     const where = plain(place, date2);
-    if (!caption?.trim() && !where) return "";
-    return "<figcaption>" + (caption?.trim() ? `<span class="ph-cap">${text(caption)}</span>` : "") + (where ? `<span class="ph-where">${where}</span>` : "") + "</figcaption>";
+    if (!caption?.trim() && !where && !credit?.trim()) return "";
+    return "<figcaption>" + (caption?.trim() ? `<span class="ph-cap">${text(caption)}</span>` : "") + (where ? `<span class="ph-where">${where}</span>` : "") + this.credit(credit) + "</figcaption>";
   }
   frame(args, fallback) {
     const asked = (get(args, "frame") ?? fallback).toLowerCase();
     return MOODS[asked] ?? asked;
   }
-  inside(frame, p, file, zoom, caption, place, date2, label) {
+  inside(frame, p, file, zoom, caption, place, date2, label, credit) {
     const T = (k) => this.T(k);
-    const cap = caption && caption.trim() ? `<span class="ph-cap">${text(caption)}</span>` : "";
+    const cap = (caption && caption.trim() ? `<span class="ph-cap">${text(caption)}</span>` : "") + this.credit(credit);
     const where = whereSpan(place, date2);
     const rnd = new Seeded(this.input.folder + "/" + file);
     const over = (html2) => zoom.slice(0, zoom.lastIndexOf("</a>")) + html2 + "</a>";
@@ -11422,7 +11425,7 @@ var Renderer = class {
       classes = ` ph-${size}` + (side ? ` ph-side ph-${side}` : "");
     }
     const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : frame === "newspaper" ? ";" + tornEdge(this.input.folder + "/" + file + "/np", 4) : "";
-    const inside = this.inside(frame, p, file, this.zoom(p, alt), get(a, "caption", 2), get(a, "place"), get(a, "date"), get(a, "label"));
+    const inside = this.inside(frame, p, file, this.zoom(p, alt), get(a, "caption", 2), get(a, "place"), get(a, "date"), get(a, "label"), get(a, "credit"));
     return `<figure class="ph ph--${layout} f-${frame}${classes}" style="${this.style(p)}${extra}${this.focus(get(a, "focus"))}">${inside}</figure>`;
   }
   row(layout, a, content, fallback, extra, notes = true, after = "") {
@@ -11437,7 +11440,7 @@ var Renderer = class {
       const p = photos[i];
       html2 += p ? this.item(p, it.alt, notes ? it.note : null, (extra?.(i, items.length) ?? "") + this.focus(it.focus)) : this.missing(it.file);
     });
-    return html2 + after + "</div>" + this.caption(get(a, "caption", 0), get(a, "place"), get(a, "date")) + "</figure>";
+    return html2 + after + "</div>" + this.caption(get(a, "caption", 0), get(a, "place"), get(a, "date"), get(a, "credit")) + "</figure>";
   }
   story(a, content) {
     const frame = this.frame(a, "none");
@@ -11481,10 +11484,12 @@ var Renderer = class {
     if (file && frame) {
       if (!p) return html2 + `<figure class="moment-frame">${this.missing(file)}</figure></div>`;
       const extra = frame === "torn" ? ";" + tornEdge(this.input.folder + "/" + file, 7) : "";
-      const inside = this.inside(frame, p, file, this.zoom(p, alt), void 0, wide ? place : void 0, wide ? date2 : void 0);
+      const inside = this.inside(frame, p, file, this.zoom(p, alt), get(a, "caption"), wide ? place : void 0, wide ? date2 : void 0, void 0, get(a, "credit"));
       html2 += `<figure class="moment-frame ph ph--photo f-${frame} ph-m" style="${this.style(p)}${extra}${this.focus(get(a, "focus", 9))}">${inside}</figure>`;
     } else if (file) {
-      html2 += p ? `<figure class="moment-photo" style="${this.style(p)}${this.focus(get(a, "focus", 9))}">${this.zoom(p, alt)}${place ? `<figcaption>${placeSpan(place)}</figcaption>` : ""}</figure>` : `<figure class="moment-photo">${this.missing(file)}</figure>`;
+      const cap = get(a, "caption")?.trim() ? `<span class="ph-cap">${text(get(a, "caption"))}</span>` : "";
+      const fig = cap || place || get(a, "credit")?.trim() ? `<figcaption>${cap}${place ? placeSpan(place) : ""}${this.credit(get(a, "credit"))}</figcaption>` : "";
+      html2 += p ? `<figure class="moment-photo" style="${this.style(p)}${this.focus(get(a, "focus", 9))}">${this.zoom(p, alt)}${fig}</figure>` : `<figure class="moment-photo">${this.missing(file)}</figure>`;
     }
     return html2 + "</div>";
   }
@@ -11792,6 +11797,12 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
   const alt = (a, file, where, more = {}) => {
     if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file, ...more });
   };
+  const story = String(fm.Story ?? "").trim().toLowerCase();
+  if (story && story !== "novel") err(`Story: "${fm.Story}" \u2014 the only story kind is "novel" (chapters, index, reading time).`);
+  if (story === "novel" && !/^##\s+\S/m.test(body)) warn("Story: novel, but no ## chapter headings yet: chapters are the ## headings.", "chapters");
+  const depicts = (raw, where, spot) => {
+    if (raw !== void 0 && raw.trim().toLowerCase() !== "hasib") err(`${where}: depicts="${raw}" \u2014 only depicts="hasib" works (you are in the photo).`, spot);
+  };
   const focus = (raw, where, spot) => {
     if (raw !== void 0 && !parseFocus(raw)) err(`${where}: focus="${raw}" should be two percentages, like focus="30% 20%".`, spot);
   };
@@ -11813,6 +11824,7 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
       const size = get(s.args, "size");
       if (size && !["s", "m", "l", "small", "medium", "large"].includes(size)) err(`${where}: size="${size}" should be s, m or l.`, spot);
       focus(get(s.args, "focus"), where, spot);
+      depicts(get(s.args, "depicts"), where, spot);
       if (s.name === "wide" && (size || side)) err(`${where}: wide is always full width; size= and side= are for photo.`, spot);
       if (side && ["boarding-pass", "postcard", "travel", "arrival"].includes(get(s.args, "frame") ?? "")) err(`${where}: a ${get(s.args, "frame")} is too wide to sit beside the text.`, spot);
     } else if (s.name === "moment") {
@@ -11823,6 +11835,8 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
         alt(get(s.args, "alt", 5), file, where, spot);
       }
       focus(get(s.args, "focus", 9), where, spot);
+      depicts(get(s.args, "depicts"), where, spot);
+      if ((get(s.args, "caption") || get(s.args, "credit") || get(s.args, "depicts")) && !file) err(`${where}: caption/credit/depicts but no photo.`, spot);
       if (get(s.args, "focus", 9) && !file) err(`${where}: focus= but no photo.`, spot);
       const look = get(s.args, "look", 6);
       if (look && !MOMENT_LOOKS.some(([id]) => id === look)) err(`${where}: look="${look}" should be polaroid, split, full or taped.`, spot);
@@ -12060,7 +12074,8 @@ function article(p) {
   const d = p.published;
   const date2 = d && !isNaN(+d) ? p.lang === "bn" ? `${r.digits(d.getDate())} ${BN[d.getMonth()]} ${r.digits(d.getFullYear())}` : `${d.getDate()} ${EN[d.getMonth()]} ${d.getFullYear()}` : "";
   const moments = body.includes(`class="leg `);
-  return `<article class="sheet post post--${esc3(p.section)}${moments ? " post--moments" : ""}" lang="${p.lang}">
+  const novel = (p.story ?? "").trim().toLowerCase() === "novel";
+  return `<article class="sheet post post--${esc3(p.section)}${moments ? " post--moments" : ""}${novel ? " post--novel" : ""}" lang="${p.lang}">
 <aside class="sheet-margin"></aside>
 <div class="sheet-main"><header class="post-head">
 <p class="kicker"><span class="cat cat--${esc3(p.section)}">${esc3(r.T("sec." + p.section))}</span>${p.draft ? ` <span class="pill pill--draft">${esc3(r.T("post.draft"))}</span>` : ""}</p>
@@ -13173,6 +13188,7 @@ var PreviewView = class _PreviewView extends import_obsidian4.ItemView {
       published: fm.Published ? new Date(String(fm.Published)) : null,
       section: post.section || "life",
       draft: !!fm.Draft,
+      story: String(fm.Story ?? ""),
       author: this.plugin.author,
       seed: file.basename
     });
@@ -14179,6 +14195,7 @@ fit(); addEventListener("resize", fit);
 var KINDS = [
   { id: "blank", name: "Blank", hint: "Just the front matter." },
   { id: "trip", name: "Trip", section: "life", hint: "An opening, three moments (stops on the way) and a closing after a divider. Add a photo to each moment with \u270E." },
+  { id: "novel", name: "Travel novel", section: "life", hint: "A long story in chapters (Story: novel): a prologue, chapters as ## headings, moments for the key scenes, prose for the rest." },
   { id: "book", name: "Book", section: "life", hint: "A book card, then what it's about, what stayed with you and who should read it." },
   { id: "reflection", name: "Reflection", section: "life", hint: "What happened, what you thought, and what you'd tell yourself: with a pull quote." },
   { id: "tutorial", name: "Tutorial", section: "tech", hint: "The point first, what you need, the steps, the code, and what can go wrong." }
@@ -14222,6 +14239,48 @@ What I'd do again, and what I wouldn't.
 <?! divider /?>
 
 \u0986\u09AC\u09BE\u09B0 \u0997\u09C7\u09B2\u09C7 \u0995\u09C0 \u0995\u09B0\u09AC, \u0995\u09C0 \u0995\u09B0\u09AC \u09A8\u09BE\u0964
+`
+  },
+  novel: {
+    en: `## Prologue
+
+${C}Start at the moment everything turned, then go back to the beginning.
+
+## Chapter 1 \u2014 How it began
+
+The story, in prose. A moment for the scene that needs a photo:
+
+<?! moment "The first stop" date="" place="" /?>
+
+What happened here.
+
+## Chapter 2 \u2014 On the way
+
+Keep the big photo after its scene, so it lands as a reveal.
+
+## Chapter 3 \u2014 The way back
+
+End where the prologue began, changed.
+`,
+    bn: `## \u09AD\u09C2\u09AE\u09BF\u0995\u09BE
+
+${C}\u09AF\u09C7 \u09AE\u09C1\u09B9\u09C2\u09B0\u09CD\u09A4\u09C7 \u09B8\u09AC \u09AC\u09A6\u09B2\u09C7 \u0997\u09C7\u09B2, \u09B8\u09C7\u0996\u09BE\u09A8 \u09A5\u09C7\u0995\u09C7 \u09B6\u09C1\u09B0\u09C1 \u0995\u09B0\u09C7 \u0986\u09AC\u09BE\u09B0 \u0997\u09CB\u09A1\u09BC\u09BE\u09AF\u09BC \u09AB\u09BF\u09B0\u09C7 \u09AF\u09BE\u0993\u0964
+
+## \u0985\u09A7\u09CD\u09AF\u09BE\u09AF\u09BC \u09E7 \u2014 \u09AF\u09C7\u09AD\u09BE\u09AC\u09C7 \u09B6\u09C1\u09B0\u09C1
+
+\u0997\u09B2\u09CD\u09AA\u099F\u09BE \u0997\u09A6\u09CD\u09AF\u09C7\u0964 \u09AF\u09C7 \u09A6\u09C3\u09B6\u09CD\u09AF\u09C7 \u099B\u09AC\u09BF \u09B2\u09BE\u0997\u09AC\u09C7, \u09B8\u09C7\u0996\u09BE\u09A8\u09C7 \u098F\u0995\u099F\u09BE \u09AE\u09C1\u09B9\u09C2\u09B0\u09CD\u09A4:
+
+<?! moment "\u09AA\u09CD\u09B0\u09A5\u09AE \u09A5\u09BE\u09AE\u09BE" date="" place="" /?>
+
+\u098F\u0996\u09BE\u09A8\u09C7 \u0995\u09C0 \u09B9\u09B2\u09CB\u0964
+
+## \u0985\u09A7\u09CD\u09AF\u09BE\u09AF\u09BC \u09E8 \u2014 \u09AA\u09A5\u09C7
+
+\u09AC\u09A1\u09BC \u099B\u09AC\u09BF\u099F\u09BE \u09A6\u09C3\u09B6\u09CD\u09AF\u09C7\u09B0 \u09AA\u09B0\u09C7 \u09B0\u09BE\u0996\u09CB, \u09AF\u09BE\u09A4\u09C7 \u09A4\u09BE \u0986\u09AC\u09BF\u09B7\u09CD\u0995\u09BE\u09B0\u09C7\u09B0 \u09AE\u09A4\u09CB \u0986\u09B8\u09C7\u0964
+
+## \u0985\u09A7\u09CD\u09AF\u09BE\u09AF\u09BC \u09E9 \u2014 \u09AB\u09C7\u09B0\u09BE\u09B0 \u09AA\u09A5
+
+\u09B6\u09C7\u09B7 \u09B9\u09CB\u0995 \u09AF\u09C7\u0996\u09BE\u09A8\u09C7 \u09AD\u09C2\u09AE\u09BF\u0995\u09BE \u09B6\u09C1\u09B0\u09C1 \u09B9\u09AF\u09BC\u09C7\u099B\u09BF\u09B2, \u0995\u09BF\u09A8\u09CD\u09A4\u09C1 \u09AC\u09A6\u09B2\u09C7 \u0997\u09BF\u09AF\u09BC\u09C7\u0964
 `
   },
   book: {
@@ -14936,6 +14995,7 @@ var DetailsModal = class extends import_obsidian12.Modal {
       "PaperTitle",
       "PaperVenue",
       "PaperLink",
+      "Story",
       "PaperCode",
       "Translation",
       "TranslatedFrom"
@@ -15054,7 +15114,18 @@ var DetailsModal = class extends import_obsidian12.Modal {
       ] },
       { name: "Place and time", fields: [
         { key: "Place", label: "Place", desc: "Where it happened.", example: bn ? "\u09AC\u09BE\u09A8\u09CD\u09A6\u09B0\u09AC\u09BE\u09A8, \u09AC\u09BE\u0982\u09B2\u09BE\u09A6\u09C7\u09B6" : "Bandarban, Bangladesh" },
-        { key: "When", label: "When", desc: "When it happened, in words \u2014 shown with the place.", example: bn ? "\u09E7\u09E8\u2013\u09E7\u09EB \u0986\u0997\u09B8\u09CD\u099F \u09E8\u09E6\u09E8\u09EC" : "12\u201315 August 2026" }
+        { key: "When", label: "When", desc: "When it happened, in words \u2014 shown with the place.", example: bn ? "\u09E7\u09E8\u2013\u09E7\u09EB \u0986\u0997\u09B8\u09CD\u099F \u09E8\u09E6\u09E8\u09EC" : "12\u201315 August 2026" },
+        {
+          key: "Story",
+          label: "Story (Story)",
+          desc: "Novel: a long story in chapters. The ## headings become chapters with an index and reading time; moments still work inside. Still an ordinary Life post.",
+          kind: "dropdown",
+          options: [
+            ["", "\u2014 ordinary post \u2014"],
+            ["novel", "Novel: chapters, index, reading time"],
+            ...this.v.Story && this.v.Story !== "novel" ? [[this.v.Story, this.v.Story]] : []
+          ]
+        }
       ] },
       { name: "Other", fields: [
         ...this.post.section === "tech" || this.fm.Numbered !== void 0 ? [{ key: "Numbered", label: "Numbered headings", desc: "Tech posts number their headings (1, 1.1, 2 \u2026). Turn off for a post where that looks wrong.", kind: "toggle" }] : [],
@@ -15244,7 +15315,8 @@ var DetailsModal = class extends import_obsidian12.Modal {
         "Place",
         "When",
         "Translation",
-        "TranslatedFrom"
+        "TranslatedFrom",
+        "Story"
       ])
         text2(fm, key);
       names(fm, "Tags", true);
@@ -17393,6 +17465,8 @@ var PhotoModal = class extends import_obsidian15.Modal {
     this.opts = opts;
     this.frame = "";
     this.caption = "";
+    this.credit = "";
+    this.depicts = false;
     this.size = "";
     this.side = "";
     this.place = "";
@@ -17425,6 +17499,8 @@ var PhotoModal = class extends import_obsidian15.Modal {
       const mood = FRAMES.find((f) => f.mood && f.mood === this.frame);
       if (mood) this.frame = mood.id;
       this.caption = get(a, "caption", single ? 2 : 0) ?? "";
+      this.credit = get(a, "credit") ?? "";
+      this.depicts = (get(a, "depicts") ?? "").toLowerCase() === "hasib";
       this.size = get(a, "size")?.[0] ?? "";
       this.side = get(a, "side") ?? "";
       this.place = get(a, "place") ?? "";
@@ -17558,6 +17634,15 @@ var PhotoModal = class extends import_obsidian15.Modal {
       this.caption = v;
       this.live.soon();
     }));
+    new import_obsidian15.Setting(el).setName("Photo credit").setDesc("Who took it, if not you. Prints small under the caption and goes to Google Images.").addText((t) => t.setValue(this.credit).onChange((v) => {
+      this.credit = v;
+      this.live.soon();
+    }));
+    if (this.layout === "photo" || this.layout === "wide")
+      new import_obsidian15.Setting(el).setName("I am in this photo").setDesc("Ties the photo to you on Google Images, even when a friend took it. Name yourself in the alt text too.").addToggle((t) => t.setValue(this.depicts).onChange((v) => {
+        this.depicts = v;
+        this.live.soon();
+      }));
     if (this.layout === "photo") {
       new import_obsidian15.Setting(el).setName("Size").addDropdown((d) => d.addOptions({ "": "Normal", s: "Small", l: "Large" }).setValue(this.size).onChange((v) => {
         this.size = v;
@@ -17611,10 +17696,10 @@ var PhotoModal = class extends import_obsidian15.Modal {
   code() {
     const l = this.layout;
     const opts = attr2("frame", this.frame) + attr2("size", this.size) + attr2("side", this.side) + attr2("place", this.place && this.wants("place") ? this.place : "") + attr2("date", this.date && this.wants("date") ? this.date : "") + attr2("label", this.label && this.wants("label") ? this.label : "");
-    const cap = attr2("caption", this.caption);
+    const cap = attr2("caption", this.caption) + attr2("credit", this.credit);
     if (l === "photo" || l === "wide") {
       const p = this.picks[0];
-      return `<?! ${l} ${p.name}${opts}${attr2("alt", p.alt)}${cap}${attr2("focus", p.focus ?? "")} /?>`;
+      return `<?! ${l} ${p.name}${opts}${attr2("alt", p.alt)}${cap}${this.depicts ? attr2("depicts", "hasib") : ""}${attr2("focus", p.focus ?? "")} /?>`;
     }
     const lines3 = this.picks.map((p) => {
       const focus = p.focus ? ` | focus ${p.focus}` : "";
@@ -17780,6 +17865,9 @@ var MomentModal = class extends import_obsidian15.Modal {
     /** The photo file the moment names in the post now (for Delete), even if the form picks another. */
     this.originalPhoto = "";
     this.alt = "";
+    this.caption = "";
+    this.credit = "";
+    this.depicts = false;
     this.look = "";
     this.frame = "";
     this.focus = "";
@@ -17798,6 +17886,9 @@ var MomentModal = class extends import_obsidian15.Modal {
         this.photo = { name: file, thumb: plugin.photoUrl(post.file, file) ?? "", alt: "", note: "" };
       }
       this.alt = get(args, "alt", 5) ?? "";
+      this.caption = get(args, "caption") ?? "";
+      this.credit = get(args, "credit") ?? "";
+      this.depicts = (get(args, "depicts") ?? "").toLowerCase() === "hasib";
       this.look = get(args, "look", 6) ?? "";
       const f = get(args, "frame", 8)?.toLowerCase() ?? "";
       this.frame = FRAMES.find((x) => x.mood && x.mood === f)?.id ?? f;
@@ -17847,6 +17938,18 @@ var MomentModal = class extends import_obsidian15.Modal {
     }
     if (this.photo) new import_obsidian15.Setting(el).setName("Alt text").addTextArea((t) => t.setValue(this.alt).onChange((v) => {
       this.alt = v;
+      this.live.soon();
+    }));
+    if (this.photo) new import_obsidian15.Setting(el).setName("Caption").setDesc("Under the photo, in the hand.").addText((t) => t.setValue(this.caption).onChange((v) => {
+      this.caption = v;
+      this.live.soon();
+    }));
+    if (this.photo) new import_obsidian15.Setting(el).setName("Photo credit").setDesc("Who took it, if not you. Prints small under the caption and goes to Google Images.").addText((t) => t.setValue(this.credit).onChange((v) => {
+      this.credit = v;
+      this.live.soon();
+    }));
+    if (this.photo) new import_obsidian15.Setting(el).setName("I am in this photo").setDesc("Ties the photo to you on Google Images, even when a friend took it. Name yourself in the alt text too.").addToggle((t) => t.setValue(this.depicts).onChange((v) => {
+      this.depicts = v;
       this.live.soon();
     }));
     if (this.photo) new import_obsidian15.Setting(el).setName("Focus / crop").setDesc(this.focus ? `Focus ${this.focus}: a crop keeps that part. The file is untouched.` : "Tap the part a crop must keep, or crop a new file out of the photo. The original stays.").addButton((b) => b.setButtonText("Open").onClick(() => {
@@ -17943,7 +18046,7 @@ var MomentModal = class extends import_obsidian15.Modal {
   }
   /** The shortcode as it will be written; the preview reads this same code back. */
   code() {
-    const photo = this.photo ? attr2("photo", this.photo.name) + attr2("alt", this.alt) + attr2("look", this.look) + attr2("frame", this.frame) + attr2("focus", this.focus) : "";
+    const photo = this.photo ? attr2("photo", this.photo.name) + attr2("alt", this.alt) + attr2("look", this.look) + attr2("frame", this.frame) + attr2("focus", this.focus) + attr2("caption", this.caption) + attr2("credit", this.credit) + (this.depicts ? attr2("depicts", "hasib") : "") : "";
     return `<?! moment ${q2(this.title.trim() || "\u2026")}${attr2("date", this.date)}${attr2("time", this.time)}${attr2("place", this.place)}${photo} /?>`;
   }
   async finish() {
@@ -18193,7 +18296,8 @@ var NewPostModal = class extends import_obsidian15.Modal {
       tags.length ? `Tags: [${tags.join(", ")}]` : "",
       this.series ? `Series: ${q2(this.series)}` : "",
       this.series ? `SeriesPart: ${Math.max(0, ...parts(this.plugin, this.series, this.lang).map((p) => p.part)) + 1}` : "",
-      ...this.kind === "trip" ? ['Place: ""', 'When: ""'] : [],
+      ...this.kind === "trip" || this.kind === "novel" ? ['Place: ""', 'When: ""'] : [],
+      ...this.kind === "novel" ? ["Story: novel"] : [],
       "Draft: true",
       "---"
     ].filter(Boolean).join("\n") + "\n\n";

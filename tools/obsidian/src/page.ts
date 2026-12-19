@@ -8,6 +8,7 @@ export interface PostInput extends RenderInput {
   published: Date | null;
   section: string;
   draft: boolean;
+  story?: string;
 }
 
 const EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -39,7 +40,8 @@ export function article(p: PostInput): string {
   const d = p.published;
   const date = d && !isNaN(+d) ? (p.lang === "bn" ? `${r.digits(d.getDate())} ${BN[d.getMonth()]} ${r.digits(d.getFullYear())}` : `${d.getDate()} ${EN[d.getMonth()]} ${d.getFullYear()}`) : "";
   const moments = body.includes(`class="leg `);
-  return `<article class="sheet post post--${esc(p.section)}${moments ? " post--moments" : ""}" lang="${p.lang}">
+  const novel = (p.story ?? "").trim().toLowerCase() === "novel";
+  return `<article class="sheet post post--${esc(p.section)}${moments ? " post--moments" : ""}${novel ? " post--novel" : ""}" lang="${p.lang}">
 <aside class="sheet-margin"></aside>
 <div class="sheet-main"><header class="post-head">
 <p class="kicker"><span class="cat cat--${esc(p.section)}">${esc(r.T("sec." + p.section))}</span>${p.draft ? ` <span class="pill pill--draft">${esc(r.T("post.draft"))}</span>` : ""}</p>
