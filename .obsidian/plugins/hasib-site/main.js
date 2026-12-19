@@ -12075,6 +12075,17 @@ function article(p) {
   const date2 = d && !isNaN(+d) ? p.lang === "bn" ? `${r.digits(d.getDate())} ${BN[d.getMonth()]} ${r.digits(d.getFullYear())}` : `${d.getDate()} ${EN[d.getMonth()]} ${d.getFullYear()}` : "";
   const moments = body.includes(`class="leg `);
   const novel = (p.story ?? "").trim().toLowerCase() === "novel";
+  let chapterNav = "", meta2 = "";
+  if (novel) {
+    const chapters = [...body.matchAll(/<h2(?![^>]*class="[^"]*moment-h)[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").replace(/\{#[^}]*\}/g, "").trim()).filter(Boolean);
+    if (chapters.length > 1) {
+      chapterNav = `<nav class="chapter-nav" aria-label="${esc3(r.T("novel.chapters"))}"><ol>${chapters.map((c) => `<li><a href="#">${esc3(c)}</a></li>`).join("")}</ol></nav>`;
+    }
+    const words2 = body.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+    const wpm = parseInt(r.T("wordsPerMinute"), 10) || 200;
+    const minutes = Math.max(1, Math.round(words2 / wpm));
+    meta2 = `<p class="post-meta"><span>${r.digits(minutes)} ${esc3(r.T("min"))}</span>${p.place ? `<span class="post-place">${esc3(p.place)}</span>` : ""}${p.when ? `<span>${esc3(p.when)}</span>` : ""}</p>`;
+  }
   return `<article class="sheet post post--${esc3(p.section)}${moments ? " post--moments" : ""}${novel ? " post--novel" : ""}" lang="${p.lang}">
 <aside class="sheet-margin"></aside>
 <div class="sheet-main"><header class="post-head">
@@ -12082,6 +12093,7 @@ function article(p) {
 <h1>${esc3(p.title)}</h1>
 ${date2 ? `<p class="post-date"><time>${date2}</time></p>` : ""}
 ${p.description ? `<p class="post-desc">${esc3(p.description)}</p>` : ""}
+${chapterNav}${meta2}
 </header>
 <div class="prose">${body}</div></div></article>`;
 }
@@ -13189,6 +13201,8 @@ var PreviewView = class _PreviewView extends import_obsidian4.ItemView {
       section: post.section || "life",
       draft: !!fm.Draft,
       story: String(fm.Story ?? ""),
+      place: String(fm.Place ?? ""),
+      when: String(fm.When ?? ""),
       author: this.plugin.author,
       seed: file.basename
     });
@@ -13495,7 +13509,10 @@ var PULL_DIRS = ["input", "photos", "data"];
 var PULL_PLUGIN_FILES = [
   ".obsidian/plugins/hasib-site/main.js",
   ".obsidian/plugins/hasib-site/styles.css",
-  ".obsidian/plugins/hasib-site/manifest.json"
+  ".obsidian/plugins/hasib-site/manifest.json",
+  // The preview's copy of the site CSS: without it a phone preview keeps the
+  // old styles after a design change (the novel chapter styles, say).
+  ".obsidian/plugins/hasib-site/site.css"
 ];
 function inPullScope(path) {
   return PULL_PLUGIN_FILES.includes(path) || PULL_DIRS.some((d) => path.startsWith(d + "/"));

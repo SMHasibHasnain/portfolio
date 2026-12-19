@@ -9,6 +9,8 @@ export interface PostInput extends RenderInput {
   section: string;
   draft: boolean;
   story?: string;
+  place?: string;
+  when?: string;
 }
 
 const EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -41,6 +43,22 @@ export function article(p: PostInput): string {
   const date = d && !isNaN(+d) ? (p.lang === "bn" ? `${r.digits(d.getDate())} ${BN[d.getMonth()]} ${r.digits(d.getFullYear())}` : `${d.getDate()} ${EN[d.getMonth()]} ${d.getFullYear()}`) : "";
   const moments = body.includes(`class="leg `);
   const novel = (p.story ?? "").trim().toLowerCase() === "novel";
+  // Story: novel in the preview, as on the site (_post.cshtml): the ## chapters
+  // as a pill index under the description, and a reading time in the meta line.
+  // Moment headings (class moment-h) are scenes inside chapters, not chapters.
+  let chapterNav = "", meta = "";
+  if (novel) {
+    const chapters = [...body.matchAll(/<h2(?![^>]*class="[^"]*moment-h)[^>]*>([\s\S]*?)<\/h2>/g)]
+      .map(m => m[1].replace(/<[^>]+>/g, "").replace(/\{#[^}]*\}/g, "").trim())
+      .filter(Boolean);
+    if (chapters.length > 1) {
+      chapterNav = `<nav class="chapter-nav" aria-label="${esc(r.T("novel.chapters"))}"><ol>${chapters.map(c => `<li><a href="#">${esc(c)}</a></li>`).join("")}</ol></nav>`;
+    }
+    const words = body.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+    const wpm = parseInt(r.T("wordsPerMinute"), 10) || 200;
+    const minutes = Math.max(1, Math.round(words / wpm));
+    meta = `<p class="post-meta"><span>${r.digits(minutes)} ${esc(r.T("min"))}</span>${p.place ? `<span class="post-place">${esc(p.place)}</span>` : ""}${p.when ? `<span>${esc(p.when)}</span>` : ""}</p>`;
+  }
   return `<article class="sheet post post--${esc(p.section)}${moments ? " post--moments" : ""}${novel ? " post--novel" : ""}" lang="${p.lang}">
 <aside class="sheet-margin"></aside>
 <div class="sheet-main"><header class="post-head">
@@ -48,6 +66,7 @@ export function article(p: PostInput): string {
 <h1>${esc(p.title)}</h1>
 ${date ? `<p class="post-date"><time>${date}</time></p>` : ""}
 ${p.description ? `<p class="post-desc">${esc(p.description)}</p>` : ""}
+${chapterNav}${meta}
 </header>
 <div class="prose">${body}</div></div></article>`;
 }

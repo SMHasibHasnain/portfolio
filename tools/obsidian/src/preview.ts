@@ -230,6 +230,8 @@ export class PreviewView extends ItemView {
       section: post.section || "life",
       draft: !!fm.Draft,
       story: String(fm.Story ?? ""),
+      place: String(fm.Place ?? ""),
+      when: String(fm.When ?? ""),
       author: this.plugin.author,
       seed: file.basename,
     });

@@ -52,9 +52,10 @@ assert.equal(parseRepo(""), null);
 // Pull scope: writing folders + the plugin, never site code or tools.
 for (const path of ["input/tech/a.md", "input/css/blocks.css", "photos/a/b.jpg", "data/topics.yml",
   ".obsidian/plugins/hasib-site/main.js", ".obsidian/plugins/hasib-site/styles.css",
-  ".obsidian/plugins/hasib-site/manifest.json"]) assert.equal(inPullScope(path), true, path);
+  ".obsidian/plugins/hasib-site/manifest.json",
+  ".obsidian/plugins/hasib-site/site.css"]) assert.equal(inPullScope(path), true, path);
 for (const path of ["src/Program.cs", "tools/obsidian/src/main.ts", "output/index.html",
-  ".obsidian/plugins/hasib-site/data.json", ".obsidian/plugins/hasib-site/site.css",
+  ".obsidian/plugins/hasib-site/data.json",
   ".obsidian/app.json", "input", "photos2/x.jpg", "BLOCKS.md"]) assert.equal(inPullScope(path), false, path);
 
 // Pull plan: new, changed, unchanged, local-only (kept unless asked), out of scope ignored.
@@ -97,10 +98,11 @@ assert.equal(firstPull.remove.length, 0);
 for (const path of ["src/Program.cs", "tools/obsidian/src/main.ts", "BLOCKS.md", "input/tech/a.md",
   "photos/a/b.jpg", ".github/workflows/deploy.yml",
   ".obsidian/plugins/hasib-site/main.js", ".obsidian/plugins/hasib-site/styles.css",
-  ".obsidian/plugins/hasib-site/manifest.json"]) assert.equal(inResetScope(path), true, path);
+  ".obsidian/plugins/hasib-site/manifest.json",
+  ".obsidian/plugins/hasib-site/site.css"]) assert.equal(inResetScope(path), true, path);
 for (const path of [".git/config", ".git/refs/heads/master", ".obsidian/app.json",
   ".obsidian/workspace.json", ".obsidian/community-plugins.json",
-  ".obsidian/plugins/hasib-site/data.json", ".obsidian/plugins/hasib-site/site.css",
+  ".obsidian/plugins/hasib-site/data.json",
   ".obsidian/plugins/obsidian-git/data.json", "output/index.html", "cache/x.json",
   "node_modules/pkg/index.js", "bin/Debug/app.dll", "obj/project.assets.json",
   ".og-cache/card.png", ".img-cache/photo.jpg"]) assert.equal(inResetScope(path), false, path);

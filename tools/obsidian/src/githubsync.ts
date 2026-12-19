@@ -61,6 +61,9 @@ export const PULL_PLUGIN_FILES = [
   ".obsidian/plugins/hasib-site/main.js",
   ".obsidian/plugins/hasib-site/styles.css",
   ".obsidian/plugins/hasib-site/manifest.json",
+  // The preview's copy of the site CSS: without it a phone preview keeps the
+  // old styles after a design change (the novel chapter styles, say).
+  ".obsidian/plugins/hasib-site/site.css",
 ];
 
 /** Is this repo path inside the pull scope? */
