@@ -1,7 +1,7 @@
 // Checks for the travel-novel rules: chapters.ts, check.ts novel validation,
 // structure chapter segments, and stripDraft. Run with: npm test
 import assert from "node:assert";
-import { chaptersOf, isNovel, unrecognisedFrontMatter } from "../src/chapters.ts";
+import { chaptersOf, isNovel, resolveChapterIds, unrecognisedFrontMatter } from "../src/chapters.ts";
 // check.ts pulls in the catalog/render chain with extensionless imports
 // (bundler style), so bundle it the way the plugin build does, then import.
 import { buildSync } from "esbuild";
@@ -43,7 +43,7 @@ const chapters = chaptersOf(body);
 assert.deepEqual(chapters.map(c => [c.title, c.id]), [
   ["Prologue", "prologue"],
   ["Chapter 1 — Start", "chapter-1"],
-  ["Chapter 2 — No id yet", undefined],
+  ["Chapter 2 — No id yet", "chapter-2"],
 ]);
 assert.ok(chapters[1].at > body.indexOf("```"), "chapter offsets point into the body");
 
@@ -62,17 +62,22 @@ const fm = {
   Title: "A novel", Description: "x".repeat(80), Story: "novel",
   Place: "Thanchi", When: "November 2026", CoverPhoto: "cover.jpg", CoverAlt: "Hasib on a hill",
 };
-const good = "## Prologue {#prologue}\n\nWords.\n\n## Chapter 1 {#chapter-1}\n\nMore words.\n";
+const good = "## Prologue\n\nWords.\n\n## Chapter 1\n\nMore words.\n";
 assert.deepEqual(check(fm, good, ["cover.jpg"], null), []);
 
 const noPlace = check({ ...fm, Place: "", When: "" }, good, ["cover.jpg"], null);
 assert.deepEqual(noPlace.map(i => i.fix).sort(), ["place", "when"]);
 
-const oneChapter = check(fm, "## Only {#chapter-1}\n\nWords.\n", ["cover.jpg"], null);
-assert.ok(oneChapter.some(i => /only one chapter/.test(i.text) && i.fix === "story"));
+// Opening prose with no heading is the prologue; one chapter so far is
+// a novel being written, not a fault. No chapters at all still warns.
+assert.deepEqual(check(fm, "Opening words.\n\n## Chapter 1\n\nWords.\n", ["cover.jpg"], null), []);
+const noChapter = check(fm, "Only opening words.\n", ["cover.jpg"], null);
+assert.ok(noChapter.some(i => /no ## chapter/.test(i.text) && i.fix === "story"));
 
+// No {#id} anywhere is fine now — ids are generated. Only a real
+// duplicate (two explicit ids alike) warns.
 const badIds = check(fm, "## One\n\n## Two {#chapter-1}\n\n## Three {#chapter-1}\n", ["cover.jpg"], null);
-assert.ok(badIds.some(i => /no \{#chapter-N\} id/.test(i.text)));
+assert.ok(!badIds.some(i => /no \{#/.test(i.text)), "missing id is not a warning any more");
 assert.ok(badIds.some(i => /used twice/.test(i.text)));
 
 assert.ok(check({ ...fm, Story: "saga" }, good, ["cover.jpg"], null)
@@ -126,6 +131,39 @@ assert.match(swapped, /Prologue[\s\S]*Under the scene/, "scene stays in its chap
 const plain = parseStructure(novel.replace("Story: novel\n", ""));
 assert.ok(plain.segments.some(x => x.kind === "heading"));
 assert.ok(plain.segments.some(x => x.kind === "moment"));
+
+// Generated chapter ids: prologue rule, numbering, explicit honoured,
+// generated ids step around explicit ones (the site's rule, chapters.ts).
+assert.deepEqual(
+  chaptersOf("## ভূমিকা\n\n## অধ্যায় ১ — বারো জন\n\n## অধ্যায় ২ — পথে\n").map(c => c.id),
+  ["prologue", "chapter-1", "chapter-2"], "the Bandarban draft keeps its anchors");
+assert.deepEqual(
+  resolveChapterIds([{ title: "PROLOGUE" }, { title: "One" }, { title: "Two", explicit: "custom" }, { title: "Three" }]),
+  ["prologue", "chapter-1", "custom", "chapter-2"]);
+assert.deepEqual(
+  resolveChapterIds([{ title: "One" }, { title: "Two", explicit: "chapter-1" }, { title: "Three" }]),
+  ["chapter-2", "chapter-1", "chapter-3"], "auto numbering avoids explicit ids");
+assert.deepEqual(
+  resolveChapterIds([{ title: "ভূমিকা", explicit: "start" }, { title: "অধ্যায় ১" }]),
+  ["start", "chapter-1"], "explicit prologue id honoured, numbering unaffected");
+
+// Toolbar: a new chapter heading carries no {#...} to look at.
+import { writeFileSync } from "node:fs";
+const stub = join(mkdtempSync(join(tmpdir(), "hs-obsidian-")), "obsidian.mjs");
+writeFileSync(stub, "export const setIcon = () => {};\nexport class MarkdownView {}\n");
+const toolbarBundled = join(mkdtempSync(join(tmpdir(), "hs-toolbar-")), "toolbar.mjs");
+buildSync({
+  entryPoints: [new URL("../src/toolbar.ts", import.meta.url).pathname],
+  bundle: true, format: "esm", platform: "node", outfile: toolbarBundled, logLevel: "silent",
+  alias: { obsidian: stub },
+});
+const { chapterText, nextChapter } = await import(toolbarBundled);
+const fakeEditor = text => ({ getValue: () => text });
+assert.equal(nextChapter(fakeEditor("## ভূমিকা\n\nWords.\n")), 1, "prologue alone: next is chapter 1");
+assert.equal(nextChapter(fakeEditor("## ভূমিকা\n\n## অধ্যায় ১ — শুরু\n")), 2);
+const inserted = chapterText(fakeEditor("## ভূমিকা\n\n## অধ্যায় ১ — শুরু\n"), "bn");
+assert.equal(inserted.text, "## অধ্যায় ২ — \n\n");
+assert.ok(!inserted.text.includes("{#"), "no {#id} in a new chapter heading");
 
 // stripDraft: wherever the Draft line sits; null when there is none.
 assert.equal(stripDraft("---\nTitle: X\nDraft: true\n---\n\nBody\n"), "---\nTitle: X\n---\n\nBody\n");

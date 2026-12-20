@@ -7,7 +7,7 @@
 // overlay the keyboard without resizing anything — it stays at the pane's bottom
 // and the keyboard may cover it while typing.
 import { Editor, MarkdownView, setIcon } from "obsidian";
-import { chaptersOf } from "./chapters";
+import { chaptersOf, isPrologue } from "./chapters";
 
 export interface ToolbarActions {
   photo: (editor: Editor) => void;
@@ -66,21 +66,21 @@ function heading(editor: Editor) {
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 export const bnDigits = (n: number) => String(n).replace(/\d/g, d => BN_DIGITS[Number(d)]);
 
-/** The next chapter number: after the highest {#chapter-N}, else after the ## count. */
+/** The next chapter number: after the highest chapter-N id in use. */
 export function nextChapter(editor: Editor): number {
-  // Fence-aware, like check/dashboard: a {#chapter-99} mentioned in prose
-  // or code doesn't renumber the novel.
+  // Fence-aware, like check/dashboard: a chapter mentioned in prose or
+  // code doesn't renumber the novel. The prologue isn't numbered.
   const chapters = chaptersOf(editor.getValue());
-  const ids = chapters.map(c => /^chapter-(\d+)$/.exec(c.id ?? "")?.[1]).filter(Boolean).map(Number);
+  const ids = chapters.map(c => /^chapter-(\d+)$/.exec(c.id)?.[1]).filter(Boolean).map(Number);
   if (ids.length) return Math.max(...ids) + 1;
-  return chapters.length + 1;
+  return chapters.filter(c => !isPrologue(c.title)).length + 1;
 }
 
-/** A novel chapter heading, numbered, with its site id; cursor lands on the title. */
+/** A novel chapter heading, numbered; the id is generated, never typed. */
 export function chapterText(editor: Editor, lang: "en" | "bn"): { text: string; cursor: number } {
   const n = nextChapter(editor);
   const head = lang === "bn" ? `## অধ্যায় ${bnDigits(n)} — ` : `## Chapter ${n} — `;
-  return { text: `${head} {#chapter-${n}}\n\n`, cursor: head.length };
+  return { text: `${head}\n\n`, cursor: head.length };
 }
 
 function addChapter(editor: Editor) {

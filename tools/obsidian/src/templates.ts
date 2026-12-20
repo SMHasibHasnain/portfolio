@@ -7,7 +7,7 @@ export interface Kind { id: string; name: string; hint: string; section?: "life"
 export const KINDS: Kind[] = [
   { id: "blank", name: "Blank", hint: "Just the front matter." },
   { id: "trip", name: "Trip", section: "life", hint: "An opening, three moments (stops on the way) and a closing after a divider. Add a photo to each moment with ✎." },
-  { id: "novel", name: "Travel novel", section: "life", hint: "A long story in chapters (Story: novel): a prologue, chapters as ## headings, moments for the key scenes, prose for the rest." },
+  { id: "novel", name: "Travel novel", section: "life", hint: "A long story in chapters (Story: novel): opening prose with no heading, chapters as ## headings, moments for the key scenes, prose for the rest." },
   { id: "book", name: "Book", section: "life", hint: "A book card, then what it's about, what stayed with you and who should read it." },
   { id: "reflection", name: "Reflection", section: "life", hint: "What happened, what you thought, and what you'd tell yourself: with a pull quote." },
   { id: "tutorial", name: "Tutorial", section: "tech", hint: "The point first, what you need, the steps, the code, and what can go wrong." },
@@ -56,13 +56,11 @@ What I'd do again, and what I wouldn't.
 `,
   },
   novel: {
-    en: `## Prologue {#prologue}
-
-${C}Start at the moment everything turned, then go back to the beginning.
+    en: `${C}Start at the moment everything turned, then go back to the beginning.
 
 <?! divider trail /?>
 
-## Chapter 1 — How it began {#chapter-1}
+## Chapter 1 — How it began
 
 The story, in prose. A moment for the scene that needs a photo:
 
@@ -70,21 +68,19 @@ The story, in prose. A moment for the scene that needs a photo:
 
 What happened here.
 
-## Chapter 2 — On the way {#chapter-2}
+## Chapter 2 — On the way
 
 Keep the big photo after its scene, so it lands as a reveal.
 
-## Chapter 3 — The way back {#chapter-3}
+## Chapter 3 — The way back
 
 End where the prologue began, changed.
 `,
-    bn: `## ভূমিকা {#prologue}
-
-${C}যে মুহূর্তে সব বদলে গেল, সেখান থেকে শুরু করে আবার গোড়ায় ফিরে যাও।
+    bn: `${C}যে মুহূর্তে সব বদলে গেল, সেখান থেকে শুরু করে আবার গোড়ায় ফিরে যাও।
 
 <?! divider trail /?>
 
-## অধ্যায় ১ — যেভাবে শুরু {#chapter-1}
+## অধ্যায় ১ — যেভাবে শুরু
 
 গল্পটা গদ্যে। যে দৃশ্যে ছবি লাগবে, সেখানে একটা মুহূর্ত:
 
@@ -92,11 +88,11 @@ ${C}যে মুহূর্তে সব বদলে গেল, সেখা�
 
 এখানে কী হলো।
 
-## অধ্যায় ২ — পথে {#chapter-2}
+## অধ্যায় ২ — পথে
 
 বড় ছবিটা দৃশ্যের পরে রাখো, যাতে তা আবিষ্কারের মতো আসে।
 
-## অধ্যায় ৩ — ফেরার পথ {#chapter-3}
+## অধ্যায় ৩ — ফেরার পথ
 
 শেষ হোক যেখানে ভূমিকা শুরু হয়েছিল, কিন্তু বদলে গিয়ে।
 `,

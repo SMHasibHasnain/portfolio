@@ -270,6 +270,77 @@ public static class Writing
         int wpm = Lang.WordsPerMinute(lang);
         return Math.Max(1, (int)Math.Round(words / (double)wpm));
     }
+
+    /// <summary>
+    /// A novel's chapters with their link ids, and the body rewritten to carry
+    /// them. The author writes only "## অধ্যায় ১ — …": a ভূমিকা/Prologue chapter
+    /// is #prologue, the rest are #chapter-1, #chapter-2, … counting only
+    /// non-prologue chapters — the same rule as the plugin's chapters.ts, so
+    /// preview pills jump where the site's do. An explicit {#custom} id is
+    /// honoured: Markdig gives every heading an id, so an id that is not the
+    /// heading's own slug (or its duplicate -1 form) is the author's, and
+    /// generated ids step around it. Moment headings are scenes, untouched.
+    /// </summary>
+    public static (string Html, IReadOnlyList<(string Id, string Title)> Chapters) NovelChapters(string html)
+    {
+        var heading = new Regex(@"<h2(?![^>]*class=""[^""]*moment-h)([^>]*)>(.*?)</h2>",
+            RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        var found = new List<(string Inner, string Title, string? Explicit)>();
+        foreach (Match m in heading.Matches(html))
+        {
+            string inner = m.Groups[2].Value;
+            string title = System.Net.WebUtility.HtmlDecode(Regex.Replace(inner, "<[^>]+>", "")).Trim();
+            if (title.Length == 0) continue;
+            string id = Regex.Match(m.Groups[1].Value, @"\sid=""([^""]+)""").Groups[1].Value;
+            string slug = Slug(title);
+            bool generated = id.Length == 0 || id == slug ||
+                Regex.IsMatch(id, "^" + Regex.Escape(slug) + @"-\d+$");
+            found.Add((inner, title, generated ? null : id));
+        }
+
+        var taken = new HashSet<string>(found.Where(c => c.Explicit != null).Select(c => c.Explicit!));
+        var used = new HashSet<string>();
+        var ids = new List<string>();
+        int n = 0;
+        foreach (var c in found)
+        {
+            string id;
+            bool prologue = c.Title.StartsWith("ভূমিকা", StringComparison.Ordinal) ||
+                (c.Title.StartsWith("Prologue", StringComparison.OrdinalIgnoreCase) &&
+                 (c.Title.Length == 8 || !char.IsLetter(c.Title[8])));
+            if (c.Explicit != null)
+            {
+                id = c.Explicit;
+            }
+            else if (prologue)
+            {
+                id = "prologue";
+                for (int k = 2; taken.Contains(id) || used.Contains(id); k++) id = $"prologue-{k}";
+            }
+            else
+            {
+                do { id = $"chapter-{++n}"; } while (taken.Contains(id) || used.Contains(id));
+            }
+            used.Add(id);
+            ids.Add(id);
+        }
+
+        int at = 0;
+        string rewritten = heading.Replace(html, m =>
+        {
+            string inner = m.Groups[2].Value;
+            string title = System.Net.WebUtility.HtmlDecode(Regex.Replace(inner, "<[^>]+>", "")).Trim();
+            if (title.Length == 0) return m.Value;
+            string attrs = m.Groups[1].Value;
+            string id = ids[at++];
+            attrs = Regex.IsMatch(attrs, @"\sid=""[^""]*""")
+                ? Regex.Replace(attrs, @"\sid=""[^""]*""", $@" id=""{id}""")
+                : attrs + $@" id=""{id}""";
+            return $"<h2{attrs}>{inner}</h2>";
+        });
+        var chapters = found.Select((c, i) => (ids[i], c.Inner)).ToList();
+        return (rewritten, chapters);
+    }
 }
 
 /// <summary>Model for the _PostList partial.</summary>

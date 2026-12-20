@@ -220,8 +220,12 @@ opener (the red margin line and a bigger title) and become the index in the marg
 of chapter pills on a phone), replacing the moment list. Reading time is shown, because a
 novel is read, not just looked at. Moments still work inside it for the key scenes, and
 ordinary prose carries the rest; put a scene's big photo after the scene, not before it,
-so it lands as a reveal. Give each chapter an id (`## অধ্যায় ১ — … {#chapter-1}`) so its
-index link is stable; the plugin's checklist warns when one is missing or used twice.
+so it lands as a reveal. Opening prose before the first chapter needs no heading — it is the prologue.
+Just write the chapter headings (`## অধ্যায় ১ — …`): their index ids are
+generated (`#chapter-1`, `#chapter-2`, …; a ভূমিকা/Prologue heading, if you
+ever use one, is `#prologue`) — so there is no `{#id}` to type or look at. An
+explicit `{#custom}` is still honoured if a link must never move, and the
+plugin's checklist warns when an id ends up used twice.
 A novel's headings are never numbered, and its reading time counts prose, not captions.
 
 **Pinned**: `Pinned: true` puts a post on an index card at the top of its section's page

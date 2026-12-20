@@ -25,19 +25,14 @@
     // Chapters already say "অধ্যায় ১": never number a novel's headings.
     bool numbered = !novel && moments.Count == 0 && (SiteData.Sections.Find(post.Section)?.Numbered ?? false) && Document.GetBool("Numbered", true);
     // Chapters are the h2 headings, minus the moments' own headings inside
-    // them — told apart by heading id, so a chapter that shares a moment's
-    // title still appears in the index.
-    var momentIds = new System.Collections.Generic.HashSet<string>(moments.Select(m => m.Id));
-    var chapters = new System.Collections.Generic.List<IDocument>();
-    if (novel && headings != null)
-    {
-        foreach (var h in headings.Where(h => h.GetInt(Keys.Level) == 2))
-        {
-            if (!momentIds.Contains(h.GetString(Keys.HeadingId) ?? "")) chapters.Add(h);
-        }
-    }
-    System.Collections.Generic.IEnumerable<IDocument> tocHeadings;
-    if (novel) { tocHeadings = chapters; } else { tocHeadings = headings; }
+    // them. Their link ids are generated (Writing.NovelChapters): the author
+    // writes only the heading, never an {#id}. The rewritten body carries
+    // those ids, so the index and the headings always agree.
+    (string Html, System.Collections.Generic.IReadOnlyList<(string Id, string Title)> Chapters) novelBody =
+        novel ? Writing.NovelChapters(body) : (body, System.Array.Empty<(string, string)>());
+    string renderBody = novelBody.Html;
+    var chapters = novelBody.Chapters;
+    System.Collections.Generic.IEnumerable<IDocument> tocHeadings = headings;
 }
 <article class="sheet post post--@post.Kind post--@post.Category@(numbered ? " numbered" : "")@(moments.Count > 0 ? " post--moments" : "")@(novel ? " post--novel" : "")" lang="@lang">
   <aside class="sheet-margin">
@@ -70,9 +65,19 @@
       <nav class="toc" aria-label="@Lang.T(novel ? "novel.chapters" : "contents", lang)">
         <p class="toc-title">@Lang.T(novel ? "novel.chapters" : "contents", lang)</p>
         <ol>
-        @foreach (var h in tocHeadings)
+        @if (novel)
         {
-          <li class="toc-l@(h.GetInt(Keys.Level))"><a href="#@h.GetString(Keys.HeadingId)">@Html.Raw(await h.GetContentStringAsync())</a></li>
+          @foreach (var c in chapters)
+          {
+            <li class="toc-l2"><a href="#@c.Id">@Html.Raw(c.Title)</a></li>
+          }
+        }
+        else
+        {
+          @foreach (var h in tocHeadings)
+          {
+            <li class="toc-l@(h.GetInt(Keys.Level))"><a href="#@h.GetString(Keys.HeadingId)">@Html.Raw(await h.GetContentStringAsync())</a></li>
+          }
         }
         </ol>
       </nav>
@@ -134,9 +139,9 @@
         @* On a phone the chapters sit in a row under the description (the margin has them on a wide screen). *@
         <nav class="chapter-nav" aria-label="@Lang.T("novel.chapters", lang)">
           <ol>
-          @foreach (var h in chapters)
+          @foreach (var c in chapters)
           {
-            <li><a href="#@h.GetString(Keys.HeadingId)">@Html.Raw(await h.GetContentStringAsync())</a></li>
+            <li><a href="#@c.Id">@Html.Raw(c.Title)</a></li>
           }
           </ol>
         </nav>
@@ -237,7 +242,13 @@
       {
         @* Each moment and what follows it becomes its own section, in its own look (src/Photos/Moments.cs, Wrap). *@
         IgnoreBody();
-        @Html.Raw(Site.Photos.Moments.Wrap(body, post.Link.TrimEnd('/').Split('/').Last(), novel))
+        @Html.Raw(Site.Photos.Moments.Wrap(renderBody, post.Link.TrimEnd('/').Split('/').Last(), novel))
+      }
+      else if (novel)
+      {
+        @* The rewritten body, so chapter headings carry their generated ids. *@
+        IgnoreBody();
+        @Html.Raw(renderBody)
       }
       else
       {

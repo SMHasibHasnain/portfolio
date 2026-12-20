@@ -35,8 +35,9 @@ export const esc = (s: string | null | undefined) => (s ?? "").replace(/&/g, "&a
 const text = (s: string) => s.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const attr = (s: string) => text(s).replace(/"/g, "&quot;");
 /**
- * Markdig on the site turns "## Chapter {#chapter-1}" into an id; marked leaves
- * the {#…} as visible text. Strip it here and set the id, as the site does.
+ * An explicit "## Chapter {#custom}" is still honoured: Markdig on the site
+ * turns it into an id, marked leaves the {#…} as visible text. Strip it here
+ * and set the id. Chapters without one get generated ids in page.ts.
  */
 export function headingIds(html: string): string {
   return html.replace(/<h([1-6])([^>]*)>([\s\S]*?)\s*\{#([A-Za-z0-9_-]+)\}\s*<\/h\1>/g,

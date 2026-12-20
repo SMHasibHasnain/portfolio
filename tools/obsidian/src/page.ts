@@ -1,6 +1,7 @@
 // The preview page: a shell with the site's CSS and icons, loaded once, and the post inside it,
 // swapped on every change (so the fonts and CSS aren't parsed again and the scroll stays put).
 import { esc, Renderer, RenderInput } from "./render";
+import { resolveChapterIds } from "./chapters";
 
 export interface PostInput extends RenderInput {
   title: string;
@@ -48,15 +49,30 @@ export function article(p: PostInput): string {
   // Moment headings (class moment-h) are scenes inside chapters, not chapters.
   let chapterNav = "", chapterToc = "", meta = "";
   if (novel) {
-    // Chapters with the ids render.ts set from {#chapter-1}; moment headings are scenes.
-    const chapters = [...body.matchAll(/<h2(?![^>]*class="[^"]*moment-h)([^>]*)>([\s\S]*?)<\/h2>/g)]
+    // Chapter ids are generated (prologue, chapter-1, …) unless the heading
+    // carried an explicit {#id} — the same rule as the site, so the pills
+    // jump to the headings below. Moment headings are scenes, not chapters.
+    const found = [...body.matchAll(/<h2(?![^>]*class="[^"]*moment-h)([^>]*)>([\s\S]*?)<\/h2>/g)]
       .map(m => ({
-        id: /\sid="([^"]+)"/.exec(m[1])?.[1] ?? "",
-        title: m[2].replace(/<[^>]+>/g, "").replace(/\{#[^}]*\}/g, "").trim(),
+        explicit: /\sid="([^"]+)"/.exec(m[1])?.[1],
+        title: m[2].replace(/<[^>]+>/g, "").replace(/\{#[^}]*\}/g, "")
+          .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').trim(),
       }))
       .filter(c => c.title);
+    const ids = resolveChapterIds(found);
+    let at = 0;
+    body = body.replace(/<h2(?![^>]*class="[^"]*moment-h)([^>]*)>([\s\S]*?)<\/h2>/g,
+      (m, attrs, inner) => {
+        if (!inner.replace(/<[^>]+>/g, "").replace(/\{#[^}]*\}/g, "").trim()) return m;
+        const id = ids[at++];
+        const clean = inner.replace(/\s*\{#[^}]*\}\s*$/, "");
+        return /\sid="/.test(attrs)
+          ? `<h2${attrs.replace(/\sid="[^"]*"/, ` id="${id}"`)}>${clean}</h2>`
+          : `<h2${attrs} id="${id}">${clean}</h2>`;
+      });
+    const chapters = found.map((c, i) => ({ id: ids[i], title: c.title }));
     if (chapters.length > 1) {
-      const href = (c: { id: string }) => c.id ? `#${esc(c.id)}` : "#";
+      const href = (c: { id: string }) => `#${esc(c.id)}`;
       chapterNav = `<nav class="chapter-nav" aria-label="${esc(r.T("novel.chapters"))}"><ol>${chapters.map(c => `<li><a href="${href(c)}">${esc(c.title)}</a></li>`).join("")}</ol></nav>`;
       // PC width hides the pills and shows the margin index, as on the site (_post.cshtml).
       chapterToc = `<nav class="toc" aria-label="${esc(r.T("novel.chapters"))}"><p class="toc-title">${esc(r.T("novel.chapters"))}</p><ol>${chapters.map(c => `<li class="toc-l2"><a href="${href(c)}">${esc(c.title)}</a></li>`).join("")}</ol></nav>`;

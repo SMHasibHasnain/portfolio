@@ -70,12 +70,13 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
   if (story && story !== "novel") err(`Story: "${fm.Story}" — the only story kind is "novel" (chapters, index, reading time).`);
   if (isNovel(fm)) {
     const chapters = chaptersOf(body);
-    if (chapters.length < 2)
-      warn(`Story: novel, but ${chapters.length === 1 ? "only one chapter" : "no ## chapter headings"}: the chapter index needs at least two ## chapters.`, "chapters", { fix: "story" });
+    // Opening prose before the first ## is the prologue — no heading needed.
+    // One chapter is a novel being written; the index appears from two.
+    if (!chapters.length)
+      warn("Story: novel, but no ## chapter headings yet: chapters are the ## headings (opening prose before the first one needs no heading).", "chapters", { fix: "story" });
     const ids = new Set<string>();
     for (const c of chapters) {
-      if (!c.id) warn(`Chapter "${c.title}" has no {#chapter-N} id: its index link will be #section. Add one, like ## ${c.title} {#chapter-1}.`, "chapters", { at: c.at });
-      else if (ids.has(c.id)) warn(`Chapter id {#${c.id}} is used twice: index links will jump to the first.`, "chapters", { at: c.at });
+      if (ids.has(c.id)) warn(`Chapter id "${c.id}" is used twice: index links will jump to the first.`, "chapters", { at: c.at });
       else ids.add(c.id);
     }
     if (!String(fm.Place ?? "").trim()) warn("Story: novel, but no Place: it shows under the title with the reading time.", "place", { fix: "place" });

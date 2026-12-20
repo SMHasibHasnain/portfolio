@@ -11799,14 +11799,40 @@ function withoutFences(body) {
 }
 function chaptersOf(body) {
   const prose2 = withoutFences(body);
-  const out = [];
+  const found = [];
   for (const m of prose2.matchAll(/^\s{0,3}##\s+(.+?)\s*$/gm)) {
     const raw = m[1].trim();
-    const id = /\{#([A-Za-z0-9_-]+)\}\s*$/.exec(raw)?.[1];
+    const explicit = /\{#([A-Za-z0-9_-]+)\}\s*$/.exec(raw)?.[1];
     const title = raw.replace(/\s*\{#[^}]*\}\s*$/, "").trim();
-    if (title) out.push({ title, id, at: m.index ?? 0 });
+    if (title) found.push({ title, explicit, at: m.index ?? 0 });
   }
-  return out;
+  const ids = resolveChapterIds(found);
+  return found.map((c, i) => ({ title: c.title, id: ids[i], at: c.at }));
+}
+function isPrologue(title) {
+  return /^ভূমিকা/.test(title.trim()) || /^prologue\b/i.test(title.trim());
+}
+function resolveChapterIds(chapters) {
+  const taken = new Set(chapters.map((c) => c.explicit).filter(Boolean));
+  const used = /* @__PURE__ */ new Set();
+  let n = 0;
+  return chapters.map((c) => {
+    if (c.explicit) {
+      used.add(c.explicit);
+      return c.explicit;
+    }
+    let id;
+    if (isPrologue(c.title)) {
+      id = "prologue";
+      for (let k = 2; taken.has(id) || used.has(id); k++) id = `prologue-${k}`;
+    } else {
+      do {
+        id = `chapter-${++n}`;
+      } while (taken.has(id) || used.has(id));
+    }
+    used.add(id);
+    return id;
+  });
 }
 function isNovel(fm) {
   return String(fm.Story ?? "").trim().toLowerCase() === "novel";
@@ -11847,12 +11873,11 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
   if (story && story !== "novel") err(`Story: "${fm.Story}" \u2014 the only story kind is "novel" (chapters, index, reading time).`);
   if (isNovel(fm)) {
     const chapters = chaptersOf(body);
-    if (chapters.length < 2)
-      warn(`Story: novel, but ${chapters.length === 1 ? "only one chapter" : "no ## chapter headings"}: the chapter index needs at least two ## chapters.`, "chapters", { fix: "story" });
+    if (!chapters.length)
+      warn("Story: novel, but no ## chapter headings yet: chapters are the ## headings (opening prose before the first one needs no heading).", "chapters", { fix: "story" });
     const ids = /* @__PURE__ */ new Set();
     for (const c of chapters) {
-      if (!c.id) warn(`Chapter "${c.title}" has no {#chapter-N} id: its index link will be #section. Add one, like ## ${c.title} {#chapter-1}.`, "chapters", { at: c.at });
-      else if (ids.has(c.id)) warn(`Chapter id {#${c.id}} is used twice: index links will jump to the first.`, "chapters", { at: c.at });
+      if (ids.has(c.id)) warn(`Chapter id "${c.id}" is used twice: index links will jump to the first.`, "chapters", { at: c.at });
       else ids.add(c.id);
     }
     if (!String(fm.Place ?? "").trim()) warn("Story: novel, but no Place: it shows under the title with the reading time.", "place", { fix: "place" });
@@ -12148,12 +12173,24 @@ function article(p) {
   const novel = (p.story ?? "").trim().toLowerCase() === "novel";
   let chapterNav = "", chapterToc = "", meta2 = "";
   if (novel) {
-    const chapters = [...body.matchAll(/<h2(?![^>]*class="[^"]*moment-h)([^>]*)>([\s\S]*?)<\/h2>/g)].map((m) => ({
-      id: /\sid="([^"]+)"/.exec(m[1])?.[1] ?? "",
-      title: m[2].replace(/<[^>]+>/g, "").replace(/\{#[^}]*\}/g, "").trim()
+    const found = [...body.matchAll(/<h2(?![^>]*class="[^"]*moment-h)([^>]*)>([\s\S]*?)<\/h2>/g)].map((m) => ({
+      explicit: /\sid="([^"]+)"/.exec(m[1])?.[1],
+      title: m[2].replace(/<[^>]+>/g, "").replace(/\{#[^}]*\}/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').trim()
     })).filter((c) => c.title);
+    const ids = resolveChapterIds(found);
+    let at = 0;
+    body = body.replace(
+      /<h2(?![^>]*class="[^"]*moment-h)([^>]*)>([\s\S]*?)<\/h2>/g,
+      (m, attrs, inner) => {
+        if (!inner.replace(/<[^>]+>/g, "").replace(/\{#[^}]*\}/g, "").trim()) return m;
+        const id = ids[at++];
+        const clean = inner.replace(/\s*\{#[^}]*\}\s*$/, "");
+        return /\sid="/.test(attrs) ? `<h2${attrs.replace(/\sid="[^"]*"/, ` id="${id}"`)}>${clean}</h2>` : `<h2${attrs} id="${id}">${clean}</h2>`;
+      }
+    );
+    const chapters = found.map((c, i) => ({ id: ids[i], title: c.title }));
     if (chapters.length > 1) {
-      const href = (c) => c.id ? `#${esc3(c.id)}` : "#";
+      const href = (c) => `#${esc3(c.id)}`;
       chapterNav = `<nav class="chapter-nav" aria-label="${esc3(r.T("novel.chapters"))}"><ol>${chapters.map((c) => `<li><a href="${href(c)}">${esc3(c.title)}</a></li>`).join("")}</ol></nav>`;
       chapterToc = `<nav class="toc" aria-label="${esc3(r.T("novel.chapters"))}"><p class="toc-title">${esc3(r.T("novel.chapters"))}</p><ol>${chapters.map((c) => `<li class="toc-l2"><a href="${href(c)}">${esc3(c.title)}</a></li>`).join("")}</ol></nav>`;
     }
@@ -14458,7 +14495,7 @@ fit(); addEventListener("resize", fit);
 var KINDS = [
   { id: "blank", name: "Blank", hint: "Just the front matter." },
   { id: "trip", name: "Trip", section: "life", hint: "An opening, three moments (stops on the way) and a closing after a divider. Add a photo to each moment with \u270E." },
-  { id: "novel", name: "Travel novel", section: "life", hint: "A long story in chapters (Story: novel): a prologue, chapters as ## headings, moments for the key scenes, prose for the rest." },
+  { id: "novel", name: "Travel novel", section: "life", hint: "A long story in chapters (Story: novel): opening prose with no heading, chapters as ## headings, moments for the key scenes, prose for the rest." },
   { id: "book", name: "Book", section: "life", hint: "A book card, then what it's about, what stayed with you and who should read it." },
   { id: "reflection", name: "Reflection", section: "life", hint: "What happened, what you thought, and what you'd tell yourself: with a pull quote." },
   { id: "tutorial", name: "Tutorial", section: "tech", hint: "The point first, what you need, the steps, the code, and what can go wrong." }
@@ -14505,13 +14542,11 @@ What I'd do again, and what I wouldn't.
 `
   },
   novel: {
-    en: `## Prologue {#prologue}
-
-${C}Start at the moment everything turned, then go back to the beginning.
+    en: `${C}Start at the moment everything turned, then go back to the beginning.
 
 <?! divider trail /?>
 
-## Chapter 1 \u2014 How it began {#chapter-1}
+## Chapter 1 \u2014 How it began
 
 The story, in prose. A moment for the scene that needs a photo:
 
@@ -14519,21 +14554,19 @@ The story, in prose. A moment for the scene that needs a photo:
 
 What happened here.
 
-## Chapter 2 \u2014 On the way {#chapter-2}
+## Chapter 2 \u2014 On the way
 
 Keep the big photo after its scene, so it lands as a reveal.
 
-## Chapter 3 \u2014 The way back {#chapter-3}
+## Chapter 3 \u2014 The way back
 
 End where the prologue began, changed.
 `,
-    bn: `## \u09AD\u09C2\u09AE\u09BF\u0995\u09BE {#prologue}
-
-${C}\u09AF\u09C7 \u09AE\u09C1\u09B9\u09C2\u09B0\u09CD\u09A4\u09C7 \u09B8\u09AC \u09AC\u09A6\u09B2\u09C7 \u0997\u09C7\u09B2, \u09B8\u09C7\u0996\u09BE\u09A8 \u09A5\u09C7\u0995\u09C7 \u09B6\u09C1\u09B0\u09C1 \u0995\u09B0\u09C7 \u0986\u09AC\u09BE\u09B0 \u0997\u09CB\u09A1\u09BC\u09BE\u09AF\u09BC \u09AB\u09BF\u09B0\u09C7 \u09AF\u09BE\u0993\u0964
+    bn: `${C}\u09AF\u09C7 \u09AE\u09C1\u09B9\u09C2\u09B0\u09CD\u09A4\u09C7 \u09B8\u09AC \u09AC\u09A6\u09B2\u09C7 \u0997\u09C7\u09B2, \u09B8\u09C7\u0996\u09BE\u09A8 \u09A5\u09C7\u0995\u09C7 \u09B6\u09C1\u09B0\u09C1 \u0995\u09B0\u09C7 \u0986\u09AC\u09BE\u09B0 \u0997\u09CB\u09A1\u09BC\u09BE\u09AF\u09BC \u09AB\u09BF\u09B0\u09C7 \u09AF\u09BE\u0993\u0964
 
 <?! divider trail /?>
 
-## \u0985\u09A7\u09CD\u09AF\u09BE\u09AF\u09BC \u09E7 \u2014 \u09AF\u09C7\u09AD\u09BE\u09AC\u09C7 \u09B6\u09C1\u09B0\u09C1 {#chapter-1}
+## \u0985\u09A7\u09CD\u09AF\u09BE\u09AF\u09BC \u09E7 \u2014 \u09AF\u09C7\u09AD\u09BE\u09AC\u09C7 \u09B6\u09C1\u09B0\u09C1
 
 \u0997\u09B2\u09CD\u09AA\u099F\u09BE \u0997\u09A6\u09CD\u09AF\u09C7\u0964 \u09AF\u09C7 \u09A6\u09C3\u09B6\u09CD\u09AF\u09C7 \u099B\u09AC\u09BF \u09B2\u09BE\u0997\u09AC\u09C7, \u09B8\u09C7\u0996\u09BE\u09A8\u09C7 \u098F\u0995\u099F\u09BE \u09AE\u09C1\u09B9\u09C2\u09B0\u09CD\u09A4:
 
@@ -14541,11 +14574,11 @@ ${C}\u09AF\u09C7 \u09AE\u09C1\u09B9\u09C2\u09B0\u09CD\u09A4\u09C7 \u09B8\u09AC \
 
 \u098F\u0996\u09BE\u09A8\u09C7 \u0995\u09C0 \u09B9\u09B2\u09CB\u0964
 
-## \u0985\u09A7\u09CD\u09AF\u09BE\u09AF\u09BC \u09E8 \u2014 \u09AA\u09A5\u09C7 {#chapter-2}
+## \u0985\u09A7\u09CD\u09AF\u09BE\u09AF\u09BC \u09E8 \u2014 \u09AA\u09A5\u09C7
 
 \u09AC\u09A1\u09BC \u099B\u09AC\u09BF\u099F\u09BE \u09A6\u09C3\u09B6\u09CD\u09AF\u09C7\u09B0 \u09AA\u09B0\u09C7 \u09B0\u09BE\u0996\u09CB, \u09AF\u09BE\u09A4\u09C7 \u09A4\u09BE \u0986\u09AC\u09BF\u09B7\u09CD\u0995\u09BE\u09B0\u09C7\u09B0 \u09AE\u09A4\u09CB \u0986\u09B8\u09C7\u0964
 
-## \u0985\u09A7\u09CD\u09AF\u09BE\u09AF\u09BC \u09E9 \u2014 \u09AB\u09C7\u09B0\u09BE\u09B0 \u09AA\u09A5 {#chapter-3}
+## \u0985\u09A7\u09CD\u09AF\u09BE\u09AF\u09BC \u09E9 \u2014 \u09AB\u09C7\u09B0\u09BE\u09B0 \u09AA\u09A5
 
 \u09B6\u09C7\u09B7 \u09B9\u09CB\u0995 \u09AF\u09C7\u0996\u09BE\u09A8\u09C7 \u09AD\u09C2\u09AE\u09BF\u0995\u09BE \u09B6\u09C1\u09B0\u09C1 \u09B9\u09AF\u09BC\u09C7\u099B\u09BF\u09B2, \u0995\u09BF\u09A8\u09CD\u09A4\u09C1 \u09AC\u09A6\u09B2\u09C7 \u0997\u09BF\u09AF\u09BC\u09C7\u0964
 `
@@ -14702,14 +14735,14 @@ var BN_DIGITS3 = "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF";
 var bnDigits = (n) => String(n).replace(/\d/g, (d) => BN_DIGITS3[Number(d)]);
 function nextChapter(editor) {
   const chapters = chaptersOf(editor.getValue());
-  const ids = chapters.map((c) => /^chapter-(\d+)$/.exec(c.id ?? "")?.[1]).filter(Boolean).map(Number);
+  const ids = chapters.map((c) => /^chapter-(\d+)$/.exec(c.id)?.[1]).filter(Boolean).map(Number);
   if (ids.length) return Math.max(...ids) + 1;
-  return chapters.length + 1;
+  return chapters.filter((c) => !isPrologue(c.title)).length + 1;
 }
 function chapterText(editor, lang) {
   const n = nextChapter(editor);
   const head = lang === "bn" ? `## \u0985\u09A7\u09CD\u09AF\u09BE\u09AF\u09BC ${bnDigits(n)} \u2014 ` : `## Chapter ${n} \u2014 `;
-  return { text: `${head} {#chapter-${n}}
+  return { text: `${head}
 
 `, cursor: head.length };
 }
