@@ -64,6 +64,9 @@ export const PULL_PLUGIN_FILES = [
   // The preview's copy of the site CSS: without it a phone preview keeps the
   // old styles after a design change (the novel chapter styles, say).
   ".obsidian/plugins/hasib-site/site.css",
+  // Property types, so the phone's Properties panel reads Story/Tags/Draft
+  // the same way as every other device instead of guessing per vault.
+  ".obsidian/types.json",
 ];
 
 /** Is this repo path inside the pull scope? */

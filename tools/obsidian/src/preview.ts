@@ -90,7 +90,21 @@ export class PreviewView extends ItemView {
       if (leaf?.view instanceof MarkdownView && this.plugin.post(leaf.view.file)) { this.file = leaf.view.file; soon(); }
     }));
     this.registerEvent(this.app.workspace.on("editor-change", (_e, info) => { if (info.file && info.file === this.file) soon(); }));
-    this.registerEvent(this.app.vault.on("modify", f => { if (f === this.file) soon(); }));
+    this.registerEvent(this.app.vault.on("modify", f => {
+      if (f === this.file) { soon(); return; }
+      // A pull can replace the preview's own assets: drop the cached shell and
+      // strings so the next draw uses the new CSS/text, no restart needed.
+      const assets = [
+        `${this.plugin.manifest.dir}/site.css`,
+        this.plugin.path("output/css/site.css"),
+        this.plugin.path("input/css/blocks.css"),
+        this.plugin.path("input/css/fonts.css"),
+        this.plugin.path("data/strings/en.yml"),
+        this.plugin.path("data/strings/bn.yml"),
+        this.plugin.path("input/_partials/_Icons.cshtml"),
+      ];
+      if (assets.includes(f.path)) { this.ready = null; this.strings = {}; soon(); }
+    }));
     this.registerEvent(this.app.workspace.on("css-change", () => this.applyTheme()));
 
     const active = this.app.workspace.getActiveViewOfType(MarkdownView)?.file ?? this.plugin.lastPost;

@@ -53,7 +53,7 @@ assert.equal(parseRepo(""), null);
 for (const path of ["input/tech/a.md", "input/css/blocks.css", "photos/a/b.jpg", "data/topics.yml",
   ".obsidian/plugins/hasib-site/main.js", ".obsidian/plugins/hasib-site/styles.css",
   ".obsidian/plugins/hasib-site/manifest.json",
-  ".obsidian/plugins/hasib-site/site.css"]) assert.equal(inPullScope(path), true, path);
+  ".obsidian/plugins/hasib-site/site.css", ".obsidian/types.json"]) assert.equal(inPullScope(path), true, path);
 for (const path of ["src/Program.cs", "tools/obsidian/src/main.ts", "output/index.html",
   ".obsidian/plugins/hasib-site/data.json",
   ".obsidian/app.json", "input", "photos2/x.jpg", "BLOCKS.md"]) assert.equal(inPullScope(path), false, path);
@@ -99,7 +99,7 @@ for (const path of ["src/Program.cs", "tools/obsidian/src/main.ts", "BLOCKS.md",
   "photos/a/b.jpg", ".github/workflows/deploy.yml",
   ".obsidian/plugins/hasib-site/main.js", ".obsidian/plugins/hasib-site/styles.css",
   ".obsidian/plugins/hasib-site/manifest.json",
-  ".obsidian/plugins/hasib-site/site.css"]) assert.equal(inResetScope(path), true, path);
+  ".obsidian/plugins/hasib-site/site.css", ".obsidian/types.json"]) assert.equal(inResetScope(path), true, path);
 for (const path of [".git/config", ".git/refs/heads/master", ".obsidian/app.json",
   ".obsidian/workspace.json", ".obsidian/community-plugins.json",
   ".obsidian/plugins/hasib-site/data.json",

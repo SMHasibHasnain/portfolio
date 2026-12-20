@@ -137,6 +137,10 @@ public static partial class Moments
     [GeneratedRegex(@"<div class=""moment""(?: data-look=""([a-z]+)"")?( data-wide)?>")]
     private static partial Regex Start();
 
+    /// <summary>A chapter heading: an h2 that is not a moment's own heading.</summary>
+    [GeneratedRegex(@"<h2(?![^>]*class=""[^""]*moment-h)[^>]*>")]
+    private static partial Regex ChapterHeading();
+
     /// <summary>
     /// The looks in the order this post takes them: the four, shuffled by the post's address,
     /// so every trip has its own rhythm (and both languages of a post the same one).
@@ -176,7 +180,9 @@ public static partial class Moments
     }
 
     /// <summary>
-    /// Wraps each moment and everything under it, up to the next moment, in a
+    /// Wraps each moment and everything under it, up to the next moment or the
+    /// next chapter heading (a non-moment h2, so a novel's chapter stays a direct
+    /// child of the prose and keeps its opener style), in a
     /// &lt;section class="leg leg--&lt;look&gt;"&gt;. A moment's own look wins; otherwise the
     /// looks take turns (see LooksFor). Text before the first moment stays as it is.
     /// seed: the post's address, which picks the order.
@@ -190,6 +196,10 @@ public static partial class Moments
         for (int i = 0; i < starts.Count; i++)
         {
             int end = i + 1 < starts.Count ? starts[i + 1].Index : html.Length;
+            // A chapter heading ends the leg: the chapter and everything after it
+            // (until the next moment) stays outside, as ordinary prose.
+            var chapter = ChapterHeading().Match(html, starts[i].Index, end - starts[i].Index);
+            if (chapter.Success) end = chapter.Index;
             string look = looks[i];
             // The moment itself, then what happened under it, in a body of its own so the
             // side-by-side looks can put the photo on one side and all of the text on the other.
@@ -201,6 +211,8 @@ public static partial class Moments
             sb.Append($"<section class=\"leg leg--{look}\">")
               .Append(part[..split])
               .Append("<div class=\"leg-body\">").Append(part[split..]).Append("</div></section>");
+            int next = i + 1 < starts.Count ? starts[i + 1].Index : html.Length;
+            if (end < next) sb.Append(html[end..next]);
         }
         return sb.ToString();
     }

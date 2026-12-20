@@ -18,6 +18,8 @@ interface Row {
   warnings: string[];
   translated: boolean;
   series: string;
+  novel: boolean;
+  chapters: number;
 }
 
 export class DashboardView extends ItemView {
@@ -65,6 +67,8 @@ export class DashboardView extends ItemView {
       warnings,
       translated: !!fm.Translation && keys.has(`${fm.Translation}|${post.lang === "bn" ? "en" : "bn"}`),
       series: fm.Series ? `${fm.Series}${fm.SeriesPart ? ` · ${fm.SeriesPart}` : ""}` : "",
+      novel: String(fm.Story ?? "").trim().toLowerCase() === "novel",
+      chapters: (body.match(/^##\s+\S/gm) ?? []).length,
     };
   }
 
@@ -111,6 +115,7 @@ export class DashboardView extends ItemView {
         if (r.published) meta.createSpan({ text: r.published });
         if (r.pinned) meta.createSpan({ cls: "hs-tag", text: "📌 pinned" });
         if (r.series) meta.createSpan({ cls: "hs-tag", text: `▤ ${r.series}` });
+        if (r.novel) meta.createSpan({ cls: "hs-tag", text: `📖 novel · ${r.chapters} chapter${r.chapters === 1 ? "" : "s"}` });
         meta.createSpan({ cls: "hs-tag" + (r.translated ? " is-ok" : ""), text: r.translated ? "translated" : "no translation" });
         if (r.errors) meta.createSpan({ cls: "hs-tag is-error", text: `${r.errors} to fix` });
         for (const w of r.warnings) meta.createSpan({ cls: "hs-tag is-warn", text: w });

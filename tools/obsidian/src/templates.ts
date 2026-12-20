@@ -56,8 +56,50 @@ What I'd do again, and what I wouldn't.
 `,
   },
   novel: {
-    en: `## Prologue\n\n${C}Start at the moment everything turned, then go back to the beginning.\n\n## Chapter 1 — How it began\n\nThe story, in prose. A moment for the scene that needs a photo:\n\n<?! moment "The first stop" date="" place="" /?>\n\nWhat happened here.\n\n## Chapter 2 — On the way\n\nKeep the big photo after its scene, so it lands as a reveal.\n\n## Chapter 3 — The way back\n\nEnd where the prologue began, changed.\n`,
-    bn: `## ভূমিকা\n\n${C}যে মুহূর্তে সব বদলে গেল, সেখান থেকে শুরু করে আবার গোড়ায় ফিরে যাও।\n\n## অধ্যায় ১ — যেভাবে শুরু\n\nগল্পটা গদ্যে। যে দৃশ্যে ছবি লাগবে, সেখানে একটা মুহূর্ত:\n\n<?! moment "প্রথম থামা" date="" place="" /?>\n\nএখানে কী হলো।\n\n## অধ্যায় ২ — পথে\n\nবড় ছবিটা দৃশ্যের পরে রাখো, যাতে তা আবিষ্কারের মতো আসে।\n\n## অধ্যায় ৩ — ফেরার পথ\n\nশেষ হোক যেখানে ভূমিকা শুরু হয়েছিল, কিন্তু বদলে গিয়ে।\n`,
+    en: `## Prologue {#prologue}
+
+${C}Start at the moment everything turned, then go back to the beginning.
+
+<?! divider trail /?>
+
+## Chapter 1 — How it began {#chapter-1}
+
+The story, in prose. A moment for the scene that needs a photo:
+
+<?! moment "The first stop" date="" place="" photo="" alt="" caption="" credit="" /?>
+
+What happened here.
+
+## Chapter 2 — On the way {#chapter-2}
+
+Keep the big photo after its scene, so it lands as a reveal.
+
+## Chapter 3 — The way back {#chapter-3}
+
+End where the prologue began, changed.
+`,
+    bn: `## ভূমিকা {#prologue}
+
+${C}যে মুহূর্তে সব বদলে গেল, সেখান থেকে শুরু করে আবার গোড়ায় ফিরে যাও।
+
+<?! divider trail /?>
+
+## অধ্যায় ১ — যেভাবে শুরু {#chapter-1}
+
+গল্পটা গদ্যে। যে দৃশ্যে ছবি লাগবে, সেখানে একটা মুহূর্ত:
+
+<?! moment "প্রথম থামা" date="" place="" photo="" alt="" caption="" credit="" /?>
+
+এখানে কী হলো।
+
+## অধ্যায় ২ — পথে {#chapter-2}
+
+বড় ছবিটা দৃশ্যের পরে রাখো, যাতে তা আবিষ্কারের মতো আসে।
+
+## অধ্যায় ৩ — ফেরার পথ {#chapter-3}
+
+শেষ হোক যেখানে ভূমিকা শুরু হয়েছিল, কিন্তু বদলে গিয়ে।
+`,
   },
   book: {
     en: `<?! book "${C}" author="" year="" status="read" /?>

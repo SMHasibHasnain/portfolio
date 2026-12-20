@@ -30,7 +30,7 @@ export function shell(css: string, icons: string): string {
 <style>${css}${EXTRA}</style></head><body>${icons}<main id="main"></main>
 <script>
 // Links (and the photos, which link to themselves) stay put: this is a preview.
-document.addEventListener("click", e => { if (e.target.closest("a")) e.preventDefault(); });
+document.addEventListener("click", e => { const a = e.target.closest("a"); if (a && !(a.getAttribute("href") || "").startsWith("#")) e.preventDefault(); });
 </script></body></html>`;
 }
 
@@ -46,21 +46,28 @@ export function article(p: PostInput): string {
   // Story: novel in the preview, as on the site (_post.cshtml): the ## chapters
   // as a pill index under the description, and a reading time in the meta line.
   // Moment headings (class moment-h) are scenes inside chapters, not chapters.
-  let chapterNav = "", meta = "";
+  let chapterNav = "", chapterToc = "", meta = "";
   if (novel) {
-    const chapters = [...body.matchAll(/<h2(?![^>]*class="[^"]*moment-h)[^>]*>([\s\S]*?)<\/h2>/g)]
-      .map(m => m[1].replace(/<[^>]+>/g, "").replace(/\{#[^}]*\}/g, "").trim())
-      .filter(Boolean);
+    // Chapters with the ids render.ts set from {#chapter-1}; moment headings are scenes.
+    const chapters = [...body.matchAll(/<h2(?![^>]*class="[^"]*moment-h)([^>]*)>([\s\S]*?)<\/h2>/g)]
+      .map(m => ({
+        id: /\sid="([^"]+)"/.exec(m[1])?.[1] ?? "",
+        title: m[2].replace(/<[^>]+>/g, "").replace(/\{#[^}]*\}/g, "").trim(),
+      }))
+      .filter(c => c.title);
     if (chapters.length > 1) {
-      chapterNav = `<nav class="chapter-nav" aria-label="${esc(r.T("novel.chapters"))}"><ol>${chapters.map(c => `<li><a href="#">${esc(c)}</a></li>`).join("")}</ol></nav>`;
+      const href = (c: { id: string }) => c.id ? `#${esc(c.id)}` : "#";
+      chapterNav = `<nav class="chapter-nav" aria-label="${esc(r.T("novel.chapters"))}"><ol>${chapters.map(c => `<li><a href="${href(c)}">${esc(c.title)}</a></li>`).join("")}</ol></nav>`;
+      // PC width hides the pills and shows the margin index, as on the site (_post.cshtml).
+      chapterToc = `<nav class="toc" aria-label="${esc(r.T("novel.chapters"))}"><p class="toc-title">${esc(r.T("novel.chapters"))}</p><ol>${chapters.map(c => `<li class="toc-l2"><a href="${href(c)}">${esc(c.title)}</a></li>`).join("")}</ol></nav>`;
     }
     const words = body.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
     const wpm = parseInt(r.T("wordsPerMinute"), 10) || 200;
     const minutes = Math.max(1, Math.round(words / wpm));
-    meta = `<p class="post-meta"><span>${r.digits(minutes)} ${esc(r.T("min"))}</span>${p.place ? `<span class="post-place">${esc(p.place)}</span>` : ""}${p.when ? `<span>${esc(p.when)}</span>` : ""}</p>`;
+    meta = `<p class="post-meta"><span>${r.digits(minutes)} ${esc(r.T("min"))}</span>${p.place ? `<span class="post-place"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>${esc(p.place)}</span>` : ""}${p.when ? `<span>${esc(p.when)}</span>` : ""}</p>`;
   }
   return `<article class="sheet post post--${esc(p.section)}${moments ? " post--moments" : ""}${novel ? " post--novel" : ""}" lang="${p.lang}">
-<aside class="sheet-margin"></aside>
+<aside class="sheet-margin">${chapterToc}</aside>
 <div class="sheet-main"><header class="post-head">
 <p class="kicker"><span class="cat cat--${esc(p.section)}">${esc(r.T("sec." + p.section))}</span>${p.draft ? ` <span class="pill pill--draft">${esc(r.T("post.draft"))}</span>` : ""}</p>
 <h1>${esc(p.title)}</h1>

@@ -62,6 +62,35 @@ function heading(editor: Editor) {
   editor.focus();
 }
 
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+export const bnDigits = (n: number) => String(n).replace(/\d/g, d => BN_DIGITS[Number(d)]);
+
+/** The next chapter number: after the highest {#chapter-N}, else after the ## count. */
+export function nextChapter(editor: Editor): number {
+  const text = editor.getValue();
+  const ids = [...text.matchAll(/\{#chapter-(\d+)\}/g)].map(m => Number(m[1]));
+  if (ids.length) return Math.max(...ids) + 1;
+  return (text.match(/^##\s/gm) ?? []).length + 1;
+}
+
+/** A novel chapter heading, numbered, with its site id; cursor lands on the title. */
+export function chapterText(editor: Editor, lang: "en" | "bn"): { text: string; cursor: number } {
+  const n = nextChapter(editor);
+  const head = lang === "bn" ? `## অধ্যায় ${bnDigits(n)} — ` : `## Chapter ${n} — `;
+  return { text: `${head} {#chapter-${n}}\n\n`, cursor: head.length };
+}
+
+function addChapter(editor: Editor) {
+  const lang = /[\u0980-\u09FF]/.test(editor.getValue()) ? "bn" : "en";
+  const { text, cursor } = chapterText(editor, lang as "en" | "bn");
+  const at = editor.getCursor("from");
+  const lineStart = editor.getLine(at.line).slice(0, at.ch).trim() === "";
+  const insert = (lineStart ? "" : "\n\n") + text;
+  editor.replaceRange(insert, at, editor.getCursor("to"));
+  editor.setCursor({ line: at.line + (lineStart ? 0 : 2), ch: cursor });
+  editor.focus();
+}
+
 function link(editor: Editor) {
   const sel = editor.getSelection();
   const from = editor.getCursor("from");
@@ -77,6 +106,7 @@ function link(editor: Editor) {
 
 const BUTTONS: { icon: string; label: string; run: (e: Editor, a: ToolbarActions) => void }[] = [
   { icon: "heading-2", label: "Heading (tap again for smaller, again for none)", run: e => heading(e) },
+  { icon: "book-open", label: "Add a chapter (novel)", run: e => addChapter(e) },
   { icon: "bold", label: "Bold", run: e => wrap(e, "**") },
   { icon: "italic", label: "Italic", run: e => wrap(e, "*") },
   { icon: "link", label: "Link", run: e => link(e) },

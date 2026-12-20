@@ -448,3 +448,11 @@ body.hs-site-theme ::selection { background: var(--hs-marker-strong); color: var
   background: transparent; border: 0; box-shadow: none; color: var(--text-muted); cursor: pointer;
 }
 .hs-structure-move svg { width: 16px; height: 16px; }
+
+/* Post details: Save/Cancel stay in reach at the bottom of the long form. */
+.hs-details-actions {
+  position: sticky; bottom: 0; z-index: 2;
+  background: var(--modal-background, var(--background-primary));
+  border-top: 1px solid var(--background-modifier-border);
+  padding-top: 10px; margin-top: 10px;
+}

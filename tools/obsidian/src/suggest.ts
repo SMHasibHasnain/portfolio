@@ -5,6 +5,7 @@ import { Editor, EditorPosition, EditorSuggest, EditorSuggestContext, EditorSugg
 import { BLOCK_GROUPS, BLOCK_HELP, BLOCKS, blockText, CURSOR, DIVIDERS, FRAMES, LAYOUTS, MOMENT_LOOKS } from "./catalog";
 import { MOMENT_FRAMES } from "./render";
 import type SitePlugin from "./main";
+import { chapterText } from "./toolbar";
 
 interface Item {
   label: string;
@@ -122,6 +123,14 @@ export class ShortcodeSuggest extends EditorSuggest<Item> {
         items = [
           ...LAYOUTS.map(l => ({ label: l.id, hint: l.name.split(": ")[1] ?? "", insert: "", run: (e: Editor) => this.plugin.photosFor(e, l.id) })),
           { label: "moment", hint: "a stop on a trip", insert: "", run: (e: Editor) => this.plugin.addMoment(e) },
+          { label: "chapter", hint: "a novel chapter heading, numbered", insert: "", run: (e: Editor) => {
+              const lang = this.plugin.post()?.lang ?? (/[\u0980-\u09FF]/.test(e.getValue()) ? "bn" : "en");
+              const { text, cursor } = chapterText(e, lang);
+              const at = e.getCursor();
+              e.replaceRange(text, at);
+              e.setCursor({ line: at.line, ch: at.ch + cursor });
+              e.focus();
+            } },
           // All 61 blocks (divider among them), in the picker's group order.
           ...BLOCK_GROUPS.flatMap(g => g.ids).map(id => ({
             label: id, hint: BLOCK_HELP[id]?.about ?? "", insert: blockText(id),

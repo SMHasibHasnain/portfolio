@@ -2,7 +2,7 @@ import {
   App, arrayBufferToBase64, debounce, Editor, editorInfoField, FuzzySuggestModal, MarkdownView, Menu, Modal, normalizePath, Notice,
   FuzzyMatch, parseYaml, Platform, Plugin, PluginSettingTab, requestUrl, setIcon, Setting, TFile,
 } from "obsidian";
-import { BLOCK_GROUPS, BLOCK_HELP, blockText, CURSOR, DIVIDERS, exampleShortcode, FRAMES, frameName, LAYOUTS, MOMENT_LOOKS } from "./catalog";
+import { BLOCK_GROUPS, BLOCK_HELP, blockText, CURSOR, DIVIDERS, exampleShortcode, FRAMES, frameName, LAYOUTS, MOMENT_LOOKS, SHORTCODE_NAMES } from "./catalog";
 import { MOMENT_FRAMES, MOMENT_WIDE } from "./render";
 import { day, digits, iso, Lang, time } from "./dates";
 import { check, Issue, Links, LinkState, outsideLinks } from "./check";
@@ -69,7 +69,7 @@ interface Settings {
 
 const DEFAULTS: Settings = {
   siteRoot: "", defaultLang: "bn", maxSize: 2400, quality: 0.85,
-  pullOnOpen: true, pushAfterPublish: true, githubRepo: "", githubToken: "",
+  pullOnOpen: false, pushAfterPublish: false, githubRepo: "", githubToken: "",
   tidyFiles: true, writingToolbar: true, smartPaste: true, slashMenu: true, editorFonts: true, liveBlocks: true, websiteTheme: true,
 };
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
@@ -272,6 +272,32 @@ export default class SitePlugin extends Plugin {
       observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
       this.register(() => { observer.disconnect(); this.liveFontStyle?.remove(); this.liveFontStyle = null; });
     });
+    step("asset cache refresh", () => {
+      // A pull replaces site.css/strings/fonts under the running plugin: drop
+      // the cached live assets and fonts so previews redraw with the new ones.
+      const refreshAssets = debounce(() => {
+        this.liveLoading = null;
+        this.liveAssets = null;
+        this.liveCache.clear();
+        this.fonts = null;
+        this.fontCssFor = null;
+        void this.loadLiveAssets();
+        void this.applyEditorFonts();
+        this.refreshLive();
+      }, 800, true);
+      this.registerEvent(this.app.vault.on("modify", f => {
+        const assets = [
+          `${this.manifest.dir}/site.css`,
+          this.path("output/css/site.css"),
+          this.path("input/css/blocks.css"),
+          this.path("input/css/fonts.css"),
+          this.path("data/strings/en.yml"),
+          this.path("data/strings/bn.yml"),
+          this.path("input/_partials/_Icons.cshtml"),
+        ];
+        if (assets.includes(f.path)) refreshAssets();
+      }));
+    });
     step("preview follows the cursor", () => {
     // The preview follows the cursor.
     const follow = debounce((file: TFile, line: number) => {
@@ -324,7 +350,7 @@ export default class SitePlugin extends Plugin {
       { id: "dashboard", group: "Site", name: "All posts", icon: "layout-list", run: () => DashboardView.open(this) },
       { id: "library", group: "Site", name: "All photos", icon: "images", run: () => LibraryView.open(this) },
       { id: "push", group: "Git", name: "Commit and push", icon: "upload-cloud", run: () => this.push() },
-      { id: "pull", group: "Git", name: "Pull the latest", icon: "download-cloud", run: () => runGit(this.app, "pull") },
+      { id: "pull", group: "Git", name: "Pull with the Git plugin (not the GitHub pull)", icon: "download-cloud", run: () => runGit(this.app, "pull") },
       { id: "github-pull-all", group: "Git", name: "Pull from GitHub (posts, photos, plugin)", icon: "github", run: () => this.pullGithubAll() },
       { id: "github-pull", group: "Git", name: "Pull this post from GitHub", icon: "download", editor: true, run: () => this.pullGithub() },
       { id: "github-reset", group: "Git", name: "Reset to GitHub (discard my local changes)", icon: "history", run: () => this.resetGithub() },
@@ -484,6 +510,18 @@ export default class SitePlugin extends Plugin {
   }
 
   photoFolder(post: Post) { return this.path(`photos/${post.folder}`); }
+
+  /** The photo folder belongs to more than this post (Photos: elsewhere, or another post names it). */
+  sharedPhotoFolder(post: Post): boolean {
+    if (post.folder !== post.file.basename) return true;
+    const input = this.path("input") + "/";
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (f === post.file || !f.path.startsWith(input)) continue;
+      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
+      if (String(fm?.Photos ?? f.basename) === post.folder) return true;
+    }
+    return false;
+  }
 
   photoUrl(file: TFile | null, photo: string): string | null {
     const post = this.post(file);
@@ -824,7 +862,9 @@ export default class SitePlugin extends Plugin {
       for (const d of folders) await walk(d);
     };
     await walk(this.path("src"));
-    this.known = names.size ? names : null;
+    // On the phone src/ isn't pulled: fall back to the catalog's list so the
+    // unknown-shortcode check still runs instead of silently turning off.
+    this.known = names.size ? names : new Set(SHORTCODE_NAMES);
     return this.known;
   }
 
@@ -842,11 +882,19 @@ export default class SitePlugin extends Plugin {
   }
 
   async publishNow(post: Post) {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (view?.file === post.file) await view.save();
     await this.app.fileManager.processFrontMatter(post.file, f => { delete f.Draft; });
     if (!this.settings.pushAfterPublish) return new Notice("Draft removed. Commit and push to put it on the site.");
     new Notice("Draft removed. Pushing it to the site…");
-    // Let the file save before the Git plugin looks at it.
-    window.setTimeout(() => this.push(this.postUrl(post)), 1500);
+    // Let the file save before the Git plugin looks at it. If the push can't
+    // even start (no Git plugin), put Draft back: unpublished stays a draft.
+    window.setTimeout(async () => {
+      if (!this.push(this.postUrl(post))) {
+        await this.app.fileManager.processFrontMatter(post.file, f => { f.Draft = true; });
+        new Notice("Push didn't start, so Draft was put back. Use Publish with GitHub, or commit and push by hand.", 10000);
+      }
+    }, 1500);
   }
 
   /** A vault path as the repo knows it (the siteRoot prefix taken off). */
@@ -892,6 +940,7 @@ export default class SitePlugin extends Plugin {
       })),
       photoDir: this.repoPath(this.photoFolder(post)),
       draft: !!fm.Draft,
+      sharedFolder: this.sharedPhotoFolder(post),
       removeDraft: async () => {
         await this.app.fileManager.processFrontMatter(post.file, f => { delete f.Draft; });
       },
@@ -1015,7 +1064,7 @@ export default class SitePlugin extends Plugin {
       try { fm = m ? parseYaml(m[1]) ?? {} : {}; } catch { return new Notice("The front matter has a mistake in it: fix it first."); }
       const key = String(fm.Translation ?? post.file.basename);
       // Same photos (the folder is shared), same facts; the words are left to be translated.
-      const keep = ["Title", "Description", "Published", "Topic", "Tags", "CoverPhoto", "CoverAlt", "PilePhotos", "Place", "When", "Series", "SeriesPart"];
+      const keep = ["Title", "Description", "Published", "Topic", "Tags", "CoverPhoto", "CoverAlt", "PilePhotos", "Place", "When", "Story", "Series", "SeriesPart"];
       const lines = ["---"];
       for (const k of keep) if (fm[k] !== undefined) lines.push(yamlLine(k, fm[k]));
       lines.push(`Photos: ${post.folder}`, `Translation: ${key}`, "Draft: true", "---", "");
@@ -1149,9 +1198,11 @@ export default class SitePlugin extends Plugin {
   }
 
   /** Commit and push with the Git plugin, then watch the deploy; `then` is opened from the status bar once it's live. */
-  push(then?: string) {
+  push(then?: string): boolean {
     const since = Date.now();
-    if (runGit(this.app, "sync")) void this.deploy?.watch(since, then);
+    const started = runGit(this.app, "sync");
+    if (started) void this.deploy?.watch(since, then);
+    return started;
   }
 }
 
@@ -2088,6 +2139,7 @@ class CheckModal extends Modal {
   private draw() {
     const el = this.contentEl;
     el.empty();
+    const shared = this.plugin.sharedPhotoFolder(this.post);
     const errors = this.issues.filter(i => i.level === "error");
     this.setTitle(errors.length ? `${errors.length} thing${errors.length > 1 ? "s" : ""} to fix` : this.issues.length ? "Nearly there" : "All good");
     if (!this.issues.length) el.createDiv({ cls: "hs-ok", text: "No problems found: the photos, alt text, links and front matter all check out." });
@@ -2099,7 +2151,7 @@ class CheckModal extends Modal {
       if (issue.unused) {
         const thumb = this.plugin.photoUrl(this.post.file, issue.unused);
         if (thumb) li.prepend(createEl("img", { attr: { src: thumb, alt: "" } }));
-        li.createEl("button", { text: "Delete" }).onclick = () => this.trash([issue]);
+        if (!shared) li.createEl("button", { text: "Delete" }).onclick = () => this.trash([issue]);
       }
       if (issue.cover) li.createEl("button", { text: "Choose" }).onclick = () => { this.close(); this.plugin.chooseCover(this.post); };
       if (issue.embed) li.createEl("button", { text: "Fix" }).onclick = () => { this.close(); void this.plugin.adoptEmbed(this.post, issue.embed!); };
@@ -2108,7 +2160,11 @@ class CheckModal extends Modal {
       if (issue.at !== undefined && !issue.embed) li.createEl("button", { text: issue.edit ? "Open" : "Go" }).onclick = () => { this.close(); void this.plugin.openIssue(this.post, issue); };
     }
     const unused = this.issues.filter(i => i.unused);
-    if (unused.length > 1) new Setting(el).setDesc(`${unused.length} photos aren't used.`).addButton(b => b.setButtonText("Delete them all").setWarning().onClick(() => this.trash(unused)));
+    if (unused.length && shared) {
+      el.createDiv({ cls: "hs-hint", text: "This photo folder is shared with another post, so unused-looking photos aren't deleted from here — the other post may use them." });
+    } else if (unused.length > 1) {
+      new Setting(el).setDesc(`${unused.length} photos aren't used.`).addButton(b => b.setButtonText("Delete them all").setWarning().onClick(() => this.trash(unused)));
+    }
 
     if (this.outside.length) {
       new Setting(el).setName("Links to other sites").setDesc(`${this.outside.length} in the post. Checking needs the internet.`)
@@ -2133,6 +2189,7 @@ class CheckModal extends Modal {
   }
 
   private async trash(issues: Issue[]) {
+    if (this.plugin.sharedPhotoFolder(this.post)) return new Notice("Shared photo folder: nothing deleted from here.");
     for (const issue of issues) {
       const f = this.app.vault.getAbstractFileByPath(`${this.plugin.photoFolder(this.post)}/${issue.unused}`);
       if (f) await this.app.fileManager.trashFile(f);
@@ -2220,6 +2277,10 @@ class NewPostModal extends Modal {
         this.kind = v;
         const k = KINDS.find(x => x.id === v);
         if (k?.section) this.section = k.section;
+        if (v === "novel") {
+          if (!this.topic) this.topic = "travel";
+          if (!this.tags.trim()) this.tags = "travel";
+        }
         this.draw();
       }));
     let slugInput: { setValue(v: string): unknown } | undefined;
@@ -2229,6 +2290,9 @@ class NewPostModal extends Modal {
     }));
     new Setting(el).setName("Address").setDesc("English, with dashes: it becomes the link and the photo folder, e.g. thanchi-november-2026")
       .addText(t => { slugInput = t; t.setValue(this.slug).onChange(v => { this.slug = v; this.slugTouched = true; }); });
+    if (this.title.trim() && !slugify(this.title) && !this.slug.trim()) {
+      el.createDiv({ cls: "hs-hint is-warn", text: "The title has no English letters, so the address can't be made from it. Type an English address above, e.g. khumer-rajotte-hariye-jawar-golpo." });
+    }
     new Setting(el).setName("Description").setDesc("One or two lines: shown in lists and on Google.").addTextArea(t => t.setValue(this.description).onChange(v => (this.description = v)));
     const topics = this.topics[this.section] ?? [];
     if (topics.length) new Setting(el).setName("Topic").addDropdown(d => {
@@ -2248,7 +2312,7 @@ class NewPostModal extends Modal {
   private async create() {
     const slug = slugify(this.slug);
     if (!this.title.trim()) return new Notice("Give it a title.");
-    if (!slug) return new Notice("Give it an address in English letters.");
+    if (!slug) return new Notice("Give it an address in English letters, e.g. khumer-rajotte-hariye-jawar-golpo — a Bangla title can't become the address by itself.");
     const dir = this.plugin.path(`input/${this.lang === "bn" ? "bn/" : ""}${this.section}`);
     const path = `${dir}/${slug}.md`;
     if (await this.app.vault.adapter.exists(path)) return new Notice(`${path} already exists.`);
@@ -2258,8 +2322,8 @@ class NewPostModal extends Modal {
       `Title: ${q(this.title.trim())}`,
       `Description: ${q(this.description.trim().replace(/\s+/g, " "))}`,
       `Published: ${iso(new Date())}`,
-      this.topic ? `Topic: ${this.topic}` : "",
-      tags.length ? `Tags: [${tags.join(", ")}]` : "",
+      (this.topic || this.kind === "novel") ? `Topic: ${this.topic || "travel"}` : "",
+      (tags.length || this.kind === "novel") ? `Tags: [${(tags.length ? tags : ["travel"]).join(", ")}]` : "",
       this.series ? `Series: ${q(this.series)}` : "",
       this.series ? `SeriesPart: ${Math.max(0, ...parts(this.plugin, this.series, this.lang).map(p => p.part)) + 1}` : "",
       ...(this.kind === "trip" || this.kind === "novel" ? ["Place: \"\"", "When: \"\""] : []),
@@ -2270,6 +2334,7 @@ class NewPostModal extends Modal {
     const body = template(this.kind, this.lang);
     const mark = body.indexOf(CURSOR);
     await this.plugin.ensureFolder(dir);
+    await this.plugin.ensureFolder(this.plugin.path(`photos/${slug}`));
     const file = await this.app.vault.create(path, fm + body.replace(CURSOR, ""));
     this.close();
     const leaf = this.app.workspace.getLeaf(false);
@@ -2289,6 +2354,7 @@ class SiteSettings extends PluginSettingTab {
     el.empty();
     const s = this.plugin.settings;
     const save = () => this.plugin.saveSettings();
+    new Setting(el).setName(`hasib site ${this.plugin.manifest.version}`).setDesc("If a pull updated the plugin, turn it off and on (or restart Obsidian), then pull once more for its preview styles.");
     new Setting(el).setName("Site folder").setDesc("Where the site's repo is in this vault. Empty when the vault is the repo itself.")
       .addText(t => t.setPlaceholder("portfolio").setValue(s.siteRoot).onChange(v => { s.siteRoot = v.trim().replace(/^\/+|\/+$/g, ""); save(); this.plugin.reapplyFonts(); }));
     new Setting(el).setName("New posts in").addDropdown(d => d.addOptions({ bn: "বাংলা", en: "English" }).setValue(s.defaultLang).onChange(v => { s.defaultLang = v as Lang; save(); }));
@@ -2314,9 +2380,9 @@ class SiteSettings extends PluginSettingTab {
       .addToggle(t => t.setValue(s.websiteTheme).onChange(v => { s.websiteTheme = v; save(); document.body.toggleClass("hs-site-theme", v); }));
 
     new Setting(el).setName("Git and the deploy").setHeading();
-    new Setting(el).setName("Pull when Obsidian opens").setDesc("Gets what you wrote on the other device first, so the two don't clash.")
+    new Setting(el).setName("Pull when Obsidian opens").setDesc("With the Obsidian Git plugin only. Off by default: on the phone use Pull from GitHub instead.")
       .addToggle(t => t.setValue(s.pullOnOpen).onChange(v => { s.pullOnOpen = v; save(); }));
-    new Setting(el).setName("Push after Publish").setDesc("Publish also commits, pushes and shows the deploy in the status bar.")
+    new Setting(el).setName("Push after Publish").setDesc("Publish also commits and pushes with the Obsidian Git plugin. Off by default: Publish with GitHub needs no Git plugin.")
       .addToggle(t => t.setValue(s.pushAfterPublish).onChange(v => { s.pushAfterPublish = v; save(); }));
     new Setting(el).setName("GitHub repo").setDesc("owner/name. Empty: read from the vault's .git/config.")
       .addText(t => t.setPlaceholder("SMHasibHasnain/portfolio").setValue(s.githubRepo).onChange(v => { s.githubRepo = v.trim(); save(); }));

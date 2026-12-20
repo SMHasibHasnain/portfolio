@@ -1,0 +1,18 @@
+{
+  "types": {
+    "Title": "text",
+    "Description": "text",
+    "Story": "text",
+    "Topic": "text",
+    "Place": "text",
+    "When": "text",
+    "Photos": "text",
+    "CoverPhoto": "text",
+    "CoverAlt": "text",
+    "Tags": "multitext",
+    "PilePhotos": "multitext",
+    "Draft": "checkbox",
+    "Published": "date",
+    "Updated": "date"
+  }
+}

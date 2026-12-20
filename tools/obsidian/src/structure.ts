@@ -10,8 +10,10 @@
 // to sit at the end doesn't glue itself to its new neighbour.
 //
 // A moment segment is the moment shortcode plus everything under it up to
-// the next moment — the site's own model (each moment wraps what follows).
-// So paragraphs, photos and blocks written under a moment travel with it.
+// the next moment or the next ## chapter heading — the site's own model
+// (each moment wraps what follows, but a novel chapter ends the leg).
+// So paragraphs, photos and blocks written under a moment travel with it,
+// and dragging a moment never drags the following chapter with it.
 
 export type SegmentKind =
   | "heading" | "paragraph" | "list" | "code" | "table" | "quote"
@@ -27,6 +29,8 @@ export interface Segment {
   snippet: string;
   /** Photo file name for a thumbnail, when the piece has one. */
   photo?: string;
+  /** Heading level (1–6) for heading segments; 2 is a novel chapter. */
+  level?: number;
   /** Exact source, trailing blank lines included. */
   text: string;
 }
@@ -133,12 +137,18 @@ function photoOf(text: string): string | undefined {
   return pos?.[1];
 }
 
-function describe(kind: SegmentKind, text: string): { label: string; snippet: string; photo?: string } {
+function describe(kind: SegmentKind, text: string): { label: string; snippet: string; photo?: string; level?: number } {
   const body = text.replace(/\n+$/, "");
   switch (kind) {
     case "heading": {
-      const m = /^\s{0,3}#{1,6}\s+(.*)$/m.exec(body) ?? /^(.*)\n[=-]+\s*$/.exec(body);
-      return { label: words(m?.[1] ?? body) || "Heading", snippet: "" };
+      const m = /^\s{0,3}(#{1,6})\s+(.*)$/m.exec(body);
+      const setext = m ? null : /^(.*)\n(=+|-+)\s*$/.exec(body);
+      const level = m ? m[1].length : setext ? (setext[2].startsWith("=") ? 1 : 2) : undefined;
+      // A chapter's {#chapter-1} id is for the site's links, not the card.
+      const title = words((m?.[2] ?? setext?.[1] ?? body).replace(/\{#[^}]*\}/g, " ")) || "Heading";
+      return level === 2
+        ? { label: `Chapter — ${title}`, snippet: "", level }
+        : { label: title, snippet: "", level };
     }
     case "moment": {
       const title = titleOf(body) ?? "Moment";
@@ -199,11 +209,13 @@ export function parseStructure(text: string): Structure {
       const end = shortcodeEnd(lines, i);
       if (end > i) {
         if (tag.name === "moment") {
-          // Everything until the next standalone moment is this moment's.
+          // Everything until the next standalone moment or ## chapter is this moment's.
           let j = end;
           while (j < lines.length) {
             const t = tagAt(lines[j]);
             if (t && !t.close && t.name === "moment" && shortcodeEnd(lines, j) > j) break;
+            const h = heading(lines[j]);
+            if (h && h[1].length === 2) break;
             // A fence may contain a moment being talked about, not used.
             const f = fenceStart(lines[j]);
             if (f) {
@@ -307,7 +319,7 @@ export function assemble(structure: Structure, order: number[]): string {
 export interface MomentSpans {
   /** Just the moment shortcode itself (heading, date, photo), raw. */
   heading: { from: number; to: number };
-  /** The moment segment: it and everything under it, up to the next moment. */
+  /** The moment segment: it and everything under it, up to the next moment or chapter. */
   whole: { from: number; to: number };
   /** Words written under the moment (0 when there are none). */
   bodyWords: number;

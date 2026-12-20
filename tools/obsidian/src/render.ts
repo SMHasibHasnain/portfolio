@@ -34,7 +34,15 @@ const MOODS: Record<string, string> = {
 export const esc = (s: string | null | undefined) => (s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const text = (s: string) => s.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const attr = (s: string) => text(s).replace(/"/g, "&quot;");
-const md = (s: string | null | undefined) => (s && s.trim() ? (marked.parse(dedent(s), { async: false, gfm: true }) as string).trim() : "");
+/**
+ * Markdig on the site turns "## Chapter {#chapter-1}" into an id; marked leaves
+ * the {#…} as visible text. Strip it here and set the id, as the site does.
+ */
+export function headingIds(html: string): string {
+  return html.replace(/<h([1-6])([^>]*)>([\s\S]*?)\s*\{#([A-Za-z0-9_-]+)\}\s*<\/h\1>/g,
+    (_m, level, attrs, inner, id) => `<h${level}${/\sid=/.test(attrs) ? attrs : `${attrs} id="${id}"`}>${inner.trim()}</h${level}>`);
+}
+const md = (s: string | null | undefined) => (s && s.trim() ? headingIds((marked.parse(dedent(s), { async: false, gfm: true }) as string).trim()) : "");
 const inline = (s: string | null | undefined) => (s && s.trim() ? (marked.parseInline(s.trim(), { async: false, gfm: true }) as string) : "");
 const num = (v: number, places: number) => String(Number(v.toFixed(places)));
 
@@ -519,7 +527,7 @@ export class Renderer {
       const startLine = line;
       line += (t.raw.match(/\n/g) ?? []).length;
       if (t.type === "space") continue;
-      let chunk = marked.parser(Object.assign([t], { links: tokens.links }) as typeof tokens, { gfm: true });
+      let chunk = headingIds(marked.parser(Object.assign([t], { links: tokens.links }) as typeof tokens, { gfm: true }));
       chunk = chunk.replace(/<p>HSCODE(\d+)X<\/p>/g, (_, i) => html[+i]).replace(/HSCODE(\d+)X/g, (_, i) => html[+i]);
       const n = map[Math.min(startLine, map.length - 1)] ?? 0;
       result += chunk.replace(/^(\s*<[a-zA-Z][^>]*?)(\s*\/?>)/, `$1 data-line="${n}"$2`);
@@ -541,7 +549,12 @@ function facts(c: string): [string, string][] {
   });
 }
 
-/** Each moment and everything under it, up to the next, in a <section class="leg leg--look"> (Moments.Wrap). */
+/**
+ * Each moment and everything under it, up to the next moment or chapter heading,
+ * in a <section class="leg leg--look"> (Moments.Wrap). A chapter (##, not a
+ * moment's own heading) ends the leg: in a novel the next chapter must not be
+ * swallowed into the moment, or it loses the chapter-opener style.
+ */
 const LOOKS = ["polaroid", "split", "full", "taped"];
 /** The frames a moment's photo can take, and the ones too wide for split and taped (src/Photos/Moments.cs). */
 export const MOMENT_FRAMES = ["boarding-pass", "postcard", "window", "deckle", "corners", "washi", "matted", "torn", "ambient"];
@@ -589,7 +602,11 @@ export function wrapMoments(html: string, seed = ""): string {
     const split = part.startsWith(`<figure class="moment-`, head)
       ? part.indexOf("</figure></div>", head) + "</figure></div>".length
       : head + "</div>".length;
-    out += `<section class="leg leg--${look}">` + part.slice(0, split) + `<div class="leg-body">` + part.slice(split) + "</div></section>";
+    const rest = part.slice(split);
+    const chapter = rest.search(/<h2(?![^>]*class="[^"]*moment-h)[^>]*>/);
+    const legBody = chapter >= 0 ? rest.slice(0, chapter) : rest;
+    const after = chapter >= 0 ? rest.slice(chapter) : "";
+    out += `<section class="leg leg--${look}">` + part.slice(0, split) + `<div class="leg-body">` + legBody + "</div></section>" + after;
   });
   return out;
 }

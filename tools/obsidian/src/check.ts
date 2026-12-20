@@ -62,9 +62,33 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
     if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file, missingPhoto: true, ...more });
   };
   const alt = (a: string | undefined, file: string, where: string, more: Partial<Issue> = {}) => { if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file, ...more }); };
+  // Front matter Obsidian couldn't read: the file starts with YAML lines but no
+  // opening ---, so fm arrived empty and the YAML is sitting in the body. The
+  // site tolerates this; Obsidian Properties and this plugin don't.
+  const yamlLines = body.split("\n").slice(0, 20)
+    .filter(l => /^(Title|Description|Published|Topic|Tags|Photos|CoverPhoto|CoverAlt|PilePhotos|Place|When|Story|Draft):/.test(l)).length;
+  if (!Object.keys(fm).length && yamlLines >= 2 && !body.startsWith("---"))
+    err("Front matter not recognised: the file starts with Title:/Description: lines but no opening ---. Add --- as the very first line, or Obsidian and the plugin see no properties at all.");
+
   const story = String(fm.Story ?? "").trim().toLowerCase();
   if (story && story !== "novel") err(`Story: "${fm.Story}" — the only story kind is "novel" (chapters, index, reading time).`);
-  if (story === "novel" && !/^##\s+\S/m.test(body)) warn("Story: novel, but no ## chapter headings yet: chapters are the ## headings.", "chapters");
+  if (story === "novel") {
+    // Chapters are the ## headings, outside code fences.
+    const prose = body.replace(/```[\s\S]*?```/g, m => " ".repeat(m.length));
+    const chapters = [...prose.matchAll(/^##\s+(.+)$/gm)];
+    if (chapters.length < 2)
+      warn(`Story: novel, but ${chapters.length === 1 ? "only one chapter" : "no ## chapter headings"}: the chapter index needs at least two ## chapters.`, "chapters");
+    const ids = new Set<string>();
+    for (const c of chapters) {
+      const title = c[1].trim();
+      const id = /\{#([A-Za-z0-9_-]+)\}\s*$/.exec(title)?.[1];
+      if (!id) warn(`Chapter "${title}" has no {#chapter-N} id: its index link will be #section. Add one, like ## ${title} {#chapter-1}.`, "chapters", { at: c.index });
+      else if (ids.has(id)) warn(`Chapter id {#${id}} is used twice: index links will jump to the first.`, "chapters", { at: c.index });
+      else ids.add(id);
+    }
+    if (!String(fm.Place ?? "").trim()) warn("Story: novel, but no Place: it shows under the title with the reading time.", "place");
+    if (!String(fm.When ?? "").trim()) warn("Story: novel, but no When: it shows under the title with the reading time.", "when");
+  }
   const depicts = (raw: string | undefined, where: string, spot: Partial<Issue>) => {
     if (raw !== undefined && raw.trim().toLowerCase() !== "hasib") err(`${where}: depicts="${raw}" — only depicts="hasib" works (you are in the photo).`, spot);
   };
@@ -117,6 +141,8 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
       const parsed = parseElevation(s.content ?? "");
       if ("error" in parsed) err(`${where}: ${parsed.error}`, spot);
     } else if (layout) {
+      if (get(s.args, "depicts") !== undefined)
+        warn(`${where}: depicts= only works on photo, wide and moment; on a ${s.name} row the site ignores it.`, "depicts", spot);
       const lines = photoLines(s.content);
       if (!lines.length) err(`${where}: no photos. One "file | alt" a line.`, spot);
       if (get(s.args, "focus")) err(`${where}: each line carries its own focus: "file | alt | note | focus 30% 20%".`, spot);
@@ -137,8 +163,14 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
   }
 
   const cover = String(fm.CoverPhoto ?? "");
-  if (cover) need(cover, "CoverPhoto", { cover: true });
-  for (const p of Array.isArray(fm.PilePhotos) ? fm.PilePhotos.map(String) : []) need(p, "PilePhotos");
+  if (cover) {
+    need(cover, "CoverPhoto", { cover: true });
+    if (!String(fm.CoverAlt ?? "").trim())
+      warn("CoverPhoto has no CoverAlt: name who is in it, so the cover photo can be found by name.", "cover alt", { cover: true });
+  }
+  const pile = Array.isArray(fm.PilePhotos) ? fm.PilePhotos.map(String) : [];
+  if (pile.length > 3) warn(`PilePhotos has ${pile.length} photos: the pile shows at most three.`, "pile");
+  for (const p of pile) need(p, "PilePhotos");
   if (!cover && folderFiles.length) warn("No cover photo: the lists and share card will use the first photo in the post.", "no cover", { cover: true });
 
   for (const f of folderFiles) if (!used.has(f)) warn(`"${f}" is in the folder but not in the post. It still goes into the repo.`, "unused photo", { unused: f });

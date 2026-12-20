@@ -30,6 +30,8 @@ export interface PublishOptions {
   photoDir: string;
   /** The post still has Draft: true; publishing removes it first. */
   draft: boolean;
+  /** Photo folder shared with another post: never delete remote files from it. */
+  sharedFolder?: boolean;
   removeDraft: () => Promise<void>;
   /** After the commit lands (watch the deploy). */
   onPublished: () => void;
@@ -93,6 +95,9 @@ export async function publishWithGithub(o: PublishOptions): Promise<void> {
     const remote = await remoteState(repo, o.token);
     const local = await Promise.all(o.files.map(async f => ({ path: f.path, sha: await blobSha(await f.read()) })));
     const plan = planPublish(local, remote.entries, o.photoDir);
+    // A shared folder's other post may use files this device doesn't have:
+    // deleting them from GitHub would break that post.
+    if (o.sharedFolder) plan.remove = [];
     // Removing Draft changes the post file even when it already matches GitHub.
     if (o.draft && plan.unchanged.includes(o.postPath)) {
       plan.unchanged = plan.unchanged.filter(p => p !== o.postPath);
@@ -127,7 +132,8 @@ class ConfirmPublishModal extends Modal {
       cls: "hs-hint",
       text: `One commit to ${this.repo} (${BRANCH}): “${this.o.title}” and its photos. Nothing else in the repo is touched.`,
     });
-    if (this.o.draft) el.createDiv({ cls: "hs-hint", text: "Draft is removed first, so the post goes live when the site builds." });
+    if (this.o.draft) el.createDiv({ cls: "hs-hint", text: "Draft is removed in the published copy only; this device keeps it until GitHub confirms, so a failed publish stays a draft." });
+    if (this.o.sharedFolder) el.createDiv({ cls: "hs-hint", text: "This photo folder is shared with another post, so nothing is deleted from it on GitHub." });
     const list = el.createEl("ul", { cls: "hs-issues" });
     for (const f of this.plan.upload) {
       const li = list.createEl("li", { cls: "hs-issue" });
@@ -157,17 +163,19 @@ class ConfirmPublishModal extends Modal {
     this.busy = true;
     button.setDisabled(true);
     try {
-      if (this.o.draft) {
-        status.setText("Removing Draft…");
-        await this.o.removeDraft();
-      }
-      // Read again after the draft removal; upload exactly the confirmed paths.
+      // The published copy has Draft stripped in flight; the local file keeps
+      // it until GitHub confirms the commit, so failure leaves a draft.
       const byPath = new Map(this.o.files.map(f => [f.path, f]));
       const entries: { path: string; mode: string; type: string; sha: string | null }[] = [];
       for (const [i, f] of this.plan.upload.entries()) {
         status.setText(`Uploading ${f.path} (${i + 1} of ${this.plan.upload.length})…`);
+        let data = await byPath.get(f.path)!.read();
+        if (this.o.draft && f.path === this.o.postPath) {
+          const text = new TextDecoder().decode(data);
+          data = new TextEncoder().encode(text.replace(/^(---\r?\n[\s\S]*?\r?\n)Draft:[^\n]*\r?\n/, "$1")).buffer as ArrayBuffer;
+        }
         const blob = await api<{ sha: string }>(this.o.token, "POST", `/repos/${this.repo}/git/blobs`, {
-          content: arrayBufferToBase64(await byPath.get(f.path)!.read()),
+          content: arrayBufferToBase64(data),
           encoding: "base64",
         });
         entries.push({ path: f.path, mode: "100644", type: "blob", sha: blob.sha });
@@ -191,6 +199,7 @@ class ConfirmPublishModal extends Modal {
         }
         throw e;
       }
+      if (this.o.draft) { try { await this.o.removeDraft(); } catch { /* published; local Draft line can go by hand */ } }
       this.close();
       new Notice("Published to GitHub. The site is building…");
       this.o.onPublished();
@@ -370,7 +379,7 @@ class ConfirmPullAllModal extends Modal {
     if (this.plan.download.some(f => PULL_PLUGIN_FILES.includes(f.path))) {
       el.createDiv({
         cls: "hs-hint",
-        text: "The plugin itself updates too. Turn hasib site off and on (or restart Obsidian) afterwards so the new version runs.",
+        text: "The plugin itself updates too. Afterwards: turn hasib site off and on (or restart Obsidian), then pull once more — the first pull brings the new plugin, the second brings its preview styles (site.css).",
       });
     }
     if (this.plan.remove.length) {
@@ -403,7 +412,7 @@ class ConfirmPullAllModal extends Modal {
       this.close();
       new Notice(
         `Pulled ${done} file(s) from GitHub${deleted ? ` and deleted ${deleted}` : ""}.` +
-        (pluginUpdated ? " The plugin updated: turn hasib site off and on to run the new version." : ""),
+        (pluginUpdated ? " The plugin updated: turn hasib site off and on, then pull once more for its preview styles." : ""),
         pluginUpdated ? 10000 : 5000);
     } catch (e) {
       status.setText((e as Error).message);
@@ -572,7 +581,7 @@ class ConfirmResetModal extends Modal {
     if (this.plan.download.some(f => PULL_PLUGIN_FILES.includes(f.path))) {
       el.createDiv({
         cls: "hs-hint",
-        text: "The plugin itself is reset too. Turn hasib site off and on (or restart Obsidian) afterwards so the GitHub version runs.",
+        text: "The plugin itself is reset too. Afterwards: turn hasib site off and on (or restart Obsidian), then pull once more for its preview styles (site.css).",
       });
     }
     el.createDiv({
@@ -604,7 +613,7 @@ class ConfirmResetModal extends Modal {
       this.close();
       new Notice(
         `Reset to GitHub: ${done} file(s) downloaded, ${deleted} deleted. This device now matches GitHub.` +
-        (pluginUpdated ? " The plugin was reset too: turn hasib site off and on." : ""),
+        (pluginUpdated ? " The plugin was reset too: turn hasib site off and on, then pull once more." : ""),
         10000);
     } catch (e) {
       status.setText((e as Error).message);
