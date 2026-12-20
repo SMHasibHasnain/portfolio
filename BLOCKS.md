@@ -30,7 +30,10 @@ Key: Value            ← a fact, for blocks that list facts
 - Photos and moments aren't blocks; they live in README.md, under "Photo stories". One
   option worth knowing here: `focus="30% 20%"` on `photo`, `wide` and `moment` (a
   `| focus 30% 20%` field on a photo line in the row layouts) is the part of the photo a
-  crop must keep, where a layout or frame crops it. The file is untouched.
+  crop must keep, where a layout or frame crops it. The file is untouched. Two more:
+  `credit="…"` names the photographer and `depicts="hasib"` says the author is in the
+  photo; both work on every photo layout and `moment` (on a row they name every photo
+  in the row), and the cover takes `CoverCredit:` / `CoverDepicts:` in front matter.
 
 ---
 

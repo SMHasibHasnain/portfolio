@@ -11453,7 +11453,7 @@ var Renderer = class {
     let html2 = `<div class="ph ph--story f-${frame}">`;
     for (const s of storySteps(content)) {
       const p = this.input.photo(s.file);
-      html2 += `<section class="st-step"><div class="st-media ph-item" style="${p ? this.style(p) + this.focus(s.focus) : ""}">${p ? this.zoom(p, s.alt) : this.missing(s.file)}</div><div class="st-text">${md(s.text)}</div></section>`;
+      html2 += `<section class="st-step"><div class="st-media ph-item" style="${p ? this.style(p) + this.focus(s.focus) : ""}">${p ? this.zoom(p, s.alt) : this.missing(s.file)}${this.caption(void 0, void 0, void 0, get(a, "credit"))}</div><div class="st-text">${md(s.text)}</div></section>`;
     }
     return html2 + "</div>";
   }
@@ -11470,7 +11470,7 @@ var Renderer = class {
       }
       html2 += `<span class="bt-foot">${foot}</span></div>`;
     }
-    return html2 + "</div>" + this.caption(get(a, "caption", 0)) + "</figure>";
+    return html2 + "</div>" + this.caption(get(a, "caption", 0), void 0, void 0, get(a, "credit")) + "</figure>";
   }
   moment(a) {
     const title = get(a, "title", 0) ?? "";
@@ -11783,6 +11783,40 @@ function time(d, lang) {
   return `${part} ${digits(`${h12}:${m}`, lang)}`;
 }
 
+// src/chapters.ts
+function withoutFences(body) {
+  const lines3 = body.split("\n");
+  let fence = null;
+  return lines3.map((line) => {
+    const m = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if (m) {
+      if (fence === null) fence = m[1][0];
+      else if (m[1][0] === fence) fence = null;
+      return " ".repeat(line.length);
+    }
+    return fence ? " ".repeat(line.length) : line;
+  }).join("\n");
+}
+function chaptersOf(body) {
+  const prose2 = withoutFences(body);
+  const out = [];
+  for (const m of prose2.matchAll(/^\s{0,3}##\s+(.+?)\s*$/gm)) {
+    const raw = m[1].trim();
+    const id = /\{#([A-Za-z0-9_-]+)\}\s*$/.exec(raw)?.[1];
+    const title = raw.replace(/\s*\{#[^}]*\}\s*$/, "").trim();
+    if (title) out.push({ title, id, at: m.index ?? 0 });
+  }
+  return out;
+}
+function isNovel(fm) {
+  return String(fm.Story ?? "").trim().toLowerCase() === "novel";
+}
+function unrecognisedFrontMatter(fm, body) {
+  if (Object.keys(fm).length || body.startsWith("---")) return false;
+  const yamlLines = body.split("\n").slice(0, 20).filter((l) => /^(Title|Description|Published|Topic|Tags|Photos|CoverPhoto|CoverAlt|CoverCredit|CoverDepicts|PilePhotos|Place|When|Story|Draft):/.test(l)).length;
+  return yamlLines >= 2;
+}
+
 // src/check.ts
 var MOODS2 = Object.fromEntries(FRAMES.filter((f) => f.mood).map((f) => [f.mood, f.id]));
 var COUNTS = { mosaic: [2, 99], stack: [2, 99], booth: [2, 99], collage: [2, 6] };
@@ -11807,29 +11841,25 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
   const alt = (a, file, where, more = {}) => {
     if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file, ...more });
   };
-  const yamlLines = body.split("\n").slice(0, 20).filter((l) => /^(Title|Description|Published|Topic|Tags|Photos|CoverPhoto|CoverAlt|PilePhotos|Place|When|Story|Draft):/.test(l)).length;
-  if (!Object.keys(fm).length && yamlLines >= 2 && !body.startsWith("---"))
+  if (unrecognisedFrontMatter(fm, body))
     err("Front matter not recognised: the file starts with Title:/Description: lines but no opening ---. Add --- as the very first line, or Obsidian and the plugin see no properties at all.");
   const story = String(fm.Story ?? "").trim().toLowerCase();
   if (story && story !== "novel") err(`Story: "${fm.Story}" \u2014 the only story kind is "novel" (chapters, index, reading time).`);
-  if (story === "novel") {
-    const prose2 = body.replace(/```[\s\S]*?```/g, (m) => " ".repeat(m.length));
-    const chapters = [...prose2.matchAll(/^##\s+(.+)$/gm)];
+  if (isNovel(fm)) {
+    const chapters = chaptersOf(body);
     if (chapters.length < 2)
-      warn(`Story: novel, but ${chapters.length === 1 ? "only one chapter" : "no ## chapter headings"}: the chapter index needs at least two ## chapters.`, "chapters");
+      warn(`Story: novel, but ${chapters.length === 1 ? "only one chapter" : "no ## chapter headings"}: the chapter index needs at least two ## chapters.`, "chapters", { fix: "story" });
     const ids = /* @__PURE__ */ new Set();
     for (const c of chapters) {
-      const title2 = c[1].trim();
-      const id = /\{#([A-Za-z0-9_-]+)\}\s*$/.exec(title2)?.[1];
-      if (!id) warn(`Chapter "${title2}" has no {#chapter-N} id: its index link will be #section. Add one, like ## ${title2} {#chapter-1}.`, "chapters", { at: c.index });
-      else if (ids.has(id)) warn(`Chapter id {#${id}} is used twice: index links will jump to the first.`, "chapters", { at: c.index });
-      else ids.add(id);
+      if (!c.id) warn(`Chapter "${c.title}" has no {#chapter-N} id: its index link will be #section. Add one, like ## ${c.title} {#chapter-1}.`, "chapters", { at: c.at });
+      else if (ids.has(c.id)) warn(`Chapter id {#${c.id}} is used twice: index links will jump to the first.`, "chapters", { at: c.at });
+      else ids.add(c.id);
     }
-    if (!String(fm.Place ?? "").trim()) warn("Story: novel, but no Place: it shows under the title with the reading time.", "place");
-    if (!String(fm.When ?? "").trim()) warn("Story: novel, but no When: it shows under the title with the reading time.", "when");
+    if (!String(fm.Place ?? "").trim()) warn("Story: novel, but no Place: it shows under the title with the reading time.", "place", { fix: "place" });
+    if (!String(fm.When ?? "").trim()) warn("Story: novel, but no When: it shows under the title with the reading time.", "when", { fix: "when" });
   }
   const depicts = (raw, where, spot) => {
-    if (raw !== void 0 && raw.trim().toLowerCase() !== "hasib") err(`${where}: depicts="${raw}" \u2014 only depicts="hasib" works (you are in the photo).`, spot);
+    if (raw !== void 0 && raw.trim() && raw.trim().toLowerCase() !== "hasib") err(`${where}: depicts="${raw}" \u2014 only depicts="hasib" works (you are in the photo).`, spot);
   };
   const focus = (raw, where, spot) => {
     if (raw !== void 0 && !parseFocus(raw)) err(`${where}: focus="${raw}" should be two percentages, like focus="30% 20%".`, spot);
@@ -11876,6 +11906,7 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
         else if (MOMENT_WIDE.includes(frame) && (look === "split" || look === "taped")) err(`${where}: a ${frame} is too wide for look="${look}". Use polaroid or full, or leave look out.`, spot);
       }
     } else if (s.name === "story") {
+      depicts(get(s.args, "depicts"), where, spot);
       const steps = storySteps(s.content);
       if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`, spot);
       if (get(s.args, "focus")) err(`${where}: each step carries its own focus: "@ file | alt | focus 30% 20%".`, spot);
@@ -11888,8 +11919,7 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
       const parsed2 = parseElevation(s.content ?? "");
       if ("error" in parsed2) err(`${where}: ${parsed2.error}`, spot);
     } else if (layout) {
-      if (get(s.args, "depicts") !== void 0)
-        warn(`${where}: depicts= only works on photo, wide and moment; on a ${s.name} row the site ignores it.`, "depicts", spot);
+      depicts(get(s.args, "depicts"), where, spot);
       const lines3 = photoLines(s.content);
       if (!lines3.length) err(`${where}: no photos. One "file | alt" a line.`, spot);
       if (get(s.args, "focus")) err(`${where}: each line carries its own focus: "file | alt | note | focus 30% 20%".`, spot);
@@ -11909,6 +11939,11 @@ function check(fm, body, folderFiles, known, isPost = true, links) {
       }
     }
   }
+  const coverDepicts = String(fm.CoverDepicts ?? "").trim();
+  if (coverDepicts && coverDepicts.toLowerCase() !== "hasib")
+    err(`CoverDepicts: "${fm.CoverDepicts}" \u2014 only CoverDepicts: hasib works (you are in the cover photo).`, { cover: true });
+  if ((String(fm.CoverCredit ?? "").trim() || coverDepicts) && !String(fm.CoverPhoto ?? "").trim())
+    warn("CoverCredit/CoverDepicts but no CoverPhoto: they name the cover photo's photographer and who is in it.", "cover credit", { cover: true });
   const cover3 = String(fm.CoverPhoto ?? "");
   if (cover3) {
     need(cover3, "CoverPhoto", { cover: true });
@@ -12122,10 +12157,13 @@ function article(p) {
       chapterNav = `<nav class="chapter-nav" aria-label="${esc3(r.T("novel.chapters"))}"><ol>${chapters.map((c) => `<li><a href="${href(c)}">${esc3(c.title)}</a></li>`).join("")}</ol></nav>`;
       chapterToc = `<nav class="toc" aria-label="${esc3(r.T("novel.chapters"))}"><p class="toc-title">${esc3(r.T("novel.chapters"))}</p><ol>${chapters.map((c) => `<li class="toc-l2"><a href="${href(c)}">${esc3(c.title)}</a></li>`).join("")}</ol></nav>`;
     }
-    const words2 = body.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+  }
+  if (novel || !moments || p.place || p.when) {
+    const timed = novel || !moments;
+    const words2 = body.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<figcaption[\s\S]*?<\/figcaption>/g, " ").replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
     const wpm = parseInt(r.T("wordsPerMinute"), 10) || 200;
     const minutes = Math.max(1, Math.round(words2 / wpm));
-    meta2 = `<p class="post-meta"><span>${r.digits(minutes)} ${esc3(r.T("min"))}</span>${p.place ? `<span class="post-place"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>${esc3(p.place)}</span>` : ""}${p.when ? `<span>${esc3(p.when)}</span>` : ""}</p>`;
+    meta2 = `<p class="post-meta">${timed ? `<span>${r.digits(minutes)} ${esc3(r.T("min"))}</span>` : ""}${p.place ? `<span class="post-place"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>${esc3(p.place)}</span>` : ""}${p.when ? `<span>${esc3(p.when)}</span>` : ""}</p>`;
   }
   return `<article class="sheet post post--${esc3(p.section)}${moments ? " post--moments" : ""}${novel ? " post--novel" : ""}" lang="${p.lang}">
 <aside class="sheet-margin">${chapterToc}</aside>
@@ -13375,8 +13413,8 @@ var DashboardView = class extends import_obsidian5.ItemView {
       warnings,
       translated: !!fm.Translation && keys.has(`${fm.Translation}|${post.lang === "bn" ? "en" : "bn"}`),
       series: fm.Series ? `${fm.Series}${fm.SeriesPart ? ` \xB7 ${fm.SeriesPart}` : ""}` : "",
-      novel: String(fm.Story ?? "").trim().toLowerCase() === "novel",
-      chapters: (body.match(/^##\s+\S/gm) ?? []).length
+      novel: isNovel(fm),
+      chapters: chaptersOf(body).length
     };
   }
   async draw() {
@@ -13582,11 +13620,13 @@ function inPullScope(path) {
   return PULL_PLUGIN_FILES.includes(path) || PULL_DIRS.some((d) => path.startsWith(d + "/"));
 }
 var RESET_SKIP_DIRS = ["output", "cache", "node_modules", "bin", "obj", ".og-cache", ".img-cache"];
+var BACKUP_DIR = ".hasib-site-backup";
 function inResetScope(path) {
   if (PULL_PLUGIN_FILES.includes(path)) return true;
-  const top = path.split("/")[0];
-  if (top === ".git" || top === ".obsidian") return false;
-  if (RESET_SKIP_DIRS.includes(top)) return false;
+  const parts2 = path.split("/");
+  const top = parts2[0];
+  if (top === ".git" || top === ".obsidian" || top === ".trash" || top === BACKUP_DIR) return false;
+  if (parts2.some((part) => RESET_SKIP_DIRS.includes(part))) return false;
   return true;
 }
 function planPull(local, remote) {
@@ -13629,6 +13669,14 @@ function parseRepo(repo) {
   const m = /^([\w.-]+)\/([\w.-]+)$/.exec(repo.trim().replace(/\.git$/, ""));
   return m ? { owner: m[1], name: m[2] } : null;
 }
+function stripDraft(text2) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text2);
+  if (!m) return null;
+  const inner = m[1].replace(/^\s*"?Draft"?\s*:[^\n]*\r?\n?/m, "");
+  if (inner === m[1]) return null;
+  const body = inner.replace(/\r?\n$/, "");
+  return text2.slice(0, m.index) + "---\n" + (body ? body + "\n" : "") + text2.slice(m.index + m[0].length - 3);
+}
 
 // src/github.ts
 var BRANCH = "master";
@@ -13659,12 +13707,25 @@ async function api(token, method, path, body) {
   if (res.status >= 200 && res.status < 300) return res.json;
   const said = res.json?.message ?? "";
   if (res.status === 401) throw new GithubError(401, "GitHub rejected the token. Make a new fine-grained token and put it in Settings \u2192 hasib site \u2192 GitHub token.");
+  if (res.status === 429) throw new GithubError(429, "GitHub's rate limit is used up for now. Try again in a while.");
   if (res.status === 403 && /rate limit/i.test(said)) throw new GithubError(403, "GitHub's rate limit is used up for now. Try again in a while.");
   if (res.status === 403) throw new GithubError(403, "The token can't use this repo's contents. It needs Contents: read (and write, for publishing) on this repository (Settings \u2192 hasib site \u2192 GitHub token).");
   if (res.status === 404) throw new GithubError(404, "GitHub can't see the repo with this token. Check the repo name in the settings, and that the token is allowed this repository.");
   throw new GithubError(res.status, `GitHub said ${res.status}${said ? `: ${said}` : ""}.`);
 }
 var encodePath = (p) => p.split("/").map(encodeURIComponent).join("/");
+var syncBusy = null;
+function claimSync(what) {
+  if (syncBusy) {
+    new import_obsidian7.Notice(`A ${syncBusy} is already in progress. Finish or cancel it first \u2014 two syncs at once could overwrite each other.`, 1e4);
+    return false;
+  }
+  syncBusy = what;
+  return true;
+}
+function releaseSync() {
+  syncBusy = null;
+}
 async function remoteState(repo, token) {
   const ref = await api(token, "GET", `/repos/${repo}/git/ref/heads/${BRANCH}`);
   const commit = await api(token, "GET", `/repos/${repo}/git/commits/${ref.object.sha}`);
@@ -13680,6 +13741,7 @@ async function publishWithGithub(o) {
   const repo = o.repo && parseRepo(o.repo) ? o.repo.trim().replace(/\.git$/, "") : null;
   if (!repo) return void new import_obsidian7.Notice("Set the GitHub repo (owner/name) in Settings \u2192 hasib site first.");
   if (!o.token) return void new import_obsidian7.Notice("Publishing with GitHub needs a token: a fine-grained token with Contents: read and write on this repo, in Settings \u2192 hasib site \u2192 GitHub token.", 1e4);
+  if (!claimSync("publish")) return;
   const notice = new import_obsidian7.Notice("Comparing with GitHub\u2026", 0);
   try {
     const remote = await remoteState(repo, o.token);
@@ -13692,17 +13754,20 @@ async function publishWithGithub(o) {
     }
     notice.hide();
     if (!plan.upload.length && !plan.remove.length) {
+      releaseSync();
       return void new import_obsidian7.Notice("Nothing to publish: GitHub already has this post and its photos, exactly as they are here.");
     }
     const remotePaths = new Set(remote.entries.filter((e) => e.type === "blob").map((e) => e.path));
-    new ConfirmPublishModal(o, repo, remote.head, remote.baseTree, plan, remotePaths).open();
+    const localShas = new Map(local.map((f) => [f.path, f.sha]));
+    new ConfirmPublishModal(o, repo, remote.head, remote.baseTree, plan, remotePaths, localShas).open();
   } catch (e) {
+    releaseSync();
     notice.hide();
     new import_obsidian7.Notice(e.message, 1e4);
   }
 }
 var ConfirmPublishModal = class extends import_obsidian7.Modal {
-  constructor(o, repo, head, baseTree, plan, remotePaths) {
+  constructor(o, repo, head, baseTree, plan, remotePaths, localShas) {
     super(o.app);
     this.o = o;
     this.repo = repo;
@@ -13710,7 +13775,9 @@ var ConfirmPublishModal = class extends import_obsidian7.Modal {
     this.baseTree = baseTree;
     this.plan = plan;
     this.remotePaths = remotePaths;
+    this.localShas = localShas;
     this.busy = false;
+    this.closed = false;
   }
   onOpen() {
     this.modalEl.addClass("hs-modal");
@@ -13753,13 +13820,24 @@ var ConfirmPublishModal = class extends import_obsidian7.Modal {
     button.setDisabled(true);
     try {
       const byPath = new Map(this.o.files.map((f) => [f.path, f]));
+      const datas = /* @__PURE__ */ new Map();
+      for (const f of this.plan.upload) {
+        const data = await byPath.get(f.path).read();
+        if (await blobSha(data) !== this.localShas.get(f.path)) {
+          throw new GithubError(0, `${f.path} changed on this device after the list above was made, so nothing was published. Run Publish again to see the new list.`);
+        }
+        datas.set(f.path, data);
+      }
       const entries = [];
       for (const [i, f] of this.plan.upload.entries()) {
         status.setText(`Uploading ${f.path} (${i + 1} of ${this.plan.upload.length})\u2026`);
-        let data = await byPath.get(f.path).read();
+        let data = datas.get(f.path);
         if (this.o.draft && f.path === this.o.postPath) {
-          const text2 = new TextDecoder().decode(data);
-          data = new TextEncoder().encode(text2.replace(/^(---\r?\n[\s\S]*?\r?\n)Draft:[^\n]*\r?\n/, "$1")).buffer;
+          const stripped = stripDraft(new TextDecoder().decode(data));
+          if (stripped === null) {
+            throw new GithubError(0, "Couldn't remove the Draft line from the published copy, so nothing was published. Check the front matter at the top of the post.");
+          }
+          data = new TextEncoder().encode(stripped).buffer;
         }
         const blob2 = await api(this.o.token, "POST", `/repos/${this.repo}/git/blobs`, {
           content: (0, import_obsidian7.arrayBufferToBase64)(data),
@@ -13788,10 +13866,17 @@ var ConfirmPublishModal = class extends import_obsidian7.Modal {
           { sha: commit.sha, force: false }
         );
       } catch (e) {
-        if (e instanceof GithubError && e.status === 422) {
+        const ref = await api(
+          this.o.token,
+          "GET",
+          `/repos/${this.repo}/git/ref/heads/${BRANCH}`
+        ).catch(() => null);
+        if (ref?.object.sha === commit.sha) {
+        } else if (e instanceof GithubError && e.status === 422) {
           throw new GithubError(422, "GitHub's master moved while publishing, so nothing was overwritten. Pull or sync first, then publish again.");
+        } else {
+          throw e;
         }
-        throw e;
       }
       if (this.o.draft) {
         try {
@@ -13799,6 +13884,7 @@ var ConfirmPublishModal = class extends import_obsidian7.Modal {
         } catch {
         }
       }
+      this.busy = false;
       this.close();
       new import_obsidian7.Notice("Published to GitHub. The site is building\u2026");
       this.o.onPublished();
@@ -13808,9 +13894,12 @@ var ConfirmPublishModal = class extends import_obsidian7.Modal {
       button.setButtonText("Try again");
       button.setDisabled(false);
       this.busy = false;
+      if (this.closed) releaseSync();
     }
   }
   onClose() {
+    this.closed = true;
+    if (!this.busy) releaseSync();
     this.contentEl.empty();
   }
 };
@@ -13818,6 +13907,7 @@ async function pullPostFromGithub(o) {
   const repo = o.repo && parseRepo(o.repo) ? o.repo.trim().replace(/\.git$/, "") : null;
   if (!repo) return void new import_obsidian7.Notice("Set the GitHub repo (owner/name) in Settings \u2192 hasib site first.");
   if (!o.token) return void new import_obsidian7.Notice("Pulling from GitHub needs a token in Settings \u2192 hasib site \u2192 GitHub token (Contents: read is enough for pulling).", 1e4);
+  if (!claimSync("pull")) return;
   let text2;
   try {
     const res = await (0, import_obsidian7.requestUrl)({
@@ -13825,16 +13915,30 @@ async function pullPostFromGithub(o) {
       headers: { Accept: "application/vnd.github.raw+json", Authorization: `Bearer ${o.token}` },
       throw: false
     });
-    if (res.status === 404) return void new import_obsidian7.Notice("This post isn't on GitHub yet, so there's nothing to pull.");
-    if (res.status === 401 || res.status === 403) return void new import_obsidian7.Notice("GitHub rejected the token. Check Settings \u2192 hasib site \u2192 GitHub token.", 1e4);
-    if (res.status !== 200) return void new import_obsidian7.Notice(`GitHub said ${res.status}.`);
+    if (res.status === 404) {
+      releaseSync();
+      return void new import_obsidian7.Notice("This post isn't on GitHub yet, so there's nothing to pull.");
+    }
+    if (res.status === 401 || res.status === 403) {
+      releaseSync();
+      return void new import_obsidian7.Notice("GitHub rejected the token. Check Settings \u2192 hasib site \u2192 GitHub token.", 1e4);
+    }
+    if (res.status !== 200) {
+      releaseSync();
+      return void new import_obsidian7.Notice(`GitHub said ${res.status}.`);
+    }
     text2 = res.text;
   } catch {
+    releaseSync();
     return void new import_obsidian7.Notice("Can't reach GitHub. Check the connection and try again.");
   }
   new ConfirmPullModal(o.app, o.postPath, async () => {
-    await o.apply(text2);
-    new import_obsidian7.Notice("Pulled from GitHub. Photos weren't pulled \u2014 sync the repo for those.");
+    try {
+      await o.apply(text2);
+      new import_obsidian7.Notice("Pulled from GitHub. Photos weren't pulled \u2014 sync the repo for those.");
+    } catch (e) {
+      new import_obsidian7.Notice(`Couldn't pull: ${e.message}`, 1e4);
+    }
   }).open();
 }
 var ConfirmPullModal = class extends import_obsidian7.Modal {
@@ -13842,6 +13946,7 @@ var ConfirmPullModal = class extends import_obsidian7.Modal {
     super(app);
     this.path = path;
     this.apply = apply;
+    this.applying = false;
   }
   onOpen() {
     this.modalEl.addClass("hs-modal");
@@ -13852,12 +13957,18 @@ var ConfirmPullModal = class extends import_obsidian7.Modal {
     });
     const actions = new import_obsidian7.Setting(this.contentEl);
     actions.addButton((b) => b.setButtonText("Replace with GitHub's copy").setWarning().onClick(async () => {
+      this.applying = true;
       this.close();
-      await this.apply();
+      try {
+        await this.apply();
+      } finally {
+        releaseSync();
+      }
     }));
     actions.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()));
   }
   onClose() {
+    if (!this.applying) releaseSync();
     this.contentEl.empty();
   }
 };
@@ -13892,17 +14003,21 @@ async function pullFromGithub(o) {
   const repo = o.repo && parseRepo(o.repo) ? o.repo.trim().replace(/\.git$/, "") : null;
   if (!repo) return void new import_obsidian7.Notice("Set the GitHub repo (owner/name) in Settings \u2192 hasib site first.");
   if (!o.token) return void new import_obsidian7.Notice("Pulling from GitHub needs a token in Settings \u2192 hasib site \u2192 GitHub token (Contents: read is enough for pulling).", 1e4);
+  if (!claimSync("pull")) return;
   const notice = new import_obsidian7.Notice("Comparing with GitHub\u2026", 0);
   try {
     await o.flush();
     const remote = await remoteState(repo, o.token);
-    const plan = planPull(await localPullFiles(o), remote.entries);
+    const local = await localPullFiles(o);
+    const plan = planPull(local, remote.entries);
     notice.hide();
     if (!plan.download.length && !plan.remove.length) {
+      releaseSync();
       return void new import_obsidian7.Notice("Already up to date: posts, photos, data and the plugin match GitHub.");
     }
-    new ConfirmPullAllModal(o, repo, remote.head, plan).open();
+    new ConfirmPullAllModal(o, repo, remote.head, plan, new Map(local.map((f) => [f.path, f.sha]))).open();
   } catch (e) {
+    releaseSync();
     notice.hide();
     new import_obsidian7.Notice(e.message, 1e4);
   }
@@ -13921,13 +14036,15 @@ function fileList(el, title, paths, warn = false) {
   }
 }
 var ConfirmPullAllModal = class extends import_obsidian7.Modal {
-  constructor(o, repo, head, plan) {
+  constructor(o, repo, head, plan, localShas) {
     super(o.app);
     this.o = o;
     this.repo = repo;
     this.head = head;
     this.plan = plan;
+    this.localShas = localShas;
     this.busy = false;
+    this.closed = false;
     this.deleteLocalOnly = false;
   }
   onOpen() {
@@ -13941,7 +14058,7 @@ var ConfirmPullAllModal = class extends import_obsidian7.Modal {
     const fresh = this.plan.download.filter((f) => f.kind === "new").map((f) => f.path);
     const changed = this.plan.download.filter((f) => f.kind === "changed").map((f) => f.path);
     fileList(el, "New here", fresh);
-    fileList(el, "Changed on GitHub \u2014 the copy here is overwritten", changed, true);
+    fileList(el, "Different here and on GitHub \u2014 GitHub\u2019s copy wins, yours is backed up first", changed, true);
     const openChanged = changed.filter((p) => this.o.openPaths.includes(p));
     if (openChanged.length) {
       el.createDiv({
@@ -13952,14 +14069,14 @@ var ConfirmPullAllModal = class extends import_obsidian7.Modal {
     if (this.plan.download.some((f) => PULL_PLUGIN_FILES.includes(f.path))) {
       el.createDiv({
         cls: "hs-hint",
-        text: "The plugin itself updates too. Afterwards: turn hasib site off and on (or restart Obsidian), then pull once more \u2014 the first pull brings the new plugin, the second brings its preview styles (site.css)."
+        text: "The plugin itself updates too, last of all, with the old copy backed up. Afterwards: turn hasib site off and on (or restart Obsidian)."
       });
     }
     if (this.plan.remove.length) {
       fileList(el, "Here, but not on GitHub \u2014 kept, unless you ask to delete", this.plan.remove, true);
       el.createDiv({
         cls: "hs-hint",
-        text: "One of these may be a new draft that was never pushed. Deleting can't be undone."
+        text: "One of these may be a new draft that was never pushed. Deleted files are backed up first (in " + BACKUP_DIR + "/), so they can be brought back by hand."
       });
       new import_obsidian7.Setting(el).setName("Also delete those files").setDesc("Off by default. On: this device matches GitHub exactly in the pulled folders.").addToggle((t) => t.setValue(false).onChange((v) => this.deleteLocalOnly = v));
     }
@@ -13978,18 +14095,20 @@ var ConfirmPullAllModal = class extends import_obsidian7.Modal {
     this.busy = true;
     button.setDisabled(true);
     try {
-      const { done, deleted, pluginUpdated } = await applyDownloadPlan(
+      const { done, deleted, pluginUpdated, backupDir } = await applyDownloadPlan(
         this.o,
         this.repo,
         this.head,
         this.plan,
         this.deleteLocalOnly,
         status,
-        "Downloading"
+        "Downloading",
+        this.localShas
       );
+      this.busy = false;
       this.close();
       new import_obsidian7.Notice(
-        `Pulled ${done} file(s) from GitHub${deleted ? ` and deleted ${deleted}` : ""}.` + (pluginUpdated ? " The plugin updated: turn hasib site off and on, then pull once more for its preview styles." : ""),
+        `Pulled ${done} file(s) from GitHub${deleted ? ` and deleted ${deleted}` : ""}.` + (backupDir ? ` Replaced/deleted copies are backed up in ${backupDir}/.` : "") + (pluginUpdated ? " The plugin updated: turn hasib site off and on." : ""),
         pluginUpdated ? 1e4 : 5e3
       );
     } catch (e) {
@@ -13998,16 +14117,36 @@ var ConfirmPullAllModal = class extends import_obsidian7.Modal {
       button.setButtonText("Try again");
       button.setDisabled(false);
       this.busy = false;
+      if (this.closed) releaseSync();
     }
   }
   onClose() {
+    this.closed = true;
+    if (!this.busy) releaseSync();
     this.contentEl.empty();
   }
 };
-async function applyDownloadPlan(o, repo, head, plan, deleteLocalOnly, status, verb) {
+async function applyDownloadPlan(o, repo, head, plan, deleteLocalOnly, status, verb, localShas) {
   const adapter = o.app.vault.adapter;
   const vaultPath = (repoPath) => (0, import_obsidian7.normalizePath)(o.siteRoot ? `${o.siteRoot}/${repoPath}` : repoPath);
-  let done = 0, deleted = 0;
+  const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  const backupRoot = `${BACKUP_DIR}/${stamp}`;
+  let done = 0, deleted = 0, backedUp = false;
+  const mkdirs = async (target) => {
+    const parts2 = target.split("/").slice(0, -1);
+    for (let n = 1; n <= parts2.length; n++) {
+      const dir = parts2.slice(0, n).join("/");
+      if (!await adapter.exists(dir)) await adapter.mkdir(dir);
+    }
+  };
+  const backup = async (repoPath) => {
+    const from = vaultPath(repoPath);
+    if (!await adapter.exists(from)) return;
+    const to = vaultPath(`${backupRoot}/${repoPath}`);
+    await mkdirs(to);
+    await adapter.writeBinary(to, await adapter.readBinary(from));
+    backedUp = true;
+  };
   try {
     const ref = await api(
       o.token,
@@ -14017,6 +14156,19 @@ async function applyDownloadPlan(o, repo, head, plan, deleteLocalOnly, status, v
     if (ref.object.sha !== head) {
       throw new GithubError(0, "GitHub's master moved since the comparison, so nothing was changed. Run it again to see the new list.");
     }
+    const touched = [...plan.download.map((f) => f.path), ...deleteLocalOnly ? plan.remove : []];
+    for (const path of touched) {
+      const target = vaultPath(path);
+      const planned = localShas.get(path);
+      if (planned === void 0) {
+        if (await adapter.exists(target)) {
+          throw new GithubError(0, `${path} appeared on this device after the list was made, so nothing was changed. Run it again to see the new list.`);
+        }
+      } else if (!await adapter.exists(target) || await blobSha(await adapter.readBinary(target)) !== planned) {
+        throw new GithubError(0, `${path} changed on this device after the list was made, so nothing was changed. Run it again to see the new list.`);
+      }
+    }
+    const blobs = /* @__PURE__ */ new Map();
     for (const [i, f] of plan.download.entries()) {
       status.setText(`${verb} ${f.path} (${i + 1} of ${plan.download.length})\u2026`);
       const blob2 = await api(
@@ -14025,19 +14177,27 @@ async function applyDownloadPlan(o, repo, head, plan, deleteLocalOnly, status, v
         `/repos/${repo}/git/blobs/${f.sha}`
       );
       if (blob2.encoding !== "base64") throw new GithubError(0, `GitHub sent ${f.path} in an unexpected form (${blob2.encoding}).`);
-      const target = vaultPath(f.path);
-      const parts2 = target.split("/").slice(0, -1);
-      for (let n = 1; n <= parts2.length; n++) {
-        const dir = parts2.slice(0, n).join("/");
-        if (!await adapter.exists(dir)) await adapter.mkdir(dir);
+      const data = (0, import_obsidian7.base64ToArrayBuffer)(blob2.content.replace(/\n/g, ""));
+      if (await blobSha(data) !== f.sha) {
+        throw new GithubError(0, `${f.path} arrived damaged (its hash doesn't match GitHub's), so nothing was written. Try again.`);
       }
-      await adapter.writeBinary(target, (0, import_obsidian7.base64ToArrayBuffer)(blob2.content.replace(/\n/g, "")));
+      blobs.set(f.path, data);
+    }
+    const rank = (path) => path.endsWith("/main.js") && PULL_PLUGIN_FILES.includes(path) ? 2 : PULL_PLUGIN_FILES.includes(path) ? 1 : 0;
+    const ordered = [...plan.download].sort((a, b) => rank(a.path) - rank(b.path) || a.path.localeCompare(b.path));
+    for (const f of ordered) {
+      status.setText(`Writing ${f.path}\u2026`);
+      if (f.kind === "changed") await backup(f.path);
+      const target = vaultPath(f.path);
+      await mkdirs(target);
+      await adapter.writeBinary(target, blobs.get(f.path));
       done++;
     }
     if (deleteLocalOnly) {
       const emptied = /* @__PURE__ */ new Set();
       for (const path of plan.remove) {
         status.setText(`Deleting ${path}\u2026`);
+        await backup(path);
         await adapter.remove(vaultPath(path));
         deleted++;
         const parts2 = path.split("/").slice(0, -1);
@@ -14052,10 +14212,11 @@ async function applyDownloadPlan(o, repo, head, plan, deleteLocalOnly, status, v
       }
     }
   } catch (e) {
-    const partial = done || deleted ? ` ${done} file(s) were already downloaded${deleted ? ` and ${deleted} deleted` : ""}; running it again will finish the rest.` : "";
+    const partial = done || deleted ? ` ${done} file(s) were already written${deleted ? ` and ${deleted} deleted` : ""}${backedUp ? `; replaced copies are backed up in ${backupRoot}/` : ""}; running it again will finish the rest.` : "";
     throw new Error(e.message + partial);
   }
-  return { done, deleted, pluginUpdated: plan.download.some((f) => PULL_PLUGIN_FILES.includes(f.path)) };
+  const pluginUpdated = plan.download.some((f) => PULL_PLUGIN_FILES.includes(f.path) && !f.path.endsWith("/site.css") && f.path !== ".obsidian/types.json");
+  return { done, deleted, pluginUpdated, backupDir: backedUp ? backupRoot : null };
 }
 async function localResetFiles(o) {
   const adapter = o.app.vault.adapter;
@@ -14072,8 +14233,9 @@ async function localResetFiles(o) {
     }
     for (const folder of folders) {
       const repoPath = toRepo(folder);
-      const top = repoPath.split("/")[0];
-      if (top === ".git" || top === ".obsidian" || RESET_SKIP_DIRS.includes(top)) continue;
+      const parts2 = repoPath.split("/");
+      const top = parts2[0];
+      if (top === ".git" || top === ".obsidian" || top === ".trash" || top === BACKUP_DIR || parts2.some((part) => RESET_SKIP_DIRS.includes(part))) continue;
       await walk(repoPath);
     }
   };
@@ -14091,29 +14253,35 @@ async function resetToGithub(o) {
   const repo = o.repo && parseRepo(o.repo) ? o.repo.trim().replace(/\.git$/, "") : null;
   if (!repo) return void new import_obsidian7.Notice("Set the GitHub repo (owner/name) in Settings \u2192 hasib site first.");
   if (!o.token) return void new import_obsidian7.Notice("Resetting to GitHub needs a token in Settings \u2192 hasib site \u2192 GitHub token (Contents: read is enough).", 1e4);
+  if (!claimSync("reset")) return;
   const notice = new import_obsidian7.Notice("Comparing the whole vault with GitHub\u2026", 0);
   try {
     await o.flush();
     const remote = await remoteState(repo, o.token);
-    const plan = planReset(await localResetFiles(o), remote.entries);
+    const local = await localResetFiles(o);
+    const plan = planReset(local, remote.entries);
     notice.hide();
     if (!plan.download.length && !plan.remove.length) {
+      releaseSync();
       return void new import_obsidian7.Notice("Already exactly as GitHub has it \u2014 nothing to reset.");
     }
-    new ConfirmResetModal(o, repo, remote.head, plan).open();
+    new ConfirmResetModal(o, repo, remote.head, plan, new Map(local.map((f) => [f.path, f.sha]))).open();
   } catch (e) {
+    releaseSync();
     notice.hide();
     new import_obsidian7.Notice(e.message, 1e4);
   }
 }
 var ConfirmResetModal = class extends import_obsidian7.Modal {
-  constructor(o, repo, head, plan) {
+  constructor(o, repo, head, plan, localShas) {
     super(o.app);
     this.o = o;
     this.repo = repo;
     this.head = head;
     this.plan = plan;
+    this.localShas = localShas;
     this.busy = false;
+    this.closed = false;
   }
   onOpen() {
     this.modalEl.addClass("hs-modal");
@@ -14121,12 +14289,12 @@ var ConfirmResetModal = class extends import_obsidian7.Modal {
     this.setTitle("Reset to GitHub?");
     el.createDiv({
       cls: "hs-hint is-warn",
-      text: `This makes this device exactly match ${this.repo} (${BRANCH}). Every change here that isn't on GitHub is lost, and every file here that GitHub doesn't have is deleted. This can't be undone.`
+      text: `This makes this device exactly match ${this.repo} (${BRANCH}). Every file overwritten or deleted is first backed up in ${BACKUP_DIR}/, so it can be brought back by hand \u2014 but the vault itself will match GitHub exactly.`
     });
     const fresh = this.plan.download.filter((f) => f.kind === "new").map((f) => f.path);
     const changed = this.plan.download.filter((f) => f.kind === "changed").map((f) => f.path);
     fileList(el, "New from GitHub", fresh);
-    fileList(el, "Changed here \u2014 overwritten by GitHub's copy", changed, true);
+    fileList(el, "Different here and on GitHub \u2014 overwritten by GitHub's copy, yours backed up first", changed, true);
     fileList(el, "Only here \u2014 deleted", this.plan.remove, true);
     const openHit = [...changed, ...this.plan.remove].filter((p) => this.o.openPaths.includes(p));
     if (openHit.length) {
@@ -14138,12 +14306,12 @@ var ConfirmResetModal = class extends import_obsidian7.Modal {
     if (this.plan.download.some((f) => PULL_PLUGIN_FILES.includes(f.path))) {
       el.createDiv({
         cls: "hs-hint",
-        text: "The plugin itself is reset too. Afterwards: turn hasib site off and on (or restart Obsidian), then pull once more for its preview styles (site.css)."
+        text: "The plugin itself is reset too, last of all, with the old copy backed up. Afterwards: turn hasib site off and on (or restart Obsidian)."
       });
     }
     el.createDiv({
       cls: "hs-hint",
-      text: `Never touched: .git, Obsidian's settings and workspace, the plugin's settings and token, and build output (${RESET_SKIP_DIRS.map((d) => d + "/").join(", ")}).` + (this.plan.unchanged.length ? ` ${this.plan.unchanged.length} file(s) already match GitHub.` : "")
+      text: `Never touched: .git, Obsidian's settings and workspace, the plugin's settings and token, backups (${BACKUP_DIR}/), trash, and build output (${RESET_SKIP_DIRS.map((d) => d + "/").join(", ")}). The plugin's own files and .obsidian/types.json are the one exception inside .obsidian/.` + (this.plan.unchanged.length ? ` ${this.plan.unchanged.length} file(s) already match GitHub.` : "")
     });
     const status = el.createDiv({ cls: "hs-hint" });
     const actions = new import_obsidian7.Setting(el);
@@ -14162,18 +14330,20 @@ var ConfirmResetModal = class extends import_obsidian7.Modal {
     this.busy = true;
     button.setDisabled(true);
     try {
-      const { done, deleted, pluginUpdated } = await applyDownloadPlan(
+      const { done, deleted, pluginUpdated, backupDir } = await applyDownloadPlan(
         this.o,
         this.repo,
         this.head,
         this.plan,
         true,
         status,
-        "Downloading"
+        "Downloading",
+        this.localShas
       );
+      this.busy = false;
       this.close();
       new import_obsidian7.Notice(
-        `Reset to GitHub: ${done} file(s) downloaded, ${deleted} deleted. This device now matches GitHub.` + (pluginUpdated ? " The plugin was reset too: turn hasib site off and on, then pull once more." : ""),
+        `Reset to GitHub: ${done} file(s) downloaded, ${deleted} deleted. This device now matches GitHub.` + (backupDir ? ` Replaced/deleted copies are backed up in ${backupDir}/.` : "") + (pluginUpdated ? " The plugin was reset too: turn hasib site off and on." : ""),
         1e4
       );
     } catch (e) {
@@ -14182,9 +14352,12 @@ var ConfirmResetModal = class extends import_obsidian7.Modal {
       button.setButtonText("Try again");
       button.setDisabled(false);
       this.busy = false;
+      if (this.closed) releaseSync();
     }
   }
   onClose() {
+    this.closed = true;
+    if (!this.busy) releaseSync();
     this.contentEl.empty();
   }
 };
@@ -14342,7 +14515,7 @@ ${C}Start at the moment everything turned, then go back to the beginning.
 
 The story, in prose. A moment for the scene that needs a photo:
 
-<?! moment "The first stop" date="" place="" photo="" alt="" caption="" credit="" /?>
+<?! moment "The first stop" date="" place="" photo="" alt="" caption="" credit="" depicts="" /?>
 
 What happened here.
 
@@ -14364,7 +14537,7 @@ ${C}\u09AF\u09C7 \u09AE\u09C1\u09B9\u09C2\u09B0\u09CD\u09A4\u09C7 \u09B8\u09AC \
 
 \u0997\u09B2\u09CD\u09AA\u099F\u09BE \u0997\u09A6\u09CD\u09AF\u09C7\u0964 \u09AF\u09C7 \u09A6\u09C3\u09B6\u09CD\u09AF\u09C7 \u099B\u09AC\u09BF \u09B2\u09BE\u0997\u09AC\u09C7, \u09B8\u09C7\u0996\u09BE\u09A8\u09C7 \u098F\u0995\u099F\u09BE \u09AE\u09C1\u09B9\u09C2\u09B0\u09CD\u09A4:
 
-<?! moment "\u09AA\u09CD\u09B0\u09A5\u09AE \u09A5\u09BE\u09AE\u09BE" date="" place="" photo="" alt="" caption="" credit="" /?>
+<?! moment "\u09AA\u09CD\u09B0\u09A5\u09AE \u09A5\u09BE\u09AE\u09BE" date="" place="" photo="" alt="" caption="" credit="" depicts="" /?>
 
 \u098F\u0996\u09BE\u09A8\u09C7 \u0995\u09C0 \u09B9\u09B2\u09CB\u0964
 
@@ -14528,10 +14701,10 @@ function heading2(editor) {
 var BN_DIGITS3 = "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF";
 var bnDigits = (n) => String(n).replace(/\d/g, (d) => BN_DIGITS3[Number(d)]);
 function nextChapter(editor) {
-  const text2 = editor.getValue();
-  const ids = [...text2.matchAll(/\{#chapter-(\d+)\}/g)].map((m) => Number(m[1]));
+  const chapters = chaptersOf(editor.getValue());
+  const ids = chapters.map((c) => /^chapter-(\d+)$/.exec(c.id ?? "")?.[1]).filter(Boolean).map(Number);
   if (ids.length) return Math.max(...ids) + 1;
-  return (text2.match(/^##\s/gm) ?? []).length + 1;
+  return chapters.length + 1;
 }
 function chapterText(editor, lang) {
   const n = nextChapter(editor);
@@ -14706,7 +14879,7 @@ var ShortcodeSuggest = class extends import_obsidian9.EditorSuggest {
       return { start: { line: cursor.line, ch: cursor.ch - query.length }, end: cursor, query };
     };
     let m;
-    if (m = /<\?!\s*([a-z-]+)\b[^?]*?\b(frame|look|size|side|photo)="([^"]*)$/.exec(line)) return at(m[3], m[2], m[1]);
+    if (m = /<\?!\s*([a-z-]+)\b[^?]*?\b(frame|look|size|side|photo|depicts)="([^"]*)$/.exec(line)) return at(m[3], m[2], m[1]);
     if (m = /<\?!\s*(photo|wide)\s+([\w.-]*)$/.exec(line)) return at(m[2], "photo", m[1]);
     if (m = /<\?!\s*divider\s+([a-z]*)$/.exec(line)) return at(m[1], "divider");
     if (m = /<\?!\s*([a-z-]*)$/.exec(line)) return at(m[0], "name");
@@ -14806,6 +14979,9 @@ var ShortcodeSuggest = class extends import_obsidian9.EditorSuggest {
         break;
       case "size":
         items = [["s", "small"], ["m", "medium (the default)"], ["l", "large"]].map(([id, hint]) => ({ label: id, hint, insert: id + CURSOR }));
+        break;
+      case "depicts":
+        items = [{ label: "hasib", hint: "you are in this photo", insert: "hasib" + CURSOR }];
         break;
       case "side":
         items = [["left", "beside the text, on the left"], ["right", "beside the text, on the right"]].map(([id, hint]) => ({ label: id, hint, insert: id + CURSOR }));
@@ -15290,6 +15466,8 @@ var DetailsModal = class extends import_obsidian13.Modal {
       "When",
       "CoverPhoto",
       "CoverAlt",
+      "CoverCredit",
+      "CoverDepicts",
       "PhotoSize",
       "Image",
       "Icon",
@@ -15312,6 +15490,7 @@ var DetailsModal = class extends import_obsidian13.Modal {
     this.v.PilePhotos = list3(fm.PilePhotos).join(", ");
     this.v.SeriesPart = fm.SeriesPart === void 0 ? "" : str(fm.SeriesPart);
     this.v.PaperYear = fm.PaperYear === void 0 ? "" : str(fm.PaperYear);
+    if (this.v.Story.trim().toLowerCase() === "novel") this.v.Story = "novel";
     this.toggles.Draft = !!fm.Draft;
     this.toggles.Pinned = !!fm.Pinned;
     this.toggles.Numbered = fm.Numbered !== false;
@@ -15357,7 +15536,7 @@ var DetailsModal = class extends import_obsidian13.Modal {
           options: [
             ["", "\u2014 ordinary post \u2014"],
             ["novel", "Novel: chapters, index, reading time"],
-            ...this.v.Story && this.v.Story !== "novel" ? [[this.v.Story, this.v.Story]] : []
+            ...this.v.Story && this.v.Story.trim().toLowerCase() !== "novel" ? [[this.v.Story, this.v.Story]] : []
           ]
         }
       ] },
@@ -15377,6 +15556,8 @@ var DetailsModal = class extends import_obsidian13.Modal {
           example: "hills.jpg"
         },
         { key: "CoverAlt", label: "Cover alt text (CoverAlt)", desc: "What the cover photo shows, for screen readers and Google.", example: "Clouds over the hills at dawn" },
+        { key: "CoverCredit", label: "Cover credit (CoverCredit)", desc: "Who took the cover photo, if not you. Goes to Google Images with the cover.", example: "Munjurul Islam" },
+        { key: "CoverDepicts", label: "Cover depicts (CoverDepicts)", desc: "Write hasib if you are in the cover photo, so Google Images ties it to you. Empty otherwise.", example: "hasib" },
         {
           key: "PilePhotos",
           label: "Photo pile (PilePhotos)",
@@ -15495,7 +15676,12 @@ var DetailsModal = class extends import_obsidian13.Modal {
     }
     if (this.fm.Sample)
       new import_obsidian13.Setting(el).setName("Sample").setDesc("This is dummy content (Sample: true). Delete sample posts before the real ones go up.");
-    if (this.focus) this.land(this.focus === "title" ? "Title" : "Description");
+    if (this.focus) {
+      const key = { title: "Title", description: "Description", place: "Place", when: "When", story: "Story" }[this.focus];
+      const group = groups.find((g) => g.fields.some((f) => f.key === key));
+      if (group) this.openGroup(group.name);
+      this.land(key);
+    }
     const actions = new import_obsidian13.Setting(el).addButton((b) => b.setButtonText("Cancel").onClick(() => this.close())).addButton((b) => b.setButtonText("Save").setCta().onClick(() => void this.save()));
     actions.settingEl.addClass("hs-details-actions");
   }
@@ -15588,7 +15774,8 @@ var DetailsModal = class extends import_obsidian13.Modal {
   }
   async save() {
     if (!this.v.Title.trim()) return new import_obsidian13.Notice("The post needs a title.");
-    if (this.v.CoverPhoto.trim() && !this.v.CoverAlt.trim()) {
+    const coverChanged = this.v.CoverPhoto.trim() !== str(this.fm.CoverPhoto).trim() || this.v.CoverAlt.trim() !== str(this.fm.CoverAlt).trim();
+    if (coverChanged && this.v.CoverPhoto.trim() && !this.v.CoverAlt.trim()) {
       this.openGroup("Photos and icon");
       this.land("CoverAlt");
       return new import_obsidian13.Notice("The cover photo needs alt text \u2014 what it shows, for screen readers and Google.");
@@ -15636,9 +15823,13 @@ var DetailsModal = class extends import_obsidian13.Modal {
         "Translation",
         "TranslatedFrom",
         "Story",
-        "Photos"
+        "Photos",
+        "CoverCredit"
       ])
         text2(fm, key);
+      if (v.CoverDepicts.trim().toLowerCase() === "hasib") fm.CoverDepicts = "hasib";
+      else if (v.CoverDepicts.trim()) fm.CoverDepicts = v.CoverDepicts.trim();
+      else delete fm.CoverDepicts;
       names(fm, "Tags", true);
       names(fm, "PaperAuthors");
       names(fm, "PilePhotos");
@@ -15988,6 +16179,13 @@ function describe(kind3, text2) {
       const title = words((m?.[2] ?? setext?.[1] ?? body).replace(/\{#[^}]*\}/g, " ")) || "Heading";
       return level === 2 ? { label: `Chapter \u2014 ${title}`, snippet: "", level } : { label: title, snippet: "", level };
     }
+    case "chapter": {
+      const first = body.split("\n")[0] ?? "";
+      const title = words(first.replace(/^\s{0,3}##\s+/, "").replace(/\{#[^}]*\}/g, " ")) || "Chapter";
+      const rest = body.slice(first.length);
+      const count2 = rest.split(/\s+/).filter(Boolean).length;
+      return { label: `Chapter \u2014 ${title}`, snippet: count2 ? `${count2} words under it \u2014 they travel with the heading` : "", level: 2, photo: photoOf(body) };
+    }
     case "moment": {
       const title = titleOf(body) ?? "Moment";
       const date2 = argOf(body, "date");
@@ -16031,6 +16229,7 @@ function parseStructure(text2) {
   let start = 0;
   while (start < lines3.length && blank(lines3[start])) start++;
   if (start) head += body.slice(0, lines3[start].from);
+  const novel = /^Story:\s*["']?novel["']?\s*$/im.test(head);
   const raw = [];
   let i = start;
   const push = (kind3, fromLine, toLine) => {
@@ -16050,8 +16249,8 @@ function parseStructure(text2) {
           while (j2 < lines3.length) {
             const t = tagAt(lines3[j2]);
             if (t && !t.close && t.name === "moment" && shortcodeEnd(lines3, j2) > j2) break;
-            const h = heading3(lines3[j2]);
-            if (h && h[1].length === 2) break;
+            const h2 = heading3(lines3[j2]);
+            if (h2 && h2[1].length === 2) break;
             const f = fenceStart(lines3[j2]);
             if (f) {
               j2++;
@@ -16073,7 +16272,25 @@ function parseStructure(text2) {
       i = push("code", i, Math.min(j2 + 1, lines3.length));
       continue;
     }
-    if (heading3(l)) {
+    const h = heading3(l);
+    if (h && novel && h[1].length === 2) {
+      let j2 = i + 1;
+      while (j2 < lines3.length) {
+        const f = fenceStart(lines3[j2]);
+        if (f) {
+          j2++;
+          while (j2 < lines3.length && fenceStart(lines3[j2])?.[1][0] !== f[1][0]) j2++;
+          j2++;
+          continue;
+        }
+        const next = heading3(lines3[j2]);
+        if (next && next[1].length === 2) break;
+        j2++;
+      }
+      i = push("chapter", i, j2);
+      continue;
+    }
+    if (h) {
       i = push("heading", i, i + 1);
       continue;
     }
@@ -16644,7 +16861,9 @@ ${failed.join("\n")}`, 0);
     const input = this.path("input") + "/";
     for (const f of this.app.vault.getMarkdownFiles()) {
       if (f === post.file || !f.path.startsWith(input)) continue;
-      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
+      const cache = this.app.metadataCache.getFileCache(f);
+      if (!cache) return true;
+      const fm = cache.frontmatter;
       if (String(fm?.Photos ?? f.basename) === post.folder) return true;
     }
     return false;
@@ -16877,10 +17096,20 @@ ${failed.join("\n")}`, 0);
     });
     new import_obsidian15.Notice(`Cover: ${name}`);
   }
+  /** Refuse to write properties into a file whose front matter Obsidian
+   *  couldn't read: processFrontMatter would add a second --- block and
+   *  leave the old Title:/Draft: lines as body text. */
+  async frontMatterGuard(post) {
+    const text2 = await this.app.vault.cachedRead(post.file);
+    const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
+    if (!unrecognisedFrontMatter(fm, text2)) return true;
+    new import_obsidian15.Notice("This post's front matter isn't recognised: it starts with Title:/Description: lines but no opening ---. Add --- as the very first line first, or a second properties block would be created.", 1e4);
+    return false;
+  }
   /** The front-matter form: every property, grouped, with explanations and choices. */
   async postDetails(focus, forPost) {
     const post = forPost ?? this.needPost();
-    if (!post) return;
+    if (!post || !await this.frontMatterGuard(post)) return;
     const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
     const topics = await this.yaml("data/topics.yml");
     const options2 = topics?.[post.section] ?? [];
@@ -16980,6 +17209,7 @@ ${failed.join("\n")}`, 0);
     new CheckModal(this, post, issues, publish, !!fm.Draft, outsideLinks(body)).open();
   }
   async publishNow(post) {
+    if (!await this.frontMatterGuard(post)) return;
     const view = this.app.workspace.getActiveViewOfType(import_obsidian15.MarkdownView);
     if (view?.file === post.file) await view.save();
     await this.app.fileManager.processFrontMatter(post.file, (f) => {
@@ -17030,8 +17260,16 @@ ${failed.join("\n")}`, 0);
     if (errors.length) {
       return new import_obsidian15.Notice(`Fix these first (Check the post shows them): ${errors.map((i) => i.text).join(" ")}`, 1e4);
     }
+    if (!/^[\w][\w.-]*$/.test(post.folder) || post.folder.includes("..")) {
+      return new import_obsidian15.Notice(`Photos: "${post.folder}" isn't a single folder name, so publishing won't touch it. Fix Photos: in Post details first.`, 1e4);
+    }
     const prefix2 = this.photoFolder(post) + "/";
-    const photos = this.app.vault.getFiles().filter((f) => f.path.startsWith(prefix2) && !f.path.slice(prefix2.length).includes("/")).sort((a, b) => a.name.localeCompare(b.name));
+    const inFolder = this.app.vault.getFiles().filter((f) => f.path.startsWith(prefix2) && !f.path.slice(prefix2.length).includes("/")).sort((a, b) => a.name.localeCompare(b.name));
+    const photos = inFolder.filter((f) => IMAGE3.test(f.name));
+    const strays = inFolder.filter((f) => !IMAGE3.test(f.name));
+    if (strays.length) {
+      new import_obsidian15.Notice(`Not uploaded (not photos): ${strays.map((f) => f.name).join(", ")}. They stay on this device, and nothing is deleted from the folder on GitHub.`, 1e4);
+    }
     const since = Date.now();
     await publishWithGithub({
       app: this.app,
@@ -17045,7 +17283,7 @@ ${failed.join("\n")}`, 0);
       })),
       photoDir: this.repoPath(this.photoFolder(post)),
       draft: !!fm.Draft,
-      sharedFolder: this.sharedPhotoFolder(post),
+      sharedFolder: this.sharedPhotoFolder(post) || strays.length > 0,
       removeDraft: async () => {
         await this.app.fileManager.processFrontMatter(post.file, (f) => {
           delete f.Draft;
@@ -17337,6 +17575,7 @@ function insert(editor, text2, range) {
 }
 var SEGMENT_ICONS = {
   heading: "heading",
+  chapter: "book-open",
   paragraph: "pilcrow",
   list: "list",
   code: "code",
@@ -17691,7 +17930,7 @@ var PhotoModal = class extends import_obsidian15.Modal {
     this.layout = opts.layout ?? (n === 1 ? "photo" : n === 2 ? "pair" : "grid");
     const fm = plugin.app.metadataCache.getFileCache(post.file)?.frontmatter;
     this.cover = !fm?.CoverPhoto && !opts.args;
-    this.place = String(fm?.Place ?? "");
+    this.place = fm && isNovel(fm) ? "" : String(fm?.Place ?? "");
     if (opts.args) {
       const a = opts.args, single = this.layout === "photo" || this.layout === "wide";
       this.frame = get(a, "frame") ?? "";
@@ -17837,11 +18076,10 @@ var PhotoModal = class extends import_obsidian15.Modal {
       this.credit = v;
       this.live.soon();
     }));
-    if (this.layout === "photo" || this.layout === "wide")
-      new import_obsidian15.Setting(el).setName("I am in this photo").setDesc("Ties the photo to you on Google Images, even when a friend took it. Name yourself in the alt text too.").addToggle((t) => t.setValue(this.depicts).onChange((v) => {
-        this.depicts = v;
-        this.live.soon();
-      }));
+    new import_obsidian15.Setting(el).setName(this.picks.length > 1 ? "I am in these photos" : "I am in this photo").setDesc("Ties the photo to you on Google Images, even when a friend took it. Name yourself in the alt text too." + (this.picks.length > 1 ? " On a row it names every photo in the row." : "")).addToggle((t) => t.setValue(this.depicts).onChange((v) => {
+      this.depicts = v;
+      this.live.soon();
+    }));
     if (this.layout === "photo") {
       new import_obsidian15.Setting(el).setName("Size").addDropdown((d) => d.addOptions({ "": "Normal", s: "Small", l: "Large" }).setValue(this.size).onChange((v) => {
         this.size = v;
@@ -17895,10 +18133,10 @@ var PhotoModal = class extends import_obsidian15.Modal {
   code() {
     const l = this.layout;
     const opts = attr2("frame", this.frame) + attr2("size", this.size) + attr2("side", this.side) + attr2("place", this.place && this.wants("place") ? this.place : "") + attr2("date", this.date && this.wants("date") ? this.date : "") + attr2("label", this.label && this.wants("label") ? this.label : "");
-    const cap = attr2("caption", this.caption) + attr2("credit", this.credit);
+    const cap = attr2("caption", this.caption) + attr2("credit", this.credit) + (this.depicts ? attr2("depicts", "hasib") : "");
     if (l === "photo" || l === "wide") {
       const p = this.picks[0];
-      return `<?! ${l} ${p.name}${opts}${attr2("alt", p.alt)}${cap}${this.depicts ? attr2("depicts", "hasib") : ""}${attr2("focus", p.focus ?? "")} /?>`;
+      return `<?! ${l} ${p.name}${opts}${attr2("alt", p.alt)}${cap}${attr2("focus", p.focus ?? "")} /?>`;
     }
     const lines3 = this.picks.map((p) => {
       const focus = p.focus ? ` | focus ${p.focus}` : "";
@@ -18073,7 +18311,8 @@ var MomentModal = class extends import_obsidian15.Modal {
     const now = /* @__PURE__ */ new Date();
     this.date = day(now, post.lang);
     this.time = time(now, post.lang);
-    this.place = String(plugin.app.metadataCache.getFileCache(post.file)?.frontmatter?.Place ?? "");
+    const fm = plugin.app.metadataCache.getFileCache(post.file)?.frontmatter;
+    this.place = fm && isNovel(fm) ? "" : String(fm?.Place ?? "");
     if (args) {
       this.title = get(args, "title", 0) ?? "";
       this.date = get(args, "date", 1) ?? "";
@@ -18504,11 +18743,12 @@ var NewPostModal = class extends import_obsidian15.Modal {
       `Title: ${q2(this.title.trim())}`,
       `Description: ${q2(this.description.trim().replace(/\s+/g, " "))}`,
       `Published: ${iso(/* @__PURE__ */ new Date())}`,
-      this.topic || this.kind === "novel" ? `Topic: ${this.topic || "travel"}` : "",
-      tags.length || this.kind === "novel" ? `Tags: [${(tags.length ? tags : ["travel"]).join(", ")}]` : "",
+      this.topic ? `Topic: ${this.topic}` : "",
+      tags.length ? `Tags: [${tags.join(", ")}]` : "",
       this.series ? `Series: ${q2(this.series)}` : "",
       this.series ? `SeriesPart: ${Math.max(0, ...parts(this.plugin, this.series, this.lang).map((p) => p.part)) + 1}` : "",
-      ...this.kind === "trip" || this.kind === "novel" ? ['Place: ""', 'When: ""'] : [],
+      // No empty Place:/When: lines: unset properties stay out of the file
+      // (Post details offers them as chips; Check reminds a novel).
       ...this.kind === "novel" ? ["Story: novel"] : [],
       "Draft: true",
       "---"

@@ -1,6 +1,7 @@
 // Every post at a glance: drafts first, then what's published, with what each one still needs.
 import { debounce, ItemView, parseYaml, TFile, WorkspaceLeaf } from "obsidian";
 import { check } from "./check";
+import { chaptersOf, isNovel } from "./chapters";
 import type SitePlugin from "./main";
 import { paneError } from "./page";
 
@@ -67,8 +68,8 @@ export class DashboardView extends ItemView {
       warnings,
       translated: !!fm.Translation && keys.has(`${fm.Translation}|${post.lang === "bn" ? "en" : "bn"}`),
       series: fm.Series ? `${fm.Series}${fm.SeriesPart ? ` · ${fm.SeriesPart}` : ""}` : "",
-      novel: String(fm.Story ?? "").trim().toLowerCase() === "novel",
-      chapters: (body.match(/^##\s+\S/gm) ?? []).length,
+      novel: isNovel(fm),
+      chapters: chaptersOf(body).length,
     };
   }
 

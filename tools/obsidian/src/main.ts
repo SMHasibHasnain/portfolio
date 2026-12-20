@@ -6,6 +6,7 @@ import { BLOCK_GROUPS, BLOCK_HELP, blockText, CURSOR, DIVIDERS, exampleShortcode
 import { MOMENT_FRAMES, MOMENT_WIDE } from "./render";
 import { day, digits, iso, Lang, time } from "./dates";
 import { check, Issue, Links, LinkState, outsideLinks } from "./check";
+import { isNovel, unrecognisedFrontMatter } from "./chapters";
 import { LIBRARY, LibraryView } from "./library";
 import { parts, seriesNames, SeriesModal } from "./series";
 import { LiveRender, refreshLiveBlocks, shortcodeHighlighter } from "./editor";
@@ -517,7 +518,12 @@ export default class SitePlugin extends Plugin {
     const input = this.path("input") + "/";
     for (const f of this.app.vault.getMarkdownFiles()) {
       if (f === post.file || !f.path.startsWith(input)) continue;
-      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
+      const cache = this.app.metadataCache.getFileCache(f);
+      // A post the cache hasn't read yet might name this folder (or exist
+      // only on GitHub in a translation): unknown means shared, so publish
+      // never deletes remote photos another post may still use.
+      if (!cache) return true;
+      const fm = cache.frontmatter;
       if (String(fm?.Photos ?? f.basename) === post.folder) return true;
     }
     return false;
@@ -776,10 +782,21 @@ export default class SitePlugin extends Plugin {
     new Notice(`Cover: ${name}`);
   }
 
+  /** Refuse to write properties into a file whose front matter Obsidian
+   *  couldn't read: processFrontMatter would add a second --- block and
+   *  leave the old Title:/Draft: lines as body text. */
+  private async frontMatterGuard(post: Post): Promise<boolean> {
+    const text = await this.app.vault.cachedRead(post.file);
+    const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
+    if (!unrecognisedFrontMatter(fm, text)) return true;
+    new Notice("This post's front matter isn't recognised: it starts with Title:/Description: lines but no opening ---. Add --- as the very first line first, or a second properties block would be created.", 10000);
+    return false;
+  }
+
   /** The front-matter form: every property, grouped, with explanations and choices. */
-  async postDetails(focus?: "title" | "description", forPost?: Post) {
+  async postDetails(focus?: "title" | "description" | "place" | "when" | "story", forPost?: Post) {
     const post = forPost ?? this.needPost();
-    if (!post) return;
+    if (!post || !(await this.frontMatterGuard(post))) return;
     const fm = this.app.metadataCache.getFileCache(post.file)?.frontmatter ?? {};
     const topics = await this.yaml("data/topics.yml");
     const options = (topics?.[post.section] as TopicOption[] | undefined) ?? [];
@@ -882,6 +899,7 @@ export default class SitePlugin extends Plugin {
   }
 
   async publishNow(post: Post) {
+    if (!(await this.frontMatterGuard(post))) return;
     const view = this.app.workspace.getActiveViewOfType(MarkdownView);
     if (view?.file === post.file) await view.save();
     await this.app.fileManager.processFrontMatter(post.file, f => { delete f.Draft; });
@@ -922,11 +940,24 @@ export default class SitePlugin extends Plugin {
     if (errors.length) {
       return new Notice(`Fix these first (Check the post shows them): ${errors.map(i => i.text).join(" ")}`, 10000);
     }
-    // The post file plus everything directly in its photo folder.
+    // The photo folder must be one safe name under photos/: a Photos: value
+    // with slashes or .. would point publish (and its deletions) elsewhere.
+    if (!/^[\w][\w.-]*$/.test(post.folder) || post.folder.includes("..")) {
+      return new Notice(`Photos: "${post.folder}" isn't a single folder name, so publishing won't touch it. Fix Photos: in Post details first.`, 10000);
+    }
+    // The post file plus the photos directly in its folder. Anything else
+    // in there (a note, a stray file) is never uploaded — and its presence
+    // also stops remote deletions, so a skipped file can't be deleted
+    // from GitHub by being absent from the upload list.
     const prefix = this.photoFolder(post) + "/";
-    const photos = this.app.vault.getFiles()
+    const inFolder = this.app.vault.getFiles()
       .filter(f => f.path.startsWith(prefix) && !f.path.slice(prefix.length).includes("/"))
       .sort((a, b) => a.name.localeCompare(b.name));
+    const photos = inFolder.filter(f => IMAGE.test(f.name));
+    const strays = inFolder.filter(f => !IMAGE.test(f.name));
+    if (strays.length) {
+      new Notice(`Not uploaded (not photos): ${strays.map(f => f.name).join(", ")}. They stay on this device, and nothing is deleted from the folder on GitHub.`, 10000);
+    }
     const since = Date.now();
     await publishWithGithub({
       app: this.app,
@@ -940,7 +971,7 @@ export default class SitePlugin extends Plugin {
       })),
       photoDir: this.repoPath(this.photoFolder(post)),
       draft: !!fm.Draft,
-      sharedFolder: this.sharedPhotoFolder(post),
+      sharedFolder: this.sharedPhotoFolder(post) || strays.length > 0,
       removeDraft: async () => {
         await this.app.fileManager.processFrontMatter(post.file, f => { delete f.Draft; });
       },
@@ -1265,7 +1296,7 @@ function insert(editor: Editor, text: string, range?: Range) {
 // ==================================================================== modals
 
 const SEGMENT_ICONS: Record<SegmentKind, string> = {
-  heading: "heading", paragraph: "pilcrow", list: "list", code: "code", table: "table",
+  heading: "heading", chapter: "book-open", paragraph: "pilcrow", list: "list", code: "code", table: "table",
   quote: "quote", divider: "minus", photo: "image", block: "blocks", moment: "map-pin", html: "code-xml",
 };
 
@@ -1582,7 +1613,9 @@ class PhotoModal extends Modal {
     this.layout = opts.layout ?? (n === 1 ? "photo" : n === 2 ? "pair" : "grid");
     const fm = plugin.app.metadataCache.getFileCache(post.file)?.frontmatter;
     this.cover = !fm?.CoverPhoto && !opts.args;
-    this.place = String(fm?.Place ?? "");
+    // A novel's Place is the whole trip, not this photo's place: don't
+    // pre-fill it, or saving a caption would stamp the trip on one scene.
+    this.place = fm && isNovel(fm) ? "" : String(fm?.Place ?? "");
     if (opts.args) {
       // Changing one that's in the post: start from what it says now.
       const a = opts.args, single = this.layout === "photo" || this.layout === "wide";
@@ -1715,9 +1748,9 @@ class PhotoModal extends Modal {
 
     new Setting(el).setName("Caption").addText(t => t.setValue(this.caption).onChange(v => { this.caption = v; this.live.soon(); }));
     new Setting(el).setName("Photo credit").setDesc("Who took it, if not you. Prints small under the caption and goes to Google Images.").addText(t => t.setValue(this.credit).onChange(v => { this.credit = v; this.live.soon(); }));
-    if (this.layout === "photo" || this.layout === "wide")
-      new Setting(el).setName("I am in this photo").setDesc("Ties the photo to you on Google Images, even when a friend took it. Name yourself in the alt text too.")
-        .addToggle(t => t.setValue(this.depicts).onChange(v => { this.depicts = v; this.live.soon(); }));
+    new Setting(el).setName(this.picks.length > 1 ? "I am in these photos" : "I am in this photo")
+      .setDesc("Ties the photo to you on Google Images, even when a friend took it. Name yourself in the alt text too." + (this.picks.length > 1 ? " On a row it names every photo in the row." : ""))
+      .addToggle(t => t.setValue(this.depicts).onChange(v => { this.depicts = v; this.live.soon(); }));
 
     if (this.layout === "photo") {
       new Setting(el).setName("Size").addDropdown(d => d.addOptions({ "": "Normal", s: "Small", l: "Large" }).setValue(this.size).onChange(v => { this.size = v; this.live.soon(); }));
@@ -1763,10 +1796,10 @@ class PhotoModal extends Modal {
     const opts = attr("frame", this.frame) + attr("size", this.size) + attr("side", this.side) +
       attr("place", this.place && this.wants("place") ? this.place : "") + attr("date", this.date && this.wants("date") ? this.date : "") +
       attr("label", this.label && this.wants("label") ? this.label : "");
-    const cap = attr("caption", this.caption) + attr("credit", this.credit);
+    const cap = attr("caption", this.caption) + attr("credit", this.credit) + (this.depicts ? attr("depicts", "hasib") : "");
     if (l === "photo" || l === "wide") {
       const p = this.picks[0];
-      return `<?! ${l} ${p.name}${opts}${attr("alt", p.alt)}${cap}${this.depicts ? attr("depicts", "hasib") : ""}${attr("focus", p.focus ?? "")} /?>`;
+      return `<?! ${l} ${p.name}${opts}${attr("alt", p.alt)}${cap}${attr("focus", p.focus ?? "")} /?>`;
     }
     const lines = this.picks.map(p => {
       const focus = p.focus ? ` | focus ${p.focus}` : "";
@@ -1947,7 +1980,9 @@ class MomentModal extends Modal {
     const now = new Date();
     this.date = day(now, post.lang);
     this.time = time(now, post.lang);
-    this.place = String(plugin.app.metadataCache.getFileCache(post.file)?.frontmatter?.Place ?? "");
+    const fm = plugin.app.metadataCache.getFileCache(post.file)?.frontmatter;
+    // A novel's Place is the whole trip; a moment's place is this scene's.
+    this.place = fm && isNovel(fm) ? "" : String(fm?.Place ?? "");
     if (args) {
       this.title = get(args, "title", 0) ?? "";
       this.date = get(args, "date", 1) ?? "";
@@ -2322,11 +2357,12 @@ class NewPostModal extends Modal {
       `Title: ${q(this.title.trim())}`,
       `Description: ${q(this.description.trim().replace(/\s+/g, " "))}`,
       `Published: ${iso(new Date())}`,
-      (this.topic || this.kind === "novel") ? `Topic: ${this.topic || "travel"}` : "",
-      (tags.length || this.kind === "novel") ? `Tags: [${(tags.length ? tags : ["travel"]).join(", ")}]` : "",
+      this.topic ? `Topic: ${this.topic}` : "",
+      tags.length ? `Tags: [${tags.join(", ")}]` : "",
       this.series ? `Series: ${q(this.series)}` : "",
       this.series ? `SeriesPart: ${Math.max(0, ...parts(this.plugin, this.series, this.lang).map(p => p.part)) + 1}` : "",
-      ...(this.kind === "trip" || this.kind === "novel" ? ["Place: \"\"", "When: \"\""] : []),
+      // No empty Place:/When: lines: unset properties stay out of the file
+      // (Post details offers them as chips; Check reminds a novel).
       ...(this.kind === "novel" ? ["Story: novel"] : []),
       "Draft: true",
       "---",

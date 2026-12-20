@@ -53,10 +53,16 @@ public sealed class MomentShortcode : SyncShortcode
         {
             throw new InvalidOperationException($"{document.Source}: moment \"{title}\" can't use frame=\"{frame}\". Frames: {string.Join(", ", FramesFor)}.");
         }
+        if (Clean(a.GetString("Photo")) is null
+            && (Clean(a.GetString("Caption")) is not null || Clean(a.GetString("Credit")) is not null || Clean(a.GetString("Depicts")) is not null))
+        {
+            throw new InvalidOperationException($"{document.Source}: moment \"{title}\" has caption/credit/depicts but no photo.");
+        }
         if (frame is not null && Clean(a.GetString("Photo")) is null)
         {
             throw new InvalidOperationException($"{document.Source}: moment \"{title}\" has frame=\"{frame}\" but no photo.");
         }
+        PhotoHtml.CheckDepicts(a, document, $"moment \"{title}\"");
         string focus = PhotoHtml.FocusStyle(a.GetString("Focus"), document, $"moment \"{title}\"");
         if (focus.Length > 0 && Clean(a.GetString("Photo")) is null)
         {
@@ -180,14 +186,14 @@ public static partial class Moments
     }
 
     /// <summary>
-    /// Wraps each moment and everything under it, up to the next moment or the
-    /// next chapter heading (a non-moment h2, so a novel's chapter stays a direct
-    /// child of the prose and keeps its opener style), in a
+    /// Wraps each moment and everything under it, up to the next moment — and,
+    /// in a novel only, up to the next chapter heading (a non-moment h2, so the
+    /// chapter stays a direct child of the prose and keeps its opener style) — in a
     /// &lt;section class="leg leg--&lt;look&gt;"&gt;. A moment's own look wins; otherwise the
     /// looks take turns (see LooksFor). Text before the first moment stays as it is.
     /// seed: the post's address, which picks the order.
     /// </summary>
-    public static string Wrap(string html, string seed = "")
+    public static string Wrap(string html, string seed = "", bool novel = false)
     {
         var starts = Start().Matches(html).ToList();
         if (starts.Count == 0) return html;
@@ -196,10 +202,15 @@ public static partial class Moments
         for (int i = 0; i < starts.Count; i++)
         {
             int end = i + 1 < starts.Count ? starts[i + 1].Index : html.Length;
-            // A chapter heading ends the leg: the chapter and everything after it
-            // (until the next moment) stays outside, as ordinary prose.
-            var chapter = ChapterHeading().Match(html, starts[i].Index, end - starts[i].Index);
-            if (chapter.Success) end = chapter.Index;
+            // In a novel a chapter heading ends the leg: the chapter and
+            // everything after it (until the next moment) stays outside, as
+            // ordinary prose. An ordinary post's ## is just a heading inside
+            // the leg, as it was before novels existed.
+            if (novel)
+            {
+                var chapter = ChapterHeading().Match(html, starts[i].Index, end - starts[i].Index);
+                if (chapter.Success) end = chapter.Index;
+            }
             string look = looks[i];
             // The moment itself, then what happened under it, in a body of its own so the
             // side-by-side looks can put the photo on one side and all of the text on the other.

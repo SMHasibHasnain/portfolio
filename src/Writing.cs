@@ -36,6 +36,10 @@ public sealed record Post(
     /// <summary>Photo stories: a cover photo (a file in the post's photos/ folder), where and when.</summary>
     public string? CoverPhoto => Document.GetString(Site.Photos.PhotoHtml.CoverKey);
     public string CoverAlt => Document.GetString(Site.Photos.PhotoHtml.CoverAltKey) ?? Title;
+    /// <summary>Who took the cover photo (CoverCredit:), and CoverDepicts: hasib
+    /// when the author is in it — the cover's share of credit=/depicts=.</summary>
+    public string? CoverCredit => Document.GetString("CoverCredit");
+    public string? CoverDepicts => Document.GetString("CoverDepicts");
     public string? Place => Document.GetString("Place");
     public string? When => Document.GetString("When");
     public Site.Photos.Photo? Cover => Site.Photos.PhotoHtml.Cover(Document);
@@ -256,6 +260,11 @@ public static class Writing
     public static int ReadingMinutes(string html, string lang)
     {
         string text = Regex.Replace(html, "<pre.*?</pre>", " ", RegexOptions.Singleline);
+        // Captions, credits and moment furniture aren't reading.
+        text = Regex.Replace(text, "<figcaption.*?</figcaption>", " ", RegexOptions.Singleline);
+        text = Regex.Replace(text, "<span class=\"ph-note\">.*?</span>", " ", RegexOptions.Singleline);
+        text = Regex.Replace(text, "<p class=\"moment-date\">.*?</p>", " ", RegexOptions.Singleline);
+        text = Regex.Replace(text, "<span class=\"moment-place\">.*?</span>", " ", RegexOptions.Singleline);
         text = Regex.Replace(text, "<[^>]+>", " ");
         int words = Regex.Matches(text, @"\S+").Count;
         int wpm = Lang.WordsPerMinute(lang);

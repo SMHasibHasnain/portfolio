@@ -68,8 +68,8 @@ public static class PhotoHtml
         + $">{Img(p, alt, sizes, first)}</a>";
 
     /// <summary>One picture in a row: the picture and, for frames with room to write, a short note.</summary>
-    public static string Item(Photo p, string alt, string? note, string sizes, bool first, string extra = "") =>
-        $"<div class=\"ph-item\" style=\"{Style(p)}{extra}\">{Zoom(p, alt, sizes, first)}"
+    public static string Item(Photo p, string alt, string? note, string sizes, bool first, string extra = "", string? credit = null, string? depicts = null) =>
+        $"<div class=\"ph-item\" style=\"{Style(p)}{extra}\">{Zoom(p, alt, sizes, first, credit, depicts)}"
         + (string.IsNullOrWhiteSpace(note) ? "" : $"<span class=\"ph-note\">{Text(note)}</span>")
         + "</div>";
 
@@ -127,6 +127,17 @@ public static class PhotoHtml
         if (a.GetString("Focus") is not null)
         {
             throw new InvalidOperationException($"{doc.Source}: {layout} holds several photos, so each line carries its own focus: \"file | alt | note | focus 30% 20%\". focus= on the tag is for photo, wide and moment.");
+        }
+    }
+
+    /// <summary>depicts= only ever means the author is in the photo; anything
+    /// else is a mistake worth naming instead of silently dropping.</summary>
+    internal static void CheckDepicts(IMetadata a, IDocument doc, string layout)
+    {
+        string? depicts = a.GetString("Depicts")?.Trim();
+        if (!string.IsNullOrEmpty(depicts) && !string.Equals(depicts, "hasib", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"{doc.Source}: {layout} can't use depicts=\"{depicts}\". Only depicts=\"hasib\" works (the author is in the photo).");
         }
     }
 
@@ -236,6 +247,7 @@ public static class PhotoHtml
     internal static string Single(string layout, KeyValuePair<string, string>[] args, IDocument doc, string fallbackFrame, string sizes, string[] frames)
     {
         IMetadata a = Args(args, "Src", "Alt", "Caption");
+        CheckDepicts(a, doc, layout);
         string file = a.GetString("Src") ?? throw new InvalidOperationException($"{doc.Source}: {layout} needs a file name");
         Photo p = Find(doc, file);
         string alt = RequireAlt(a.GetString("Alt"), file, doc);
@@ -274,6 +286,7 @@ public static class PhotoHtml
     {
         IMetadata a = Args(args, "Caption");
         NoTagFocus(a, doc, layout);
+        CheckDepicts(a, doc, layout);
         string frame = Frame(a, doc, layout, fallbackFrame, frames);
         var items = Lines(content, doc).ToList();
         if (items.Count == 0)
@@ -292,7 +305,10 @@ public static class PhotoHtml
         var sb = new StringBuilder($"<figure class=\"ph ph--{layout} f-{frame} ph-{size}\"><div class=\"ph-row\" style=\"--sum:{sum}\">");
         for (int i = 0; i < items.Count; i++)
         {
-            sb.Append(Item(photos[i], items[i].Alt, notes ? items[i].Note : null, sizes, IsFirst(doc), (extra?.Invoke(i, items.Count) ?? "") + FocusStyle(items[i].Focus, doc, layout)));
+            // credit=/depicts= on the tag name the whole row: every photo in
+            // it gets the same photographer / the author in frame, in the
+            // caption and in the image schema alike.
+            sb.Append(Item(photos[i], items[i].Alt, notes ? items[i].Note : null, sizes, IsFirst(doc), (extra?.Invoke(i, items.Count) ?? "") + FocusStyle(items[i].Focus, doc, layout), a.GetString("Credit"), a.GetString("Depicts")));
         }
         sb.Append(after).Append("</div>").Append(Caption(a.GetString("Caption"), a.GetString("Place"), a.GetString("Date"), a.GetString("Credit"), doc.GetString(SiteKeys.InLanguage, "en"))).Append("</figure>");
         return sb.ToString();
@@ -345,6 +361,7 @@ public sealed class StoryShortcode : SyncShortcode
     {
         IMetadata a = PhotoHtml.Args(args);
         PhotoHtml.NoTagFocus(a, document, "story");
+        PhotoHtml.CheckDepicts(a, document, "story");
         string frame = PhotoHtml.Frame(a, document, "story", Frames.None, Frames.ForStory);
 
         var steps = new List<(string Head, StringBuilder Text)>();
@@ -374,7 +391,8 @@ public sealed class StoryShortcode : SyncShortcode
             var (file, alt, _, focus) = PhotoHtml.Lines(head, document).Single();
             Photo p = PhotoHtml.Find(document, file);
             sb.Append($"<section class=\"st-step\"><div class=\"st-media ph-item\" style=\"{PhotoHtml.Style(p)}{PhotoHtml.FocusStyle(focus, document, "story")}\">")
-              .Append(PhotoHtml.Zoom(p, alt, "(min-width: 1180px) 480px, (min-width: 900px) 52vw, 100vw", PhotoHtml.IsFirst(document)))
+              .Append(PhotoHtml.Zoom(p, alt, "(min-width: 1180px) 480px, (min-width: 900px) 52vw, 100vw", PhotoHtml.IsFirst(document), a.GetString("Credit"), a.GetString("Depicts")))
+              .Append(PhotoHtml.Caption(null, null, null, a.GetString("Credit"), document.GetString(SiteKeys.InLanguage, "en")))
               .Append("</div><div class=\"st-text\">")
               .Append(PhotoHtml.MarkdownToHtml(text.ToString()))
               .Append("</div></section>");
@@ -440,6 +458,7 @@ public sealed class BoothShortcode : SyncShortcode
     {
         IMetadata a = PhotoHtml.Args(args, "Caption");
         PhotoHtml.NoTagFocus(a, document, "booth");
+        PhotoHtml.CheckDepicts(a, document, "booth");
         string size = PhotoHtml.Size(a, document, "booth", "m");
         var items = PhotoHtml.Lines(content, document).ToList();
         if (items.Count < 2)
@@ -454,11 +473,11 @@ public sealed class BoothShortcode : SyncShortcode
             sb.Append("<div class=\"bt-strip\">");
             foreach (var (file, alt, _, focus) in strip)
             {
-                sb.Append(PhotoHtml.Item(PhotoHtml.Find(document, file), alt, null, "220px", PhotoHtml.IsFirst(document), PhotoHtml.FocusStyle(focus, document, "booth")));
+                sb.Append(PhotoHtml.Item(PhotoHtml.Find(document, file), alt, null, "220px", PhotoHtml.IsFirst(document), PhotoHtml.FocusStyle(focus, document, "booth"), a.GetString("Credit"), a.GetString("Depicts")));
             }
             sb.Append(foot.Length > 0 ? $"<span class=\"bt-foot\">{foot}</span>" : "<span class=\"bt-foot\"></span>").Append("</div>");
         }
-        sb.Append("</div>").Append(PhotoHtml.Caption(a.GetString("Caption"))).Append("</figure>");
+        sb.Append("</div>").Append(PhotoHtml.Caption(a.GetString("Caption"), null, null, a.GetString("Credit"), document.GetString(SiteKeys.InLanguage, "en"))).Append("</figure>");
         return sb.ToString();
     }
 }

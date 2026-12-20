@@ -51,7 +51,7 @@ export class ShortcodeSuggest extends EditorSuggest<Item> {
 
     let m: RegExpExecArray | null;
     // The value of an option, inside an open tag.
-    if ((m = /<\?!\s*([a-z-]+)\b[^?]*?\b(frame|look|size|side|photo)="([^"]*)$/.exec(line))) return at(m[3], m[2], m[1]);
+    if ((m = /<\?!\s*([a-z-]+)\b[^?]*?\b(frame|look|size|side|photo|depicts)="([^"]*)$/.exec(line))) return at(m[3], m[2], m[1]);
     // A photo or divider straight after the name.
     if ((m = /<\?!\s*(photo|wide)\s+([\w.-]*)$/.exec(line))) return at(m[2], "photo", m[1]);
     if ((m = /<\?!\s*divider\s+([a-z]*)$/.exec(line))) return at(m[1], "divider");
@@ -159,6 +159,9 @@ export class ShortcodeSuggest extends EditorSuggest<Item> {
         break;
       case "size":
         items = [["s", "small"], ["m", "medium (the default)"], ["l", "large"]].map(([id, hint]) => ({ label: id, hint, insert: id + CURSOR }));
+        break;
+      case "depicts":
+        items = [{ label: "hasib", hint: "you are in this photo", insert: "hasib" + CURSOR }];
         break;
       case "side":
         items = [["left", "beside the text, on the left"], ["right", "beside the text, on the right"]].map(([id, hint]) => ({ label: id, hint, insert: id + CURSOR }));

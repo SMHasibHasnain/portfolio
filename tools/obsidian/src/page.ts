@@ -61,10 +61,18 @@ export function article(p: PostInput): string {
       // PC width hides the pills and shows the margin index, as on the site (_post.cshtml).
       chapterToc = `<nav class="toc" aria-label="${esc(r.T("novel.chapters"))}"><p class="toc-title">${esc(r.T("novel.chapters"))}</p><ol>${chapters.map(c => `<li class="toc-l2"><a href="${href(c)}">${esc(c.title)}</a></li>`).join("")}</ol></nav>`;
     }
-    const words = body.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+  }
+  // The meta line, as on the site (_post.cshtml): shown for a novel, for a
+  // post without moments, or when Place/When is set; reading time only for
+  // a novel or a post without moments (a trip in moments is looked at).
+  if (novel || !moments || p.place || p.when) {
+    const timed = novel || !moments;
+    // Captions and credits aren't reading: drop figcaptions before counting.
+    const words = body.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<figcaption[\s\S]*?<\/figcaption>/g, " ")
+      .replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
     const wpm = parseInt(r.T("wordsPerMinute"), 10) || 200;
     const minutes = Math.max(1, Math.round(words / wpm));
-    meta = `<p class="post-meta"><span>${r.digits(minutes)} ${esc(r.T("min"))}</span>${p.place ? `<span class="post-place"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>${esc(p.place)}</span>` : ""}${p.when ? `<span>${esc(p.when)}</span>` : ""}</p>`;
+    meta = `<p class="post-meta">${timed ? `<span>${r.digits(minutes)} ${esc(r.T("min"))}</span>` : ""}${p.place ? `<span class="post-place"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>${esc(p.place)}</span>` : ""}${p.when ? `<span>${esc(p.when)}</span>` : ""}</p>`;
   }
   return `<article class="sheet post post--${esc(p.section)}${moments ? " post--moments" : ""}${novel ? " post--novel" : ""}" lang="${p.lang}">
 <aside class="sheet-margin">${chapterToc}</aside>

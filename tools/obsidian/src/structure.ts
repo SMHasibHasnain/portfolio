@@ -14,9 +14,16 @@
 // (each moment wraps what follows, but a novel chapter ends the leg).
 // So paragraphs, photos and blocks written under a moment travel with it,
 // and dragging a moment never drags the following chapter with it.
+//
+// In a novel (Story: novel) a ## chapter is itself a segment: the heading
+// plus everything under it up to the next ##. Dragging a chapter card moves
+// the whole chapter — a heading can never be torn from its prose, and a
+// moment can never be dragged into another chapter by accident. The price
+// is that pieces inside a chapter aren't reordered here; they move by hand
+// in the editor, where the chapter around them is visible.
 
 export type SegmentKind =
-  | "heading" | "paragraph" | "list" | "code" | "table" | "quote"
+  | "heading" | "chapter" | "paragraph" | "list" | "code" | "table" | "quote"
   | "divider" | "photo" | "block" | "moment" | "html";
 
 export interface Segment {
@@ -150,6 +157,13 @@ function describe(kind: SegmentKind, text: string): { label: string; snippet: st
         ? { label: `Chapter — ${title}`, snippet: "", level }
         : { label: title, snippet: "", level };
     }
+    case "chapter": {
+      const first = body.split("\n")[0] ?? "";
+      const title = words(first.replace(/^\s{0,3}##\s+/, "").replace(/\{#[^}]*\}/g, " ")) || "Chapter";
+      const rest = body.slice(first.length);
+      const count = rest.split(/\s+/).filter(Boolean).length;
+      return { label: `Chapter — ${title}`, snippet: count ? `${count} words under it — they travel with the heading` : "", level: 2, photo: photoOf(body) };
+    }
     case "moment": {
       const title = titleOf(body) ?? "Moment";
       const date = argOf(body, "date");
@@ -192,6 +206,7 @@ export function parseStructure(text: string): Structure {
   while (start < lines.length && blank(lines[start])) start++;
   if (start) head += body.slice(0, lines[start].from);
 
+  const novel = /^Story:\s*["']?novel["']?\s*$/im.test(head);
   const raw: { kind: SegmentKind; from: number; to: number }[] = [];
   let i = start;
   const push = (kind: SegmentKind, fromLine: number, toLine: number) => {
@@ -238,7 +253,26 @@ export function parseStructure(text: string): Structure {
       i = push("code", i, Math.min(j + 1, lines.length));
       continue;
     }
-    if (heading(l)) { i = push("heading", i, i + 1); continue; }
+    const h = heading(l);
+    if (h && novel && h[1].length === 2) {
+      // The whole chapter: heading to the next ## (fences don't count).
+      let j = i + 1;
+      while (j < lines.length) {
+        const f = fenceStart(lines[j]);
+        if (f) {
+          j++;
+          while (j < lines.length && fenceStart(lines[j])?.[1][0] !== f[1][0]) j++;
+          j++;
+          continue;
+        }
+        const next = heading(lines[j]);
+        if (next && next[1].length === 2) break;
+        j++;
+      }
+      i = push("chapter", i, j);
+      continue;
+    }
+    if (h) { i = push("heading", i, i + 1); continue; }
     if (divider(l)) { i = push("divider", i, i + 1); continue; }
     if (i + 1 < lines.length && tableRow(l) && tableSep(lines[i + 1])) {
       let j = i + 2;

@@ -21,6 +21,7 @@
 #   Numbered:     false  (tech posts number their h2/h3 headings, 1, 1.1, 2 ..., unless this
 #                         says false; life posts never do)
 #   CoverPhoto:   hills.jpg  CoverAlt: "..."   (lists, share card, Google; not shown on the page)
+#   CoverCredit:  who took the cover photo, if not the author; CoverDepicts: hasib if he is in it
 #   Place:        Bandarban, Bangladesh        When: 12–15 August 2026
 #   PilePhotos:   [a.jpg, b.jpg, c.jpg]  (the photo pile in lists and on the share card)
 #   Pinned:       true   (on the film strip at the top of the section's page)

@@ -5,6 +5,7 @@ import { MOMENT_FRAMES, MOMENT_WIDE } from "./render";
 import { findAll, get, photoLines, storySteps } from "./shortcodes";
 import { parseFocus } from "./focuscrop";
 import { parseElevation, parseUnit } from "./elevation";
+import { chaptersOf, isNovel, unrecognisedFrontMatter } from "./chapters";
 
 export interface Issue {
   /** error stops the build; warn is worth fixing. */
@@ -20,7 +21,7 @@ export interface Issue {
   /** An Obsidian embed (![[file]]) that can be turned into a photo: the file and where the embed is in the body. */
   embed?: { name: string; from: number; to: number };
   /** Open Post details focused on this field (no/short/long title or description). */
-  fix?: "title" | "description";
+  fix?: "title" | "description" | "place" | "when" | "story";
   /** Offset into the body, for a "Go" button that jumps to the spot. */
   at?: number;
   /** The issue is in a shortcode at `at`: "Open" shows its ✎ form. */
@@ -62,35 +63,26 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
     if (!have.has(file)) err(`${where}: "${file}" is not in the photo folder.`, { photo: file, missingPhoto: true, ...more });
   };
   const alt = (a: string | undefined, file: string, where: string, more: Partial<Issue> = {}) => { if (!a || !a.trim()) err(`${where}: "${file}" has no alt text.`, { photo: file, ...more }); };
-  // Front matter Obsidian couldn't read: the file starts with YAML lines but no
-  // opening ---, so fm arrived empty and the YAML is sitting in the body. The
-  // site tolerates this; Obsidian Properties and this plugin don't.
-  const yamlLines = body.split("\n").slice(0, 20)
-    .filter(l => /^(Title|Description|Published|Topic|Tags|Photos|CoverPhoto|CoverAlt|PilePhotos|Place|When|Story|Draft):/.test(l)).length;
-  if (!Object.keys(fm).length && yamlLines >= 2 && !body.startsWith("---"))
+  if (unrecognisedFrontMatter(fm, body))
     err("Front matter not recognised: the file starts with Title:/Description: lines but no opening ---. Add --- as the very first line, or Obsidian and the plugin see no properties at all.");
 
   const story = String(fm.Story ?? "").trim().toLowerCase();
   if (story && story !== "novel") err(`Story: "${fm.Story}" — the only story kind is "novel" (chapters, index, reading time).`);
-  if (story === "novel") {
-    // Chapters are the ## headings, outside code fences.
-    const prose = body.replace(/```[\s\S]*?```/g, m => " ".repeat(m.length));
-    const chapters = [...prose.matchAll(/^##\s+(.+)$/gm)];
+  if (isNovel(fm)) {
+    const chapters = chaptersOf(body);
     if (chapters.length < 2)
-      warn(`Story: novel, but ${chapters.length === 1 ? "only one chapter" : "no ## chapter headings"}: the chapter index needs at least two ## chapters.`, "chapters");
+      warn(`Story: novel, but ${chapters.length === 1 ? "only one chapter" : "no ## chapter headings"}: the chapter index needs at least two ## chapters.`, "chapters", { fix: "story" });
     const ids = new Set<string>();
     for (const c of chapters) {
-      const title = c[1].trim();
-      const id = /\{#([A-Za-z0-9_-]+)\}\s*$/.exec(title)?.[1];
-      if (!id) warn(`Chapter "${title}" has no {#chapter-N} id: its index link will be #section. Add one, like ## ${title} {#chapter-1}.`, "chapters", { at: c.index });
-      else if (ids.has(id)) warn(`Chapter id {#${id}} is used twice: index links will jump to the first.`, "chapters", { at: c.index });
-      else ids.add(id);
+      if (!c.id) warn(`Chapter "${c.title}" has no {#chapter-N} id: its index link will be #section. Add one, like ## ${c.title} {#chapter-1}.`, "chapters", { at: c.at });
+      else if (ids.has(c.id)) warn(`Chapter id {#${c.id}} is used twice: index links will jump to the first.`, "chapters", { at: c.at });
+      else ids.add(c.id);
     }
-    if (!String(fm.Place ?? "").trim()) warn("Story: novel, but no Place: it shows under the title with the reading time.", "place");
-    if (!String(fm.When ?? "").trim()) warn("Story: novel, but no When: it shows under the title with the reading time.", "when");
+    if (!String(fm.Place ?? "").trim()) warn("Story: novel, but no Place: it shows under the title with the reading time.", "place", { fix: "place" });
+    if (!String(fm.When ?? "").trim()) warn("Story: novel, but no When: it shows under the title with the reading time.", "when", { fix: "when" });
   }
   const depicts = (raw: string | undefined, where: string, spot: Partial<Issue>) => {
-    if (raw !== undefined && raw.trim().toLowerCase() !== "hasib") err(`${where}: depicts="${raw}" — only depicts="hasib" works (you are in the photo).`, spot);
+    if (raw !== undefined && raw.trim() && raw.trim().toLowerCase() !== "hasib") err(`${where}: depicts="${raw}" — only depicts="hasib" works (you are in the photo).`, spot);
   };
   const focus = (raw: string | undefined, where: string, spot: Partial<Issue>) => {
     if (raw !== undefined && !parseFocus(raw)) err(`${where}: focus="${raw}" should be two percentages, like focus="30% 20%".`, spot);
@@ -132,6 +124,7 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
         else if (MOMENT_WIDE.includes(frame) && (look === "split" || look === "taped")) err(`${where}: a ${frame} is too wide for look="${look}". Use polaroid or full, or leave look out.`, spot);
       }
     } else if (s.name === "story") {
+      depicts(get(s.args, "depicts"), where, spot);
       const steps = storySteps(s.content);
       if (!steps.length) err(`${where}: no steps. Start each with "@ file | alt".`, spot);
       if (get(s.args, "focus")) err(`${where}: each step carries its own focus: "@ file | alt | focus 30% 20%".`, spot);
@@ -141,8 +134,8 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
       const parsed = parseElevation(s.content ?? "");
       if ("error" in parsed) err(`${where}: ${parsed.error}`, spot);
     } else if (layout) {
-      if (get(s.args, "depicts") !== undefined)
-        warn(`${where}: depicts= only works on photo, wide and moment; on a ${s.name} row the site ignores it.`, "depicts", spot);
+      // credit=/depicts= on a row name the whole row: every photo in it.
+      depicts(get(s.args, "depicts"), where, spot);
       const lines = photoLines(s.content);
       if (!lines.length) err(`${where}: no photos. One "file | alt" a line.`, spot);
       if (get(s.args, "focus")) err(`${where}: each line carries its own focus: "file | alt | note | focus 30% 20%".`, spot);
@@ -162,6 +155,11 @@ export function check(fm: Record<string, unknown>, body: string, folderFiles: st
     }
   }
 
+  const coverDepicts = String(fm.CoverDepicts ?? "").trim();
+  if (coverDepicts && coverDepicts.toLowerCase() !== "hasib")
+    err(`CoverDepicts: "${fm.CoverDepicts}" — only CoverDepicts: hasib works (you are in the cover photo).`, { cover: true });
+  if ((String(fm.CoverCredit ?? "").trim() || coverDepicts) && !String(fm.CoverPhoto ?? "").trim())
+    warn("CoverCredit/CoverDepicts but no CoverPhoto: they name the cover photo's photographer and who is in it.", "cover credit", { cover: true });
   const cover = String(fm.CoverPhoto ?? "");
   if (cover) {
     need(cover, "CoverPhoto", { cover: true });

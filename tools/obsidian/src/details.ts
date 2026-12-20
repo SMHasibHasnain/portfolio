@@ -42,11 +42,11 @@ export class DetailsModal extends Modal {
 
   constructor(app: App, private post: Post, fm: Record<string, unknown>,
     private topics: TopicOption[], private allTags: string[],
-    private focus?: "title" | "description",
+    private focus?: "title" | "description" | "place" | "when" | "story",
     private extras: DetailsExtras = { projects: [], series: [], icons: [], photos: [] }) {
     super(app);
     this.fm = fm;
-    for (const key of ["Title", "Description", "Topic", "Place", "When", "CoverPhoto", "CoverAlt",
+    for (const key of ["Title", "Description", "Topic", "Place", "When", "CoverPhoto", "CoverAlt", "CoverCredit", "CoverDepicts",
       "PhotoSize", "Image", "Icon", "Series", "Project", "PaperTitle", "PaperVenue", "PaperLink", "Story",
       "PaperCode", "Translation", "TranslatedFrom", "Photos"])
       this.v[key] = str(fm[key]);
@@ -57,6 +57,7 @@ export class DetailsModal extends Modal {
     this.v.PilePhotos = list(fm.PilePhotos).join(", ");
     this.v.SeriesPart = fm.SeriesPart === undefined ? "" : str(fm.SeriesPart);
     this.v.PaperYear = fm.PaperYear === undefined ? "" : str(fm.PaperYear);
+    if (this.v.Story.trim().toLowerCase() === "novel") this.v.Story = "novel";
     this.toggles.Draft = !!fm.Draft;
     this.toggles.Pinned = !!fm.Pinned;
     // Numbered: tech headings are numbered unless it says false.
@@ -93,7 +94,7 @@ export class DetailsModal extends Modal {
         { key: "Tags", label: "Tags", desc: "Comma separated, in English. The first tag with a logo becomes the post's icon. Tap a tag below to add it.", example: "dotnet, css", kind: "list" },
         { key: "Story", label: "Story (Story)", desc: "Novel: a long story in chapters. The ## headings become chapters with an index and reading time; moments still work inside. Still an ordinary Life post.", kind: "dropdown",
           options: [["", "— ordinary post —"], ["novel", "Novel: chapters, index, reading time"],
-            ...(this.v.Story && this.v.Story !== "novel" ? [[this.v.Story, this.v.Story] as [string, string]] : [])] },
+            ...(this.v.Story && this.v.Story.trim().toLowerCase() !== "novel" ? [[this.v.Story, this.v.Story] as [string, string]] : [])] },
       ]},
       { name: "Photos and icon", fields: [
         { key: "Photos", label: "Photo folder (Photos)", desc: "The folder under photos/ this post's photos live in. Empty: the post's own name. Set it to share another post's folder (a translation, or a novel reusing a trip's photos).",
@@ -101,6 +102,8 @@ export class DetailsModal extends Modal {
         { key: "CoverPhoto", label: "Cover photo (CoverPhoto)", desc: "Shown in the lists, the share card and Google; not on the page itself.",
           kind: ex.photos.length ? "dropdown" : "text", options: dropdown(ex.photos, this.v.CoverPhoto), example: "hills.jpg" },
         { key: "CoverAlt", label: "Cover alt text (CoverAlt)", desc: "What the cover photo shows, for screen readers and Google.", example: "Clouds over the hills at dawn" },
+        { key: "CoverCredit", label: "Cover credit (CoverCredit)", desc: "Who took the cover photo, if not you. Goes to Google Images with the cover.", example: "Munjurul Islam" },
+        { key: "CoverDepicts", label: "Cover depicts (CoverDepicts)", desc: "Write hasib if you are in the cover photo, so Google Images ties it to you. Empty otherwise.", example: "hasib" },
         { key: "PilePhotos", label: "Photo pile (PilePhotos)", desc: "Up to three photos dropped in a pile in the lists and on the share card. Empty: the cover and the post's first photos are used. Tap a photo to add it.",
           example: "a.jpg, b.jpg, c.jpg", kind: "list", chips: ex.photos, chipAppend: true },
         { key: "PhotoSize", label: "Photo size (PhotoSize)", desc: "How big this post's photos are by default; a photo can still say its own size.",
@@ -185,7 +188,12 @@ export class DetailsModal extends Modal {
       new Setting(el).setName("Sample").setDesc("This is dummy content (Sample: true). Delete sample posts before the real ones go up.");
 
     // Opened from the checklist's Fix button: land on the field that needs work.
-    if (this.focus) this.land(this.focus === "title" ? "Title" : "Description");
+    if (this.focus) {
+      const key = { title: "Title", description: "Description", place: "Place", when: "When", story: "Story" }[this.focus];
+      const group = groups.find(g => g.fields.some(f => f.key === key));
+      if (group) this.openGroup(group.name);
+      this.land(key);
+    }
 
     const actions = new Setting(el)
       .addButton(b => b.setButtonText("Cancel").onClick(() => this.close()))
@@ -281,7 +289,9 @@ export class DetailsModal extends Modal {
 
   private async save() {
     if (!this.v.Title.trim()) return new Notice("The post needs a title.");
-    if (this.v.CoverPhoto.trim() && !this.v.CoverAlt.trim()) {
+    const coverChanged = this.v.CoverPhoto.trim() !== str(this.fm.CoverPhoto).trim()
+      || this.v.CoverAlt.trim() !== str(this.fm.CoverAlt).trim();
+    if (coverChanged && this.v.CoverPhoto.trim() && !this.v.CoverAlt.trim()) {
       this.openGroup("Photos and icon");
       this.land("CoverAlt");
       return new Notice("The cover photo needs alt text — what it shows, for screen readers and Google.");
@@ -307,8 +317,11 @@ export class DetailsModal extends Modal {
       fm.Title = v.Title.trim();
       for (const key of ["Description", "Published", "Updated", "Topic", "CoverPhoto", "CoverAlt",
         "PhotoSize", "Image", "Icon", "Series", "Project", "PaperTitle", "PaperVenue", "PaperLink",
-        "PaperCode", "Place", "When", "Translation", "TranslatedFrom", "Story", "Photos"])
+        "PaperCode", "Place", "When", "Translation", "TranslatedFrom", "Story", "Photos", "CoverCredit"])
         text(fm, key);
+      if (v.CoverDepicts.trim().toLowerCase() === "hasib") fm.CoverDepicts = "hasib";
+      else if (v.CoverDepicts.trim()) fm.CoverDepicts = v.CoverDepicts.trim();
+      else delete fm.CoverDepicts;
       names(fm, "Tags", true);
       names(fm, "PaperAuthors");
       names(fm, "PilePhotos");

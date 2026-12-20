@@ -9,6 +9,8 @@
     "Photos": "text",
     "CoverPhoto": "text",
     "CoverAlt": "text",
+    "CoverCredit": "text",
+    "CoverDepicts": "text",
     "Tags": "multitext",
     "PilePhotos": "multitext",
     "Draft": "checkbox",

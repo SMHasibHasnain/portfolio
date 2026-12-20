@@ -170,12 +170,27 @@ public static class Seo
 
         // Photo stories: each picture as an ImageObject with its description, who took it and
         // where, which Google Images can show. The social card stays first, as the lead image.
-        if (photos is { Count: > 0 })
+        // The cover photo joins them with its CoverCredit/CoverDepicts, unless it
+        // already appears in the body (then that appearance carries its credit).
+        var cover = post.Cover;
+        bool coverInBody = cover is not null && photos is not null
+            && photos.Any(p => p.Url == cover.Url(cover.Largest));
+        if ((photos is { Count: > 0 }) || (cover is not null && !coverInBody))
         {
             var images = new JsonArray(Absolute(image ?? SiteData.Profile.PhotoJpg));
-            foreach (var p in photos.Take(50))
+            if (cover is not null && !coverInBody)
             {
-                images.Add(Photo(p, post));
+                images.Add(Photo(new Site.Photos.PagePhoto(
+                    cover.Url(cover.Largest), post.CoverAlt, null, post.CoverCredit, post.CoverDepicts), post));
+            }
+            foreach (var p in (photos ?? Array.Empty<Site.Photos.PagePhoto>()).Take(50))
+            {
+                // The cover appearing in the body inherits CoverCredit/
+                // CoverDepicts for anything its own appearance didn't say.
+                var photo = cover is not null && p.Url == cover.Url(cover.Largest)
+                    ? p with { Credit = p.Credit ?? post.CoverCredit, Depicts = p.Depicts ?? post.CoverDepicts }
+                    : p;
+                images.Add(Photo(photo, post));
             }
             node["image"] = images;
         }

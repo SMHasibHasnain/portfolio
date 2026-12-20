@@ -106,11 +106,16 @@ export interface PullPlan {
 export const RESET_SKIP_DIRS = ["output", "cache", "node_modules", "bin", "obj", ".og-cache", ".img-cache"];
 
 /** Is this repo path inside the reset scope? */
+/** Where pull/reset put copies of local files before overwriting/deleting. */
+export const BACKUP_DIR = ".hasib-site-backup";
+
 export function inResetScope(path: string): boolean {
   if (PULL_PLUGIN_FILES.includes(path)) return true;
-  const top = path.split("/")[0];
-  if (top === ".git" || top === ".obsidian") return false;
-  if (RESET_SKIP_DIRS.includes(top)) return false;
+  const parts = path.split("/");
+  const top = parts[0];
+  if (top === ".git" || top === ".obsidian" || top === ".trash" || top === BACKUP_DIR) return false;
+  // Build output is skipped at any depth, not just the top.
+  if (parts.some(part => RESET_SKIP_DIRS.includes(part))) return false;
   return true;
 }
 
@@ -161,4 +166,16 @@ export async function blobSha(data: ArrayBuffer): Promise<string> {
 export function parseRepo(repo: string): { owner: string; name: string } | null {
   const m = /^([\w.-]+)\/([\w.-]+)$/.exec(repo.trim().replace(/\.git$/, ""));
   return m ? { owner: m[1], name: m[2] } : null;
+}
+
+/** Remove the Draft line from a post's front matter, wherever it sits in
+ *  the block (first line, quoted key, extra spaces). Null when there is
+ *  no recognisable front-matter block or no Draft line in it. */
+export function stripDraft(text: string): string | null {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  if (!m) return null;
+  const inner = m[1].replace(/^\s*"?Draft"?\s*:[^\n]*\r?\n?/m, "");
+  if (inner === m[1]) return null;
+  const body = inner.replace(/\r?\n$/, "");
+  return text.slice(0, m.index) + "---\n" + (body ? body + "\n" : "") + text.slice(m.index + m[0].length - 3);
 }

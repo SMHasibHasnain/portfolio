@@ -1,13 +1,13 @@
 {
   "name": "hasib-site-obsidian",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "private": true,
-  "description": "Obsidian plugin for writing posts for this site: photos, frames, moments, dividers and blocks.",
+  "description": "Obsidian plugin for writing posts for this site: photos, frames, moments, travel novels, dividers and blocks.",
   "scripts": {
     "build": "tsc --noEmit && node esbuild.config.mjs",
     "install-vault": "node install.mjs",
     "dev": "npm run build && node install.mjs",
-    "test": "node test/smartpaste.test.mjs && node test/blocks.test.mjs && node test/githubsync.test.mjs && node test/editorfonts.test.mjs && node test/liveblocks.test.mjs && node test/structure.test.mjs && node test/deletion.test.mjs && node test/focuscrop.test.mjs && node test/elevation.test.mjs"
+    "test": "node test/smartpaste.test.mjs && node test/blocks.test.mjs && node test/githubsync.test.mjs && node test/editorfonts.test.mjs && node test/liveblocks.test.mjs && node test/structure.test.mjs && node test/deletion.test.mjs && node test/focuscrop.test.mjs && node test/elevation.test.mjs && node test/novel.test.mjs"
   },
   "devDependencies": {
     "@codemirror/state": "^6.4.1",

@@ -66,7 +66,7 @@ ${C}Start at the moment everything turned, then go back to the beginning.
 
 The story, in prose. A moment for the scene that needs a photo:
 
-<?! moment "The first stop" date="" place="" photo="" alt="" caption="" credit="" /?>
+<?! moment "The first stop" date="" place="" photo="" alt="" caption="" credit="" depicts="" /?>
 
 What happened here.
 
@@ -88,7 +88,7 @@ ${C}যে মুহূর্তে সব বদলে গেল, সেখা�
 
 গল্পটা গদ্যে। যে দৃশ্যে ছবি লাগবে, সেখানে একটা মুহূর্ত:
 
-<?! moment "প্রথম থামা" date="" place="" photo="" alt="" caption="" credit="" /?>
+<?! moment "প্রথম থামা" date="" place="" photo="" alt="" caption="" credit="" depicts="" /?>
 
 এখানে কী হলো।
 

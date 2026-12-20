@@ -169,6 +169,12 @@ under the caption ("Photo: …", "ছবি: …" in Bangla) and becomes the pho
 credit and copyright in Google's image data; without it, the author is credited.
 `depicts="hasib"` says the author is in the photo, so Google Images ties it to him even
 when a friend took it. Name him in the alt text too ("Hasib Hasnain beside Amiakhum").
+Both work on `photo`, `wide` and `moment`, and on the row layouts (`pair`, `grid`,
+`scatter`, `mosaic`, `stack`, `collage`, `booth`) and `story`, where they name the whole
+row: every photo in it gets the same photographer, and `depicts` says the author is in
+each of them. A `depicts` value other than `hasib` stops the build instead of being
+dropped. The cover photo has its own pair in front matter: `CoverCredit: <name>` and
+`CoverDepicts: hasib`.
 
 **A post as a photo story**: front matter `CoverPhoto: <file>` picks the post's cover, any
 photo in its folder, usually one of those in the text. The post page doesn't show it on top;
@@ -214,7 +220,9 @@ opener (the red margin line and a bigger title) and become the index in the marg
 of chapter pills on a phone), replacing the moment list. Reading time is shown, because a
 novel is read, not just looked at. Moments still work inside it for the key scenes, and
 ordinary prose carries the rest; put a scene's big photo after the scene, not before it,
-so it lands as a reveal.
+so it lands as a reveal. Give each chapter an id (`## অধ্যায় ১ — … {#chapter-1}`) so its
+index link is stable; the plugin's checklist warns when one is missing or used twice.
+A novel's headings are never numbered, and its reading time counts prose, not captions.
 
 **Pinned**: `Pinned: true` puts a post on an index card at the top of its section's page
 ("worth keeping"), newest first: a number, its title, `When` and `Place`, and its cover (or

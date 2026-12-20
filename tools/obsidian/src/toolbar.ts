@@ -7,6 +7,7 @@
 // overlay the keyboard without resizing anything — it stays at the pane's bottom
 // and the keyboard may cover it while typing.
 import { Editor, MarkdownView, setIcon } from "obsidian";
+import { chaptersOf } from "./chapters";
 
 export interface ToolbarActions {
   photo: (editor: Editor) => void;
@@ -67,10 +68,12 @@ export const bnDigits = (n: number) => String(n).replace(/\d/g, d => BN_DIGITS[N
 
 /** The next chapter number: after the highest {#chapter-N}, else after the ## count. */
 export function nextChapter(editor: Editor): number {
-  const text = editor.getValue();
-  const ids = [...text.matchAll(/\{#chapter-(\d+)\}/g)].map(m => Number(m[1]));
+  // Fence-aware, like check/dashboard: a {#chapter-99} mentioned in prose
+  // or code doesn't renumber the novel.
+  const chapters = chaptersOf(editor.getValue());
+  const ids = chapters.map(c => /^chapter-(\d+)$/.exec(c.id ?? "")?.[1]).filter(Boolean).map(Number);
   if (ids.length) return Math.max(...ids) + 1;
-  return (text.match(/^##\s/gm) ?? []).length + 1;
+  return chapters.length + 1;
 }
 
 /** A novel chapter heading, numbered, with its site id; cursor lands on the title. */

@@ -275,7 +275,7 @@ export class Renderer {
     let html = `<div class="ph ph--story f-${frame}">`;
     for (const s of storySteps(content)) {
       const p = this.input.photo(s.file);
-      html += `<section class="st-step"><div class="st-media ph-item" style="${p ? this.style(p) + this.focus(s.focus) : ""}">${p ? this.zoom(p, s.alt) : this.missing(s.file)}</div><div class="st-text">${md(s.text)}</div></section>`;
+      html += `<section class="st-step"><div class="st-media ph-item" style="${p ? this.style(p) + this.focus(s.focus) : ""}">${p ? this.zoom(p, s.alt) : this.missing(s.file)}${this.caption(undefined, undefined, undefined, get(a, "credit"))}</div><div class="st-text">${md(s.text)}</div></section>`;
     }
     return html + "</div>";
   }
@@ -293,7 +293,7 @@ export class Renderer {
       }
       html += `<span class="bt-foot">${foot}</span></div>`;
     }
-    return html + "</div>" + this.caption(get(a, "caption", 0)) + "</figure>";
+    return html + "</div>" + this.caption(get(a, "caption", 0), undefined, undefined, get(a, "credit")) + "</figure>";
   }
 
   private moment(a: Arg[]) {
