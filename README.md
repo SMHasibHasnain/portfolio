@@ -244,6 +244,9 @@ remembered. Open, the first three are shown; with more, "All N →" opens every 
   browser already loaded, once it has, so they cost no extra download and stay lazy.
 - For search: every photo is listed in sitemap.xml (`image:image`) and in the post's
   JSON-LD as an `ImageObject` with its description, creator, credit and copyright.
+- Sitemap `lastmod` is never the build date. Posts use `Updated`/`Published`; a static
+  page (home, about, work) carries its own `Updated:` in front matter — bump it by hand
+  when the page's content or structured data changes, so Google/Bing recrawl it.
 - File names become URLs and search engines read them: name a photo for what is in it
   (`nafakhum-waterfall-monsoon.jpg`), not `IMG_2034.jpg`. The build warns about camera names.
 - Shrink originals before committing (long edge about 2400px, JPEG quality 85) so the

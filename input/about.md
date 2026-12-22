@@ -1,5 +1,6 @@
 ---
 Title: About
+Updated: 2026-12-18
 Kicker: hello, again
 Description: "Who S M Hasib Hasnain is: a backend developer from Dhaka who wrote about tech in Bangla before writing code."
 Lede: The longer version, for anyone who scrolled past the recruiter bits.

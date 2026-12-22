@@ -107,30 +107,35 @@ public sealed class SitemapPipeline : Pipeline
 
     /// <summary>
     /// When a page last changed, only where that is known for sure: a post's Updated or Published
-    /// date, a project's Updated date, a resource's Updated or Published date, and for a list page (home, a section, a series, a tag) the
-    /// newest post on it. File times are not used: on CI every file has the checkout's time.
+    /// date, a project's Updated date, a resource's Updated or Published date, any page's own
+    /// Updated date from its front matter, and for a list page (home, a section, a series, a tag)
+    /// the newest of its own Updated date and the newest post on it. File times and the build
+    /// date are not used: on CI every file has the checkout's time, and a lastmod that moves on
+    /// every deploy teaches search engines to ignore it. Bump a page's Updated by hand when its
+    /// content or structured data changes in a way a reader or search engine would notice.
     /// </summary>
     private static DateTime? LastModified(IDocument doc, IEnumerable<IDocument> content)
     {
+        DateTime? own = doc.ContainsKey("Updated") ? doc.GetDateTime("Updated") : null;
         if (doc.Source.Extension == ".md" && Writing.Kinds.Contains(doc.GetString(SiteKeys.Kind)))
         {
             Post post = Post.From(doc);
-            return post.Updated ?? post.Published;
+            return Latest(own, post.Updated ?? post.Published);
         }
         if (doc.GetString(SiteKeys.Kind) == "project")
         {
-            return doc.ContainsKey("Updated") ? doc.GetDateTime("Updated") : null;
+            return own;
         }
         if (doc.GetString(SiteKeys.Kind) == "resource")
         {
             ResourceDoc r = Resources.From(doc);
-            return r.Updated ?? r.Published;
+            return Latest(own, r.Updated ?? r.Published);
         }
 
         string link = Seo.Link(doc);
         if (!link.EndsWith('/'))
         {
-            return null;
+            return own;
         }
         string lang = doc.GetString(SiteKeys.InLanguage, "en");
         var posts = Writing.All(content).Where(p => p.Lang == lang);
@@ -138,8 +143,11 @@ public sealed class SitemapPipeline : Pipeline
         var listed = doc.GetChildren().Count > 0
             ? doc.GetChildren().Select(Post.From)
             : link is "/" or "/bn/" ? posts : posts.Where(p => p.Link.StartsWith(link, StringComparison.Ordinal));
-        return listed.Select(p => (DateTime?)(p.Updated ?? p.Published)).Max();
+        return Latest(own, listed.Select(p => (DateTime?)(p.Updated ?? p.Published)).Max());
     }
+
+    private static DateTime? Latest(DateTime? a, DateTime? b) =>
+        a is null ? b : b is null ? a : a > b ? a : b;
 
     private static XElement Alternate(string lang, string href) => new(
         Xhtml + "link",
