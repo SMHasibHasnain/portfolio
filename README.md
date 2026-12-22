@@ -242,8 +242,10 @@ remembered. Open, the first three are shown; with more, "All N →" opens every 
   screen readers. Put real content (place, date, caption) in the shortcode's attributes.
 - `ambient` and `glitch` draw with the photo itself; site.js hands them the file the
   browser already loaded, once it has, so they cost no extra download and stay lazy.
-- For search: every photo is listed in sitemap.xml (`image:image`) and in the post's
-  JSON-LD as an `ImageObject` with its description, creator, credit and copyright.
+- For search: every photo is listed in sitemap.xml (`image:image`, alt text as caption)
+  and in the post's JSON-LD as an `ImageObject` with its description, creator, credit
+  and copyright. The portrait (`photoJpg` in `data/profile.yml`) is listed on home/about
+  with both name forms as title/caption, so image search ties it to the person.
 - Sitemap `lastmod` is never the build date. Posts use `Updated`/`Published`; a static
   page (home, about, work) carries its own `Updated:` in front matter — bump it by hand
   when the page's content or structured data changes, so Google/Bing recrawl it.

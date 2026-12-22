@@ -34,16 +34,31 @@ public sealed class SitemapPipeline : Pipeline
                     .OrderBy(p => p.Url, StringComparer.Ordinal)
                     .ToList();
 
-                // Photos on each page, so Google Images finds them even before it renders the page.
-                var photos = new Dictionary<string, IReadOnlyList<string>>();
+                // Photos on each page, so Google/Bing Images find them even before they render
+                // the page. The portrait is a plain <img> on home/about, not a photo shortcode,
+                // so it is added by hand there, titled with both name forms: without this the
+                // only indexed image of the person was a dead file from the old WordPress site.
+                var photos = new Dictionary<string, IReadOnlyList<(string Url, string? Title, string? Caption)>>();
                 foreach (var (doc, url) in pages)
                 {
-                    var found = PagePhotos.In(await doc.GetContentStringAsync()).Select(p => p.Url).ToList();
+                    var found = PagePhotos.In(await doc.GetContentStringAsync())
+                        .Select(p => (p.Url, (string?)null, string.IsNullOrWhiteSpace(p.Alt) ? null : p.Alt))
+                        .ToList();
                     if (Post.From(doc) is { Cover: { } cover } && doc.Source.Extension == ".md")
                     {
-                        found.Insert(0, cover.Url(cover.Largest));
+                        found.Insert(0, (cover.Url(cover.Largest), null, null));
                     }
-                    photos[url] = found.Distinct().ToList();
+                    string link = Seo.Link(doc);
+                    if (link is "/" or "/bn/" or "/about" or "/bn/about"
+                        && SiteData.Profile.PhotoJpg.Length > 0)
+                    {
+                        var p = SiteData.Profile;
+                        bool bn = link.StartsWith("/bn", StringComparison.Ordinal);
+                        found.Insert(0, (p.PhotoJpg,
+                            bn ? p.NameBn : p.Name,
+                            bn ? $"{p.NameBn} ({p.Name})" : $"{p.Name} ({p.NameBn})"));
+                    }
+                    photos[url] = found.DistinctBy(p => p.Url).ToList();
                 }
 
                 var urlset = new XElement(Sm + "urlset",
@@ -74,7 +89,8 @@ public sealed class SitemapPipeline : Pipeline
         OutputModules = new ModuleList { new WriteFiles() };
     }
 
-    private static XElement Entry(IDocument doc, string url, IEnumerable<IDocument> content, IReadOnlyList<string> photos)
+    private static XElement Entry(IDocument doc, string url, IEnumerable<IDocument> content,
+        IReadOnlyList<(string Url, string? Title, string? Caption)> photos)
     {
         var entry = new XElement(Sm + "url", new XElement(Sm + "loc", url));
 
@@ -96,10 +112,20 @@ public sealed class SitemapPipeline : Pipeline
             entry.Add(Alternate("x-default", Seo.Absolute((original.Link ?? versions[0].Link))));
         }
 
-        // Google reads up to 1,000 images per page; only the location is still used.
-        foreach (string photo in photos.Take(1000))
+        // Google reads up to 1,000 images per page. Title/caption are optional in the
+        // image sitemap; Bing uses them to tie a photo to a name search.
+        foreach (var photo in photos.Take(1000))
         {
-            entry.Add(new XElement(Img + "image", new XElement(Img + "loc", Seo.Absolute(photo))));
+            var image = new XElement(Img + "image", new XElement(Img + "loc", Seo.Absolute(photo.Url)));
+            if (photo.Title is { } title)
+            {
+                image.Add(new XElement(Img + "title", title));
+            }
+            if (photo.Caption is { } caption)
+            {
+                image.Add(new XElement(Img + "caption", caption));
+            }
+            entry.Add(image);
         }
 
         return entry;

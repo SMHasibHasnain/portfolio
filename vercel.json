@@ -1,6 +1,13 @@
 {
   "cleanUrls": true,
   "git": { "deploymentEnabled": false },
+  "redirects": [
+    {
+      "source": "/wp-content/uploads/2024/08/Untitled-designhujhuhuhuhuhuh.jpg",
+      "destination": "/assets/hasib.jpg",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/sw.js",
